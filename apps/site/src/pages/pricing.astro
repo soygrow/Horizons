@@ -1,41 +1,11 @@
 ---
 /**
  * 定价页：单档 Pro（月付 / 年付，自动续费，随时可取消）。
- * 结算走 Paddle（Merchant of Record），CTA 指向账户页，由账户页发起下单。
- * 定价口径：美元为主价，人民币为支付宝通道价（支付宝要求 CNY 定价商品）。
+ * 结算走 Paddle（Merchant of Record），按钮直接拉起 overlay，不跳账户页。
+ * 方案文案在 src/lib/plans.ts，价格数字由 /api/billing/prices 注入（price_id 不出服务端）。
  */
 import Base from "../layouts/Base.astro";
-
-const plans = [
-  {
-    key: "month",
-    name: "Pro 月付",
-    price: "$20",
-    unit: "/ 月",
-    oncePrice: "$23",
-    onceUnit: "30 天",
-    alt: "中国用户 ¥149 / 月（一次性 ¥169）",
-    original: "",
-    note: "自动续费，随时可取消",
-    featured: false,
-    badge: "",
-    community: { text: "30 天访问期，不含年付优惠", included: false },
-  },
-  {
-    key: "year",
-    name: "Pro 年付",
-    price: "$160",
-    unit: "/ 年",
-    oncePrice: "$180",
-    onceUnit: "365 天",
-    alt: "中国用户 ¥1,099 / 年（一次性 ¥1,299）",
-    original: "$240",
-    note: "早期用户价，折合 $13.3 / 月",
-    featured: true,
-    badge: "省 33%",
-    community: { text: "365 天访问期，含订阅期内全部更新", included: true },
-  },
-];
+import { PLANS } from "../lib/plans";
 
 const benefits = [
   "解锁机会榜",
@@ -109,8 +79,8 @@ const faqs = [
     a: "取决于你选哪种：选自动续费则按周期扣款，直到你在账户页一键取消（取消后当期权益保留到期日，之后不再扣款，也可以随时恢复）；选一次性则完全不产生订阅，到期自动回到免费版，不会有任何扣款。",
   },
   {
-    q: "支持哪些支付方式？国内可以用支付宝吗？",
-    a: "信用卡/借记卡、PayPal、Apple Pay、Google Pay 全球可用；中国用户在结算页可选择支付宝（人民币价格），欧洲有 iDEAL、Bancontact、BLIK，巴西有 Pix，印度有 UPI，韩国有 KakaoPay 等本地方式。具体以结算页展示为准。",
+    q: "支持哪些支付方式？",
+    a: "以结算页展示的支付方式为准：信用卡/借记卡、PayPal、Apple Pay、Google Pay 全球可用，中国用户可用信用卡支付（人民币价格）。可选方式随地区与结算页实际展示而定，下单时结算页会列出全部可用方式。",
   },
   {
     q: "权益还没有全部上线，现在买会不会亏？",
@@ -166,14 +136,14 @@ const description =
         <p class="text-xs leading-relaxed text-ink-secondary">
           两种买法任选：<strong class="font-medium text-ink">自动续费</strong>按月/年扣款，随时可取消，单价最低；
           <strong class="font-medium text-ink">一次性</strong>多付一点，买多久用多久，不会自动扣款。
-          结算由 Paddle 完成（Merchant of Record），支持信用卡、PayPal、Apple Pay、Google Pay，中国用户可用微信支付。
+          结算由 Paddle 完成（Merchant of Record），支持的支付方式以结算页展示为准：信用卡、PayPal、Apple Pay、Google Pay，中国用户可用信用卡。
         </p>
       </div>
 
       <!-- 价格卡 -->
       <div class="mx-auto mt-8 grid max-w-3xl gap-5 md:grid-cols-2">
         {
-          plans.map((p) => (
+          PLANS.map((p) => (
             <div
               class:list={[
                 "relative flex flex-col rounded-2xl bg-surface p-6",
@@ -194,7 +164,9 @@ const description =
               </div>
 
               <div class="mt-4 flex items-baseline gap-2">
-                <span class="text-5xl font-bold tracking-tight text-ink tabular-nums">{p.price}</span>
+                <span
+                  class="text-5xl font-bold tracking-tight text-ink tabular-nums"
+                  data-price={`${p.key}.auto`}>{p.price}</span>
                 <span class="text-sm text-ink-muted">{p.unit}</span>
                 {p.original ? (
                   <span class="text-sm text-ink-muted line-through">{p.original}</span>
@@ -215,7 +187,7 @@ const description =
                       : "border-2 border-primary text-ink hover:bg-primary-soft",
                   ]}
                 >
-                  自动续费 · {p.price}{p.unit}
+                  自动续费 · <span data-price={`${p.key}.auto`}>{p.price}</span>{p.unit}
                 </button>
                 <button
                   type="button"
@@ -223,7 +195,7 @@ const description =
                   data-autorenew="0"
                   class="block w-full rounded-lg border border-border px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  一次性 · {p.oncePrice} / {p.onceUnit}
+                  一次性 · <span data-price={`${p.key}.once`}>{p.oncePrice}</span> / {p.onceUnit}
                 </button>
               </div>
 

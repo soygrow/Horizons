@@ -4,9 +4,10 @@
  * 分支：
  * - 未登录 → 先走 Google 登录，登录后回到 /pricing
  * - 已有生效订阅 → 提示，不重复下单
- * - 成功 → 写 pending txn 后由 overlay 完成；付完跳 /account 确认权益
- *   （账户页读到同一个 sessionStorage key 会自动 sync + 轮询）
+ * - 成功 → 写 pending txn 后由 overlay 完成；付完跳 /welcome 确认权益
+ *   （/welcome 读到同一个 localStorage key 会自动 sync + 轮询）
  * - 用户中途关掉 overlay → 不新建订单，页面顶部给「继续支付」，续上原来那笔 transaction
+ * - 带 ?_ptxn=txn_xxx 进来（Paddle 默认支付链接会追加这个参数）→ 直接续那一笔
  *
  * 「不新建」是这个文件的核心约束：重复建单会在 Paddle 留一串草稿交易，
  * 既对不上账，也会让客户收到多封结算邮件。
@@ -111,7 +112,7 @@ async function openOverlay(
     () => {
       completed = true;
       writePending(data.transactionId);
-      window.location.href = "/account";
+      window.location.href = "/welcome";
     },
     () => {
       if (completed) return;
@@ -124,7 +125,8 @@ async function openOverlay(
 
   paddle.Checkout.open({
     transactionId: data.transactionId,
-    settings: { displayMode: "overlay" },
+    // one-page：地址、付款、确认放在同一页，少两次翻页，drop-off 明显更低
+    settings: { displayMode: "overlay", variant: "one-page" },
   });
   return true;
 }
@@ -147,12 +149,15 @@ async function resumeCheckout(transactionId: string) {
     });
 
     if (res.status === 401) {
-      window.location.href = `/api/auth/google?next=${encodeURIComponent("/pricing")}`;
+      // 带上完整地址：从 Paddle 支付链接回来时 ?_ptxn 不能丢，否则登录后就没法续这一笔
+      const next = `${window.location.pathname}${window.location.search}`;
+      window.location.href = `/api/auth/google?next=${encodeURIComponent(next)}`;
       return;
     }
 
     if (!res.ok) {
       clearPending();
+      stripTransactionParam();
       setNotice("这笔订单已失效，请重新下单。");
       return;
     }
@@ -161,12 +166,16 @@ async function resumeCheckout(transactionId: string) {
 
     if (data.completed) {
       clearPending();
-      window.location.href = "/account";
+      stripTransactionParam();
+      window.location.href = "/welcome";
       return;
     }
 
     const opened = await openOverlay(data, () => askForResume(transactionId));
-    if (opened) return;
+    if (opened) {
+      stripTransactionParam();
+      return;
+    }
 
     if (data.checkoutUrl) {
       window.location.href = data.checkoutUrl;
@@ -180,6 +189,57 @@ async function resumeCheckout(transactionId: string) {
   }
 }
 
+interface PricesOk {
+  currency: string;
+  country: string | null;
+  oneTime: boolean;
+  items: Record<string, string>;
+}
+
+/**
+ * 把 Paddle 算好的本地化金额填进页面。
+ * 服务端只下发已格式化好的字符串（"$20.00"、"149.00 元"），前端原样写入，
+ * 不做换算也不重新格式化。请求失败保留静态兜底价，别让价格区空着。
+ */
+async function hydratePrices() {
+  let data: PricesOk;
+  try {
+    const res = await fetch("/api/billing/prices", { credentials: "same-origin" });
+    if (!res.ok) return;
+    data = (await res.json()) as PricesOk;
+  } catch {
+    return;
+  }
+
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-price]"))) {
+    const key = el.dataset.price;
+    const value = key ? data.items?.[key] : undefined;
+    if (value) el.textContent = value;
+  }
+
+  // 当前币种没有一次性价格时，把按钮收掉，别让用户点了才报错
+  if (data.oneTime === false) {
+    for (const btn of Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-checkout-plan][data-autorenew="0"]'),
+    )) {
+      btn.remove();
+    }
+  }
+}
+
+/** Paddle 的默认支付链接会追加 ?_ptxn=txn_xxx，指向那笔未付的结算单 */
+function transactionFromUrl(): string | null {
+  const value = new URLSearchParams(window.location.search).get("_ptxn");
+  return value && /^txn_[A-Za-z0-9]{6,}$/.test(value) ? value : null;
+}
+
+function stripTransactionParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("_ptxn")) return;
+  url.searchParams.delete("_ptxn");
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
 export function initPricingCheckout() {
   const buttons = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-checkout-plan]"),
@@ -188,9 +248,18 @@ export function initPricingCheckout() {
 
   let busy = false;
 
-  // 上次留下未付完的订单：进页面就提示可续上（已付清的那种点进去会直接跳账户页）
+  void hydratePrices();
+
+  // 从 Paddle 支付链接回来：直接续这笔，不新建订单
+  const returned = transactionFromUrl();
+  if (returned) {
+    writePending(returned);
+    void resumeCheckout(returned);
+  }
+
+  // 上次留下未付完的订单：进页面就提示可续上（已付清的那种点进去会直接跳 /welcome）
   const pending = readPending();
-  if (pending) askForResume(pending.transactionId);
+  if (pending && pending.transactionId !== returned) askForResume(pending.transactionId);
 
   for (const btn of buttons) {
     btn.addEventListener("click", async () => {
@@ -203,7 +272,8 @@ export function initPricingCheckout() {
       const autoRenew = btn.dataset.autorenew !== "0";
 
       busy = true;
-      const label = btn.textContent;
+      // 按钮里含价格 span（会被价格预览改写），所以整段 innerHTML 存档再还原
+      const label = btn.innerHTML;
       btn.disabled = true;
       btn.textContent = "正在打开结算页…";
       setNotice(null);
@@ -280,7 +350,7 @@ export function initPricingCheckout() {
       } finally {
         busy = false;
         btn.disabled = false;
-        btn.textContent = label;
+        btn.innerHTML = label;
       }
     });
   }

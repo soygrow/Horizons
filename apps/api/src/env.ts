@@ -16,8 +16,11 @@ export interface Env {
   PH_API_KEY: string;
   PH_API_SECRET: string;
 
-  /** Paddle 环境：sandbox（默认）| production */
-  PADDLE_ENV?: "sandbox" | "production";
+  /**
+   * Paddle 环境：sandbox | production。
+   * 必填且必须显式配置——漏配或写错会让计费链路直接报错，而不是静默回落 sandbox。
+   */
+  PADDLE_ENV: "sandbox" | "production";
   /** Paddle API key（sandbox 前缀 pdl_sdbx_，live 前缀 pdl_live_） */
   PADDLE_API_KEY: string;
   /** Webhook 通知目标的 secret（pdl_ntfset_...），注意不是 API key */

@@ -1,0 +1,114 @@
+---
+/**
+ * 结算成功后的落地页：只确认权益 + 给下一步，不放营销内容。
+ * 不在 seo 白名单里，Base 会自动输出 noindex。
+ */
+import Base from "../layouts/Base.astro";
+
+const title = "开通成功 · Horizons";
+const description = "Horizons Pro 权益已开通，可立即查看全部榜单。";
+---
+
+<Base title={title} description={description}>
+  <section class="mx-auto max-w-xl px-4 py-16 sm:py-20">
+    <div data-welcome data-state="loading" class="text-center">
+      <!-- 确认中 -->
+      <div data-panel="loading" class="space-y-3">
+        <h1 class="text-2xl font-bold tracking-tight text-ink">正在确认支付结果…</h1>
+        <p class="text-sm leading-relaxed text-ink-secondary">通常几秒内完成，请不要关闭页面。</p>
+      </div>
+
+      <!-- 成功 -->
+      <div data-panel="success" hidden class="space-y-5">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft">
+          <svg class="h-6 w-6 text-accent" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+              clip-rule="evenodd"></path>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">Pro 权益已开通</h1>
+        <p class="text-sm leading-relaxed text-ink-secondary">
+          感谢支持。收据与发票由 Paddle 发到你的邮箱，可以在收件箱里搜 Paddle。
+        </p>
+        <p class="text-sm text-ink-secondary">
+          有效期至 <span class="font-medium text-ink" data-welcome-until></span>
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <a
+            href="/opportunity"
+            class="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+          >
+            去看机会榜
+          </a>
+          <a
+            href="/account"
+            class="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+          >
+            管理订阅
+          </a>
+        </div>
+      </div>
+
+      <!-- 已支付但还没到账 -->
+      <div data-panel="waiting" hidden class="space-y-5">
+        <h1 class="text-2xl font-bold tracking-tight text-ink">支付已提交，正在等确认</h1>
+        <p class="text-sm leading-relaxed text-ink-secondary">
+          Paddle 通常几秒内完成确认。如果几分钟后权益仍未开通，可以刷新本页，或到账户页查看订单状态；扣款成功但未开通的，会按订单自动补开。
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <a
+            href="/account"
+            class="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+          >
+            查看账户
+          </a>
+          <a
+            href="/pricing"
+            class="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+          >
+            返回定价
+          </a>
+        </div>
+      </div>
+
+      <!-- 未登录 -->
+      <div data-panel="guest" hidden class="space-y-5">
+        <h1 class="text-2xl font-bold tracking-tight text-ink">登录后查看权益</h1>
+        <p class="text-sm leading-relaxed text-ink-secondary">
+          登录态已过期。用付款时同一个 Google 账号登录，权益会立即恢复。
+        </p>
+        <div class="pt-1">
+          <a
+            href={`/api/auth/google?next=${encodeURIComponent("/welcome")}`}
+            class="inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+          >
+            用 Google 登录
+          </a>
+        </div>
+      </div>
+
+      <!-- 没有生效订阅 -->
+      <div data-panel="idle" hidden class="space-y-5">
+        <h1 class="text-2xl font-bold tracking-tight text-ink">还没有生效中的订阅</h1>
+        <p class="text-sm leading-relaxed text-ink-secondary">
+          可能是支付尚未完成，或这笔订单还没同步。可以回到定价页重新发起，未付完的订单会自动续上，不会重复扣款。
+        </p>
+        <div class="pt-1">
+          <a
+            href="/pricing"
+            class="inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+          >
+            返回定价
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { initWelcome } from "../scripts/welcome";
+  initWelcome();
+</script>

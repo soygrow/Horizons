@@ -17,6 +17,35 @@ import type { Env } from "../env";
 const SANDBOX_API = "https://sandbox-api.paddle.com";
 const LIVE_API = "https://api.paddle.com";
 
+export type PaddleRuntimeEnv = "sandbox" | "production";
+
+/**
+ * 严格解析 PADDLE_ENV：只接受 sandbox / production。
+ *
+ * 故意不设默认值——配错或漏配等于在错误的账号上收款（sandbox 能刷出成功的交易，
+ * 上线时才发现钱没进账）。宁可整条计费链路直接报错，也不静默回落。
+ */
+export function paddleEnv(env: Env): PaddleRuntimeEnv {
+  const value = env.PADDLE_ENV;
+  if (value === "sandbox" || value === "production") return value;
+  throw new PaddleError(
+    `PADDLE_ENV 必须是 sandbox 或 production，当前是 ${value === undefined ? "未配置" : JSON.stringify(value)}`,
+    500,
+  );
+}
+
+/**
+ * 给「要不要把上游错误原文返回给前端」用。
+ * 解析失败时按生产处理（fail closed）：诊断信息宁可不给，也不泄露到线上。
+ */
+export function isProduction(env: Env): boolean {
+  try {
+    return paddleEnv(env) === "production";
+  } catch {
+    return true;
+  }
+}
+
 /** Paddle 只接受 5 秒内的签名时间戳（与服务端时钟同步即可） */
 const SIGNATURE_TOLERANCE_SECONDS = 5;
 
@@ -71,7 +100,7 @@ export class PaddleError extends Error {
 }
 
 export function paddleApiBase(env: Env): string {
-  return env.PADDLE_ENV === "production" ? LIVE_API : SANDBOX_API;
+  return paddleEnv(env) === "production" ? LIVE_API : SANDBOX_API;
 }
 
 /** 至少要有 API key 和美元价格，否则下单一定失败 */
@@ -171,6 +200,57 @@ export async function paddleRequest<T>(
   }
 
   return (body as PaddleResponse<T>)?.data as T;
+}
+
+/* ------------------------------- 价格预览 ------------------------------- */
+
+export interface PreviewedPrice {
+  priceId: string;
+  currencyCode: string;
+  /** Paddle 已经格式化好的字符串（如 "$20.00"、"149.00 元"），原样展示，不做二次加工 */
+  formattedTotal: string;
+}
+
+interface RawPricingPreview {
+  currency_code?: string;
+  details?: {
+    line_items?: Array<{
+      price?: { id?: string };
+      formatted_totals?: { total?: string };
+    }>;
+  };
+}
+
+/**
+ * 服务端取本地化价格：price_id 留在服务端，浏览器只拿到格式化后的金额。
+ *
+ * countryCode 为空时不传 address，由 Paddle 按默认区域计算——
+ * 与「没有国家头就交给 Paddle 自己判断」的预期一致，不要给 Paddle 传 unknown/OTHERS 这类哨兵值。
+ */
+export async function previewPrices(
+  env: Env,
+  opts: { priceIds: string[]; countryCode?: string | null },
+): Promise<PreviewedPrice[]> {
+  if (opts.priceIds.length === 0) return [];
+
+  const raw = await paddleRequest<RawPricingPreview>(env, "/pricing-preview", {
+    method: "POST",
+    body: JSON.stringify({
+      items: opts.priceIds.map((id) => ({ price_id: id, quantity: 1 })),
+      ...(opts.countryCode ? { address: { country_code: opts.countryCode } } : {}),
+    }),
+  });
+
+  const currencyCode = raw.currency_code ?? "";
+  const lines = raw.details?.line_items ?? [];
+
+  return lines
+    .map((line) => ({
+      priceId: line.price?.id ?? "",
+      currencyCode,
+      formattedTotal: line.formatted_totals?.total ?? "",
+    }))
+    .filter((line) => line.priceId && line.formattedTotal);
 }
 
 /* ------------------------------- 交易 / 结算 ------------------------------- */

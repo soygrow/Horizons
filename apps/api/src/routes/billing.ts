@@ -21,9 +21,12 @@ import {
   getPaddleSubscription,
   getPaddleTransaction,
   isPaddleConfigured,
+  isProduction,
   normalizeSubscription,
   PaddleError,
+  paddleEnv,
   priceIdFor,
+  previewPrices,
   resumePaddleSubscription,
   supportsCny,
   supportsOneTime,
@@ -51,6 +54,16 @@ function parsePlan(input: unknown): PlanId | null {
 function currencyFor(c: Context<{ Bindings: Env }>): Currency {
   const country = (c.req.header("cf-ipcountry") ?? "").toUpperCase();
   return country === "CN" && supportsCny(c.env) ? "CNY" : "USD";
+}
+
+/** Cloudflare 给的非 ISO 值（Tor、匿名网络等），Paddle 的 address.country_code 不接受 */
+const NON_ISO_COUNTRY = new Set(["T1", "XX", "A1", "A2", "O1"]);
+
+/** 请求头里的国家码；拿不到或不合法就返回 null，交给 Paddle 按默认区域算 */
+function countryFor(c: Context<{ Bindings: Env }>): string | null {
+  const raw = (c.req.header("cf-ipcountry") ?? "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(raw)) return null;
+  return NON_ISO_COUNTRY.has(raw) ? null : raw;
 }
 
 /* ------------------------------ 订阅落库 ------------------------------ */
@@ -358,6 +371,66 @@ billing.get("/me", async (c) => {
   });
 });
 
+/** 每个 isolate 内的短缓存：key 带国家/币种，不会把一个国家的价格发给另一个国家 */
+const PRICE_CACHE_TTL_MS = 60_000;
+const priceCache = new Map<
+  string,
+  {
+    at: number;
+    body: { currency: Currency; country: string | null; oneTime: boolean; items: Record<string, string> };
+  }
+>();
+
+/**
+ * 定价页用的本地化价格。公开只读：price_id 不出服务端，浏览器只拿到 Paddle 已格式化好的字符串。
+ *
+ * 不设 CDN 缓存——Cloudflare 的边缘缓存不认 Vary，按国家缓存会串价。
+ */
+billing.get("/prices", async (c) => {
+  if (!isPaddleConfigured(c.env)) {
+    return c.json({ error: "paddle_not_configured" }, 503);
+  }
+
+  const country = countryFor(c);
+  const currency = currencyFor(c);
+  const cacheKey = `${currency}:${country ?? "auto"}`;
+
+  const cached = priceCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < PRICE_CACHE_TTL_MS) {
+    return c.json(cached.body, 200, { "cache-control": "no-store" });
+  }
+
+  const oneTime = supportsOneTime(c.env, currency);
+
+  const wanted: Array<{ key: string; priceId: string }> = [];
+  for (const plan of ["month", "year"] as const) {
+    wanted.push({ key: `${plan}.auto`, priceId: priceIdFor(c.env, plan, currency, true) });
+    if (oneTime) {
+      wanted.push({ key: `${plan}.once`, priceId: priceIdFor(c.env, plan, currency, false) });
+    }
+  }
+
+  try {
+    const previews = await previewPrices(c.env, {
+      priceIds: wanted.map((w) => w.priceId),
+      countryCode: country,
+    });
+    const byId = new Map(previews.map((p) => [p.priceId, p]));
+
+    const items: Record<string, string> = {};
+    for (const w of wanted) {
+      const hit = byId.get(w.priceId);
+      if (hit) items[w.key] = hit.formattedTotal;
+    }
+
+    const body = { currency, country, oneTime, items };
+    priceCache.set(cacheKey, { at: Date.now(), body });
+    return c.json(body, 200, { "cache-control": "no-store" });
+  } catch (e) {
+    return paddleFailure(c, e, "prices");
+  }
+});
+
 /**
  * 创建结算单：返回 Paddle 托管结算页地址。
  * 入参 { plan: "month"|"year", autoRenew?: boolean }，autoRenew 默认 true。
@@ -438,7 +511,7 @@ billing.post("/checkout", async (c) => {
       checkoutUrl: txn.checkoutUrl,
       // overlay 结算用：client token 是公开凭据，paddleEnv 决定加载哪个 CDN
       clientToken: c.env.PADDLE_CLIENT_TOKEN ?? null,
-      paddleEnv: c.env.PADDLE_ENV === "production" ? "production" : "sandbox",
+      paddleEnv: paddleEnv(c.env),
       amount: Number.parseInt(txn.total, 10) || 0,
       currency: txn.currencyCode,
       plan,
@@ -498,7 +571,7 @@ billing.post("/checkout/resume", async (c) => {
         completed: true,
         checkoutUrl: null,
         clientToken: null,
-        paddleEnv: c.env.PADDLE_ENV === "production" ? "production" : "sandbox",
+        paddleEnv: paddleEnv(c.env),
       });
     }
 
@@ -517,7 +590,7 @@ billing.post("/checkout/resume", async (c) => {
       completed: false,
       checkoutUrl: txn.checkoutUrl,
       clientToken: c.env.PADDLE_CLIENT_TOKEN ?? null,
-      paddleEnv: c.env.PADDLE_ENV === "production" ? "production" : "sandbox",
+      paddleEnv: paddleEnv(c.env),
     });
   } catch (e) {
     return paddleFailure(c, e, "checkout_resume");
@@ -700,10 +773,9 @@ function paddleFailure(c: Context<{ Bindings: Env }>, e: unknown, scope: string)
   console.error(`[paddle] ${scope} failed`, e);
   const status = e instanceof PaddleError ? e.status : 502;
   // 沙箱阶段把上游错误原文带出来，方便定位（生产环境只返回统一错误码）
-  const diag =
-    c.env.PADDLE_ENV === "production"
-      ? {}
-      : { paddleError: e instanceof PaddleError ? e.message : String(e) };
+  const diag = isProduction(c.env)
+    ? {}
+    : { paddleError: e instanceof PaddleError ? e.message : String(e) };
   return c.json(
     { error: "paddle_request_failed", ...diag },
     status as ContentfulStatusCode,
