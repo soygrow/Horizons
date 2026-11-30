@@ -83,8 +83,21 @@ export interface PaddleSubscription {
   nextBilledAt: number | null;
   cancelAtPeriodEnd: boolean;
   canceledAt: number | null;
+  /** 未生效的计划变更（cancel / pause / resume）：只影响展示，不参与权益判定 */
+  scheduledChangeAction: string | null;
+  scheduledChangeAt: number | null;
   updatedAt: string | null;
   customData: Record<string, unknown> | null;
+  raw: unknown;
+}
+
+export interface PaddleCustomer {
+  id: string;
+  email: string;
+  name: string | null;
+  customData: Record<string, unknown> | null;
+  createdAt: number | null;
+  updatedAt: number | null;
   raw: unknown;
 }
 
@@ -333,6 +346,23 @@ export async function getPaddleTransaction(
 interface RawCustomer {
   id: string;
   email?: string;
+  name?: string | null;
+  custom_data?: Record<string, unknown> | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+/** webhook 的 customer.created / customer.updated 也走这个，字段与 API 一致 */
+export function normalizeCustomer(raw: RawCustomer): PaddleCustomer {
+  return {
+    id: raw.id,
+    email: (raw.email ?? "").trim(),
+    name: raw.name ?? null,
+    customData: raw.custom_data ?? null,
+    createdAt: toMs(raw.created_at),
+    updatedAt: toMs(raw.updated_at),
+    raw,
+  };
 }
 
 /**
@@ -350,7 +380,7 @@ function customerIdFromConflict(detail: unknown): string | null {
 /** 查重（Paddle 按邮箱唯一），没有就建一个，用于结算页预填邮箱与发票投递 */
 export async function ensureCustomer(
   env: Env,
-  opts: { email: string; name?: string | null },
+  opts: { email: string; name?: string | null; userId?: string | null },
 ): Promise<string | null> {
   const email = opts.email.trim();
   if (!email) return null;
@@ -364,7 +394,12 @@ export async function ensureCustomer(
   try {
     const created = await paddleRequest<RawCustomer>(env, "/customers", {
       method: "POST",
-      body: JSON.stringify({ email, ...(opts.name ? { name: opts.name } : {}) }),
+      body: JSON.stringify({
+        email,
+        ...(opts.name ? { name: opts.name } : {}),
+        // webhook 的 customer.created 靠它直接挂回站内用户，不必等邮箱匹配
+        ...(opts.userId ? { custom_data: { user_id: opts.userId } } : {}),
+      }),
     });
     return created?.id ?? null;
   } catch (e) {
@@ -383,6 +418,66 @@ export async function ensureCustomer(
 
     throw e;
   }
+}
+
+/** 主动查客户：webhook 丢了 / 本地镜像缺行时用来补齐 */
+export async function getPaddleCustomer(env: Env, customerId: string): Promise<PaddleCustomer> {
+  const raw = await paddleRequest<RawCustomer>(
+    env,
+    `/customers/${encodeURIComponent(customerId)}`,
+  );
+  return normalizeCustomer(raw);
+}
+
+/* ------------------------------- 客户门户 ------------------------------- */
+
+export interface PortalUrls {
+  /** 门户总览：发票、支付方式、订阅列表都从这里进 */
+  overview: string;
+  /** 指定订阅的深链（带 subscription_ids 才有） */
+  subscription: string | null;
+}
+
+interface RawPortalSession {
+  id: string;
+  customer_id: string;
+  urls?: {
+    general?: { overview?: string };
+    subscriptions?: Array<{ id?: string; cancel_subscription?: string; update_subscription_payment_method?: string }>;
+  };
+}
+
+/**
+ * 生成 Paddle 托管客户门户的免登录会话链接。
+ *
+ * 门户本身由 Paddle 托管：改支付方式、下载发票、取消订阅都在那边完成，
+ * 我们只在服务端换一个短时效链接出来。会话是临时的，**不能缓存**，每次点击重新生成。
+ */
+export async function createPortalSession(
+  env: Env,
+  opts: { customerId: string; subscriptionId?: string | null },
+): Promise<PortalUrls> {
+  const body = opts.subscriptionId ? { subscription_ids: [opts.subscriptionId] } : {};
+  const raw = await paddleRequest<RawPortalSession>(
+    env,
+    `/customers/${encodeURIComponent(opts.customerId)}/portal-sessions`,
+    { method: "POST", body: JSON.stringify(body) },
+  );
+
+  const overview = raw?.urls?.general?.overview ?? "";
+  if (!overview) {
+    throw new PaddleError("portal session 未返回 overview 链接", 502, raw);
+  }
+
+  const deep = opts.subscriptionId
+    ? raw.urls?.subscriptions?.find((s) => s.id === opts.subscriptionId)
+    : raw.urls?.subscriptions?.[0];
+
+  return {
+    overview,
+    subscription:
+      deep?.cancel_subscription ?? deep?.update_subscription_payment_method ?? null,
+  };
 }
 
 /* --------------------------------- 订阅 --------------------------------- */
@@ -434,6 +529,8 @@ export function normalizeSubscription(raw: RawSubscription): PaddleSubscription 
     nextBilledAt: toMs(raw.next_billed_at),
     cancelAtPeriodEnd: raw.scheduled_change?.action === "cancel",
     canceledAt: toMs(raw.canceled_at),
+    scheduledChangeAction: raw.scheduled_change?.action ?? null,
+    scheduledChangeAt: toMs(raw.scheduled_change?.effective_at),
     updatedAt: raw.updated_at ?? null,
     customData: raw.custom_data ?? null,
     raw,

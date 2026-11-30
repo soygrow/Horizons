@@ -17,11 +17,13 @@ import { verifySession, SESSION_COOKIE } from "../lib/session";
 import {
   cancelPaddleSubscription,
   createCheckout,
+  createPortalSession,
   ensureCustomer,
   getPaddleSubscription,
   getPaddleTransaction,
   isPaddleConfigured,
   isProduction,
+  normalizeCustomer,
   normalizeSubscription,
   PaddleError,
   paddleEnv,
@@ -32,11 +34,13 @@ import {
   supportsOneTime,
   verifyPaddleSignature,
   type Currency,
+  type PaddleCustomer,
   type PaddleSubscription,
   type PaddleTransaction,
   type PlanId,
   type RawSubscription,
 } from "../lib/paddle";
+import { hasPaidAccess, subscriptionGrantUntil } from "../lib/entitlement";
 
 export const billing = new Hono<{ Bindings: Env }>();
 
@@ -98,6 +102,89 @@ async function resolveUserId(
 }
 
 /**
+ * 镜像 Paddle 客户（customer.created / customer.updated）。
+ *
+ * 幂等：customer_id 是主键，重复投递只是覆盖同样的值；客户资料变更（改名、改邮箱）也走这条路径。
+ * 归属回退顺序：custom_data.user_id → customers 已有行 → users.paddle_customer_id → 邮箱精确匹配。
+ * 全对不上（比如后台手工建的客户）也照样落库，只是 user_id 留空，后续下单时还能靠邮箱补齐。
+ */
+async function saveCustomer(env: Env, customer: PaddleCustomer): Promise<boolean> {
+  if (!customer.id) return false;
+
+  const now = Date.now();
+  let userId = userIdFromCustom(customer.customData);
+
+  if (!userId) {
+    const linked = await env.DB.prepare("SELECT user_id FROM customers WHERE customer_id = ?")
+      .bind(customer.id)
+      .first<{ user_id: string | null }>();
+    userId = linked?.user_id ?? null;
+  }
+
+  if (!userId) {
+    const byCustomer = await env.DB.prepare("SELECT id FROM users WHERE paddle_customer_id = ?")
+      .bind(customer.id)
+      .first<{ id: string }>();
+    userId = byCustomer?.id ?? null;
+  }
+
+  if (!userId && customer.email) {
+    const byEmail = await env.DB.prepare("SELECT id FROM users WHERE lower(email) = lower(?)")
+      .bind(customer.email)
+      .first<{ id: string }>();
+    userId = byEmail?.id ?? null;
+  }
+
+  const statements = [
+    env.DB.prepare(
+      `INSERT INTO customers (customer_id, user_id, email, name, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(customer_id) DO UPDATE SET
+         user_id = COALESCE(excluded.user_id, customers.user_id),
+         email = excluded.email,
+         name = excluded.name,
+         updated_at = MAX(customers.updated_at, excluded.updated_at)`,
+    ).bind(
+      customer.id,
+      userId,
+      customer.email,
+      customer.name,
+      customer.createdAt ?? now,
+      customer.updatedAt ?? now,
+    ),
+  ];
+
+  if (userId) {
+    // users 上的映射保留下来：老代码（结算、resume）仍在读它
+    statements.push(
+      env.DB.prepare(
+        "UPDATE users SET paddle_customer_id = COALESCE(paddle_customer_id, ?), updated_at = ? WHERE id = ?",
+      ).bind(customer.id, now, userId),
+    );
+  }
+
+  await env.DB.batch(statements);
+  return true;
+}
+
+/**
+ * 站内用户 → Paddle 客户 ID。只信服务端会话，绝不接受前端传来的 customer_id。
+ * 优先用 customers 镜像（最新），回退到 users.paddle_customer_id（老数据）。
+ */
+async function customerIdForUser(env: Env, userId: string): Promise<string | null> {
+  const row = await env.DB.prepare(
+    `SELECT COALESCE(
+              (SELECT customer_id FROM customers WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1),
+              paddle_customer_id
+            ) AS cid
+       FROM users WHERE id = ?`,
+  )
+    .bind(userId, userId)
+    .first<{ cid: string | null }>();
+  return row?.cid ?? null;
+}
+
+/**
  * 把 Paddle 订阅镜像到 D1，并同步权益缓存。
  * 幂等：同一订阅重复投递只是覆盖同样的值；乱序投递以 updated_at 较新者为准。
  */
@@ -133,8 +220,8 @@ async function saveSubscription(
     return false;
   }
 
-  const active = sub.status === "active" || sub.status === "trialing" || sub.status === "past_due";
-  const proUntil = active && sub.currentPeriodEnd ? sub.currentPeriodEnd : null;
+  // 权益口径统一走 lib/entitlement：期末取消（scheduled_change）不撤销，只有真 canceled 才停
+  const proUntil = subscriptionGrantUntil(sub);
 
   await env.DB.batch([
     // 同一用户只保留一条订阅；换订阅时把旧记录清掉
@@ -143,8 +230,9 @@ async function saveSubscription(
       `INSERT INTO subscriptions
          (id, user_id, customer_id, price_id, plan, status, currency, amount_cents,
           current_period_end, next_billed_at, cancel_at_period_end, canceled_at,
+          scheduled_change_action, scheduled_change_at,
           created_at, updated_at, raw)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          user_id = excluded.user_id,
          customer_id = excluded.customer_id,
@@ -157,6 +245,8 @@ async function saveSubscription(
          next_billed_at = excluded.next_billed_at,
          cancel_at_period_end = excluded.cancel_at_period_end,
          canceled_at = excluded.canceled_at,
+         scheduled_change_action = excluded.scheduled_change_action,
+         scheduled_change_at = excluded.scheduled_change_at,
          updated_at = excluded.updated_at,
          raw = excluded.raw`,
     ).bind(
@@ -172,6 +262,8 @@ async function saveSubscription(
       sub.nextBilledAt,
       sub.cancelAtPeriodEnd ? 1 : 0,
       sub.canceledAt,
+      sub.scheduledChangeAction,
+      sub.scheduledChangeAt,
       now,
       Number.isFinite(incomingUpdated) ? incomingUpdated : now,
       JSON.stringify(sub.raw).slice(0, 4000),
@@ -307,6 +399,8 @@ interface SubscriptionRow {
   next_billed_at: number | null;
   cancel_at_period_end: number;
   canceled_at: number | null;
+  scheduled_change_action: string | null;
+  scheduled_change_at: number | null;
 }
 
 /** 当前登录用户的订阅状态 + 最近订单 */
@@ -315,14 +409,20 @@ billing.get("/me", async (c) => {
   if (!session) return c.json({ error: "unauthorized" }, 401);
 
   const user = await c.env.DB.prepare(
-    "SELECT pro_until, paddle_customer_id FROM users WHERE id = ?",
+    `SELECT u.pro_until,
+            COALESCE(
+              (SELECT customer_id FROM customers WHERE user_id = u.id ORDER BY updated_at DESC LIMIT 1),
+              u.paddle_customer_id
+            ) AS customer_id
+       FROM users u WHERE u.id = ?`,
   )
     .bind(session.id)
-    .first<{ pro_until: number | null; paddle_customer_id: string | null }>();
+    .first<{ pro_until: number | null; customer_id: string | null }>();
 
   const sub = await c.env.DB.prepare(
     `SELECT id, status, plan, currency, amount_cents, current_period_end,
-            next_billed_at, cancel_at_period_end, canceled_at
+            next_billed_at, cancel_at_period_end, canceled_at,
+            scheduled_change_action, scheduled_change_at
        FROM subscriptions WHERE user_id = ?`,
   )
     .bind(session.id)
@@ -344,7 +444,7 @@ billing.get("/me", async (c) => {
     }>();
 
   const proUntil = user?.pro_until ?? null;
-  const isPro = typeof proUntil === "number" && proUntil > Date.now();
+  const isPro = hasPaidAccess(proUntil);
 
   const currency = currencyFor(c);
 
@@ -355,6 +455,8 @@ billing.get("/me", async (c) => {
     currency,
     plan: isPro ? "pro" : "free",
     proUntil,
+    // 有没有 Paddle 客户记录：没有就没法开门户（按钮置灰），前端据此决定是否显示入口
+    portalAvailable: Boolean(user?.customer_id),
     subscription: sub
       ? {
           status: sub.status,
@@ -365,10 +467,58 @@ billing.get("/me", async (c) => {
           nextBilledAt: sub.next_billed_at,
           cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
           canceledAt: sub.canceled_at,
+          scheduledChange: sub.scheduled_change_action
+            ? { action: sub.scheduled_change_action, at: sub.scheduled_change_at }
+            : null,
         }
       : null,
     orders: orders.results ?? [],
   });
+});
+
+/**
+ * 客户门户：换一个 Paddle 托管的免登录链接（改支付方式、下载发票、取消订阅都在 Paddle 那边做）。
+ *
+ * 两条硬规则：
+ * 1. 先验登录态，再谈客户。customer_id 只从服务端会话解析，前端传什么都不看；
+ * 2. 会话链接是短时效的，禁止缓存（no-store），也别塞进任何缓存层。
+ * 这是「重定向到门户」，不是自建账单页：我们不做支付方式表单，避免碰卡号。
+ */
+billing.post("/portal", async (c) => {
+  const session = await readSession(c);
+  if (!session) return c.json({ error: "unauthorized" }, 401);
+
+  if (!isPaddleConfigured(c.env)) {
+    return c.json({ error: "paddle_not_configured" }, 503);
+  }
+
+  try {
+    const customerId = await customerIdForUser(c.env, session.id);
+    if (!customerId) {
+      return c.json({ error: "no_customer", message: "还没有订阅记录，完成一次购买后即可使用" }, 404);
+    }
+
+    const sub = await c.env.DB.prepare(
+      `SELECT id FROM subscriptions
+        WHERE user_id = ? AND status IN ('active', 'trialing', 'past_due')
+        ORDER BY updated_at DESC LIMIT 1`,
+    )
+      .bind(session.id)
+      .first<{ id: string }>();
+
+    const urls = await createPortalSession(c.env, {
+      customerId,
+      subscriptionId: sub?.id ?? null,
+    });
+
+    return c.json(
+      { url: urls.overview, subscriptionUrl: urls.subscription },
+      200,
+      { "cache-control": "no-store" },
+    );
+  } catch (e) {
+    return paddleFailure(c, e, "portal");
+  }
 });
 
 /** 每个 isolate 内的短缓存：key 带国家/币种，不会把一个国家的价格发给另一个国家 */
@@ -477,13 +627,14 @@ billing.post("/checkout", async (c) => {
       .first<{ pro_until: number | null; active_sub: number }>();
 
     const proUntil = owner?.pro_until ?? null;
-    if ((typeof proUntil === "number" && proUntil > Date.now()) || owner?.active_sub) {
+    if (hasPaidAccess(proUntil) || owner?.active_sub) {
       return c.json({ error: "already_pro", proUntil }, 409);
     }
 
     const customerId = await ensureCustomer(c.env, {
       email: session.email,
       name: session.name,
+      userId: session.id,
     });
 
     const txn = await createCheckout(c.env, {
@@ -743,6 +894,14 @@ billing.post("/webhook", async (c) => {
             await grantOneTime(c.env, txn);
           }
         }
+        break;
+      }
+      case "customer.created":
+      case "customer.updated": {
+        await saveCustomer(
+          c.env,
+          normalizeCustomer(data as unknown as Parameters<typeof normalizeCustomer>[0]),
+        );
         break;
       }
       case "adjustment.created": {

@@ -45,6 +45,8 @@ interface Subscription {
   nextBilledAt: number | null;
   cancelAtPeriodEnd: boolean;
   canceledAt: number | null;
+  /** 期末取消/暂停这类「还没生效」的计划变更；不影响当前权益 */
+  scheduledChange: { action: string; at: number | null } | null;
 }
 
 interface BillingMe {
@@ -54,6 +56,8 @@ interface BillingMe {
   currency: "USD" | "CNY";
   plan: "free" | "pro";
   proUntil: number | null;
+  /** 有 Paddle 客户记录才能开门户（发票、支付方式、取消） */
+  portalAvailable: boolean;
   subscription: Subscription | null;
   orders: Order[];
 }
@@ -180,6 +184,7 @@ export function initAccount() {
     subNext: document.getElementById("acct-sub-next"),
     cancel: document.getElementById("acct-cancel"),
     resume: document.getElementById("acct-resume"),
+    portal: document.getElementById("acct-portal"),
     pending: document.getElementById("acct-pending"),
     pendingText: document.getElementById("acct-pending-text"),
     pendingPay: document.getElementById("acct-pending-pay"),
@@ -207,7 +212,7 @@ export function initAccount() {
       btn.disabled = next || btn.dataset.enabled !== "1";
       btn.classList.toggle("opacity-60", next);
     }
-    for (const btn of [els.cancel, els.resume, els.pendingPay]) {
+    for (const btn of [els.cancel, els.resume, els.portal, els.pendingPay]) {
       if (btn instanceof HTMLButtonElement) btn.disabled = next;
     }
   }
@@ -347,6 +352,9 @@ export function initAccount() {
     const showCancel = sub.status !== "canceled" && !sub.cancelAtPeriodEnd;
     els.cancel?.classList.toggle("hidden", !showCancel);
     els.resume?.classList.toggle("hidden", !showResume);
+
+    // 发票、改支付方式、退款记录都在 Paddle 门户里，没有客户记录就不显示入口
+    els.portal?.classList.toggle("hidden", !billing.portalAvailable);
   }
 
   function renderBilling(billing: BillingMe) {
@@ -815,6 +823,31 @@ export function initAccount() {
       } else {
         showNotice("恢复失败，请稍后重试或邮件联系我们。");
       }
+    });
+
+    /**
+     * Paddle 托管门户：服务端生成短时效链接后整页跳走。
+     * 不在前端拼 URL、也不接受任何 customer_id 入参——身份完全由会话决定。
+     */
+    els.portal?.addEventListener("click", async () => {
+      if (busy) return;
+      setBusy(true);
+      hideNotice();
+
+      const res = await postJson<{ url: string }>("/api/billing/portal", {});
+      setBusy(false);
+
+      const url = res.ok ? res.data?.url : null;
+      if (url) {
+        window.location.href = url;
+        return;
+      }
+
+      showNotice(
+        res.status === 404
+          ? "还没有订阅记录，完成一次购买后即可在这里管理发票和支付方式。"
+          : "门户打开失败，请稍后重试或邮件联系我们。",
+      );
     });
   }
 
