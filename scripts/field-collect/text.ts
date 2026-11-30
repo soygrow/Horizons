@@ -2,10 +2,11 @@
  * 文本类字段：AI 工具分类 / 核心功能 / 目标用户（文档第 1 节「自行提取」的三个）
  * 和首页关键词密度 / 文本总词数（文档第 6 节，AITDK 模式的本地等价物）。
  *
- * 分类这三个字段文档没给接口，只能靠模型理解页面内容。有 DEEPSEEK_API_KEY 就走 LLM，
+ * 分类这三个字段文档没给接口，只能靠模型理解页面内容。配了 LLM_API_KEY 就走 LLM，
  * 没 key 或调用失败退回关键词规则 —— 规则命中率明显更低，所以 actualSource 会写明
  * 走的是哪条路，避免把「规则猜的」当成「模型判断的」。
  */
+import { chatJSON, hasLLM, llmModel } from "../fetch/sources/llm";
 import { truncate } from "./util";
 
 export interface ProfileParsed {
@@ -72,59 +73,34 @@ function heuristicAudience(text: string): string | null {
 
 /* --------------------------------- LLM 分类 -------------------------------- */
 
-interface DeepSeekResp {
-  choices?: { message?: { content?: string } }[];
-  error?: { message?: string };
-}
-
-/** 调 DeepSeek 抽三个字段（POST，失败返回 null 交给规则兜底） */
+/** 调模型抽三个字段（失败返回 null 交给规则兜底），端点与模型名统一由 llm.ts 决定 */
 async function llmProfile(payload: {
   title: string;
   description: string;
   headings: string[];
   text: string;
 }): Promise<{ category: string; features: string; targetAudience: string } | null> {
-  const key = process.env.DEEPSEEK_API_KEY;
-  if (!key) return null;
+  if (!hasLLM()) return null;
 
-  const body = {
-    model: "deepseek-flash",
-    temperature: 0.2,
-    response_format: { type: "json_object" },
-    messages: [
-      {
-        role: "system",
-        content: "你是 AI 工具目录的字段整理助手，只输出合法 JSON。",
-      },
-      {
-        role: "user",
-        content: [
-          "根据官网信息输出 JSON：",
-          '{"category":"一级分类（AI 写作/AI 编程/AI 图像/AI 视频/AI 音频/AI 搜索与研究/AI 客服/AI Agent/自动化/AI 数据与分析/AI 营销与增长/AI 效率与办公/其他）",',
-          '"features":"核心功能，中文，3-6 个短语，用「；」分隔",',
-          '"targetAudience":"目标用户，中文一句话，20 字以内"}',
-          "",
-          `网站名称：${payload.title || "未知"}`,
-          `网站介绍：${payload.description || "无"}`,
-          `页面小标题：${payload.headings.slice(0, 8).join(" | ") || "无"}`,
-          `正文节选：${truncate(payload.text.replace(/\s+/g, " "), 3000)}`,
-        ].join("\n"),
-      },
-    ],
-  };
+  const system = "你是 AI 工具目录的字段整理助手，只输出合法 JSON。";
+  const user = [
+    "根据官网信息输出 JSON：",
+    '{"category":"一级分类（AI 写作/AI 编程/AI 图像/AI 视频/AI 音频/AI 搜索与研究/AI 客服/AI Agent/自动化/AI 数据与分析/AI 营销与增长/AI 效率与办公/其他）",',
+    '"features":"核心功能，中文，3-6 个短语，用「；」分隔",',
+    '"targetAudience":"目标用户，中文一句话，20 字以内"}',
+    "",
+    `网站名称：${payload.title || "未知"}`,
+    `网站介绍：${payload.description || "无"}`,
+    `页面小标题：${payload.headings.slice(0, 8).join(" | ") || "无"}`,
+    `正文节选：${truncate(payload.text.replace(/\s+/g, " "), 3000)}`,
+  ].join("\n");
 
   try {
-    const res = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(90_000),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as DeepSeekResp;
-    const content = data.choices?.[0]?.message?.content;
-    if (!content) return null;
-    const parsed = JSON.parse(content) as { category?: string; features?: string; targetAudience?: string };
+    const parsed = await chatJSON<{
+      category?: string;
+      features?: string;
+      targetAudience?: string;
+    }>(system, user, 1200, 0.2);
     if (!parsed.category && !parsed.features && !parsed.targetAudience) return null;
     return {
       category: (parsed.category ?? "").trim(),
@@ -149,7 +125,7 @@ export async function parseProfile(input: {
       features: llm.features || null,
       targetAudience: llm.targetAudience || null,
       source: "deepseek",
-      note: "DEEPSEEK_API_KEY 可用，走模型抽取",
+      note: `LLM 可用（${llmModel()}），走模型抽取`,
     };
   }
 
@@ -159,9 +135,7 @@ export async function parseProfile(input: {
     features: heuristicFeatures(input.headings, input.text),
     targetAudience: heuristicAudience(input.text),
     source: "heuristic",
-    note: process.env.DEEPSEEK_API_KEY
-      ? "LLM 调用失败，退回关键词规则"
-      : "未配置 DEEPSEEK_API_KEY，走关键词规则",
+    note: hasLLM() ? "LLM 调用失败，退回关键词规则" : "未配置 LLM_API_KEY，走关键词规则",
   };
 }
 

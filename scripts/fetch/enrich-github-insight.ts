@@ -356,7 +356,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   if (!hasLLM()) {
-    console.error("[insight] 未配置 DEEPSEEK_API_KEY（.env.local）");
+    console.error("[insight] 未配置 LLM_API_KEY（.env.local）");
     process.exit(1);
   }
   const { only, limit, force, local } = parseArgs();

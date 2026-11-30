@@ -517,7 +517,7 @@ async function main(): Promise<void> {
 
   // 4) LLM 生成（三次调用）
   if (!hasLLM()) {
-    console.error("[enrich-site] 未配置 DEEPSEEK_API_KEY");
+    console.error("[enrich-site] 未配置 LLM_API_KEY");
     process.exit(1);
   }
 

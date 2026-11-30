@@ -66,7 +66,7 @@ async function main(): Promise<void> {
   }
 
   if (!hasLLM()) {
-    console.error("[zh] 未配置 DEEPSEEK_API_KEY，无法翻译");
+    console.error("[zh] 未配置 LLM_API_KEY，无法翻译");
     process.exit(1);
   }
 

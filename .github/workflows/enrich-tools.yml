@@ -9,7 +9,7 @@ name: Enrich Tools (staging)
 #
 # 需要的仓库 Secrets：
 #   APIFY_TOKEN             vortex（准入已付费，富化命中 collect_raw 为 $0）+ SERP
-#   DEEPSEEK_API_KEY        AI 解读
+#   LLM_API_KEY        AI 解读
 # 配不全时可用「仅免费字段」模式（free_only=true）跳过付费项。
 #
 # DataForSEO 已于 2026-11 下线：它给的「搜索流量」与页面展示的「总访问量」
@@ -96,7 +96,10 @@ jobs:
       - name: 富化已确认候选
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           # 富化状态与字段体检报告写库（后台只读库）
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

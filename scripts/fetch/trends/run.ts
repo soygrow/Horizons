@@ -572,7 +572,7 @@ async function main(): Promise<void> {
 
   // --no-enrich 只采曲线与趋势分，本来就不花 token；没配 key 也该能跑
   if (!args.noEnrich && !hasLLM()) {
-    console.error("[trends] 未配置 DEEPSEEK_API_KEY，富化无法进行；可先用 --dry 查看排队结果");
+    console.error("[trends] 未配置 LLM_API_KEY，富化无法进行；可先用 --dry 查看排队结果");
     process.exit(1);
   }
 

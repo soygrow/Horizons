@@ -58,7 +58,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 
 async function main(): Promise<void> {
   if (!hasLLM()) {
-    console.error("[models-zh] 未配置 DEEPSEEK_API_KEY，请在 .env.local 填写");
+    console.error("[models-zh] 未配置 LLM_API_KEY，请在 .env.local 填写");
     process.exit(1);
   }
   const dry = process.argv.includes("--dry");

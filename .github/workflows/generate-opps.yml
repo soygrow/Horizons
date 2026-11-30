@@ -7,7 +7,7 @@ name: 机会榜生成
 # 发布是另一条流水线（publish-opps-batch.yml），必须人工再点一次。
 #
 # 需要的仓库 Secrets：
-#   DEEPSEEK_API_KEY        生成正文与证据引用
+#   LLM_API_KEY        生成正文与证据引用
 #   CLOUDFLARE_API_TOKEN    还原四个榜单基线 + 写候选池
 #   CLOUDFLARE_ACCOUNT_ID
 #   D1_DATABASE_ID
@@ -34,9 +34,9 @@ on:
         required: false
         default: ""
       model:
-        description: "模型"
+        description: "模型（留空 = 用仓库 Variables 里的 LLM_MODEL）"
         required: false
-        default: "deepseek-v4-pro"
+        default: ""
       job_id:
         description: "后台任务 ID（仅回显，便于对日志）"
         required: false
@@ -97,7 +97,10 @@ jobs:
           OPPS_EXCLUDE: ${{ inputs.exclude }}
           OPPS_COUNT: ${{ inputs.count }}
           OPPS_MODEL: ${{ inputs.model }}
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           LLM_TIMEOUT_MS: "300000"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

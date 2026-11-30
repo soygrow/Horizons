@@ -16,20 +16,19 @@
  * 证据必须是四个榜单的真实主键 —— 构建期会逐个回查，引用不存在的 slug
  * 会让整次构建失败，所以这里先生成前拦住，别把问题留给构建。
  */
-import "../config"; // 副作用导入：本地运行时加载 .env.local 里的 DEEPSEEK_API_KEY
+import "../config"; // 副作用导入：本地运行时加载 .env.local 里的 LLM_API_KEY
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { syncCandidates } from "../../admin/board-items";
-import { chatJSON } from "../sources/llm";
+import { chatJSON, llmModel } from "../sources/llm";
 
 const ROOT = process.cwd();
 const STAGING = join(ROOT, "content/opportunities-staging.json");
 const CONTENT = join(ROOT, "content/opportunities.json");
 const POLICY = join(ROOT, "docs/16-机会榜收录原则.md");
 
-const DEFAULT_MODEL = "deepseek-flash";
 const BATCH_RE = /^\d{4}-W\d{2}$/;
 
 interface Args {
@@ -73,7 +72,7 @@ function parseArgs(argv: string[]): Args {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
-    model: pick("model") || process.env.OPPS_MODEL || DEFAULT_MODEL,
+    model: pick("model") || process.env.OPPS_MODEL || llmModel(),
     dry: argv.includes("--dry"),
     writeD1: !argv.includes("--no-d1"),
   };
@@ -763,6 +762,7 @@ async function main(): Promise<void> {
       // max_tokens 给到 16000：scoreBasis 要引用具体数字后，单条完整 JSON 会逼近 8k
       // 上限，三条证据 + 五维打分 + 路径/结果/风险全写满时 8000 会被截断。
       // deepseek-flash（V4.1-Flash-1017）的 maxOutput 达 90 万+，16000 在其能力内，且单价约为 pro 的 1/3。
+      // 换成输出上限更低的模型时不必改这里：配 LLM_MAX_OUTPUT，chatJSON 会取两者较小值。
       const res = await chatJSON<{ opportunity?: Opportunity }>(system, prompt, 16000, 0.7, args.model);
       const opp = res.opportunity;
       if (!opp) {

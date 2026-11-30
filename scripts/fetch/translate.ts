@@ -70,7 +70,7 @@ export async function translateInPlace(
   }
   if (!hasLLM()) {
     log(
-      `::warning::[zh] 未配置 DEEPSEEK_API_KEY，${targets.length} 条描述保持英文（后台会显示原文）`,
+      `::warning::[zh] 未配置 LLM_API_KEY，${targets.length} 条描述保持英文（后台会显示原文）`,
     );
     stats.failed = targets.length;
     return stats;

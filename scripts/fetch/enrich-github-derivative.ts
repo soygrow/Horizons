@@ -98,7 +98,7 @@ async function main() {
     : [];
 
   if (!hasLLM()) {
-    console.error("未配置 DEEPSEEK_API_KEY，无法生成加工空间评估");
+    console.error("未配置 LLM_API_KEY，无法生成加工空间评估");
     process.exit(1);
   }
 

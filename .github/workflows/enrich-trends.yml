@@ -51,7 +51,10 @@ jobs:
 
       - name: 富化选中词
         env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           SLUGS: ${{ inputs.slugs }}
           JOB_ID: ${{ inputs.job_id }}
           # 富化结果写库（后台只读库）

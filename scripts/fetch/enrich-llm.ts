@@ -129,7 +129,7 @@ async function translateDescriptions(tools: AITool[], dry: boolean, limit: numbe
 
 async function main(): Promise<void> {
   if (!hasLLM()) {
-    console.error("[llm] 未配置 DEEPSEEK_API_KEY，请在 .env.local 填写");
+    console.error("[llm] 未配置 LLM_API_KEY，请在 .env.local 填写");
     process.exit(1);
   }
   const dry = process.argv.includes("--dry");

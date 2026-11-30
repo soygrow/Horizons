@@ -438,7 +438,8 @@ export const opps = makeRoutes({
 const OPP_BATCH_RE = /^\d{4}-W\d{2}$/;
 /** 线上每批固定 5 条 */
 const OPP_BATCH_SIZE = 5;
-const OPP_MODEL = "deepseek-flash";
+/** 留空：模型由 generate-opps.yml 的仓库 Variables `LLM_MODEL` 决定，换供应商不用改 Worker */
+const OPP_MODEL = "";
 
 /**
  * 某批次的可发布条数、已拒绝条数、已废弃条数。

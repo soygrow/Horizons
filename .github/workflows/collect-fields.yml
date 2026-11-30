@@ -9,7 +9,7 @@ name: Collect Fields (新采集方案验证)
 #
 # 需要的仓库 Secrets：
 #   APIFY_TOKEN              Similarweb / Google SERP Actor（没配则该部分字段为「未采集」）
-#   DEEPSEEK_API_KEY         分类 / 核心功能 / 目标用户（没配则退回关键词规则）
+#   LLM_API_KEY         分类 / 核心功能 / 目标用户（没配则退回关键词规则）
 #   CLOUDFLARE_API_TOKEN     写 D1 + 上传截图到 R2（需要 D1 Edit 与 R2 Edit 权限）
 #   CLOUDFLARE_ACCOUNT_ID
 #   D1_DATABASE_ID
@@ -62,7 +62,10 @@ jobs:
           TARGET_URL: ${{ inputs.url }}
           JOB_ID: ${{ inputs.job_id }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
