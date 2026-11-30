@@ -28,13 +28,17 @@ export const adminDaily = new Hono<{ Bindings: Env }>();
 
 const WORKFLOW = "daily.yml";
 const MAX_ISSUES = 12;
-const MODES = ["fetch", "build", "compose", "publish", "all"];
+const MODES = ["fetch", "build", "compose", "publish", "regen", "all"];
 
 interface DigestItem {
   id: string;
   title: string;
+  headline?: string;
+  status?: "drafted" | "discarded";
+  tier?: "headline" | "brief";
+  detail?: { background?: string; coreEvent?: string; keyChange?: string; keyData?: string[] };
+  why?: { coreValue?: string; industryImpact?: string; trend?: string; opportunity?: string; action?: string } | string;
   summary?: string;
-  why?: string;
   score?: number;
   category?: string;
   evidence?: string;
@@ -130,8 +134,8 @@ adminDaily.get("/issues", async (c) => {
              * 只看标题不够——情报的价值就在那几句话里，所以带上摘要。
              */
             top: (modules[0]?.items ?? []).slice(0, 3).map((i) => ({
-              title: i.title,
-              summary: i.summary ?? "",
+              title: i.headline ?? i.title,
+              summary: i.detail?.coreEvent ?? i.summary ?? "",
             })),
           },
         ];
@@ -286,16 +290,16 @@ adminDaily.get("/draft/:date", async (c) => {
  * 现在直接改 D1 里的 `digest_issues.payload`：这一期的主副本只有这一份，
  * 改完顺手派一次站点部署（静态页要重新构建才看得到），不用再点「发布本期」。
  *
- * 只允许改 summary / why / missing 三个纯文本字段。标题是原文标题，改了就没法
- * 核对出处；分数、证据等级是算法结论，手改会让人分不清哪句是机器判断。
+ * 只允许改标题 / 核心事件 / 核心价值三个纯文本字段。分数、热度、来源是
+ * 算法与可核实事实，手改会让人分不清哪句是机器判断、哪个数字是材料给的。
  */
 adminDaily.post("/items", async (c) => {
   type EditBody = {
     date?: string;
     id?: string;
-    summary?: string;
-    why?: string;
-    missing?: string;
+    headline?: string;
+    coreEvent?: string;
+    coreValue?: string;
   };
   const body = await c.req.json<EditBody>().catch(() => ({} as EditBody));
 
@@ -306,15 +310,9 @@ adminDaily.post("/items", async (c) => {
   }
   if (!id) return c.json({ error: "bad_id", detail: "缺少条目 id" }, 400);
 
-  const summary = body.summary === undefined ? undefined : String(body.summary).trim();
-  const why = body.why === undefined ? undefined : String(body.why).trim();
-  const missing = body.missing === undefined ? undefined : String(body.missing).trim();
-  if (summary === "" || why === "") {
-    return c.json(
-      { error: "empty_text", detail: "「发生了什么」和「所以呢」都不能空——这两句就是这条情报本身" },
-      400,
-    );
-  }
+  const headline = body.headline === undefined ? undefined : String(body.headline).trim();
+  const coreEvent = body.coreEvent === undefined ? undefined : String(body.coreEvent).trim();
+  const coreValue = body.coreValue === undefined ? undefined : String(body.coreValue).trim();
 
   const row = await c.env.DB.prepare("SELECT payload FROM digest_issues WHERE date = ?")
     .bind(date)
@@ -335,11 +333,15 @@ adminDaily.post("/items", async (c) => {
   for (const mod of digest.modules ?? []) {
     for (const item of mod.items) {
       if (item.id !== id) continue;
-      if (summary !== undefined) item.summary = summary;
-      if (why !== undefined) item.why = why;
-      if (missing !== undefined) {
-        if (missing) item.missing = missing;
-        else delete item.missing;
+      if (headline !== undefined && headline !== "") item.headline = headline;
+      if (coreEvent !== undefined && coreEvent !== "") {
+        item.detail = { ...(item.detail ?? {}), coreEvent };
+      }
+      if (coreValue !== undefined && coreValue !== "") {
+        item.why =
+          typeof item.why === "object" && item.why !== null
+            ? { ...item.why, coreValue }
+            : { coreValue };
       }
       hit = true;
     }
@@ -357,11 +359,6 @@ adminDaily.post("/items", async (c) => {
     return c.json({ error: "write_failed", detail }, 502);
   }
 
-  /*
-   * 静态站不改文件不会自己更新：库里改了、仓库里没有提交，就必须显式派一次构建。
-   * 派发要等 ~11 秒才拿到 run id，这里不阻塞响应 —— 手改后立刻返回更顺手，
-   * 部署失败也会在「运行记录」里看到。
-   */
   const cfg = ghConfig(c.env);
   if (cfg) {
     try {
@@ -382,6 +379,75 @@ adminDaily.post("/items", async (c) => {
     detail: cfg
       ? "已写入 D1，并已请求重新部署站点（约 20 分钟生效）。"
       : "已写入 D1；未配置 GitHub Token，需手动触发一次部署才能在前台看到。",
+  });
+});
+
+/**
+ * 废弃单条：把该条 status 标记为 discarded，发布时被过滤掉。
+ *
+ * 与「废弃整期」不同，这里只动一期里的一条，其余条照常预览/发布。
+ * 已发布的期也可以废弃单条 —— 但需要重新发布一期才会从榜单消失，
+ * 这一步只改草稿态（digest_issues），不动已建的榜单名次。
+ */
+adminDaily.post("/items/discard", async (c) => {
+  const body = await c.req
+    .json<{ date?: string; id?: string }>()
+    .catch(() => ({}) as { date?: string; id?: string });
+  const date = String(body.date ?? "").trim();
+  const id = String(body.id ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return c.json({ error: "bad_date", detail: "日期格式应为 YYYY-MM-DD" }, 400);
+  }
+  if (!id) return c.json({ error: "bad_id", detail: "缺少条目 id" }, 400);
+
+  const row = await c.env.DB.prepare("SELECT payload FROM digest_issues WHERE date = ?")
+    .bind(date)
+    .first<{ payload: string }>()
+    .catch(() => null);
+  if (!row) return c.json({ error: "not_found", detail: `库里没有 ${date} 这一期` }, 404);
+
+  let digest: DigestFile;
+  try {
+    digest = JSON.parse(row.payload) as DigestFile;
+  } catch {
+    return c.json({ error: "read_failed", detail: `${date} 这一期的 payload 不是合法 JSON` }, 502);
+  }
+
+  let hit = false;
+  for (const mod of digest.modules ?? []) {
+    for (const item of mod.items) {
+      if (item.id !== id) continue;
+      item.status = "discarded";
+      hit = true;
+    }
+  }
+  if (!hit) return c.json({ error: "item_not_found", detail: `${date} 这一期里没有这条` }, 404);
+
+  try {
+    await c.env.DB.prepare("UPDATE digest_issues SET payload = ?, updated_at = ? WHERE date = ?")
+      .bind(JSON.stringify(digest), Date.now(), date)
+      .run();
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : String(e);
+    return c.json({ error: "write_failed", detail }, 502);
+  }
+
+  const cfg = ghConfig(c.env);
+  if (cfg) {
+    try {
+      c.executionCtx.waitUntil(
+        dispatchWorkflow(cfg, "deploy-site.yml", { reason: `废弃 ${date} 第 ${id} 条` }).catch(
+          () => undefined,
+        ),
+      );
+    } catch {
+      // 非 Workers 运行时（本地 node 预览）没有 executionCtx，忽略即可
+    }
+  }
+
+  return c.json({
+    ok: true,
+    detail: cfg ? `已废弃 ${id}，站点重新构建后不再出现。` : `已废弃 ${id}；需手动触发部署。`,
   });
 });
 
@@ -452,12 +518,12 @@ adminDaily.post("/run", async (c) => {
   if (!cfg) return c.json(notConfigured(c.env), 400);
 
   const body = await c.req
-    .json<{ mode?: string; date?: string }>()
-    .catch(() => ({}) as { mode?: string; date?: string });
+    .json<{ mode?: string; date?: string; ids?: string; count?: number }>()
+    .catch(() => ({}) as { mode?: string; date?: string; ids?: string; count?: number });
 
   const mode = String(body.mode ?? "all");
   if (!MODES.includes(mode)) {
-    return c.json({ error: "bad_mode", detail: "mode 只接受 fetch / build / compose / publish / all" }, 400);
+    return c.json({ error: "bad_mode", detail: "mode 只接受 fetch / build / compose / publish / regen / all" }, 400);
   }
 
   // 日期为空表示「今天」，由 workflow 按 UTC+8 计算；给了就必须是完整日期
@@ -466,9 +532,19 @@ adminDaily.post("/run", async (c) => {
     return c.json({ error: "bad_date", detail: "日期格式应为 YYYY-MM-DD" }, 400);
   }
 
+  // regen 需要指明重新生成哪几条：ids 给具体事件 id（逗号分隔），count 给「补采 N 条」
+  const ids = String(body.ids ?? "").trim();
+  const count = Number(body.count ?? 0) || 0;
+  if (mode === "regen" && !ids && count <= 0) {
+    return c.json({ error: "bad_regen", detail: "regen 需要 ids（逗号分隔）或 count（补采条数）" }, 400);
+  }
+
   try {
-    const run = await dispatchWorkflow(cfg, WORKFLOW, { mode, date });
-    return c.json({ ok: true, mode, date: date || null, run });
+    const inputs: Record<string, string> = { mode, date };
+    if (ids) inputs.ids = ids;
+    if (count > 0) inputs.count = String(count);
+    const run = await dispatchWorkflow(cfg, WORKFLOW, inputs);
+    return c.json({ ok: true, mode, date: date || null, ids: ids || null, count: count || null, run });
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e);
     return c.json({ error: "dispatch_failed", detail }, 502);

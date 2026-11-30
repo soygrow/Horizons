@@ -80,6 +80,12 @@ export interface Event {
 export type EvidenceLevel = "verified" | "pending" | "rumor";
 /** 四个模块，顺序即读者动作：知道 → 拿来用 → 算账 → 动手 */
 export type ModuleKey = "headline" | "tools" | "money" | "action";
+/**
+ * 一条情报的深浅：
+ *   headline —— 完整六块深度分析（标题 / 详情 / 相关信息 / 为什么重要 / 来源 / 图片）
+ *   brief    —— 结构化简洁版（标题 / 详情 / 为什么重要 / 来源，相关信息与图片可少）
+ */
+export type ItemTier = "headline" | "brief";
 
 export interface DigestSource {
   type: "official" | "repo" | "community" | "media";
@@ -88,33 +94,77 @@ export interface DigestSource {
   verified: boolean;
 }
 
+export interface IntelImage {
+  url: string;
+  caption: string;
+}
+
+export interface IntelRelated {
+  /** 历史进展 / 同类产品 / 竞争对手 / 技术生态 / 上下游 */
+  relation: string;
+  /** 独立的一句话内容总结，不是只给链接 */
+  summary: string;
+  label?: string;
+  url?: string;
+}
+
+export interface IntelDetail {
+  /** 事件背景：为什么会发生这件事 */
+  background: string;
+  /** 核心事件：具体发生了什么 */
+  coreEvent: string;
+  /** 关键变化：与之前相比有哪些不同 */
+  keyChange: string;
+  /** 关键数据：只写材料里出现的数字（参数 / 性能 / 规模 / 价格 / 时间） */
+  keyData: string[];
+}
+
+export interface IntelWhy {
+  /** 核心价值：这件事真正重要的地方 */
+  coreValue: string;
+  /** 行业影响：可能改变哪些技术、产品或市场格局 */
+  industryImpact: string;
+  /** 趋势判断：它反映了什么发展趋势 */
+  trend: string;
+  /** 机会洞察：可能出现哪些产品、商业或技术机会 */
+  opportunity: string;
+  /** 行动建议：开发者、创业者可以做什么 */
+  action: string;
+}
+
+/**
+ * 一条正式情报（六块结构，对应 docs/19）。
+ *
+ * 与旧版的区别：旧版每条只有 summary + why 两句模板话，这条是完整的深度分析。
+ * sources / signals / score / heat 是代码从原始材料算出来的（可核实，不靠模型），
+ * headline / detail / why / related 由 LLM 生成（见 analyze.ts）。
+ */
 export interface DigestItem {
   id: string;
-  /** 原文标题（本版不做机器翻译，保留可核对的原题） */
+  /** 单条状态：drafted=已生成可预览；discarded=已废弃（不发布）。发布后的状态由榜单体现 */
+  status: "drafted" | "discarded";
+  tier: ItemTier;
+  /** 中文情报标题：一句话说清发生了什么 + 核心价值 */
+  headline: string;
+  /** 原文标题，保留用于核对出处 */
   title: string;
-  summary: string;
-  why: string;
-  /** 抓取原文正文（去标签后的纯文本，截断存储），供摘要核实；抓取失败时为 undefined */
-  content?: string;
+  detail: IntelDetail;
+  related: IntelRelated[];
+  why: IntelWhy;
+  sources: DigestSource[];
+  images: IntelImage[];
   category: string;
-  evidence: EvidenceLevel;
-  /** 内部保留，前端只映射热度档位 */
   score: number;
   /** 1–5 */
   heat: number;
   firstSeenAt: string | null;
-  sources: DigestSource[];
-  /** 供页面展示的关键量：points / stars / starPerDay 等，来自原始材料 */
   signals: Record<string, number>;
-  /** 缺什么证据（仅 pending 会有，而 pending 已不再发布，字段只为兼容旧 payload 保留） */
-  missing?: string;
+  /** 抓取原文正文（去标签后的纯文本，截断存储），供后台核对；抓取失败时无此字段 */
+  content?: string;
 }
 
 /**
  * 一期的话头：页面第一屏就是它，条目列表围绕它展开。
- *
- * 以前页面一上来就是十几条标题，「今天发生了什么」要靠读者自己拼；
- * 现在先给一段总结（lead），再给三条要点（points），细节往下放。
  */
 export interface DailySummary {
   /** 2–3 句中文总结，讲清这一期的方向与量级 */

@@ -1,0 +1,247 @@
+import { analyzeEvent, digestSourceOf } from "./analyze";
+import { composeBrief } from "./compose";
+import { todayInTimezone } from "./config";
+import { mergeEvents } from "./events";
+import { allocate, isActionable, isBusiness, scoreEvent, type Scored } from "./score";
+import { fetchBodies } from "./sources/body";
+import { loadRawDigest } from "./store";
+import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
+import { createD1Client, d1Configured } from "../../admin/d1-client";
+import { saveDigestIssue } from "../../admin/digest-issues";
+
+/**
+ * 重新生成一期的部分条目：
+ *   --ids  evt_xxx,evt_yyy   重新分析这几条（覆盖原内容，其余条不动）
+ *   --count 3                补采 3 条（从 raw 里挑当前一期没有的高分事件，追加进来）
+ *
+ * 只在后台「情报生成」里用：预览后觉得某条不行 → 废弃或重新生成这条；
+ * 条数不够 → 补采 N 条。改动只落 digest_issues（不重新发榜），
+ * 发不发榜是「发布本期」那一步的事。
+ *
+ * 用法：
+ *   pnpm tsx scripts/fetch/daily/regen.ts --date 2026-11-27 --ids evt_20261127_01
+ *   pnpm tsx scripts/fetch/daily/regen.ts --date 2026-11-27 --count 3
+ */
+
+function argValue(name: string): string | undefined {
+  const hit = process.argv.slice(2).find((a) => a.startsWith(`${name}=`));
+  return hit ? hit.slice(name.length + 1) : undefined;
+}
+
+function tierOf(key: ModuleKey): ItemTier {
+  return key === "headline" ? "headline" : "brief";
+}
+
+/** 补采时给新事件定模块：复用 allocate 的判断口径（简化版） */
+function moduleOf(s: Scored): ModuleKey {
+  if (isBusiness(s)) return "money";
+  const primary = s.ev.items[0];
+  if (
+    primary.source === "github" ||
+    s.category === "open_source" ||
+    s.category === "ai_agent" ||
+    s.category === "ai_coding"
+  ) {
+    return "tools";
+  }
+  if (isActionable(s)) return "action";
+  return "tools";
+}
+
+function signalsOf(primary: RawItem): Record<string, number> {
+  const sig = primary.signals;
+  const out: Record<string, number> = {};
+  if (sig.points !== undefined) out.points = sig.points;
+  if (sig.comments !== undefined) out.comments = sig.comments;
+  if (sig.stars !== undefined) out.stars = sig.stars;
+  if (sig.starDelta !== undefined) out.starDelta = sig.starDelta;
+  if (sig.starPerDay !== undefined) out.starPerDay = sig.starPerDay;
+  return out;
+}
+
+/** 抓正文 + 深度分析，组装成一条新 DigestItem */
+async function analyzeItem(
+  s: Scored,
+  key: ModuleKey,
+  bodies: Map<string, { status: string; text: string | null }>,
+  peers: Array<{ title: string; url: string; label: string }>,
+): Promise<DigestItem> {
+  const primary = s.ev.items[0];
+  const content = bodies.get(s.ev.id)?.status === "ok" ? bodies.get(s.ev.id)!.text : null;
+  const analysis = await analyzeEvent({
+    event: s.ev,
+    category: s.category,
+    tier: tierOf(key),
+    content,
+    peers: peers.filter((p) => p.url !== primary.url),
+  });
+  return {
+    id: s.ev.id,
+    status: "drafted",
+    tier: tierOf(key),
+    headline: analysis.headline,
+    title: primary.title,
+    detail: analysis.detail,
+    related: analysis.related,
+    why: analysis.why,
+    sources: s.ev.items.map(digestSourceOf),
+    images: analysis.images,
+    category: s.category,
+    score: s.score,
+    heat: s.heat,
+    firstSeenAt: primary.firstSeenAt,
+    signals: signalsOf(primary),
+    ...(content ? { content: content.slice(0, 2000) } : {}),
+  };
+}
+
+async function readFromD1(date: string): Promise<Digest | null> {
+  if (!d1Configured()) return null;
+  const res = await createD1Client().query<{ payload: string }>(
+    "SELECT payload FROM digest_issues WHERE date = ?",
+    [date],
+  );
+  const row = res.results[0];
+  if (!row) return null;
+  try {
+    return JSON.parse(row.payload) as Digest;
+  } catch {
+    return null;
+  }
+}
+
+async function main(): Promise<void> {
+  const date = argValue("--date") ?? todayInTimezone();
+  const ids = (argValue("--ids") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const count = Number(argValue("--count") ?? 0) || 0;
+  if (ids.length === 0 && count <= 0) {
+    console.error("regen 需要 --ids（逗号分隔的事件 id）或 --count（补采条数）");
+    process.exit(1);
+  }
+
+  const raw = loadRawDigest(date);
+  if (!raw) {
+    console.error(`找不到 content/digest/raw/${date}.json，先运行 pnpm fetch:daily`);
+    process.exit(1);
+  }
+
+  const current = await readFromD1(date);
+  const events = mergeEvents(raw.items, date);
+  const scored: Scored[] = events.map((ev) => {
+    const rank = Math.max(...ev.items.map((i) => i.signals.rank ?? 0));
+    return scoreEvent(ev, rank);
+  });
+
+  // 当前一期已有的条目 id（用于「补采」避开重复）
+  const currentIds = new Set(
+    (current?.modules ?? []).flatMap((m) => m.items).map((i) => i.id),
+  );
+
+  // 确定要重新分析的事件
+  const targets: Array<{ s: Scored; key: ModuleKey }> = [];
+  const byId = new Map(scored.map((s) => [s.ev.id, s]));
+
+  if (ids.length > 0) {
+    for (const id of ids) {
+      const s = byId.get(id);
+      if (!s) {
+        console.warn(`[regen] 找不到事件 ${id}，跳过`);
+        continue;
+      }
+      // 保留它原来所在的模块（如果 current 里有）；否则按模块推断
+      const prevKey = (current?.modules ?? []).find((m) => m.items.some((i) => i.id === id))?.key;
+      targets.push({ s, key: prevKey ?? moduleOf(s) });
+    }
+  } else {
+    // 补采：从高分、已核验、不在当前一期里的事件里挑
+    const fresh = scored
+      .filter(
+        (s) => s.onTopic && s.evidence === "verified" && !s.ev.items[0].repeat && s.score >= 45 && !currentIds.has(s.ev.id),
+      )
+      .sort((a, b) => b.score - a.score)
+      .slice(0, count);
+    for (const s of fresh) targets.push({ s, key: moduleOf(s) });
+  }
+
+  if (targets.length === 0) {
+    console.log("[regen] 没有可重新生成的事件（可能都已在期里，或 raw 里没有更多达标候选）");
+    return;
+  }
+
+  console.log(`[regen] ${date}：重新分析 ${targets.length} 条`);
+
+  // 抓正文（RSS 目标）+ 深度分析
+  const bodyTargets = targets
+    .filter((t) => t.s.ev.items[0].source === "rss")
+    .map((t) => ({ id: t.s.ev.id, url: t.s.ev.items[0].url }));
+  const bodies = await fetchBodies(bodyTargets);
+
+  const peers = scored
+    .filter((s) => s.onTopic && s.evidence === "verified")
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 20)
+    .map((s) => {
+      const p = s.ev.items[0];
+      return { title: p.title, url: p.url, label: digestSourceOf(p).label };
+    });
+
+  const freshItems: DigestItem[] = [];
+  for (const t of targets) {
+    const item = await analyzeItem(t.s, t.key, bodies, peers);
+    freshItems.push(item);
+    console.log(`  ✓ ${t.key}/${item.id}：${item.headline.slice(0, 48)}`);
+  }
+
+  // 合并回 modules：替换同 id 的旧条，追加新条
+  const freshById = new Map(freshItems.map((i) => [i.id, i]));
+  const modules = (current?.modules ?? []).map((m) => ({
+    key: m.key,
+    items: m.items.map((i) => freshById.get(i.id) ?? i),
+  }));
+
+  // 追加「模块里还没有」的新条
+  const knownIds = new Set(modules.flatMap((m) => m.items).map((i) => i.id));
+  for (const item of freshItems) {
+    if (knownIds.has(item.id)) continue;
+    const key = targets.find((t) => t.s.ev.id === item.id)?.key ?? "tools";
+    let mod = modules.find((m) => m.key === key);
+    if (!mod) {
+      mod = { key, items: [] };
+      modules.push(mod);
+    }
+    mod.items.push(item);
+    knownIds.add(item.id);
+  }
+
+  // 各模块内按分数降序，头条在最前
+  const ORDER: ModuleKey[] = ["headline", "tools", "money", "action"];
+  modules.sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
+  for (const m of modules) m.items.sort((a, b) => b.score - a.score);
+
+  const digest: Digest = {
+    date,
+    generatedAt: new Date().toISOString(),
+    stats: current?.stats ?? { candidates: raw.items.length, merged: events.length, verified: 0, published: 0 },
+    brief: composeBrief(modules),
+    modules: modules.filter((m) => m.items.length > 0),
+    sourceHealth: current?.sourceHealth ?? raw.sources,
+  };
+
+  const ok = await saveDigestIssue(digest);
+  console.log(
+    ok
+      ? `[regen] 已写回 digest_issues（${date}，共 ${digest.modules.reduce((n, m) => n + m.items.length, 0)} 条）`
+      : `[regen] 未配置 D1 通道，未落库`,
+  );
+  if (digest.brief) {
+    console.log(`本期总结：${digest.brief.lead}`);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

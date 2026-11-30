@@ -2,23 +2,17 @@
 /**
  * 一期详情：总结 → 详细内容 → 其他信息。
  *
- * 第一屏给的是这一期的中文总结（brief），条目列表放在它下面 ——
- * 读者先知道「今天总体上发生了什么」，再决定要不要往下点开某一条。
- *
- * 只展示已核验的条目：过滤在 lib/digest.ts 的 publishedDigest 里做
- * （成稿阶段已经挡过一次，这里给旧期兜底），所以页面不再出现
- * 「待核实」徽章与「还缺什么」。
+ * 每条情报是六块深度结构，渲染统一走 IntelCard（头条展开、其余紧凑）。
+ * 只展示未废弃的条目：过滤在 lib/digest.ts 的 publishedDigest 里做。
  */
 import Base from "../../layouts/Base.astro";
+import IntelCard from "../../components/IntelCard.astro";
 import {
   digests,
   digestCounts,
   MODULE_META,
-  briefOf,
-  categoryLabel,
   formatDate,
   formatTime,
-  signalText,
   type Digest,
 } from "../../lib/digest";
 
@@ -41,11 +35,7 @@ let counter = 0;
 const rows = digest.modules.map((m) => ({
   ...MODULE_META[m.key],
   key: m.key,
-  items: m.items.map((item) => ({
-    ...item,
-    brief: briefOf(item),
-    rank: String(++counter).padStart(2, "0"),
-  })),
+  items: m.items.map((item) => ({ ...item, rank: ++counter })),
 }));
 
 const title = `每日情报 ${digest.date} · Horizons`;
@@ -74,7 +64,7 @@ const description = brief
       </div>
     </header>
 
-    <!-- 总结：这一屏就是这一期最重要的话 -->
+    <!-- 总结 -->
     {
       brief && (
         <section
@@ -117,97 +107,26 @@ const description = brief
       <span class="text-[11px] text-ink-muted">{digest.modules.length} 个模块 · {total} 条</span>
     </div>
 
-    {
-      rows.map((mod) => (
-        <section class="mt-8">
-          <div class="flex items-end justify-between gap-3 border-b border-border pb-2">
-            <div class="flex items-baseline gap-2">
+    <div class="mt-6 space-y-10">
+      {
+        rows.map((mod) => (
+          <section>
+            <div class="mb-4 flex items-baseline gap-2.5">
               <span class="font-mono text-[11px] text-ink-muted/70">{mod.no}</span>
               <h3 class="text-sm font-semibold text-ink">{mod.name}</h3>
               <span class="hidden text-[11px] text-ink-muted sm:inline">{mod.desc}</span>
+              <span class="ml-auto text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
             </div>
-            <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
-          </div>
 
-          <ul class="divide-y divide-border">
-            {mod.items.map((item) => (
-              <li id={item.id} class="flex gap-3 scroll-mt-24 py-5 sm:gap-4">
-                <div class="w-7 shrink-0 text-center">
-                  <span class="text-[11px] font-semibold text-ink-muted tabular-nums">
-                    {item.rank}
-                  </span>
-                  <div class="mt-1.5 flex flex-col items-center gap-[3px]" aria-hidden="true">
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <span
-                        class:list={[
-                          "h-[3px] w-3.5 rounded-full",
-                          i < item.heat ? "bg-primary" : "bg-ink-muted/20",
-                        ]}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-ink-muted">
-                    <span class="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-ink-secondary">
-                      {categoryLabel(item.category)}
-                    </span>
-                    {signalText(item).map((s) => (
-                      <span class="tabular-nums">{s}</span>
-                    ))}
-                  </div>
-
-                  {/* 中文正文在前：读者先读得懂，再决定要不要去看原标题 */}
-                  <p class="mt-2 max-w-[78ch] text-[15px] leading-[1.85] text-ink">
-                    {item.brief.fact}
-                  </p>
-                  <p class="mt-1.5 max-w-[78ch] text-[15px] leading-[1.85] text-ink-secondary">
-                    {item.brief.why}
-                  </p>
-
-                  <div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-muted">
-                    <span class="shrink-0">原文</span>
-                    {item.sources[0] ? (
-                      <a
-                        href={item.sources[0].url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        class="min-w-0 truncate text-ink-secondary underline decoration-border underline-offset-2 transition hover:text-primary"
-                        title={item.title}
-                      >
-                        {item.title}
-                      </a>
-                    ) : (
-                      <span class="min-w-0 truncate text-ink-secondary">{item.title}</span>
-                    )}
-                  </div>
-
-                  <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-muted">
-                    <span class="shrink-0">来源</span>
-                    {item.sources.map((s, i) => (
-                      <>
-                        {i > 0 && <span class="text-border-strong">/</span>}
-                        <a
-                          href={s.url}
-                          target="_blank"
-                          rel="noopener noreferrer nofollow"
-                          class="text-ink-secondary underline decoration-border underline-offset-2 transition hover:text-primary"
-                        >
-                          {s.label}
-                        </a>
-                      </>
-                    ))}
-                    <span class="text-border-strong">·</span>
-                    <span class="tabular-nums">首次发现 {formatTime(item.firstSeenAt)}</span>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))
-    }
+            <div class="space-y-4">
+              {mod.items.map((item) => (
+                <IntelCard item={item} rank={item.rank} />
+              ))}
+            </div>
+          </section>
+        ))
+      }
+    </div>
 
     <!-- 其他信息 -->
     <section class="mt-12 rounded-xl border border-border bg-surface p-4">

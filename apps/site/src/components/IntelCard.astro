@@ -1,0 +1,161 @@
+---
+/**
+ * 一条深度情报的渲染卡片，首页与详情页共用。
+ *
+ * tier = headline 时展示完整六块（标题 / 详情 / 相关信息 / 为什么重要 / 来源 / 图片）；
+ * tier = brief   时只展示标题 + 核心事件 + 核心价值 + 来源，紧凑排版。
+ */
+import {
+  categoryLabel,
+  signalText,
+  type DigestItem,
+  type IntelDetail,
+  type IntelWhy,
+} from "../lib/digest";
+
+interface Props {
+  item: DigestItem;
+  /** 排名序号（1 起），可选 */
+  rank?: number;
+}
+
+const { item, rank } = Astro.props;
+const detail: IntelDetail = item.detail ?? { background: "", coreEvent: "", keyChange: "", keyData: [] };
+const why: IntelWhy = (item.why as IntelWhy) ?? { coreValue: "", industryImpact: "", trend: "", opportunity: "", action: "" };
+const full = item.tier === "headline";
+const signals = signalText(item);
+
+const WHY_FIELDS: Array<{ key: keyof IntelWhy; label: string }> = [
+  { key: "coreValue", label: "核心价值" },
+  { key: "industryImpact", label: "行业影响" },
+  { key: "trend", label: "趋势判断" },
+  { key: "opportunity", label: "机会洞察" },
+  { key: "action", label: "行动建议" },
+];
+const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
+  { key: "background", label: "事件背景" },
+  { key: "coreEvent", label: "核心事件" },
+  { key: "keyChange", label: "关键变化" },
+];
+---
+
+<article id={item.id} class="scroll-mt-24 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+  <!-- 头部：序号 + 分类 + 热度 + 信号 -->
+  <div class="flex items-start gap-3 sm:gap-4">
+    {rank != null && (
+      <span class="mt-0.5 shrink-0 font-mono text-xs text-ink-muted tabular-nums">{String(rank).padStart(2, "0")}</span>
+    )}
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-ink-muted">
+        <span class="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-ink-secondary">{categoryLabel(item.category)}</span>
+        <span class="inline-flex items-center gap-[2px]" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, k) => (
+            <span class:list={["h-[3px] w-3 rounded-full", k < item.heat ? "bg-primary" : "bg-ink-muted/20"]} />
+          ))}
+        </span>
+        {signals.map((s) => <span class="tabular-nums">{s}</span>)}
+      </div>
+
+      <h3 class="mt-2 text-base font-semibold leading-snug text-ink sm:text-lg">{item.headline ?? item.title}</h3>
+    </div>
+  </div>
+
+  <!-- 图片（GitHub 仓库卡片图等，有才显示） -->
+  {item.images && item.images.length > 0 && (
+    <div class="mt-4 overflow-hidden rounded-xl border border-border">
+      <img
+        src={item.images[0].url}
+        alt={item.images[0].caption ?? item.headline}
+        loading="lazy"
+        class="aspect-[2/1] w-full object-cover"
+        referrerpolicy="no-referrer"
+      />
+    </div>
+  )}
+
+  <!-- 详情 -->
+  {full ? (
+    <div class="mt-4 space-y-2.5">
+      {DETAIL_FIELDS.map((f) =>
+        detail[f.key] ? (
+          <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
+            <span class="text-[11px] font-medium text-ink-muted">{f.label}</span>
+            <p class="text-[14px] leading-[1.85] text-ink">{detail[f.key]}</p>
+          </div>
+        ) : null,
+      )}
+      {detail.keyData.length > 0 && (
+        <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
+          <span class="text-[11px] font-medium text-ink-muted">关键数据</span>
+          <ul class="flex flex-wrap gap-1.5">
+            {detail.keyData.map((d) => (
+              <li class="rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-ink-secondary tabular-nums">{d}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  ) : (
+    <p class="mt-3 text-[14px] leading-[1.85] text-ink">{detail.coreEvent}</p>
+  )}
+
+  <!-- 为什么重要 -->
+  {full ? (
+    <div class="mt-4 rounded-xl border border-primary/15 bg-primary/[0.03] p-4">
+      <p class="text-[11px] font-semibold text-primary">为什么重要</p>
+      <div class="mt-2.5 space-y-2">
+        {WHY_FIELDS.map((f) =>
+          why[f.key] ? (
+            <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
+              <span class="text-[11px] font-medium text-ink-muted">{f.label}</span>
+              <p class="text-[13px] leading-[1.8] text-ink-secondary">{why[f.key]}</p>
+            </div>
+          ) : null,
+        )}
+      </div>
+    </div>
+  ) : (
+    why.coreValue ? (
+      <p class="mt-2.5 text-[13px] leading-[1.8] text-ink-secondary">{why.coreValue}</p>
+    ) : null
+  )}
+
+  <!-- 相关信息 -->
+  {full && item.related && item.related.length > 0 && (
+    <div class="mt-4">
+      <p class="text-[11px] font-semibold text-ink-muted">相关信息</p>
+      <ul class="mt-2 space-y-1.5">
+        {item.related.map((r) => (
+          <li class="flex gap-2 text-[13px] leading-relaxed text-ink-secondary">
+            <span class="shrink-0 rounded border border-border bg-surface-2 px-1 py-0.5 text-[10px] text-ink-muted">{r.relation}</span>
+            <span class="min-w-0">
+              {r.summary}
+              {r.url ? (
+                <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" class="ml-1 text-[11px] text-primary underline decoration-border underline-offset-2 hover:no-underline">
+                  {r.label ?? "出处"}
+                </a>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <!-- 来源 -->
+  <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border pt-3 text-[11px] text-ink-muted">
+    <span class="shrink-0 text-ink-muted">一手来源</span>
+    {item.sources.map((s) => (
+      <a
+        href={s.url}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        class="inline-flex items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-ink-secondary transition hover:border-border-strong hover:text-ink"
+      >
+        <span class:list={["h-1 w-1 rounded-full", s.verified ? "bg-emerald-500" : "bg-ink-muted"]} />
+        {s.label}
+      </a>
+    ))}
+    <span class="min-w-0 truncate text-ink-muted" title={item.title}>原文：{item.title}</span>
+  </div>
+</article>

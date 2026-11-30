@@ -5,16 +5,18 @@
  * 每次 `pnpm data` 先跑 scripts/admin/hydrate-digest.ts 把它们物化出来，
  * 之后照旧静态生成（/daily 与 /daily/[date] 都是纯静态路径）。
  *
- * 只发已核验的条目：成稿阶段就已经把缺一手材料的内容挡在外面（见
- * scripts/fetch/daily/score.ts 的 allocate），这里再过滤一次是给旧期兜底
- * —— 迁到 D1 之前的 payload 里还留着 pending 条目。
+ * 每条情报是六块深度结构（标题 / 详情 / 相关信息 / 为什么重要 / 来源 / 图片），
+ * 由 scripts/fetch/daily/analyze.ts 用 LLM 生成。旧期（迁到 D1 之前）是
+ * summary + why 两句结构，这里在读入时统一规整成新结构。
  */
 
 import { formatDate as formatYMD } from "./format";
 
-/** rumor 仅作内部判定，成稿里不会出现 */
+/* ------------------------------- 类型 ------------------------------- */
+
 export type EvidenceLevel = "verified" | "pending" | "rumor";
 export type ModuleKey = "headline" | "tools" | "money" | "action";
+export type ItemTier = "headline" | "brief";
 
 export interface DigestSource {
   type: "official" | "repo" | "community" | "media";
@@ -23,22 +25,57 @@ export interface DigestSource {
   verified: boolean;
 }
 
+export interface IntelImage {
+  url: string;
+  caption: string;
+}
+
+export interface IntelRelated {
+  relation: string;
+  summary: string;
+  label?: string;
+  url?: string;
+}
+
+export interface IntelDetail {
+  background: string;
+  coreEvent: string;
+  keyChange: string;
+  keyData: string[];
+}
+
+export interface IntelWhy {
+  coreValue: string;
+  industryImpact: string;
+  trend: string;
+  opportunity: string;
+  action: string;
+}
+
 export interface DigestItem {
   id: string;
+  status?: "drafted" | "discarded";
+  tier?: ItemTier;
+  /** 中文情报标题（新结构） */
+  headline?: string;
+  /** 原文标题 */
   title: string;
-  summary: string;
-  why: string;
+  detail?: IntelDetail;
+  related?: IntelRelated[];
+  why?: IntelWhy | string;
+  sources: DigestSource[];
+  images?: IntelImage[];
   category: string;
-  evidence: EvidenceLevel;
+  evidence?: EvidenceLevel;
   score: number;
   heat: number;
   firstSeenAt: string | null;
-  sources: DigestSource[];
   signals: Record<string, number>;
+  /** 旧结构字段，读入时规整进 detail/why 后删掉 */
+  summary?: string;
   missing?: string;
 }
 
-/** 一期的话头：页面第一屏显示它，条目列表围绕它展开（条目级的三句话见 DigestLine） */
 export interface DailySummary {
   lead: string;
   points: string[];
@@ -48,7 +85,6 @@ export interface Digest {
   date: string;
   generatedAt: string;
   stats: { candidates: number; merged: number; verified: number; published: number };
-  /** 成稿时算好；旧期没有这个字段，读入时用 deriveBrief 现算一份 */
   brief?: DailySummary;
   modules: Array<{ key: ModuleKey; items: DigestItem[] }>;
   sourceHealth: Array<{
@@ -60,6 +96,45 @@ export interface Digest {
     note: string | null;
     error: string | null;
   }>;
+}
+
+/* --------------------------- 旧结构 → 新结构 --------------------------- */
+
+function emptyDetail(): IntelDetail {
+  return { background: "", coreEvent: "", keyChange: "", keyData: [] };
+}
+function emptyWhy(): IntelWhy {
+  return { coreValue: "", industryImpact: "", trend: "", opportunity: "", action: "" };
+}
+
+/**
+ * 旧 payload 的每条是 `summary`（发生了什么）+ `why`（所以呢）两句。
+ * 迁到六块结构后，这两句对应 detail.coreEvent 与 why.coreValue，其余字段留空。
+ * 这样旧期（2026-10-30 / 2026-11-03）不用重跑也能按新页面渲染。
+ */
+function normalizeItem(item: DigestItem): DigestItem {
+  const next: DigestItem = { ...item };
+
+  if (typeof next.why === "string") {
+    const text = next.why;
+    next.why = { ...emptyWhy(), coreValue: text };
+  }
+  if (next.summary) {
+    next.detail = {
+      background: "",
+      coreEvent: next.summary,
+      keyChange: "",
+      keyData: [],
+    };
+    delete next.summary;
+  }
+  next.detail = next.detail ?? emptyDetail();
+  next.why = next.why ?? emptyWhy();
+  next.related = next.related ?? [];
+  next.images = next.images ?? [];
+  next.headline = next.headline || next.title;
+  next.tier = next.tier ?? (next.category ? "brief" : "headline");
+  return next;
 }
 
 const RAW = import.meta.glob<{ default: Digest }>("../../../../content/digest/*.json", {
@@ -74,15 +149,8 @@ function firstSentence(text: string, max = 80): string {
   return first.length > max ? `${first.slice(0, max)}…` : first;
 }
 
-/**
- * 旧期兜底的话头：与 scripts/fetch/daily/compose.ts 的 composeBrief 同口径。
- *
- * 新期在成稿时就写好了 brief，只有迁到 D1 之前的两期没有 —— 它们也不打算重跑，
- * 所以这里现算一份，免得首页对旧期是「十几条标题堆着」、对新期是「先有一段话」。
- */
+/** 旧期兜底的话头：与 scripts/fetch/daily/compose.ts 的 composeBrief 同口径 */
 function deriveBrief(modules: Digest["modules"]): DailySummary {
-  // 这里不能调 categoryLabel：CATEGORY_LABEL 是 const，module 顶层初始化
-  // digests 时会撞上 TDZ（Cannot access 'CATEGORY_LABEL' before initialization）。
   const ZH: Record<string, string> = {
     model_release: "模型发布",
     product_launch: "产品发布",
@@ -94,8 +162,9 @@ function deriveBrief(modules: Digest["modules"]): DailySummary {
   };
   const zh = (key: string) => ZH[key] ?? key;
 
-  const all = modules.flatMap((m) => m.items);
-  const countOf = (key: ModuleKey): number => modules.find((m) => m.key === key)?.items.length ?? 0;
+  const all = modules.flatMap((m) => m.items).filter((i) => i.status !== "discarded");
+  const countOf = (key: ModuleKey): number =>
+    modules.find((m) => m.key === key)?.items.filter((i) => i.status !== "discarded").length ?? 0;
 
   const tally = new Map<string, number>();
   for (const item of all) tally.set(item.category, (tally.get(item.category) ?? 0) + 1);
@@ -104,23 +173,16 @@ function deriveBrief(modules: Digest["modules"]): DailySummary {
     .slice(0, 2)
     .map(([key, n]) => `${zh(key)} ${n} 条`);
 
-  /*
-   * 第一句要给「今天最值得看的一件事」，不能只报数量。
-   * 头条首条是按分数排下来的第一条，用「来源 + 类别」起头，
-   * 中文可读且不引入原文没有的判断（英文标题留在下面当出处）。
-   */
-  const first = countOf("headline") > 0
-    ? modules.find((m) => m.key === "headline")?.items[0]
-    : all[0];
+  const first = modules.find((m) => m.key === "headline")?.items.find((i) => i.status !== "discarded") ?? all[0];
   const opener = first
-    ? `今天最值得先看的是 ${first.sources[0]?.label ?? "一条官方消息"}的 ${zh(first.category)}消息`
+    ? `今天最值得先看的是 ${first.sources[0]?.label ?? "一条官方消息"} 的 ${zh(first.category)}消息`
     : "";
 
-  const parts: string[] = [];
-  if (topCats.length > 0) parts.push(`${topCats.join("、")}，是变动最集中的方向`);
   const tools = countOf("tools");
   const money = countOf("money");
   const action = countOf("action");
+  const parts: string[] = [];
+  if (topCats.length > 0) parts.push(`${topCats.join("、")}，是变动最集中的方向`);
   if (tools > 0) parts.push(`${tools} 个能直接上手的项目`);
   if (money > 0) parts.push(`${money} 条成本或定价变化`);
   if (action > 0) parts.push(`${action} 个当天就能验证的动作`);
@@ -132,29 +194,30 @@ function deriveBrief(modules: Digest["modules"]): DailySummary {
   const order: ModuleKey[] = ["headline", "tools", "money", "action"];
   const points = order
     .flatMap((key) => modules.find((m) => m.key === key)?.items ?? [])
-    // HN 条目的摘要是「外链指向 X 的原文…」，一句话什么也没说，不当要点
-    .filter((item) => !item.summary.startsWith("外链指向"))
+    .filter((i) => i.status !== "discarded")
     .slice(0, 3)
     .map((item) => {
-      const where = item.sources[0]?.label ? `${zh(item.category)} · ${item.sources[0].label}` : zh(item.category);
-      return `${where}：${firstSentence(item.why)}`;
+      const where = item.sources[0]?.label
+        ? `${zh(item.category)} · ${item.sources[0].label}`
+        : zh(item.category);
+      const why = item.why as IntelWhy;
+      return `${where}：${firstSentence(why.coreValue || why.opportunity || item.headline || item.title)}`;
     });
 
   return { lead, points };
 }
 
-/**
- * 只留已核验的条目，并保证一定带得动话头。
- *
- * 空模块直接丢掉：`模块标题 + 0 条` 这种空壳比少一个模块更难看。
- */
+/** 只留未废弃的条目，规整成新结构，保证每条都带得动话头 */
 export function publishedDigest(digest: Digest): Digest {
   const modules = digest.modules
-    .map((m) => ({ ...m, items: m.items.filter((i) => i.evidence === "verified") }))
+    .map((m) => ({
+      ...m,
+      items: m.items.filter((i) => i.status !== "discarded").map(normalizeItem),
+    }))
     .filter((m) => m.items.length > 0);
   const count = modules.reduce((n, m) => n + m.items.length, 0);
   const verified = modules.reduce(
-    (n, m) => n + m.items.filter((i) => i.evidence === "verified").length,
+    (n, m) => n + m.items.filter((i) => i.sources.some((s) => s.verified)).length,
     0,
   );
   return {
@@ -200,12 +263,6 @@ export function categoryLabel(key: string): string {
   return CATEGORY_LABEL[key] ?? key;
 }
 
-/*
- * 这里原来有一张 EVIDENCE_META：已核验 / 待核实 / 未证实 三档徽章。
- * 现在只发有一手出处的条目，三档里只有一档会出现，徽章等于给每行盖同一个章，
- * 所以连样式表一起删了。
- */
-
 /** 日期统一 YYYY-MM-DD（与 lib/format 同口径，不再拼接星期） */
 export function formatDate(date: string): string {
   return formatYMD(date);
@@ -231,15 +288,9 @@ export function compactNumber(n: number): string {
 /** 条目上的关键量，只显示原始材料里真实存在的 */
 export function signalText(item: DigestItem): string[] {
   const out: string[] = [];
-  if (item.signals.points !== undefined) {
-    out.push(`HN ${item.signals.points} 分`);
-  }
-  if (item.signals.comments !== undefined) {
-    out.push(`${item.signals.comments} 条评论`);
-  }
-  if (item.signals.stars !== undefined) {
-    out.push(`${compactNumber(item.signals.stars)} Star`);
-  }
+  if (item.signals.points !== undefined) out.push(`HN ${item.signals.points} 分`);
+  if (item.signals.comments !== undefined) out.push(`${item.signals.comments} 条评论`);
+  if (item.signals.stars !== undefined) out.push(`${compactNumber(item.signals.stars)} Star`);
   if (item.signals.starDelta !== undefined && item.signals.starDelta > 0) {
     out.push(`近期 +${item.signals.starDelta}`);
   }
@@ -248,59 +299,4 @@ export function signalText(item: DigestItem): string[] {
 
 export function digestCounts(d: Digest): number {
   return d.modules.reduce((n, m) => n + m.items.length, 0);
-}
-
-/* ------------------------------- 一句话/几句话 ------------------------------- */
-
-/**
- * 成稿里的「为什么值得关注」末尾会带一句证据状态（"已有可直接核对…可以引用。"
- * / "目前只有转述，引用前需二次确认。"）。状态已经由徽章表达，正文再重复一遍
- * 就是凑字数，读起来像模板。这里统一剔掉，旧期数据也一起收干净。
- */
-const EVIDENCE_TAIL_SENTENCES = [
-  "已有可直接核对的原始出处，可以引用。",
-  "目前只有转述，引用前需二次确认。",
-];
-
-function stripEvidenceTail(text: string): string {
-  let out = text.trim();
-  for (const tail of EVIDENCE_TAIL_SENTENCES) {
-    if (out.endsWith(tail)) out = out.slice(0, -tail.length).trim();
-  }
-  return out.replace(/[，、；\s]+$/, "").replace(/([。！？])$/, "$1");
-}
-
-/** 取第一句，用于卡片/列表的一行速览 */
-export function oneLine(text: string, max = 64): string {
-  const clean = stripEvidenceTail(text).replace(/\s+/g, " ");
-  const m = clean.match(/^[^。！？]*[。！？]/);
-  const first = (m ? m[0] : clean).replace(/[。！？]$/, "");
-  const clipped = first.length > max ? `${first.slice(0, max)}…` : first;
-  return /[。！？…]$/.test(clipped) ? clipped : `${clipped}。`;
-}
-
-/**
- * 每条情报只讲两句话：
- *   1. fact —— 发生了什么（材料能支持的事实）
- *   2. why  —— 所以呢（对判断/成本/动作的影响）
- *
- * 原先还有第三句 caveat「缺什么」，配合「待核实」徽章用。既然现在只发
- * 有一手材料的条目，这一句在页面上永远是空的，字段一并删掉。
- * 字段标签（「发生了什么 · 」）也不贴，直接排成段落才是话。
- */
-export interface DigestLine {
-  fact: string;
-  why: string;
-}
-
-export function briefOf(item: DigestItem): DigestLine {
-  return {
-    fact: stripEvidenceTail(item.summary),
-    why: stripEvidenceTail(item.why),
-  };
-}
-
-/** 列表速览：一句话讲完发生了什么 */
-export function briefLine(item: DigestItem): string {
-  return oneLine(item.summary);
 }

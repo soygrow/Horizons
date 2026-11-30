@@ -493,11 +493,11 @@ const meta = {
                 <div class="min-w-0">
                   <h2 class="text-sm font-semibold">情报生成</h2>
                   <p id="daily-gen-intro" class="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
-                    三步走：<b class="font-semibold text-ink">生成</b>（采集+成稿，整期写进 D1）→
-                    <b class="font-semibold text-ink">预览</b>（就地改几句话，改的也是库里这份）→
+                    三步走：<b class="font-semibold text-ink">生成</b>（采集+成稿，每条由模型写成深度情报）→
+                    <b class="font-semibold text-ink">预览</b>（逐条看，可改标题/核心事件/核心价值，也可废弃此条、重新生成此条、补采 N 条）→
                     <b class="font-semibold text-ink">发布</b>（只建名次，不重新成稿，改过的文案原样进榜）。
                     期号形如 <code class="rounded bg-surface-2 px-1 py-0.5 font-mono">2026-11-24</code>，默认今天（UTC+8）。
-                    生成完不满意可以「废弃本期」，草稿从库里删掉，已发布的不让删。
+                    整期不满意可以「废弃本期」，草稿从库里删掉，已发布的不让删。
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -535,6 +535,13 @@ const meta = {
                     class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-red-600 transition hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     废弃本期
+                  </button>
+                  <button
+                    id="daily-regen-more"
+                    type="button"
+                    class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink"
+                  >
+                    补采 N 条
                   </button>
                 </div>
               </div>

@@ -32,6 +32,7 @@ const DIGEST_DIR = path.join(ROOT, "content/digest");
 interface DigestItem {
   id: string;
   title: string;
+  headline?: string;
   score: number;
   category?: string;
   summary?: string;
@@ -111,7 +112,8 @@ async function main(): Promise<void> {
         score: typeof item.score === "number" ? item.score : 0,
         // 情报不分层，全部进主榜
         tier: "core",
-        name: item.title,
+        // 榜单名次展示中文标题（新结构的 headline），旧期兜底原文 title
+        name: typeof item.headline === "string" && item.headline ? item.headline : item.title,
         url: null,
         cats: item.category ? [item.category] : null,
         // 单条只有几百字节，卡片带全量字段

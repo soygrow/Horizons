@@ -31,8 +31,12 @@ interface IssuesRes {
 interface DigestItem {
   id: string;
   title: string;
+  headline?: string;
+  status?: "drafted" | "discarded";
+  tier?: "headline" | "brief";
+  detail?: { background?: string; coreEvent?: string; keyChange?: string; keyData?: string[] };
+  why?: { coreValue?: string; industryImpact?: string; trend?: string; opportunity?: string; action?: string } | string;
   summary?: string;
-  why?: string;
   category?: string;
   evidence?: string;
   heat?: number;
@@ -135,34 +139,47 @@ function renderDigestBody(
   const modules = MODULE_ORDER.map((key) => {
     const items = (digest.modules ?? []).find((m) => m.key === key)?.items ?? [];
     const cards = items
-      .map(
-        (it) => `<li class="rounded-lg border border-border p-3" data-item="${esc(it.id)}">
+      .map((it) => {
+        const discarded = it.status === "discarded";
+        const why = typeof it.why === "object" && it.why ? it.why : { coreValue: typeof it.why === "string" ? it.why : "" };
+        const coreEvent = it.detail?.coreEvent ?? it.summary ?? "";
+        const headline = it.headline ?? it.title;
+        return `<li class="rounded-lg border border-border p-3 ${discarded ? "opacity-50" : ""}" data-item="${esc(it.id)}">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0 flex-1">
-              <div class="text-sm font-medium text-ink">${esc(it.title)}</div>
-              ${it.summary ? `<p class="mt-1.5 text-[13px] leading-relaxed text-ink">${esc(it.summary)}</p>` : ""}
-              ${it.why ? `<p class="mt-1 text-[13px] leading-relaxed text-ink-secondary">${esc(it.why)}</p>` : ""}
-              ${it.missing ? `<p class="mt-1.5 text-[11px] leading-relaxed text-amber-600">还缺：${esc(it.missing)}</p>` : ""}
-              <button
-                type="button"
-                class="mt-2 text-[11px] text-primary transition hover:underline"
-                data-edit-item="${esc(it.id)}"
-                data-edit-date="${esc(digest.date)}"
-                data-edit-scope="${scope}"
-                data-edit-summary="${esc(it.summary ?? "")}"
-                data-edit-why="${esc(it.why ?? "")}"
-                data-edit-missing="${esc(it.missing ?? "")}"
-              >改这几句话</button>
+              <div class="text-sm font-medium text-ink">${esc(headline)}</div>
+              ${it.headline && it.title !== it.headline ? `<div class="mt-0.5 truncate text-[11px] text-ink-muted" title="${esc(it.title)}">原文：${esc(it.title)}</div>` : ""}
+              ${coreEvent ? `<p class="mt-1.5 text-[13px] leading-relaxed text-ink">${esc(coreEvent)}</p>` : ""}
+              ${why.coreValue ? `<p class="mt-1 text-[13px] leading-relaxed text-ink-secondary">${esc(why.coreValue)}</p>` : ""}
+              ${discarded ? `<p class="mt-1.5 text-[11px] text-red-600">已废弃（发布时会被过滤）</p>` : ""}
+              <div class="mt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  class="text-[11px] text-primary transition hover:underline"
+                  data-edit-item="${esc(it.id)}"
+                  data-edit-date="${esc(digest.date)}"
+                  data-edit-scope="${scope}"
+                  data-edit-headline="${esc(headline)}"
+                  data-edit-coreevent="${esc(coreEvent)}"
+                  data-edit-corevalue="${esc(why.coreValue ?? "")}"
+                >改这几句</button>
+                ${
+                  discarded
+                    ? ""
+                    : `<button type="button" class="text-[11px] text-amber-600 transition hover:underline" data-discard-item="${esc(it.id)}" data-discard-date="${esc(digest.date)}">废弃此条</button>
+                <button type="button" class="text-[11px] text-primary transition hover:underline" data-regen-item="${esc(it.id)}" data-regen-date="${esc(digest.date)}">重新生成</button>`
+                }
+              </div>
               <div data-edit-form hidden></div>
             </div>
             <div class="shrink-0 text-right text-[11px] leading-relaxed text-ink-muted">
               ${it.category ? `<div>${esc(it.category)}</div>` : ""}
               ${it.heat != null ? `<div>热度 ${it.heat}/5</div>` : ""}
-              ${it.evidence ? `<div>${esc(it.evidence)}</div>` : ""}
+              ${it.tier ? `<div>${it.tier === "headline" ? "深度" : "简洁"}</div>` : ""}
             </div>
           </div>
-        </li>`,
-      )
+        </li>`;
+      })
       .join("");
 
     return `<div>
@@ -343,9 +360,9 @@ function editFormHtml(btn: HTMLElement): string {
     </div>`;
 
   return `<div class="mt-3 space-y-2 rounded-lg border border-border bg-surface-2/60 p-3">
-    ${field("summary", "发生了什么（一句事实，只写能核对的部分）", btn.dataset.editSummary ?? "", 2)}
-    ${field("why", "所以呢（一句判断：对成本、能力或动作的影响）", btn.dataset.editWhy ?? "", 2)}
-    ${field("missing", "还缺什么（可空：核不实的那一块）", btn.dataset.editMissing ?? "", 1)}
+    ${field("headline", "标题（一句话说清发生了什么 + 对谁有影响）", btn.dataset.editHeadline ?? "", 2)}
+    ${field("coreEvent", "核心事件（具体发生了什么）", btn.dataset.editCoreevent ?? "", 3)}
+    ${field("coreValue", "核心价值（这件事为什么重要）", btn.dataset.editCorevalue ?? "", 2)}
     <div class="flex items-center gap-2">
       <button type="button" data-edit-save class="rounded-lg bg-primary px-3 py-1 text-[11px] font-medium text-white">保存</button>
       <button type="button" data-edit-cancel class="rounded-lg border border-border px-3 py-1 text-[11px] text-ink-secondary">取消</button>
@@ -354,9 +371,66 @@ function editFormHtml(btn: HTMLElement): string {
   </div>`;
 }
 
+/** 废弃单条：库里把这条标成 discarded，重新部署后不再出现 */
+async function discardItem(date: string, id: string): Promise<void> {
+  if (!window.confirm(`废弃这一条（${id}）？发布时会被过滤掉，其余条不受影响。`)) return;
+  setStatus("daily-gen-status", "正在废弃这一条…", "busy");
+  try {
+    const res = await apiPost<{ ok: boolean; detail?: string }>("/daily/items/discard", { date, id });
+    setStatus("daily-gen-status", res?.detail ?? "已废弃", "ok");
+    await loadDraft(date);
+    void loadIssues();
+  } catch (e) {
+    setStatus("daily-gen-status", `废弃失败：${msg(e)}`, "bad");
+  }
+}
+
+/** 重新生成单条：触发 Actions 重跑这一条的深度分析 */
+async function regenItem(date: string, id: string): Promise<void> {
+  if (!window.confirm(`重新生成这一条（${id}）？会重新调模型分析，覆盖当前内容。`)) return;
+  setStatus("daily-gen-status", "正在触发重新生成…", "busy");
+  try {
+    await apiPost("/daily/run", { mode: "regen", date, ids: id });
+    setStatus("daily-gen-status", "重新生成已提交，等待启动…", "busy");
+    pollJobs(true);
+    window.setTimeout(() => void loadDraft(date), 30_000);
+  } catch (e) {
+    setStatus("daily-gen-status", `重新生成触发失败：${msg(e)}`, "bad");
+  }
+}
+
+/** 补采 N 条：触发 Actions 从 raw 里补采当前一期没有的高分事件 */
+async function regenMore(date: string, count: number): Promise<void> {
+  if (!Number.isFinite(count) || count <= 0) {
+    setStatus("daily-gen-status", "补采条数需是正整数", "bad");
+    return;
+  }
+  setStatus("daily-gen-status", `正在触发补采 ${count} 条…`, "busy");
+  try {
+    await apiPost("/daily/run", { mode: "regen", date, count });
+    setStatus("daily-gen-status", `补采 ${count} 条已提交，等待启动…`, "busy");
+    pollJobs(true);
+    window.setTimeout(() => void loadDraft(date), 30_000);
+  } catch (e) {
+    setStatus("daily-gen-status", `补采触发失败：${msg(e)}`, "bad");
+  }
+}
+
 function bindDigestEditing(): void {
   document.addEventListener("click", (ev) => {
     const target = ev.target as HTMLElement;
+
+    const discardBtn = target.closest<HTMLElement>("[data-discard-item]");
+    if (discardBtn?.dataset.discardDate) {
+      void discardItem(discardBtn.dataset.discardDate, discardBtn.dataset.discardItem ?? "");
+      return;
+    }
+
+    const regenBtn = target.closest<HTMLElement>("[data-regen-item]");
+    if (regenBtn?.dataset.regenDate) {
+      void regenItem(regenBtn.dataset.regenDate, regenBtn.dataset.regenItem ?? "");
+      return;
+    }
 
     const editBtn = target.closest<HTMLElement>("[data-edit-item]");
     if (editBtn) {
@@ -393,12 +467,12 @@ function bindDigestEditing(): void {
 
       const read = (name: string): string =>
         (li.querySelector<HTMLTextAreaElement>(`[data-field="${name}"]`)?.value ?? "").trim();
-      const summary = read("summary");
-      const why = read("why");
-      const missing = read("missing");
+      const headline = read("headline");
+      const coreEvent = read("coreEvent");
+      const coreValue = read("coreValue");
 
-      if (!summary || !why) {
-        tip.textContent = "前两句不能空——这两句就是这条情报本身";
+      if (!headline || !coreEvent) {
+        tip.textContent = "标题和核心事件不能空——这两项就是这条情报本身";
         tip.className = "text-[11px] text-red-600";
         return;
       }
@@ -413,9 +487,9 @@ function bindDigestEditing(): void {
         const res = await apiPost<{ ok: boolean; detail?: string }>("/daily/items", {
           date,
           id: btn.dataset.editItem,
-          summary,
-          why,
-          missing,
+          headline,
+          coreEvent,
+          coreValue,
         });
         if (scope === "issue") await loadIssueDetail(date);
         else await loadDraft(date);
@@ -625,6 +699,12 @@ export function mountAdminDaily(): void {
   bind("daily-run-build", "build", "只成稿");
 
   $("daily-discard")?.addEventListener("click", () => void discardIssue());
+  $("daily-regen-more")?.addEventListener("click", () => {
+    const date = getGenDate();
+    const raw = window.prompt("补采几条？（从 raw 里挑当前一期没有的高分事件）", "3");
+    const n = Number(raw ?? 0);
+    if (raw && Number.isFinite(n) && n > 0) void regenMore(date, n);
+  });
   $("daily-gen-reload")?.addEventListener("click", () => void loadDraft(getGenDate()));
   $("daily-refresh")?.addEventListener("click", () => {
     void loadIssues();

@@ -1,0 +1,349 @@
+// 情报分析：把「一个事件」写成「一条深度情报」（六块结构，对应 docs/19）。
+//
+// 这是每日情报的质量核心：旧版只用模板拼 summary + why，读起来是
+// 「英文原文 + 一句套话」；现在交给 DeepSeek 生成中文深度分析。
+//
+// 分工：
+//   - 可核实的事实（来源链接、Star / 分数、发布时间、原文标题）由代码从 raw 取；
+//   - 分析性内容（中文标题、详情、为什么重要、相关信息）由 LLM 生成；
+//   - 没有 API key 或调用失败时，降级为旧模板口径，保证不空榜。
+
+import { chatJSON, hasLLM } from "../sources/llm";
+import type {
+  DigestSource,
+  Event,
+  IntelDetail,
+  IntelImage,
+  IntelRelated,
+  IntelWhy,
+  ItemTier,
+  RawItem,
+} from "./types";
+
+/* ------------------------------- 材料构造 ------------------------------- */
+
+const FEED_LABEL: Record<string, string> = {
+  theverge: "The Verge",
+  arstechnica: "Ars Technica",
+  "bbc-tech": "BBC 科技",
+  "mit-tech-review": "MIT 科技评论",
+  "openai-blog": "OpenAI 官方博客",
+  "deepmind-blog": "DeepMind 官方博客",
+  "huggingface-blog": "Hugging Face 博客",
+  "google-ai-blog": "Google AI 博客",
+  "google-research": "Google Research",
+  "meta-engineering": "Meta Engineering",
+  "msr-blog": "微软研究院",
+  "aws-ml": "AWS ML 博客",
+  "nvidia-blog": "NVIDIA 博客",
+  qbitai: "量子位",
+  "infoq-cn": "InfoQ 中文",
+  leiphone: "雷锋网",
+  ithome: "IT之家",
+  "simon-willison": "Simon Willison",
+  "latent-space": "Latent Space",
+  "reddit-localllama": "Reddit LocalLLaMA",
+  "producthunt-ai": "Product Hunt",
+  techcrunch: "TechCrunch",
+  "techcrunch-ai": "TechCrunch AI",
+  "venturebeat-ai": "VentureBeat AI",
+  "the-decoder": "The Decoder",
+};
+
+function sourceLabel(item: RawItem): string {
+  if (item.source === "github") return `GitHub · ${item.sourceItemId}`;
+  if (item.source === "hackernews") return "Hacker News";
+  const feed = typeof item.raw.feed === "string" ? item.raw.feed : "";
+  return FEED_LABEL[feed] ?? feed ?? "RSS";
+}
+
+function sourceTypeOf(item: RawItem): DigestSource["type"] {
+  if (item.source === "github") return "repo";
+  if (item.source === "hackernews") return "community";
+  return item.firstHand ? "official" : "media";
+}
+
+/** 从原始条目构造可核对的来源（可核实的事实由代码生成，不靠模型） */
+export function digestSourceOf(item: RawItem): DigestSource {
+  const type = sourceTypeOf(item);
+  let label: string;
+  if (item.source === "github") {
+    label = `GitHub · ${item.sourceItemId}`;
+  } else if (item.source === "hackernews") {
+    label = `Hacker News · ${item.signals.points ?? 0} 分`;
+  } else {
+    const feed = typeof item.raw.feed === "string" ? item.raw.feed : "";
+    label = FEED_LABEL[feed] ?? feed ?? "RSS";
+  }
+  return { type, label, url: item.url, verified: item.firstHand };
+}
+
+/** 把一条原始信息压成 LLM 能读的文本：标题 + 来源 + 时间 + 正文/摘要 + 关键数字 */
+function materialOf(item: RawItem, content: string | null): string {
+  const lines: string[] = [];
+  lines.push(`标题：${item.title}`);
+  lines.push(`来源：${sourceLabel(item)}（${item.url}）`);
+  if (item.publishedAt) {
+    const t = new Intl.DateTimeFormat("zh-CN", {
+      timeZone: "Asia/Shanghai",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(item.publishedAt));
+    lines.push(`发布时间：${t}（北京时间）`);
+  }
+
+  // 关键数字：只有真实存在的才写，LLM 才能据实引用
+  const sig = item.signals;
+  const nums: string[] = [];
+  if (item.source === "github") {
+    if (sig.stars !== undefined) nums.push(`Star ${sig.stars}`);
+    if (sig.starDelta !== undefined && sig.starDelta > 0) nums.push(`本次较上次 +${sig.starDelta} Star`);
+    if (sig.starPerDay !== undefined) nums.push(`平均每日新增约 ${Math.round(sig.starPerDay)} Star`);
+    const desc = typeof item.raw.description === "string" ? item.raw.description : "";
+    const language = typeof item.raw.language === "string" ? item.raw.language : "";
+    const license = typeof item.raw.license === "string" ? item.raw.license : "";
+    if (desc) lines.push(`仓库简介：${desc.replace(/\s+/g, " ").slice(0, 400)}`);
+    const meta = [language, license ? `许可证 ${license}` : ""].filter(Boolean).join("；");
+    if (meta) lines.push(`仓库信息：${meta}`);
+  } else if (item.source === "hackernews") {
+    if (sig.points !== undefined) nums.push(`HN ${sig.points} 分`);
+    if (sig.comments !== undefined) nums.push(`${sig.comments} 条评论`);
+  }
+  if (nums.length) lines.push(`关键数据：${nums.join("；")}`);
+
+  // 正文优先，feed 摘要兜底
+  const body =
+    content ??
+    (typeof item.raw.summary === "string" ? String(item.raw.summary).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "");
+  if (body) lines.push(`正文/摘要：${body.slice(0, 1500)}`);
+
+  return lines.join("\n");
+}
+
+/** 事件里除主条目外的其它来源，作为「多来源佐证」 */
+function corroborationOf(ev: Event): string {
+  const extra = ev.items.slice(1);
+  if (extra.length === 0) return "";
+  return extra
+    .map((it) => `- ${sourceLabel(it)}：${it.title}`)
+    .join("\n");
+}
+
+/* --------------------------------- 提示词 -------------------------------- */
+
+const SYSTEM_HEADLINE = `你是 AI 情报站「每日情报」的中文主编。用户给你一条 AI 领域事件的材料（标题、来源、正文摘要、关键数据），你要把它写成一条结构化情报。
+
+写作要求：
+1. 全部用简体中文；产品名 / 品牌名 / 模型名 / 技术名词保留原文（OpenAI、GitHub、LLM、API、Qwen 等）。
+2. 严格基于输入材料，不编造数字、不夸大、不写「最强」「颠覆」「革命性」这类营销词。
+3. 拿不出依据的字段写空字符串或空数组，不要凑、不要重复材料里没有的判断。
+4. 标题要「说清发生了什么 + 对谁有什么影响」，不要只写一句事实。
+5. keyData 只从输入材料里出现的数字提炼，格式如「上下文 100 万 token」「价格下降 50%」；没有就写 []。
+
+输出必须是合法 JSON，结构如下：
+{
+  "headline": "一句话中文标题",
+  "detail": {
+    "background": "事件背景：为什么会发生（2-3 句）",
+    "coreEvent": "核心事件：具体发生了什么（2-4 句）",
+    "keyChange": "关键变化：与之前相比有什么不同；没有就写「无明显变化」",
+    "keyData": ["关键数据，每条只写材料里出现的数字"]
+  },
+  "why": {
+    "coreValue": "核心价值：这件事真正重要的地方（1-2 句）",
+    "industryImpact": "行业影响：可能改变哪些技术、产品或市场（1-2 句）",
+    "trend": "趋势判断：反映了什么趋势（1 句）",
+    "opportunity": "机会洞察：可能带来什么产品/商业/技术机会（1-2 句）",
+    "action": "行动建议：开发者/创业者现在可以做什么（1-2 句）"
+  },
+  "related": [
+    {"relation": "历史进展|同类产品|竞争对手|技术生态|上下游", "summary": "独立一句话总结", "label": "来源名", "url": "链接"}
+  ]
+}
+
+related 从用户提供的「其他候选」里挑 0-3 条真正相关的（同类/竞品/生态/上下游），每条都要有独立的一句话总结；不相关的宁可空数组，也不要硬凑。`;
+
+const SYSTEM_BRIEF = `你是 AI 情报站「每日情报」的中文编辑。用户给你一条 AI 领域的工具/商业/行动类材料，你要写成一条简洁的结构化情报。
+
+写作要求：
+1. 全部用简体中文；产品名 / 技术名词保留原文。
+2. 严格基于输入材料，不编造数字、不夸大。
+3. 拿不出依据的字段写空字符串或空数组。
+4. keyData 只从材料里出现的数字提炼，没有就写 []。
+
+输出必须是合法 JSON，结构如下：
+{
+  "headline": "一句话中文标题（说清是什么 + 有什么用）",
+  "detail": {
+    "background": "一句话背景，没有就空字符串",
+    "coreEvent": "具体发生了什么/这个东西是做什么的（2-3 句）",
+    "keyChange": "与同类相比的差异；没有就空字符串",
+    "keyData": ["关键数据，只写材料里出现的数字"]
+  },
+  "why": {
+    "coreValue": "核心价值（1 句）",
+    "industryImpact": "行业影响（1 句，可空）",
+    "trend": "趋势判断（1 句，可空）",
+    "opportunity": "机会洞察（1 句，可空）",
+    "action": "行动建议：怎么上手（1 句）"
+  },
+  "related": []
+}`;
+
+interface LLMOut {
+  headline?: string;
+  detail?: Partial<IntelDetail>;
+  why?: Partial<IntelWhy>;
+  related?: IntelRelated[];
+}
+
+/* ------------------------------- 图片 ------------------------------- */
+
+/** GitHub 仓库的 og:image 是稳定的官方卡片图，直接拼 URL，不额外抓取 */
+function imagesOf(ev: Event, headline: string): IntelImage[] {
+  const primary = ev.items[0];
+  if (primary.source !== "github") return [];
+  return [
+    {
+      url: `https://opengraph.githubassets.com/1/${primary.sourceItemId}`,
+      caption: headline,
+    },
+  ];
+}
+
+/* ------------------------------- 降级口径 ------------------------------- */
+
+/** 没有 LLM 或调用失败时，退回旧模板口径，保证不出空榜 */
+function fallbackOut(ev: Event, tier: ItemTier): Omit<AnalyzeOutput, "images"> {
+  const primary = ev.items[0];
+  const text = primary.title;
+  if (tier === "headline") {
+    return {
+      headline: text,
+      detail: {
+        background: "",
+        coreEvent: materialOf(primary, null),
+        keyChange: "",
+        keyData: [],
+      },
+      why: {
+        coreValue: "以原始出处为准，链接见下方来源。",
+        industryImpact: "",
+        trend: "",
+        opportunity: "",
+        action: "",
+      },
+      related: [],
+    };
+  }
+  return {
+    headline: text,
+    detail: { background: "", coreEvent: materialOf(primary, null), keyChange: "", keyData: [] },
+    why: { coreValue: "以原始出处为准，链接见下方来源。", industryImpact: "", trend: "", opportunity: "", action: "" },
+    related: [],
+  };
+}
+
+/* --------------------------------- 入口 --------------------------------- */
+
+export interface AnalyzeOutput {
+  headline: string;
+  detail: IntelDetail;
+  why: IntelWhy;
+  related: IntelRelated[];
+  images: IntelImage[];
+}
+
+export interface AnalyzeContext {
+  event: Event;
+  category: string;
+  tier: ItemTier;
+  /** 抓到的正文（可空） */
+  content: string | null;
+  /** 当天其它候选（用于「相关信息」的候选池），按分数降序，最多取前若干 */
+  peers: Array<{ title: string; url: string; label: string }>;
+}
+
+function emptyDetail(): IntelDetail {
+  return { background: "", coreEvent: "", keyChange: "", keyData: [] };
+}
+function emptyWhy(): IntelWhy {
+  return { coreValue: "", industryImpact: "", trend: "", opportunity: "", action: "" };
+}
+
+function clean(s: unknown, max = 500): string {
+  return typeof s === "string" ? s.trim().slice(0, max) : "";
+}
+
+/** 对一条事件做深度分析。失败不抛错，降级返回模板口径。 */
+export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> {
+  const ev = ctx.event;
+  const primary = ev.items[0];
+  const material = materialOf(primary, ctx.content);
+  const corroboration = corroborationOf(ev);
+
+  const peersText =
+    ctx.peers.length > 0
+      ? ctx.peers.map((p) => `- [${p.label}] ${p.title}（${p.url}）`).join("\n")
+      : "（无其他候选）";
+
+  const user = [
+    "【本事件材料】",
+    material,
+    corroboration ? `\n【多来源佐证】\n${corroboration}` : "",
+    `\n【当天其他候选（用于判断「相关信息」）】\n${peersText}`,
+  ].join("\n");
+
+  const system = ctx.tier === "headline" ? SYSTEM_HEADLINE : SYSTEM_BRIEF;
+  const maxTokens = ctx.tier === "headline" ? 3000 : 1500;
+
+  if (!hasLLM()) {
+    const out = fallbackOut(ev, ctx.tier);
+    return { ...out, images: imagesOf(ev, out.headline) };
+  }
+
+  try {
+    const raw = await chatJSON<LLMOut>(system, user, maxTokens, 0.5);
+    const detail: IntelDetail = {
+      background: clean(raw.detail?.background),
+      coreEvent: clean(raw.detail?.coreEvent, 800),
+      keyChange: clean(raw.detail?.keyChange),
+      keyData: Array.isArray(raw.detail?.keyData)
+        ? raw.detail!.keyData!.filter((k): k is string => typeof k === "string" && k.trim().length > 0).slice(0, 8)
+        : [],
+    };
+    const why: IntelWhy = {
+      coreValue: clean(raw.why?.coreValue),
+      industryImpact: clean(raw.why?.industryImpact),
+      trend: clean(raw.why?.trend),
+      opportunity: clean(raw.why?.opportunity),
+      action: clean(raw.why?.action),
+    };
+    const related: IntelRelated[] = (Array.isArray(raw.related) ? raw.related : [])
+      .filter((r) => r && typeof r.summary === "string" && r.summary.trim().length > 0)
+      .slice(0, 3)
+      .map((r) => ({
+        relation: clean(r.relation, 20) || "相关信息",
+        summary: clean(r.summary, 200),
+        label: clean(r.label, 40) || undefined,
+        url: clean(r.url, 400) || undefined,
+      }));
+
+    const headline = clean(raw.headline, 120) || primary.title;
+    // 模型偶尔返回空壳（全字段空）：按降级处理，避免出现空情报
+    if (!detail.coreEvent && !why.coreValue && !headline) {
+      const out = fallbackOut(ev, ctx.tier);
+      return { ...out, images: imagesOf(ev, out.headline) };
+    }
+    return { headline, detail, why, related, images: imagesOf(ev, headline) };
+  } catch (e) {
+    console.warn(
+      `[analyze] ${ev.id} 分析失败，降级为模板：${e instanceof Error ? e.message.slice(0, 120) : e}`,
+    );
+    const out = fallbackOut(ev, ctx.tier);
+    return { ...out, images: imagesOf(ev, out.headline) };
+  }
+}

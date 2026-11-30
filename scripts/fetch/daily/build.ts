@@ -1,19 +1,23 @@
 import { execSync } from "node:child_process";
 import { resolve } from "node:path";
-import { composeDigest } from "./compose";
+import { analyzeEvent, digestSourceOf } from "./analyze";
+import { composeBrief } from "./compose";
 import { todayInTimezone } from "./config";
 import { mergeEvents } from "./events";
 import { allocate, isBusiness, scoreEvent, type Allocation, type Scored } from "./score";
 import { fetchBodies } from "./sources/body";
 import { loadRawDigest, saveDigest } from "./store";
-import type { ModuleKey } from "./types";
+import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
 
 /**
- * 成稿入口：读 raw/<date>.json → 事件合并 → 评分 → 模块分配 → 写 <date>.json
+ * 成稿入口：读 raw/<date>.json → 事件合并 → 评分 → 模块分配 → LLM 深度分析 → 写 <date>.json
  *   pnpm digest:daily                 # 处理今天
  *   pnpm digest:daily --date=2026-10-30
- *   pnpm digest:daily --dry           # 只打印，不写文件
+ *   pnpm digest:daily --dry           # 只打印分配，不写文件、不调 LLM
  *   pnpm digest:daily --review        # 额外列出未采用里分数最高的 20 条，用于复盘漏报
+ *
+ * 成稿的核心从「模板拼两句」升级为「每条事件调 DeepSeek 生成六块深度分析」，
+ * 见 analyze.ts。没有 API key 或调用失败时自动降级为模板口径，不会空榜。
  */
 
 const MODULE_NAME: Record<ModuleKey, string> = {
@@ -22,6 +26,8 @@ const MODULE_NAME: Record<ModuleKey, string> = {
   money: "钱与机会",
   action: "今天就能做",
 };
+
+const tierOf = (key: ModuleKey): ItemTier => (key === "headline" ? "headline" : "brief");
 
 function argValue(name: string): string | undefined {
   const hit = process.argv.slice(2).find((a) => a.startsWith(`${name}=`));
@@ -57,6 +63,17 @@ function printDropped(scored: Scored[], allocation: Allocation, top: number): vo
     console.log(`    ${primary.title.slice(0, 90)}`);
     console.log(`    ${primary.url}`);
   });
+}
+
+function signalsOf(primary: RawItem): Record<string, number> {
+  const sig = primary.signals;
+  const out: Record<string, number> = {};
+  if (sig.points !== undefined) out.points = sig.points;
+  if (sig.comments !== undefined) out.comments = sig.comments;
+  if (sig.stars !== undefined) out.stars = sig.stars;
+  if (sig.starDelta !== undefined) out.starDelta = sig.starDelta;
+  if (sig.starPerDay !== undefined) out.starPerDay = sig.starPerDay;
+  return out;
 }
 
 async function main(): Promise<void> {
@@ -123,7 +140,76 @@ async function main(): Promise<void> {
     console.log(`\n正文抓取：${fetched}/${targets.length} 条成功（失败静默降级）`);
   }
 
-  const digest = composeDigest({ date, raw, totalEvents: events.length, allocation, bodies });
+  // 「相关信息」候选池：当天其它高分的已核验事件，供 LLM 挑选同类/竞品/生态关联
+  const peers = scored
+    .filter((s) => s.onTopic && s.evidence === "verified")
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 20)
+    .map((s) => {
+      const p = s.ev.items[0];
+      return { id: s.ev.id, peer: { title: p.title, url: p.url, label: digestSourceOf(p).label } };
+    });
+
+  if (dry) {
+    console.log("\n[dry] 未写文件、未调 LLM。");
+    return;
+  }
+
+  // 逐条深度分析：串行调用，避免短时间内打爆 DeepSeek 限流。
+  const modules: Array<{ key: ModuleKey; items: DigestItem[] }> = [];
+  for (const m of allocation.modules) {
+    const items: DigestItem[] = [];
+    for (const s of m.items) {
+      const primary = s.ev.items[0];
+      const content = bodies?.get(s.ev.id)?.status === "ok" ? bodies!.get(s.ev.id)!.text : null;
+      const analysis = await analyzeEvent({
+        event: s.ev,
+        category: s.category,
+        tier: tierOf(m.key),
+        content,
+        peers: peers.filter((p) => p.id !== s.ev.id).map((p) => p.peer),
+      });
+      items.push({
+        id: s.ev.id,
+        status: "drafted",
+        tier: tierOf(m.key),
+        headline: analysis.headline,
+        title: primary.title,
+        detail: analysis.detail,
+        related: analysis.related,
+        why: analysis.why,
+        sources: s.ev.items.map(digestSourceOf),
+        images: analysis.images,
+        category: s.category,
+        score: s.score,
+        heat: s.heat,
+        firstSeenAt: primary.firstSeenAt,
+        signals: signalsOf(primary),
+        ...(content ? { content: content.slice(0, 2000) } : {}),
+      });
+      console.log(`  ✓ ${m.key}/${s.ev.id}：${analysis.headline.slice(0, 48)}`);
+    }
+    modules.push({ key: m.key, items });
+  }
+
+  const published = modules.reduce((n, m) => n + m.items.length, 0);
+  const verified = modules.reduce(
+    (n, m) => n + m.items.filter((i) => i.sources.some((src) => src.verified)).length,
+    0,
+  );
+  const digest: Digest = {
+    date,
+    generatedAt: new Date().toISOString(),
+    stats: {
+      candidates: raw.items.length,
+      merged: events.length,
+      verified,
+      published,
+    },
+    brief: composeBrief(modules),
+    modules,
+    sourceHealth: raw.sources,
+  };
 
   // 发布前闸门：不通过不拦截，但要打印出来，人工确认后才能上线
   const warnings: string[] = [];
@@ -133,14 +219,13 @@ async function main(): Promise<void> {
       if (ids.has(item.id)) warnings.push(`重复事件：${item.id} 出现在多个模块`);
       ids.add(item.id);
       if (!item.sources.some((s) => s.url.startsWith("http"))) {
-        warnings.push(`缺可访问链接：${item.title.slice(0, 40)}`);
+        warnings.push(`缺可访问链接：${item.headline.slice(0, 40)}`);
       }
-      if (item.evidence !== "verified") {
-        warnings.push(`非一手材料被发布：${item.title.slice(0, 40)}`);
+      if (!item.sources.some((s) => s.verified)) {
+        warnings.push(`非一手材料被发布：${item.headline.slice(0, 40)}`);
       }
     }
   }
-  // 席位没凑满只提示，不拦发布：宁可某天少一条，也不放低准入线凑数
   for (const s of allocation.shortfall) {
     warnings.push(`${MODULE_NAME[s.key]}只凑到 ${s.got}/${s.want} 条，当天信号不足`);
   }
@@ -150,10 +235,7 @@ async function main(): Promise<void> {
       ? `\n闸门：全部通过（${total} 条，无重复、无未证实内容、链接齐全）`
       : `\n闸门：${warnings.length} 条提示\n  - ${warnings.join("\n  - ")}`,
   );
-  if (dry) {
-    console.log("\n[dry] 未写文件。");
-    return;
-  }
+
   const file = saveDigest(digest);
   console.log(`\n写入：${file}`);
   if (digest.brief) {
@@ -163,10 +245,8 @@ async function main(): Promise<void> {
 
   /*
    * 同步 D1 只落库、不发榜。
-   *
    * 后台的流程是「生成 → 预览 → 发布」：生成阶段只写 digest_issues，
-   * 决定发不发榜是后面「发布本期」那一步的事。这里顺手发榜等于跳过预览，
-   * 预览期改过的文案也会被这次成稿盖回去。
+   * 预览期手改的文案在 payload 里，发布时不再重新成稿。
    */
   try {
     execSync(`pnpm tsx scripts/admin/publish-digest.ts --date ${digest.date} --issues-only`, {
