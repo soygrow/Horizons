@@ -184,19 +184,31 @@ const oppTitles = Object.fromEntries(allOpportunities().map((o) => [o.slug, o.ti
             >
               恢复自动续费
             </button>
-            <button
-              id="acct-portal"
-              type="button"
-              class="hidden rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-primary/50 hover:text-ink disabled:opacity-50"
-            >
-              发票与支付方式
-            </button>
           </div>
+        </div>
+
+        <!-- 门户入口独立于订阅：没有订阅但有过交易，也要能开发票/改支付方式 -->
+        <div
+          id="acct-portal-box"
+          class="mt-5 rounded-xl border border-border bg-surface-2 px-4 py-3"
+          style="display: none"
+        >
+          <p class="text-sm font-medium text-ink">发票与支付方式</p>
+          <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+            下载发票、更换支付方式、查看历史扣款都在 Paddle 托管页完成，点开自动登录，不需要再输邮箱。
+          </p>
+          <button
+            id="acct-portal"
+            type="button"
+            class="mt-3 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-primary/50 hover:text-ink disabled:opacity-50"
+          >
+            打开发票与支付方式
+          </button>
         </div>
 
         <p class="mt-3 text-xs leading-relaxed text-ink-muted">
           结算由 Paddle 完成（Merchant of Record）：支持的支付方式以结算页展示为准，信用卡/借记卡、PayPal、Apple
-          Pay、Google Pay 可用，中国用户可用信用卡（人民币价格）。发票与支付方式可在上方「发票与支付方式」里管理，税费按账单地址在结算页计算。
+          Pay、Google Pay 可用，中国用户可用信用卡（人民币价格）。税费按账单地址在结算页计算。
         </p>
       </section>
 

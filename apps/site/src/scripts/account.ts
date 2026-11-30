@@ -185,6 +185,7 @@ export function initAccount() {
     cancel: document.getElementById("acct-cancel"),
     resume: document.getElementById("acct-resume"),
     portal: document.getElementById("acct-portal"),
+    portalBox: document.getElementById("acct-portal-box"),
     pending: document.getElementById("acct-pending"),
     pendingText: document.getElementById("acct-pending-text"),
     pendingPay: document.getElementById("acct-pending-pay"),
@@ -297,6 +298,9 @@ export function initAccount() {
     const sub = billing.subscription;
     const canManage = Boolean(sub) && sub!.status !== "canceled";
 
+    // 门户只需要「有客户记录」，和订阅状态无关：必须在下面的空订阅早退之前处理
+    if (els.portalBox) els.portalBox.style.display = billing.portalAvailable ? "" : "none";
+
     // 有生效权益就收起购买入口（订阅在下面管理，一次性买断没有管理区）；
     // 已取消的订阅保留到期末，此时允许重新下单
     const hidePlans = isPro && (sub ? sub.status !== "canceled" : true);
@@ -352,9 +356,6 @@ export function initAccount() {
     const showCancel = sub.status !== "canceled" && !sub.cancelAtPeriodEnd;
     els.cancel?.classList.toggle("hidden", !showCancel);
     els.resume?.classList.toggle("hidden", !showResume);
-
-    // 发票、改支付方式、退款记录都在 Paddle 门户里，没有客户记录就不显示入口
-    els.portal?.classList.toggle("hidden", !billing.portalAvailable);
   }
 
   function renderBilling(billing: BillingMe) {
