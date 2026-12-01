@@ -48,8 +48,16 @@ const BUSINESS_HINTS = [
 ];
 
 const ACTION_HINTS = [
-  "release", "released", "launch", "launched", "available", "open source",
-  "open-source", "install", "docker", "docs", "beta", "开源", "上线", "发布", "试用",
+  // 「能做」= 能立刻上手/参与的动作：申请、试用、报名、招募、领额度……
+  // 刻意不收 release / launch / open source / 开源 / 上线 / 发布 这类「产品可用」信号：
+  // 那表示「能直接用」（工具）或「新闻」，不是「能做」。混进来会让「能做」变成
+  // 「能用」装不下时的溢出桶，板块内容和标题对不上。
+  "try", "try now", "trial", "sign up", "signup", "register", "apply",
+  "request access", "early access", "waitlist", "waiting list",
+  "join", "beta", "public beta", "limited beta", "invite", "open for",
+  "now open", "recruiting", "open call", "challenge", "hackathon", "bounty",
+  "试用", "尝鲜", "内测", "公测", "开放申请", "申请", "报名", "招募", "白名单",
+  "抢先体验", "限时免费", "免费试用", "开通",
 ];
 
 /**
@@ -317,12 +325,13 @@ export function isMonetize(s: Scored): boolean {
 export function isActionable(s: Scored): boolean {
   if (s.evidence === "rumor") return false;
   const primary = s.ev.items[0];
-  const createdAt = typeof primary.raw.createdAt === "string" ? Date.parse(primary.raw.createdAt) : NaN;
-  const fresh = !Number.isNaN(createdAt) && Date.now() - createdAt < 45 * 86_400_000;
-  // 「今天就能做」应当一眼在标题里看到动作（发布/上线/开源/试用…）。
-  // 只在标题里找，不要查全文 —— 否则「纳德拉放缓招聘」这类评论稿，正文顺带
-  // 提了句「微软发布财报」也会被误当成可执行动作塞进「今天就能做」。
-  return fresh || ACTION_RE.test(primary.title);
+  // 「能做」= 能立刻上手/参与的动作（申请、试用、报名、招募…），不是「能直接用的工具」。
+  // 只在标题里找动作词，并且只看非 github 来源：github 仓库是「能用」的候选，
+  // 一旦放进「能做」，它就变成 tools 配额满了之后的溢出桶 —— 这正是「能做」板块
+  // 内容与标题不匹配的根源。也不再拿「新鲜」当动作信号：新建仓库、刚发的新闻都很新鲜，
+  // 但新鲜 ≠ 能做，去掉它才能让「能做」名副其实。
+  if (primary.source === "github") return false;
+  return ACTION_RE.test(primary.title);
 }
 
 /**
