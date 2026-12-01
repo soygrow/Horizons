@@ -149,9 +149,23 @@ function isTrafficReason(reason: string): boolean {
   return reason.includes("无流量") || reason.includes("月访问");
 }
 
-/** 当初是因为流量被判死的？A1/A2/A3 的拒绝不进复活队列 */
-function isTrafficReject(card: unknown): boolean {
-  return isTrafficReason((card as StagingItem | null)?.verdict?.reason ?? "");
+/**
+ * 判定理由：优先读 `judge` 列，再回退卡片里的 verdict。
+ *
+ * 必须先读 judge —— 后台「因流量被拒」的计数就是拿它算的（json_extract(judge)），
+ * 两边口径不一致时就会出现「面板说几百条，脚本挑出 0 条」。而且早期写入的 card
+ * 里未必带 verdict，只认 card 等于把老数据整批排除在外。
+ */
+function reasonOf(judge: unknown, card: unknown): string {
+  const fromJudge = (judge as { reason?: unknown } | null | undefined)?.reason;
+  if (typeof fromJudge === "string" && fromJudge) return fromJudge;
+  const fromCard = (card as StagingItem | null | undefined)?.verdict?.reason;
+  return typeof fromCard === "string" ? fromCard : "";
+}
+
+/** 当初是因为流量被判死的？A1/A2/A3 的拒绝不进自动复活队列 */
+function isTrafficReject(judge: unknown, card: unknown): boolean {
+  return isTrafficReason(reasonOf(judge, card));
 }
 
 /* ------------------------------- 在榜基线 ------------------------------- */
@@ -663,6 +677,7 @@ async function reviveRejected(
     kind?: string;
     status: string;
     updatedAt: number;
+    judge?: unknown;
     card: StagingItem | null;
   }>,
   opts: ReviveOptions,
@@ -670,11 +685,29 @@ async function reviveRejected(
   if (!opts.enrich) return emptyRevive();
   const limit = Math.min(opts.count ?? REVIVE_BATCH, MAX_REVIVE);
   const picks = pool
-    .filter((d) => d.status === "rejected" && d.card && isTrafficReject(d.card))
+    .filter((d) => d.status === "rejected" && d.card && isTrafficReject(d.judge, d.card))
     // 最久没查的优先：被反复重查过的自然排到队尾，形成轮转
     .sort((a, b) => a.updatedAt - b.updatedAt)
     .slice(0, limit);
-  if (picks.length === 0) return emptyRevive();
+  if (picks.length === 0) {
+    /*
+     * 一条都挑不出来时必须说话。
+     *
+     * 之前这里静默 return，日志只剩「放回 0 / 仍不合格 0」，看不出是池子空了、
+     * 卡片没了、还是理由对不上 —— 排查一次要翻库。这三个数分开报，下次一眼定位。
+     */
+    const rejected = pool.filter((d) => d.status === "rejected");
+    const withCard = rejected.filter((d) => d.card).length;
+    const withReason = rejected.filter((d) => reasonOf(d.judge, d.card) !== "").length;
+    console.warn(
+      `[staging] 自动重查挑不出条目：拒绝池 ${rejected.length} 条｜有卡片 ${withCard} 条｜` +
+        `带判定理由 ${withReason} 条｜因流量被拒 0 条。` +
+        (withReason === 0
+          ? "（理由全为空：judge 列与 card.verdict 都没有 reason；用后台面板手动勾选重查，那条路不按理由筛）"
+          : "（有理由但都不是「无流量 / 月访问」，说明这批是 A1/A2/A3 或人工拒绝；同样改用手动勾选）"),
+    );
+    return emptyRevive();
+  }
 
   console.log(
     `[staging] 自动重查 ${picks.length} 个（池里共 ${pool.filter((d) => d.status === "rejected").length} 条拒绝）`,
@@ -699,12 +732,25 @@ async function reviveTargets(
     kind?: string;
     status: string;
     updatedAt: number;
+    judge?: unknown;
     card: StagingItem | null;
   }>,
   opts: ReviveOptions,
 ): Promise<ReviveResult> {
   if (!opts.enrich) return emptyRevive();
-  const byKey = new Map(pool.map((p) => [p.itemKey.toLowerCase(), p]));
+  const byKey = new Map<string, (typeof pool)[number]>();
+  for (const p of pool) {
+    const k = p.itemKey.toLowerCase();
+    byKey.set(k, p);
+    /*
+     * 主域与带 www 的写法都认。
+     *
+     * 后台传过来的是列表里的 item_key，本来就对得上；但历史行里两种写法都出现过，
+     * 而 parseDomains 会把 www. 去掉 —— 两边差一个前缀就会整批“不在候选池”。
+     */
+    const bare = k.replace(/^www\./, "");
+    if (!byKey.has(bare)) byKey.set(bare, p);
+  }
   const picks: RevivePick[] = [];
   const skipped: string[] = [];
   for (const d of domains) {

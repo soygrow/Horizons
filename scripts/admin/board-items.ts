@@ -355,6 +355,21 @@ export async function setJobResult(jobId: string, result: unknown): Promise<bool
   }
 }
 
+/**
+ * 单行 JSON 坏了不该让整个池读不出来。
+ *
+ * card/judge 是自由格式的 JSON 列，早期版本写进去过非 JSON 字符串；这里一抛，
+ * listCandidates 就被 catch 成空数组 —— 表现是「拒绝池 0 条，一条也查不出来」，
+ * 而库里的数据其实好好的。
+ */
+function safeJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 /** 读取某榜的条目，供发布脚本合并 */
 export async function listCandidates<T = unknown>(
   board: string,
@@ -374,6 +389,15 @@ export async function listCandidates<T = unknown>(
      * 永久拉黑等于判死刑，所以按时间轮转着给第二次机会。
      */
     updatedAt: number;
+    /**
+     * 判定快照（原样返回，结构由调用方决定）。
+     *
+     * 单独查这一列而不是从 card 里掏：`judge` 是判定写入时的原文，后台统计
+     * （/tools/rejected 的「因流量被拒」计数）读的也是它。历史上有一部分行的
+     * card 里没有 verdict（早期卡片结构不同），只认 card 会导致「面板上明明
+     * 有几百条流量拒绝，脚本一条都挑不出来」。
+     */
+    judge: unknown;
     card: T | null;
   }>
 > {
@@ -381,14 +405,15 @@ export async function listCandidates<T = unknown>(
   if (!client) return [];
   try {
     const sql = status
-      ? "SELECT item_key, status, kind, name, updated_at, card FROM board_items WHERE board=? AND status=? ORDER BY updated_at DESC"
-      : "SELECT item_key, status, kind, name, updated_at, card FROM board_items WHERE board=? ORDER BY updated_at DESC";
+      ? "SELECT item_key, status, kind, name, updated_at, judge, card FROM board_items WHERE board=? AND status=? ORDER BY updated_at DESC"
+      : "SELECT item_key, status, kind, name, updated_at, judge, card FROM board_items WHERE board=? ORDER BY updated_at DESC";
     const res = await client.query<{
       item_key: string;
       status: string;
       kind: string | null;
       name: string;
       updated_at: number | null;
+      judge: string | null;
       card: string | null;
     }>(sql, status ? [board, status] : [board]);
 
@@ -400,7 +425,8 @@ export async function listCandidates<T = unknown>(
       name: r.name,
       // 列定义为 NOT NULL，但历史迁移补列时可能留下 NULL：按 0 处理 = 从未更新 = 视为已过期
       updatedAt: r.updated_at ?? 0,
-      card: r.card ? (JSON.parse(r.card) as T) : null,
+      judge: r.judge ? safeJson(r.judge) : null,
+      card: r.card ? (safeJson(r.card) as T | null) : null,
     }));
   } catch (e) {
     console.warn("[items] 读取候选池失败：", e);

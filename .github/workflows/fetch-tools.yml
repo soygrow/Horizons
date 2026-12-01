@@ -118,6 +118,9 @@ jobs:
           JOB_ID: ${{ inputs.job_id }}
         run: |
           EXTRA=()
+          # 把实际收到的参数打出来。后台派发与命令行对不上时（最典型的是 API 还是
+          # 旧版本、没传 domains/job_id），这行能让日志自证，不用去猜为什么 0 条。
+          echo "inputs: mode=${{ inputs.mode }} count=${{ inputs.count }} force=${{ inputs.force }} job_id=[$JOB_ID] domains=[$MANUAL_DOMAINS]"
           if [ -n "$MANUAL_DOMAINS" ]; then
             EXTRA+=(--domains "$MANUAL_DOMAINS")
           fi
@@ -134,6 +137,7 @@ jobs:
             if [ -n "$JOB_ID" ]; then
               EXTRA+=(--job-id "$JOB_ID")
             fi
+            echo "revive 参数：--revive --revive-count ${REVIVE_COUNT:-20} ${EXTRA[*]:-（无额外参数）}"
             pnpm tsx scripts/admin/fetch-staging.ts \
               --revive \
               --revive-count "${REVIVE_COUNT:-20}" \
