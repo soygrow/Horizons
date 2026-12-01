@@ -2,10 +2,12 @@
 /**
  * 一条深度情报的渲染卡片，首页与详情页共用。
  *
- * headline 与 brief 都展示完整六块结构（标题 / 详情 / 为什么重要 / 来源 / 图片），
+ * headline 与 brief 都展示完整六块结构（标题 / 详情 / 为什么重要 / 图片），
  * 保证「为什么重要、价值、行动建议」这类信息不因模块不同而被裁剪。
+ * 一手来源与原文链接暂不在卡片展示，观感更干净。
  * 差异只在于：
  *   - headline：标题字号更大、图片全宽、多一块「相关信息」
+ *   - brief：图片只作为右侧小缩略图，不占用整行
  *   - action（「今天就能做」）：绿框绿徽标，标题直接显示动作，其余同 brief
  */
 import {
@@ -31,14 +33,6 @@ const why: IntelWhy = (item.why as IntelWhy) ?? { coreValue: "", industryImpact:
 const full = item.tier === "headline";
 const actionMode = moduleKey === "action";
 const signals = signalText(item);
-
-/** ISO 时间 → 「M-D」，一手来源的发布时间只给短格式，太长会挤坏排版 */
-const fmtDate = (iso?: string | null) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${d.getMonth() + 1}-${d.getDate()}`;
-};
 
 const WHY_FIELDS: Array<{ key: keyof IntelWhy; label: string }> = [
   { key: "coreValue", label: "核心价值" },

@@ -1,9 +1,10 @@
 ---
 /**
- * 一期详情：总结 → 详细内容 → 其他信息。
+ * 一期详情：刊头 → 详细内容 → 其他信息。
  *
  * 每条情报是六块深度结构，渲染统一走 IntelCard（头条展开、其余紧凑）。
  * 只展示未废弃的条目：过滤在 lib/digest.ts 的 publishedDigest 里做。
+ * 「本期总结」已移除：模型归纳的 lead/points 质量不稳定，直接进入内容。
  */
 import Base from "../../layouts/Base.astro";
 import IntelCard from "../../components/IntelCard.astro";
@@ -28,8 +29,6 @@ const total = digestCounts(digest);
 /** 期号与首页同口径：总期数倒排 */
 const issueNo = index >= 0 ? String(digests.length - index).padStart(3, "0") : "—";
 
-const brief = digest.brief;
-
 /** 全局序号，跨模块连续编号 */
 let counter = 0;
 const rows = digest.modules.map((m) => ({
@@ -39,9 +38,7 @@ const rows = digest.modules.map((m) => ({
 }));
 
 const title = `每日情报 ${digest.date} · Horizons`;
-const description = brief
-  ? brief.lead
-  : `${formatDate(digest.date)} 的 AI 情报：${total} 条，每条都有可核对的原始出处。`;
+const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，每条都能点回原始出处。`;
 ---
 
 <Base {title} {description}>
@@ -72,43 +69,6 @@ const description = brief
         </div>
       </div>
     </header>
-
-    <!-- 总结 -->
-    {
-      brief && (
-        <section
-          id="brief"
-          class="mt-6 rounded-2xl border border-border bg-surface p-5 sm:p-6"
-          aria-labelledby="brief-title"
-        >
-          <div class="flex items-center justify-between gap-3">
-            <h2 id="brief-title" class="text-[11px] font-semibold tracking-wide text-primary">
-              本期总结
-            </h2>
-            <span class="text-[11px] text-ink-muted tabular-nums">
-              {total} 条 · 每条都能点回原始出处
-            </span>
-          </div>
-
-          <p class="mt-3 max-w-[70ch] text-[17px] leading-[1.9] text-ink sm:text-lg">
-            {brief.lead}
-          </p>
-
-          {brief.points.length > 0 && (
-            <ol class="mt-5 space-y-2.5 border-t border-border pt-4">
-              {brief.points.map((point, i) => (
-                <li class="flex gap-2.5 text-[13px] leading-relaxed text-ink-secondary">
-                  <span class="mt-px shrink-0 font-mono text-[11px] text-ink-muted tabular-nums">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span class="min-w-0">{point}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      )
-    }
 
     <!-- 详细内容 -->
     <div class="mt-10 flex items-baseline justify-between gap-3">
