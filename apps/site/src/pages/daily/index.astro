@@ -20,7 +20,6 @@ import {
   digestCounts,
   MODULE_META,
   formatDate,
-  formatTime,
 } from "../../lib/digest";
 
 const latest = latestDigest;
@@ -30,8 +29,6 @@ const issueNo = latest
   ? String(digests.length - digests.findIndex((d) => d.date === latest.date)).padStart(3, "0")
   : "—";
 
-const headline = latest?.modules.find((m) => m.key === "headline") ?? null;
-const others = (latest?.modules ?? []).filter((m) => m.key !== "headline");
 const archive = digests.slice(1, 9);
 /** 首页右侧「每日情报」块：第一条固定取最新一期头条，另外两条从其余情报里随机取 */
 const allItems = latest ? latest.modules.flatMap((m) => m.items) : [];
@@ -175,60 +172,22 @@ const faqs = [
   {
     latest && latest.modules.length > 0 && (
       <section id="latest" class="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-14">
-        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
-          <div>
-            <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">详细内容</h2>
-            <p class="mt-1.5 text-sm text-ink-secondary">
-              头条是完整分析，其余是能直接上手、算账、生钱、动手的短条目。
-            </p>
-          </div>
-          <span class="text-[11px] text-ink-muted tabular-nums">生成于 {formatTime(latest.generatedAt)}</span>
-        </div>
-
-        <div class="mt-6 space-y-10">
-          {headline && (
+        <div class="space-y-10">
+          {latest.modules.map((mod) => (
             <div>
               <div class="mb-4 flex items-baseline gap-2.5">
-                <span class="font-mono text-xs text-ink-muted/70">{MODULE_META[headline.key].no}</span>
-                <h3 class="text-base font-semibold text-ink">{MODULE_META[headline.key].name}</h3>
-                <span class="text-[11px] text-ink-muted tabular-nums">{headline.items.length} 条</span>
+                <span class="font-mono text-xs text-ink-muted/70">{MODULE_META[mod.key].no}</span>
+                <h3 class="text-base font-semibold text-ink">{MODULE_META[mod.key].name}</h3>
+                <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
               </div>
               <div class="space-y-4">
-                {headline.items.map((item, i) => (
-                  <IntelCard item={item} rank={i + 1} moduleKey={headline.key} />
+                {mod.items.map((item, i) => (
+                  <IntelCard item={item} rank={i + 1} moduleKey={mod.key} />
                 ))}
               </div>
             </div>
-          )}
+          ))}
         </div>
-
-        {others.length > 0 && (
-          <details class="group mt-8">
-            <summary class="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-border bg-surface px-5 py-3 text-sm font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink">
-              <span class="group-open:hidden">查看更多（共 {latestCount} 条情报）</span>
-              <span class="hidden group-open:inline">收起</span>
-              <svg class="h-4 w-4 text-ink-muted transition group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-              </svg>
-            </summary>
-            <div class="mt-8 space-y-10">
-              {others.map((mod) => (
-                <div>
-                  <div class="mb-4 flex items-baseline gap-2.5">
-                    <span class="font-mono text-xs text-ink-muted/70">{MODULE_META[mod.key].no}</span>
-                    <h3 class="text-base font-semibold text-ink">{MODULE_META[mod.key].name}</h3>
-                    <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
-                  </div>
-                  <div class="space-y-4">
-                    {mod.items.map((item, i) => (
-                      <IntelCard item={item} rank={i + 1} moduleKey={mod.key} />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
       </section>
     )
   }
