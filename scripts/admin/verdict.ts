@@ -213,8 +213,8 @@ export function judge(
 /**
  * 候选生命周期：
  *   candidate → approved（人工确认可收录）→ enriched（富化完成）→ published（已发榜）
- *   candidate → rejected（人工拒绝；采集侧按 REJECT_COOLDOWN_DAYS=90 天冷却，
- *                        期满后可被重新抓回并回到 candidate）
+ *   candidate → rejected（人工拒绝；采集侧每轮由 reviveRejected 捞几个重查流量，
+ *                        够线即可回到 candidate）
  */
 export type Stage = "candidate" | "approved" | "enriched" | "published" | "rejected";
 

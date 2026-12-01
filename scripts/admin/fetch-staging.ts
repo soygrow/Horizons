@@ -96,28 +96,29 @@ const MAX_MANUAL = 50;
 const META_CONCURRENCY = 6;
 
 /**
- * 「已拒绝」的冷却期（天）。
+ * 复活重查：每轮从「已拒绝」里挑几个，只重查流量，够线就放回待确认。
  *
- * 拒绝是人工判断，但判断会过期：产品会改版、会转向、可能当初只是流量没起来，
- * 也可能审核时手滑点错。永久拉黑等于判死刑，而候选池只会越来越薄。
+ * 拒绝名单不该是黑名单，尤其是流量那批。当初判死的理由里，可信度最低的恰恰是
+ * 「无流量」—— vortex 查询失败（网络抖动、超配额、Actor 抽风）和 Similarweb
+ * 真没收录，在数据上是同一个样子：monthlyVisits 为空。一批好站就这么被误拒了，
+ * 之后再也回不来。
  *
- * 90 天是个折中：短于这个天数等于反复打扰同一个被否掉的站（还白花域名解析的钱），
- * 长于它则一年只能回头看一眼一次，「当初拒错了」的条目永远等不到第二次机会。
+ * 而这些站不会从 PH/HN 的近期列表里重新冒出来（列表只收新发布），源站抓不到，
+ * 只能从候选池里主动捞。所以每轮取 updated_at 最久的 10 个重查：
  *
- * 冷却期内的照旧挡住（省采集额度）；期满后重新参与去重以外的所有流程，
- * 被重新写回候选池时 status 会变回 candidate，updated_at 刷新，再冷却 90 天。
+ *   - 查到流量且过线 → 放回待确认（status 变回 candidate）；
+ *   - 还是没有 → 刷新 updated_at 排到队尾，下一圈再看。
+ *
+ * 每轮成本 ≈$0.02（10 站 × $0.002），命中 collect_raw 缓存时 $0。
+ * 只捞「因流量被拒」的：A1 不像 AI 产品、A2 大厂域名、A3 打不开，
+ * 这三种跟流量无关，重查多少次结论都一样。
  */
-const REJECT_COOLDOWN_DAYS = 90;
-const DAY_MS = 86_400_000;
+const REVIVE_BATCH = 10;
 
-/** 拒绝已满冷却期 → 不再视为「见过」，允许本轮重新抓取 */
-function rejectCooledDown(
-  item: { status: string; updatedAt: number },
-  now: number = Date.now(),
-): boolean {
-  if (item.status !== "rejected") return false;
-  // updatedAt 为 0 表示历史迁移留下的空值，按「很久以前」处理
-  return now - item.updatedAt >= REJECT_COOLDOWN_DAYS * DAY_MS;
+/** 当初是因为流量被判死的？A1/A2/A3 的拒绝不进复活队列 */
+function isTrafficReject(card: unknown): boolean {
+  const reason = (card as StagingItem | null)?.verdict?.reason ?? "";
+  return reason.includes("无流量") || reason.includes("月访问");
 }
 
 /* ------------------------------- 在榜基线 ------------------------------- */
@@ -384,6 +385,115 @@ async function collectAdmission(items: AITool[]): Promise<AdmissionResult> {
   return { snapshots: out, checked, ok: out.size };
 }
 
+/* ------------------------------- 复活重查 ------------------------------- */
+
+/**
+ * 把「因流量被拒」的条目捞回来，只重查流量，够了就放回待确认。
+ *
+ * 与主流程的区别：不抓源站、不解析域名、不翻译、不探活。那几件事对新条目是必需的，
+ * 对池里的存量则是纯浪费 —— 名字、描述、票数都在卡片里存着，缺的只是一个流量数字。
+ *
+ * 判定口径完全复用 judge() 与主流程一致，只是 alive 传 null（没探活）：流量够的条目
+ * 进待确认后由人工审核，那时再探活也不迟。
+ *
+ * @returns revived 放回待确认的条数，still 重查后仍不合格的条数
+ */
+async function reviveRejected(
+  pool: Array<{ itemKey: string; status: string; updatedAt: number; card: StagingItem | null }>,
+  opts: { dryRun: boolean; enrich: boolean },
+): Promise<{ revived: number; still: number }> {
+  // --no-enrich 是「别花钱」的开关，复活这条线同样不能买流量
+  if (!opts.enrich) return { revived: 0, still: 0 };
+  const picks = pool
+    .filter((d) => d.status === "rejected" && d.card && isTrafficReject(d.card))
+    // 最久没查的优先：被反复重查过的自然排到队尾，形成轮转
+    .sort((a, b) => a.updatedAt - b.updatedAt)
+    .slice(0, REVIVE_BATCH);
+  if (picks.length === 0) return { revived: 0, still: 0 };
+
+  console.log(
+    `[staging] 复活重查 ${picks.length} 个（池里共 ${pool.filter((d) => d.status === "rejected").length} 条拒绝）` +
+      `：${picks.map((p) => p.itemKey).join("、")}`,
+  );
+
+  // 卡片就是当初的 AITool，只多带 verdict/stage 两个字段，judge 和 collectAdmission 不读它们
+  const tools = picks.map((p) => ({ ...(p.card as StagingItem) }));
+  const { snapshots, ok: fetched } = await collectAdmission(tools);
+
+  /*
+   * 一条都没拿到 = vortex 故障（超配额、Actor 挂、token 失效），
+   * 这时判「仍然没流量」是错的，连 updated_at 都不能动：
+   * 动了就把这 10 个排到队尾，等于让故障惩罚它们一轮。
+   */
+  if (fetched === 0) {
+    console.warn(
+      `[staging] 复活重查 ${picks.length} 个一条访问量都没拿到（vortex 疑似故障），本轮不判定`,
+    );
+    return { revived: 0, still: 0 };
+  }
+
+  const back: Array<{ key: string; card: StagingItem }> = [];
+  const still: string[] = [];
+  tools.forEach((t, i) => {
+    /*
+     * 只认「这次真拿到了流量」。
+     *
+     * visits 为空说明 vortex 这次又没查成、或 Similarweb 仍然没收录。此时 judge
+     * 会按 PH 票兜进观察区（watch）—— 那正是这次要解决的问题：没流量数字的站
+     * 不展示。所以这里必须自己再挡一道，不能只靠 judge。
+     */
+    if (visitsOf(t) === undefined) {
+      still.push(picks[i].itemKey);
+      return;
+    }
+    // a1 传 true：当初能进到流量这一步，说明已经过了 A1 粗筛
+    const verdict = judge(t, null, true, snapshots.get(t.domain.toLowerCase()));
+    if (verdict.tier === "reject") {
+      still.push(picks[i].itemKey);
+      return;
+    }
+    back.push({ key: picks[i].itemKey, card: { ...t, verdict, stage: "candidate" } });
+  });
+
+  console.log(
+    `[staging] 复活结果：放回待确认 ${back.length} 条｜仍不合格 ${still.length} 条` +
+      (back.length > 0
+        ? `（${back
+            .slice(0, 5)
+            .map((b) => `${b.card.name} 月访问 ${visitsOf(b.card)?.toLocaleString() ?? "无"}`)
+            .join("、")}）`
+        : ""),
+  );
+
+  if (opts.dryRun) {
+    console.log("[staging] dry-run，复活结果不写库");
+    return { revived: back.length, still: still.length };
+  }
+
+  if (back.length > 0) {
+    const saved = await syncCandidates(
+      "tools",
+      back.map((b) => ({
+        itemKey: b.key,
+        name: b.card.name,
+        url: b.card.url ?? null,
+        cats: b.card.categories ?? null,
+        status: "candidate" as ItemStatus,
+        judge: b.card.verdict,
+        card: b.card,
+      })),
+    );
+    if (saved !== back.length) {
+      throw new Error(`复活写入不完整：${saved}/${back.length}`);
+    }
+  }
+
+  // 仍旧不合格的刷新时间，排到队尾 —— 不刷的话它下轮还是「最久没查」那个，等于每轮都重查它
+  if (still.length > 0) await touchRejected("tools", still);
+
+  return { revived: back.length, still: still.length };
+}
+
 /* ------------------------------- 多源合并抓取 ------------------------------- */
 
 /**
@@ -548,37 +658,23 @@ async function main(): Promise<void> {
   if (!dryRun) assertD1();
 
   const existing = await loadListedForDedupe();
-  // 候选池只从 D1 读：已拒绝的域名也算「见过」，否则后台点过拒绝的下次还会被抓回来
+  /*
+   * 候选池只从 D1 读，全量都算「见过」——包括已拒绝的。
+   *
+   * 拒绝过的站不走源站抓取这条线：PH/HN 只收近期新发布，它们根本不会再出现，
+   * 放行只会白跑一趟域名解析。回头的路是 reviveRejected()：从池里捞出来重查流量，
+   * 跟这边是两条独立通道。
+   */
   const pool = await listCandidates<StagingItem>("tools");
 
-  /*
-   * 拒绝满冷却期的条目放回可抓范围。
-   *
-   * 手动点名模式（manualDomains）不走这里：那一整段本来就不看 seen/existingNames，
-   * 而且「点名重看一个被拒过的站」是明确意图，不该被冷却期挡住。
-   */
-  const now = Date.now();
-  const cooled = manualDomains.length ? [] : pool.filter((d) => rejectCooledDown(d, now));
-  if (cooled.length) {
-    console.log(
-      `[staging] 拒绝已满 ${REJECT_COOLDOWN_DAYS} 天：${cooled.length} 条重新进入可抓范围` +
-        `（${cooled
-          .slice(0, 5)
-          .map((d) => d.itemKey)
-          .join("、")}${cooled.length > 5 ? " 等" : ""}）`,
-    );
-  }
-  /** 参与「见过」判定的候选池条目：冷却期内的拒绝仍然挡住，期满了放行 */
-  const poolSeen = pool.filter((d) => !rejectCooledDown(d, now));
-
-  // 已发布 + 候选池（拒绝未满冷却期），两类都算「见过」，避免重复抓取占额度
+  // 已发布 + 候选池，两类都算「见过」，避免重复抓取占额度
   const seen = new Set<string>([
     ...existing.map((t) => t.domain),
-    ...poolSeen.map((d) => d.itemKey),
+    ...pool.map((d) => d.itemKey),
   ]);
   const existingNames = new Set([
     ...existing.map((t) => t.name.toLowerCase()),
-    ...poolSeen.map((d) => d.name.toLowerCase()),
+    ...pool.map((d) => d.name.toLowerCase()),
   ]);
 
   if (manualDomains.length) {
@@ -636,16 +732,15 @@ async function main(): Promise<void> {
    * 发布时再被判重复 —— 11-27 那次 53 条里 40 条重复就是这么绕了一圈。
    *
    * 候选池按全量算（listCandidates 不带 status）：待确认、待富化、待发布、
-   * 已发布待确认、拒绝未满冷却期，都算「见过」，否则拒绝过的会被反复抓回来。
+   * 已发布待确认、已拒绝，都算「见过」—— 拒绝过的回头走 reviveRejected()，
+   * 那条通道只查流量，不做域名解析和翻译。
    *
-   * 两个例外：
-   *   - 拒绝已满 REJECT_COOLDOWN_DAYS：给一次重新评估的机会（poolSeen 已放行）；
-   *   - 指定网站模式：审核员点名重看一眼已拒绝的站，不受冷却期限制。
+   * 唯一例外是指定网站模式：审核员点名重看一个已拒绝的站，就是明确的重抓意图。
    */
   const knownDomains = new Set<string>([
     ...existing.map((t) => t.domain.toLowerCase()),
     ...pool
-      .filter((d) => d.status !== "rejected" || (manualDomains.length === 0 && !rejectCooledDown(d, now)))
+      .filter((d) => d.status !== "rejected" || manualDomains.length > 0)
       .map((d) => d.itemKey.toLowerCase()),
   ]);
   const beforeFilter = fresh.length;
@@ -658,8 +753,16 @@ async function main(): Promise<void> {
 
   if (fresh.length === 0) {
     console.log("[staging] 无新增，候选池未变动");
-    console.log(JSON.stringify({ added: 0, enriched: 0, total: pool.length }));
-    setGithubOutput({ added: 0, judged: 0, total: pool.length });
+    // 没有新条目也照样跑复活：这条路本来就是给池里的存量用的。
+    // 指定网站模式除外 —— 审核员这一轮只想看名单里的站。
+    const revive =
+      manualDomains.length > 0
+        ? { revived: 0, still: 0 }
+        : await reviveRejected(pool, { dryRun, enrich });
+    console.log(
+      JSON.stringify({ added: 0, enriched: 0, revived: revive.revived, total: pool.length }),
+    );
+    setGithubOutput({ added: 0, judged: revive.revived, total: pool.length });
     return;
   }
 
@@ -719,8 +822,8 @@ async function main(): Promise<void> {
    *   3. 本轮 vortex 是好的（ok > 0）：全 0 是超配额 / Actor 故障，
    *      这时把整批判成无流量会一次干掉一整轮。
    *
-   * 落库时仍按 rejected 写（不进待确认），配合 REJECT_COOLDOWN_DAYS，
-   * 90 天后会自动被抓回来重查一次流量 —— 正好是「先不收，以后再说」。
+   * 落库时仍按 rejected 写（不进待确认）。之后由 reviveRejected() 每轮捞几个
+   * 重查流量，真长起来了还能回来 —— 正好是「先不收，以后再说」。
    */
   const trafficLookupBroken = admission !== null && admission.ok === 0 && admission.checked.size > 0;
   if (trafficLookupBroken) {
@@ -757,7 +860,7 @@ async function main(): Promise<void> {
   });
   if (noTraffic.length > 0) {
     console.log(
-      `[staging] 无流量暂不收录 ${noTraffic.length} 个（不进待确认，${REJECT_COOLDOWN_DAYS} 天后自动重查）：` +
+      `[staging] 无流量暂不收录 ${noTraffic.length} 个（不进待确认，后续由复活重查再捞）：` +
         `${noTraffic.slice(0, 8).join("、")}${noTraffic.length > 8 ? " 等" : ""}`,
     );
   }
@@ -779,6 +882,8 @@ async function main(): Promise<void> {
   if (dryRun) {
     console.log("[staging] dry-run，以下为将写入的条目：");
     console.log(JSON.stringify(items, null, 2));
+    // 复活同样预演一遍：不写库，但能看清这轮会捞谁、够不够线
+    if (!manual) await reviveRejected(pool, { dryRun: true, enrich });
     return;
   }
 
@@ -803,27 +908,18 @@ async function main(): Promise<void> {
   }
 
   /*
-   * 冷却期满被抓回来、本轮却没进候选池的条目（没过 A1 粗筛 / 探活不通 / 仍判死）：
-   * 顺手刷新 updated_at，让它重新冷却一个周期。
-   *
-   * 不刷新的话，这批域名每一轮采集都会重新出现在扫描结果里，PH 那层还要重做一次
-   * 域名解析（最坏 20s/条），等于永久占用新条目的名额 —— 90 天冷却就退化成了
-   * 「每轮都试一次」。只对本轮真的扫到过的域名生效，没扫到的不动。
+   * 复活重查放在写库之后：新条目已经占了本轮水位，再拿剩下的预算去捞存量的拒绝。
+   * 指定网站模式下不跑 —— 审核员这一轮只想看名单里的那几个站。
    */
-  const scraped = new Set(fresh.map((t) => t.domain.toLowerCase()));
-  const written = new Set(items.map((t) => t.domain.toLowerCase()));
-  const stillRejected = cooled
-    .map((d) => d.itemKey.toLowerCase())
-    .filter((k) => scraped.has(k) && !written.has(k));
-  if (stillRejected.length) {
-    const n = await touchRejected("tools", stillRejected);
-    console.log(
-      `[staging] ${stillRejected.length} 条过期拒绝本轮仍不合格，刷新时间重新冷却 ${REJECT_COOLDOWN_DAYS} 天（实际更新 ${n} 条）`,
-    );
-  }
+  const revive = manual
+    ? { revived: 0, still: 0 }
+    : await reviveRejected(pool, { dryRun, enrich });
 
   const total = new Set([...pool.map((d) => d.itemKey), ...items.map((t) => t.domain)]).size;
-  console.log(`[staging] 已写入 D1 候选池｜本次 ${saved} 条（新增 ${fresh.length}），队列 ${total} 条`);
+  console.log(
+    `[staging] 已写入 D1 候选池｜本次 ${saved} 条（新增 ${fresh.length}），队列 ${total} 条` +
+      (revive.revived > 0 ? `｜复活 ${revive.revived} 条` : ""),
+  );
 
   setGithubOutput({ added: fresh.length, judged: items.length, total });
   // 指定网站模式下「请求数」是名单条数，不是 --count（那里可能是默认 60，写进日志会误导）
@@ -836,6 +932,8 @@ async function main(): Promise<void> {
       core: tally.core,
       watch: tally.watch,
       reject: tally.reject,
+      /** 本轮从已拒绝里复活回待确认的条数 */
+      revived: revive.revived,
       total,
       // 富化已拆到 enrich-staging，本脚本不再统计富化条数；
       // 键名保留是为了不打断已有日志解析（同上方无新增分支）。

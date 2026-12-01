@@ -265,9 +265,10 @@ export async function rejectCandidate(board: string, itemKey: string): Promise<b
 /**
  * 刷新一批「已拒绝」条目的 updated_at，status 不动。
  *
- * 用途：拒绝冷却期满被抓回来、但本轮仍然不合格的条目。它们没进候选池，
- * 若不刷新时间戳，下一轮又会被当成「过期拒绝」重新扫一遍 ——
- * 域名解析（PH 那层最坏 20s）和白跑的探活会一直占着新条目的名额。
+ * 用途：复活重查（fetch-staging 的 reviveRejected）捞出来重查过流量、
+ * 但仍然不合格的条目。采集端每轮按 updated_at 从旧到新取固定名额，
+ * 不刷新时间戳的话它会一直排在最前面 —— 等于每轮都重查同一个站，
+ * 别的拒绝条目永远轮不到。
  *
  * 只更新 status='rejected' 的行：期间被人工改成别的状态时不该被这条逻辑覆盖。
  */
@@ -307,9 +308,10 @@ export async function listCandidates<T = unknown>(
     /**
      * 最后更新时间（epoch ms）。
      *
-     * 采集侧靠它判断「已拒绝」是否过了冷却期（见 fetch-staging 的 REJECT_COOLDOWN_DAYS）：
-     * 拒绝是人工判断，但产品会改版、会重新发版、也可能当初拒错了，
-     * 永久拉黑等于判死刑，所以按时间给一次重新评估的机会。
+     * 采集侧拿它给「已拒绝」排队：复活重查（fetch-staging 的 reviveRejected）
+     * 每轮取最久没动过的 N 个重查流量。拒绝是人工判断，但产品会改版、
+     * 流量也可能当初没查成（vortex 失败和 Similarweb 没收录长得一样），
+     * 永久拉黑等于判死刑，所以按时间轮转着给第二次机会。
      */
     updatedAt: number;
     card: T | null;

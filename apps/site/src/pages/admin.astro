@@ -872,7 +872,7 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 <button
                   id="tools-reject-btn"
                   type="button"
-                  title="把勾选的条目加入拒绝名单；90 天内不再被抓取，期满后允许重新评估一次"
+                  title="把勾选的条目加入拒绝名单；采集时仍会周期性重查流量，够线会自动回到待确认"
                   class="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-danger hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   批量拒绝
@@ -2209,7 +2209,7 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
           <button
             id="tools-detail-reject"
             type="button"
-            title="拒绝后 90 天内不再被抓取，期满会重新参与采集评估"
+            title="拒绝后不进待确认；采集时会周期性重查流量，够线自动回到待确认"
             class="rounded-lg border border-border px-3 py-1.5 text-xs text-ink-secondary transition hover:border-danger hover:text-danger"
           >
             拒绝这个工具
