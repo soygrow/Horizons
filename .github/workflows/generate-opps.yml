@@ -101,6 +101,7 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          LLM_THINKING: ${{ vars.LLM_THINKING }}
           LLM_TIMEOUT_MS: "300000"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

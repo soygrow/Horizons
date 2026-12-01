@@ -22,7 +22,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { syncCandidates } from "../../admin/board-items";
-import { chatJSON, llmModel } from "../sources/llm";
+import { chatJSON, IncompleteOutputError, llmModel } from "../sources/llm";
 
 const ROOT = process.cwd();
 const STAGING = join(ROOT, "content/opportunities-staging.json");
@@ -763,7 +763,24 @@ async function main(): Promise<void> {
       // 上限，三条证据 + 五维打分 + 路径/结果/风险全写满时 8000 会被截断。
       // deepseek-flash（V4.1-Flash-1017）的 maxOutput 达 90 万+，16000 在其能力内，且单价约为 pro 的 1/3。
       // 换成输出上限更低的模型时不必改这里：配 LLM_MAX_OUTPUT，chatJSON 会取两者较小值。
-      const res = await chatJSON<{ opportunity?: Opportunity }>(system, prompt, 16000, 0.7, args.model);
+      let res: { opportunity?: Opportunity };
+      try {
+        res = await chatJSON<{ opportunity?: Opportunity }>(system, prompt, 16000, 0.7, args.model);
+      } catch (e) {
+        /*
+         * 只有「模型没写完」才值得换一种问法再试：外面还有 4 条要生成，
+         * 一条被截断就整批丢掉（staging 都还没落盘）代价太大。
+         * 别的错误（key 失效、模型名不存在、400 参数错）重试也是白搭，直接冒泡。
+         */
+        if (!(e instanceof IncompleteOutputError)) throw e;
+        const msg = e instanceof Error ? e.message : String(e);
+        lastProblems = [
+          `上一次调用没有返回完整 JSON：${msg}`,
+          "这次务必把篇幅压到最短：scoreBasis 每条一句且只引一个数字、evidence 3 条、path 2 个阶段、其余字段不展开。",
+        ];
+        console.log(`[opps] 第 ${i + 1} 条调用失败（第 ${attempt + 1} 次）：${msg}`);
+        continue;
+      }
       const opp = res.opportunity;
       if (!opp) {
         lastProblems = ["返回里没有 opportunity 字段"];
