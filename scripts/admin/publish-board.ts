@@ -620,6 +620,20 @@ interface ListedSnapshot {
 /** 条数安全阀：新数据比库里少这么多就拒绝（与 hydrate-tools 的 MIN_RATIO 同口径） */
 const PATCH_MIN_RATIO = 0.9;
 
+/**
+ * digest 的条数安全阀。
+ *
+ * 其它榜是「同一批条目的刷新」，条目数相对稳定，突然少一成基本是采集只跑了一半，
+ * 用 0.9 拦是合理的。digest 则是「按日整期替换」：item_key 带日期前缀，每天整期
+ * 顶掉上一期，而每天的新闻数量天然波动（一期 8~19 条都正常）。拿 0.9 去卡会把
+ * 「今天新闻比昨天少两成」这种再正常不过的发布拦下来，定时任务无人可点 --allow-shrink，
+ * 于是 digest 从此一次都发不出去。
+ *
+ * 放宽到 0.5：正常的日间波动直接放行；砍掉一半以上（疑似成稿只出了一部分）仍要
+ * 人工 --allow-shrink 确认，保留一层兜底。
+ */
+const DIGEST_PATCH_MIN_RATIO = 0.5;
+
 /** 删除语句里一次带多少个 key（避免 SQL 过长、参数过多） */
 const DELETE_KEYS_PER_STATEMENT = 200;
 
@@ -691,7 +705,8 @@ export async function patchBoard(client: D1Client, input: PatchInput): Promise<P
   const prevRows = new Map(listed.results.map((r) => [r.item_key, r]));
   const prevSize = new Map(sizes.results.map((r) => [r.item_key, r.n]));
 
-  if (!input.allowShrink && prevRows.size > 0 && rows.length < prevRows.size * PATCH_MIN_RATIO) {
+  const minRatio = board === "digest" ? DIGEST_PATCH_MIN_RATIO : PATCH_MIN_RATIO;
+  if (!input.allowShrink && prevRows.size > 0 && rows.length < prevRows.size * minRatio) {
     throw new Error(
       `[${board}] 本次只有 ${rows.length} 条，当前版本在榜 ${prevRows.size} 条，` +
         `按增量发布会把其余 ${prevRows.size - rows.length} 条当作下榜删掉。\n` +
