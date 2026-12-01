@@ -327,6 +327,34 @@ export async function stampRejected(
   return changed;
 }
 
+/**
+ * 把逐条结果写回任务行（目前只有拒绝池重查用）。
+ *
+ * 只写 result，不写 status：状态由 API 轮询 GitHub run 校准。脚本在 runner 上
+ * 跑，跑完这一行代码时 run 还停在 in_progress，此时抢着写 success 会和 API
+ * 的判断打架 —— 各管各的字段，才不会出现「脚本说成功、run 说失败」。
+ *
+ * 失败只告警不抛：任务本身已经做完了（钱花了、库改了），因为回写一个展示字段
+ * 失败而让整个 Actions 变红，是让界面问题污染数据。0026 迁移没跑时这里必然失败，
+ * 那也不该让本轮重查白跑。
+ */
+export async function setJobResult(jobId: string, result: unknown): Promise<boolean> {
+  if (!jobId) return false;
+  const client = openClient();
+  if (!client) return false;
+  try {
+    const res = await client.query("UPDATE tool_jobs SET result=?, updated_at=? WHERE id=?", [
+      JSON.stringify(result),
+      Date.now(),
+      jobId,
+    ]);
+    return res.changes > 0;
+  } catch (e) {
+    console.warn(`[items] 写任务结果失败（${jobId}）：`, e);
+    return false;
+  }
+}
+
 /** 读取某榜的条目，供发布脚本合并 */
 export async function listCandidates<T = unknown>(
   board: string,

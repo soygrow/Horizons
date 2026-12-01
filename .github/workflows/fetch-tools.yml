@@ -113,6 +113,9 @@ jobs:
           MANUAL_DOMAINS: ${{ inputs.domains }}
           # 走 env 的理由同上：数量会被拼进命令行，从 input 直取不好审
           REVIVE_COUNT: ${{ inputs.count }}
+          # 后台任务 ID：脚本用它把逐条结果写回 tool_jobs.result，
+          # 后台「拒绝池」面板靠这一列显示每一行落在哪（放回 / 仍不合格 / 采集异常）
+          JOB_ID: ${{ inputs.job_id }}
         run: |
           EXTRA=()
           if [ -n "$MANUAL_DOMAINS" ]; then
@@ -127,6 +130,9 @@ jobs:
           if [ "${{ inputs.mode }}" = "revive" ]; then
             if [ "${{ inputs.force }}" = "true" ]; then
               EXTRA+=(--force)
+            fi
+            if [ -n "$JOB_ID" ]; then
+              EXTRA+=(--job-id "$JOB_ID")
             fi
             pnpm tsx scripts/admin/fetch-staging.ts \
               --revive \

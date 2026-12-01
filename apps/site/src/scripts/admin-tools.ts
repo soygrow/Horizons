@@ -255,6 +255,31 @@ interface ReviveRow {
   cachedThisMonth: boolean;
 }
 
+/** 一轮重查的逐条落点，和 tool_jobs.result 一致 */
+interface ReviveOutcomeList {
+  revived: string[];
+  still: string[];
+  broken: string[];
+}
+
+/**
+ * 最近一条重查任务。
+ *
+ * 这是行内「进行中」状态的唯一来源：条目自己在 board_items 里只有终态
+ * （仍不合格 / 已放回），排队和运行中都不会体现在那一行上。
+ */
+interface ReviveJobView {
+  id: string;
+  status: string;
+  createdAt: number;
+  force: boolean;
+  /** 这一轮要动哪几个 —— 行内状态靠它和 job 对上 */
+  domains: string[];
+  result: ReviveOutcomeList | null;
+  /** 超时未终结：不再显示「重查中」，否则页面永远在转圈 */
+  stale: boolean;
+}
+
 interface ReviveResp {
   total: number;
   /** 其中「因流量被拒」的条数：默认值得先看这一批，A1/A2/A3 重查多少次结论都一样 */
@@ -262,6 +287,7 @@ interface ReviveResp {
   page: number;
   pageSize: number;
   period: string;
+  reviveJob: ReviveJobView | null;
   items: ReviveRow[];
 }
 
@@ -282,9 +308,159 @@ const reviveState = {
    * 只在上限、提交成功或手动取消时清。
    */
   selected: new Set<string>(),
+  /**
+   * 当前用于渲染行内状态的那一轮任务。
+   *
+   * 与 `data.reviveJob` 分开存：轮询时只更新这里并重绘状态列，不能整表重拉 ——
+   * 重拉会让「已放回」的行当场消失，用户会以为是自己点错了。
+   */
+  job: null as ReviveJobView | null,
 };
 
 const reviveUsd = (n: number): string => `约 $${(n * REVIVE_USD).toFixed(3)}`;
+
+function parseJobResult(raw: string | null | undefined): ReviveOutcomeList | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as Partial<ReviveOutcomeList>;
+    const pick = (v: unknown): string[] =>
+      Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    return { revived: pick(o.revived), still: pick(o.still), broken: pick(o.broken) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 单行状态机。
+ *
+ *   idle ──提交──▶ queued ──runner 接单──▶ running ──┬─▶ 已放回（离开拒绝池）
+ *                                                    ├─▶ 仍不合格（留在池里）
+ *                                                    └─▶ 采集异常（状态未改，可重试）
+ *   任务失败 / 取消 / 超时 ──────────────────────────▶ 未完成（状态未改）
+ *
+ * 判断顺序是刻意的：**终态 > 超时 > 进行中 > 历史痕迹 > 未重查**。
+ * 终态排最前，是因为 job 跑完但用户还没点刷新时那些行仍在页面上，
+ * 这时还显示「重查中」就是在骗人。
+ */
+function reviveStatusBadge(row: ReviveRow): string {
+  const job = reviveState.job;
+  const badge = (text: string, cls: string, title: string): string =>
+    `<span class="rounded-full ${cls} px-2 py-0.5 text-[11px] font-semibold" title="${esc(title)}">${esc(text)}</span>`;
+
+  if (job && job.domains.includes(row.domain)) {
+    const r = job.result;
+    if (r?.revived.includes(row.domain)) {
+      return badge(
+        "已放回待确认",
+        "bg-success-soft text-success",
+        "这轮拿到了流量，已回到「待发布 · 待确认」；刷新后从本列表移除",
+      );
+    }
+    if (r?.still.includes(row.domain)) {
+      return badge(
+        "仍不合格",
+        "bg-accent-soft text-accent",
+        "重查完成：流量仍不达标，留在拒绝池",
+      );
+    }
+    if (r?.broken.includes(row.domain)) {
+      return badge(
+        "采集异常",
+        "bg-danger-soft text-danger",
+        "vortex 这批一条都没返回，未判定也不改状态，可以稍后重试",
+      );
+    }
+    if (job.stale) {
+      return badge(
+        "无更新",
+        "bg-surface-2 text-ink-muted",
+        "任务超过 90 分钟没回音，多半已挂；条目状态未改动",
+      );
+    }
+    if (job.status === "queued") {
+      return badge("排队中", "bg-primary-soft text-primary", "已提交，等 GitHub runner 接单");
+    }
+    if (job.status === "running") {
+      return badge(
+        "重查中…",
+        "bg-primary-soft text-primary animate-pulse",
+        "正在购买流量快照并重新判定",
+      );
+    }
+    if (job.status === "failure" || job.status === "cancelled") {
+      return badge("任务未完成", "bg-danger-soft text-danger", "任务失败或被取消，条目状态未改动");
+    }
+    return badge("已提交", "bg-primary-soft text-primary", "等任务结束");
+  }
+
+  if (row.reviveCount > 0) {
+    return badge(
+      `仍不合格 · ${row.reviveCount} 次`,
+      "bg-surface-2 text-ink-muted",
+      `已重查 ${row.reviveCount} 次${row.reviveAt ? `，最近一次 ${fmtTime(row.reviveAt)}` : ""}`,
+    );
+  }
+  return `<span class="text-[11px] text-ink-muted">—</span>`;
+}
+
+/** 顶部那行「上次重查 20 个｜放回 3｜仍不合格 6」 */
+function describeReviveJob(job: ReviveJobView | null): string {
+  if (!job || job.domains.length === 0) return "";
+  const r = job.result;
+  const parts = [`上次重查 ${job.domains.length} 个`];
+  if (r) {
+    parts.push(`放回 ${r.revived.length}`, `仍不合格 ${r.still.length}`);
+    if (r.broken.length > 0) parts.push(`采集异常 ${r.broken.length}`);
+  } else if (job.stale) {
+    parts.push("无更新");
+  } else {
+    parts.push(job.status === "queued" ? "排队中" : "进行中");
+  }
+  if (job.force) parts.push("强制采集");
+  return parts.join("｜");
+}
+
+let revivePollTimer: number | null = null;
+
+function stopRevivePolling(): void {
+  if (revivePollTimer !== null) {
+    window.clearInterval(revivePollTimer);
+    revivePollTimer = null;
+  }
+}
+
+/**
+ * 任务跑起来后每 15 秒看一眼状态。
+ *
+ * 只更新 job 并重绘状态列，**不重拉列表** —— 重拉会让「已放回」的行当场消失，
+ * 用户反而以为自己点错了。列表等他自己点「刷新」。
+ */
+function startRevivePolling(): void {
+  stopRevivePolling();
+  revivePollTimer = window.setInterval(() => {
+    const job = reviveState.job;
+    if (!job) {
+      stopRevivePolling();
+      return;
+    }
+    void (async () => {
+      try {
+        const res = await apiGet<{
+          jobs: Array<{ id: string; status: string; result?: string | null }>;
+        }>("/tools/jobs?limit=8");
+        const hit = res.jobs?.find((j) => j.id === job.id);
+        if (!hit) return;
+        reviveState.job = { ...job, status: hit.status, result: parseJobResult(hit.result) };
+        const data = reviveState.data;
+        if (data) renderRevive(data, { keepJob: true });
+        if (["success", "failure", "cancelled"].includes(hit.status)) stopRevivePolling();
+      } catch {
+        // 轮询失败不改状态：下次再来，别把「网络抖了一下」显示成任务失败
+      }
+    })();
+  }, 15_000);
+}
 
 /** 勾选/数量/排序任一变化后，按钮文案与提示都要跟着算 —— 数字写在按钮上比弹确认框干脆 */
 function syncReviveControls(): void {
@@ -324,18 +500,27 @@ function syncReviveControls(): void {
   hint.textContent = parts.join("　｜　");
 }
 
-function renderRevive(data: ReviveResp): void {
+function renderRevive(data: ReviveResp, opts: { keepJob?: boolean } = {}): void {
   reviveState.data = data;
   reviveState.loaded = true;
+  // keepJob：轮询时只换状态列，别用后端那份旧快照覆盖掉刚拿到的实时状态
+  if (!opts.keepJob) reviveState.job = data.reviveJob;
 
+  const jobLine = describeReviveJob(reviveState.job);
   $("tools-revive-meta").textContent =
-    `拒绝池 ${data.total} 条 · 其中因流量被拒 ${data.trafficTotal} 条 · 快照月份 ${data.period}`;
+    `拒绝池 ${data.total} 条 · 其中因流量被拒 ${data.trafficTotal} 条 · 快照月份 ${data.period}` +
+    (jobLine ? ` · ${jobLine}` : "");
 
-  // 勾选只保留仍然存在的域名：别人刚审核/发布掉的，这次提交会被服务端拒掉
-  const visible = new Set(data.items.map((r) => r.domain));
-  // 注意不清 selected 里跨页的部分，只在数据完全对不上时（换搜索/排序）收缩
-  if (reviveState.q || reviveState.sort !== "oldest") {
-    for (const d of [...reviveState.selected]) if (!visible.has(d)) reviveState.selected.delete(d);
+  /*
+   * 勾选只保留仍然存在的域名：别人刚审核/发布掉的，这次提交会被服务端拒掉。
+   * 轮询重绘（keepJob）时跳过这段 —— 那只是刷状态，不该动用户手选的清单。
+   */
+  if (!opts.keepJob) {
+    const visible = new Set(data.items.map((r) => r.domain));
+    // 不清 selected 里跨页的部分，只在数据完全对不上时（换搜索/排序）收缩
+    if (reviveState.q || reviveState.sort !== "oldest") {
+      for (const d of [...reviveState.selected]) if (!visible.has(d)) reviveState.selected.delete(d);
+    }
   }
 
   const selectAll = $("tools-revive-select-all") as HTMLInputElement | null;
@@ -355,10 +540,6 @@ function renderRevive(data: ReviveResp): void {
         const cached = row.cachedThisMonth
           ? `<span class="ml-1 rounded bg-surface-2 px-1 py-0.5 text-[10px] text-ink-muted" title="本月 vortex 快照已买过，不勾「强制采集」会复用旧数据">本月已采</span>`
           : "";
-        const tried =
-          row.reviveCount > 0
-            ? `${row.reviveCount} 次`
-            : "—";
         return `<tr class="transition hover:bg-surface-2/50">
             <td class="px-2 py-2.5">
               <input type="checkbox" data-revive-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked} aria-label="选择 ${esc(row.name)}" />
@@ -373,7 +554,7 @@ function renderRevive(data: ReviveResp): void {
             <td class="max-w-[220px] px-4 py-2.5">
               <div class="max-w-full truncate text-[11px] text-ink-muted" title="${esc(row.reason ?? "")}">${esc(row.reason ?? "—")}</div>
             </td>
-            <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary" title="${row.reviveAt ? `上次重查 ${fmtTime(row.reviveAt)}` : "还没重查过"}">${tried}</td>
+            <td class="whitespace-nowrap px-4 py-2.5">${reviveStatusBadge(row)}</td>
             <td class="whitespace-nowrap px-4 py-2.5 text-xs text-ink-secondary">${fmtTime(row.updatedAt)}</td>
           </tr>`;
       })
@@ -399,6 +580,13 @@ async function loadRevive(): Promise<void> {
   if (reviveState.q) params.set("q", reviveState.q);
   try {
     renderRevive(await apiGet<ReviveResp>(`/tools/rejected?${params.toString()}`));
+    // 打开面板时如果上一轮还在跑，直接接上轮询；已终结（或超时）就不必再打扰后端
+    const job = reviveState.job;
+    if (job && !job.stale && !["success", "failure", "cancelled"].includes(job.status)) {
+      startRevivePolling();
+    } else {
+      stopRevivePolling();
+    }
   } catch (e) {
     $("tools-revive-meta").textContent = `读取失败：${e instanceof Error ? e.message : String(e)}`;
   }
@@ -419,30 +607,74 @@ async function submitRevive(): Promise<void> {
   btn.disabled = true;
   btn.textContent = "提交中…";
   try {
-    const res = await apiPost<{ job: unknown; skipped?: string[] }>("/tools/jobs", {
+    const res = await apiPost<{
+      job: { id: string; status: string; params?: string | null } | null;
+      skipped?: string[];
+    }>("/tools/jobs", {
       mode: "revive",
-      // 没勾就交给脚本按 updated_at 最久没查的取 N 个，和自动轮转同一个口径
+      // 没勾就让服务端按 updated_at 最久没查的定下名单，和自动轮转同一个口径
       ...(picked.length > 0 ? { domains: picked } : {}),
       count: n,
       force,
     });
+
+    /*
+     * 提交成功立刻把这一轮挂到行内状态上，不等下一次轮询。
+     *
+     * domains 以服务端回的 job.params 为准：自动模式下名单是服务端挑的，
+     * 前端只知道 count，拿本地勾选去匹配会一行都对不上 —— 那正是「点了没反应」。
+     */
+    const params = parseJobParams(res.job?.params);
+    const domains = params?.domains ?? picked;
+    if (res.job?.id) {
+      reviveState.job = {
+        id: res.job.id,
+        status: res.job.status || "queued",
+        createdAt: Date.now(),
+        force,
+        domains,
+        result: null,
+        stale: false,
+      };
+      if (reviveState.data) renderRevive(reviveState.data, { keepJob: true });
+      startRevivePolling();
+    }
+
     const skipped = res.skipped ?? [];
+    const data = reviveState.data;
+    const offPage = data
+      ? domains.filter((d) => !data.items.some((r) => r.domain === d)).length
+      : 0;
     $("tools-revive-result").textContent =
-      `已提交：重查 ${n} 个（${reviveUsd(n)}）${force ? "，强制采集（不走本月快照）" : ""}` +
+      `已提交：重查 ${domains.length} 个（${reviveUsd(domains.length)}）${force ? "，强制采集（不走本月快照）" : ""}` +
+      (domains.length > 0
+        ? `　｜　本轮：${domains.slice(0, 5).join("、")}${domains.length > 5 ? "…" : ""}`
+        : "") +
+      (offPage > 0 ? `　｜　其中 ${offPage} 个不在当前页，翻页或清空搜索才能看到它们的状态` : "") +
       (skipped.length > 0
         ? `　｜　跳过 ${skipped.length} 个（已不在拒绝池，多半是刚被审核或发布）：${skipped.slice(0, 5).join("、")}`
         : "") +
-      "　｜　结果在上方「运行记录」里看，够线的会自动回到「待发布 · 待确认」";
+      "　｜　每 15 秒自动刷新状态；跑完点「刷新」把已放回的从列表移除";
     reviveState.selected.clear();
     void loadJobs();
-    // 一个站 1–5 秒，20 个要一两分钟；太早拉还是旧状态，反倒像没生效
-    window.setTimeout(() => {
-      if (reviveState.open) void loadRevive();
-    }, 90_000);
   } catch (e) {
     $("tools-revive-result").textContent = `提交失败：${e instanceof Error ? e.message : String(e)}`;
   } finally {
     syncReviveControls();
+  }
+}
+
+/** job.params 是字符串；解析坏掉就当没有名单，不能让整个状态机跟着失效 */
+function parseJobParams(raw: string | null | undefined): { domains?: string[] } | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as { domains?: unknown };
+    const domains = Array.isArray(o.domains)
+      ? o.domains.filter((d): d is string => typeof d === "string")
+      : undefined;
+    return { domains };
+  } catch {
+    return null;
   }
 }
 
@@ -455,8 +687,21 @@ function bindRevive(): void {
     reviveState.open = open;
     panel.classList.toggle("hidden", !open);
     toggle.textContent = open ? "收起" : "展开";
+    // 收起就别再轮询了，省得后台一直打 /tools/jobs（它每次都要回源 GitHub 校准）
+    if (!open) {
+      stopRevivePolling();
+      return;
+    }
     // 懒加载：默认收起就不请求。拒绝池上千条，没必要每次进后台都拉一遍
-    if (open && !reviveState.loaded) void loadRevive();
+    if (!reviveState.loaded) {
+      void loadRevive();
+      return;
+    }
+    // 已经加载过：只把上一轮没跑完的状态接上，不重拉列表
+    const job = reviveState.job;
+    if (job && !job.stale && !["success", "failure", "cancelled"].includes(job.status)) {
+      startRevivePolling();
+    }
   };
   toggle.addEventListener("click", () => setOpen(!reviveState.open));
 
@@ -487,6 +732,9 @@ function bindRevive(): void {
   });
 
   ($("tools-revive-force") as HTMLInputElement).addEventListener("change", syncReviveControls);
+
+  // 刷新 = 承认这一轮结束了：重拉列表，已放回的条目会从拒绝池消失
+  $("tools-revive-refresh").addEventListener("click", () => void loadRevive());
 
   $("tools-revive-search").addEventListener(
     "input",

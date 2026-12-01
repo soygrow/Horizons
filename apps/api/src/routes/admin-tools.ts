@@ -139,6 +139,114 @@ async function filterRejectedKeys(env: Env, domains: string[]): Promise<Set<stri
 }
 
 /**
+ * 自动模式：在**服务端**就定下「这轮重查哪几个」，而不是把挑选留给脚本。
+ *
+ * 两个理由：
+ *   1. 界面要逐条显示状态，就必须知道具体域名。只传 count 的话，任务跑起来
+ *      之前谁也不知道动的是哪几条，提交完只能干等一个总数；
+ *   2. 任务可复现 —— 同一条 job 的参数永远指向同一批域名，而不是「当时最旧的那 20 个」。
+ *
+ * 口径与脚本 reviveRejected 保持一致：只取「当初只因流量被拒」且 updated_at 最旧的。
+ * A1/A2/A3 那类拒绝重查多少次结论都一样，占了额度纯浪费。
+ */
+async function pickReviveCandidates(env: Env, limit: number): Promise<string[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT item_key FROM board_items
+      WHERE board = 'tools' AND status = 'rejected'
+        AND json_valid(judge)
+        AND (json_extract(judge, '$.reason') LIKE '%无流量%'
+          OR json_extract(judge, '$.reason') LIKE '%月访问%')
+      ORDER BY updated_at ASC
+      LIMIT ?`,
+  )
+    .bind(limit)
+    .all<{ item_key: string }>();
+  return (results ?? []).map((r) => r.item_key);
+}
+
+/** 单条域名的终态，也就是「重查」这条状态机的落点 */
+type ReviveOutcomeList = { revived: string[]; still: string[]; broken: string[] };
+
+interface ReviveJobView {
+  id: string;
+  status: string;
+  createdAt: number;
+  force: boolean;
+  /** 这一轮要动哪些域名 —— 前端靠它把 job 状态落到具体行上 */
+  domains: string[];
+  /** 逐条终态；任务还没结束时为 null */
+  result: ReviveOutcomeList | null;
+  /** 超时未终结：不再显示「重查中」，否则页面永远在转圈 */
+  stale: boolean;
+}
+
+/**
+ * 重查任务超过这个时长还没终结就不再当「正在跑」。
+ *
+ * 20 个站 1–5 秒一个，正常两分钟内结束；90 分钟还没回来说明 runner 挂了或
+ * 任务被吞了。这时继续显示「重查中」比显示「无更新」更有害 —— 用户会一直等下去。
+ */
+const REVIVE_STALE_MS = 90 * 60 * 1000;
+
+/**
+ * 最近一条重查任务，带逐条状态。
+ *
+ * result 列来自 0026 迁移：**迁移没跑时这一列不存在**，带它的查询会直接报
+ * "no such column"。迁移与代码是分开发布的，中间这段窗口不能让整个拒绝池
+ * 面板打不开，所以降级成「没有逐条状态」而不是 500。
+ */
+async function latestReviveJob(env: Env): Promise<ReviveJobView | null> {
+  type Row = {
+    id: string;
+    status: string;
+    params: string | null;
+    result?: string | null;
+    created_at: number;
+  };
+  const base = `SELECT id, status, params, created_at FROM tool_jobs
+      WHERE kind = 'fetch' AND json_valid(params) AND json_extract(params, '$.mode') = 'revive'
+      ORDER BY created_at DESC LIMIT 1`;
+
+  let row: Row | null = null;
+  try {
+    const withResult = await env.DB.prepare(
+      `SELECT id, status, params, result, created_at FROM tool_jobs
+        WHERE kind = 'fetch' AND json_valid(params) AND json_extract(params, '$.mode') = 'revive'
+        ORDER BY created_at DESC LIMIT 1`,
+    ).all<Row>();
+    row = withResult.results?.[0] ?? null;
+  } catch {
+    const fallback = await env.DB.prepare(base).all<Row>();
+    row = fallback.results?.[0] ?? null;
+  }
+  if (!row) return null;
+
+  const params = parseJson<{ domains?: unknown; force?: unknown }>(row.params) ?? {};
+  const rawResult = parseJson<Partial<ReviveOutcomeList>>(row.result ?? null);
+  const strings = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  const result = rawResult
+    ? {
+        revived: strings(rawResult.revived),
+        still: strings(rawResult.still),
+        broken: strings(rawResult.broken),
+      }
+    : null;
+
+  return {
+    id: row.id,
+    status: row.status,
+    createdAt: row.created_at,
+    force: params.force === true,
+    domains: strings(params.domains),
+    result,
+    stale:
+      !["success", "failure", "cancelled"].includes(row.status) &&
+      Date.now() - row.created_at > REVIVE_STALE_MS,
+  };
+}
+
+/**
  * 采集口径的「当前月份」（YYYY-MM），必须与 scripts/fetch/collect-store.ts 一致。
  *
  * 每月 3 号前仍算上个月：Similarweb 快照是月初才刷新的，1、2 号去查只能拿到
@@ -192,6 +300,8 @@ interface JobRow {
   gh_run_id: number | null;
   run_url: string | null;
   summary: string | null;
+  /** 逐条结果 JSON（0026 迁移新增，未迁移时不存在） */
+  result?: string | null;
   error: string | null;
   created_at: number;
   updated_at: number;
@@ -479,7 +589,23 @@ tools.get("/rejected", async (c) => {
     };
   });
 
-  return c.json({ total: counts.all, trafficTotal: counts.traffic, page, pageSize, period, items });
+  /*
+   * 最近一条重查任务一起返回。
+   *
+   * 行内状态必须和列表同源：如果让它单独去轮询 /tools/jobs，两边的
+   * 「哪几个在做」就对不上（job 的 params.domains 和当前页的行没有任何关联约束）。
+   */
+  const reviveJob = await latestReviveJob(c.env);
+
+  return c.json({
+    total: counts.all,
+    trafficTotal: counts.traffic,
+    page,
+    pageSize,
+    period,
+    reviveJob,
+    items,
+  });
 });
 
 tools.post("/jobs", async (c) => {
@@ -510,10 +636,17 @@ tools.post("/jobs", async (c) => {
 
     // 只放行仍在拒绝池里的：列表可能已过期，放行等于绕过人工审核覆盖状态
     const inPool = all.length ? await filterRejectedKeys(c.env, all) : new Set<string>();
-    const domains = all.filter((d) => inPool.has(d));
+    const domains = all.length
+      ? all.filter((d) => inPool.has(d))
+      : await pickReviveCandidates(c.env, wantCount);
     const skipped = all.filter((d) => !inPool.has(d));
     if (all.length > 0 && domains.length === 0) {
       return c.json({ error: "not_in_rejected_pool", domains: skipped }, 400);
+    }
+    if (domains.length === 0) {
+      // 自动模式下按流量原因取不到任何一条：池子里只剩下 A1/A2/A3 那类拒绝，
+      // 重查它们结论不会变，直接说清楚比派发一个空任务好
+      return c.json({ error: "no_traffic_rejected", hint: "拒绝池里没有「因流量被拒」的条目可重查" }, 400);
     }
 
     const id = crypto.randomUUID();

@@ -19,6 +19,14 @@ export interface JobRow {
   gh_run_id: number | null;
   run_url: string | null;
   summary: string | null;
+  /**
+   * 逐条结果（JSON 字符串），目前只有拒绝池重查在写：
+   * `{"revived":[...],"still":[...],"broken":[...]}`。
+   *
+   * 可选是因为它来自 0026 迁移：迁移还没跑时 `SELECT *` 不会返回这个字段，
+   * 类型上必须容得下 undefined，否则读取方会被类型骗着直接解引用。
+   */
+  result?: string | null;
   error: string | null;
   created_at: number;
   updated_at: number;

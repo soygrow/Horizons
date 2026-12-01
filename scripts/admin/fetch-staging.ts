@@ -48,7 +48,13 @@ import { looksLikeAiProduct } from "../fetch/ai-relevance";
 import { translateInPlace } from "../fetch/translate";
 import { d1Configured } from "./d1-client";
 import { readListedTools } from "./hydrate-tools";
-import { listCandidates, syncCandidates, stampRejected, type ItemStatus } from "./board-items";
+import {
+  listCandidates,
+  syncCandidates,
+  stampRejected,
+  setJobResult,
+  type ItemStatus,
+} from "./board-items";
 import {
   judge,
   visitsOf,
@@ -424,7 +430,26 @@ interface ReviveResult {
   revived: number;
   still: number;
   broken: number;
+  /**
+   * 逐条落点，任务结束时写回 tool_jobs.result。
+   *
+   * 只有计数回答不了后台那个问题 ——「我勾的这 20 个各自怎么了」。用户要看的是
+   * 自己提交的那几行有没有变色，而不是顶部一个总数。
+   */
+  revivedKeys: string[];
+  stillKeys: string[];
+  brokenKeys: string[];
 }
+
+/** 三种落点，全部为空（早退用），避免几处 `return` 各写一遍 */
+const emptyRevive = (): ReviveResult => ({
+  revived: 0,
+  still: 0,
+  broken: 0,
+  revivedKeys: [],
+  stillKeys: [],
+  brokenKeys: [],
+});
 
 interface ReviveOptions {
   dryRun: boolean;
@@ -437,12 +462,23 @@ interface ReviveOptions {
   count?: number;
 }
 
-/** 卡片上的重查痕迹，界面拿来显示「已重查 N 次」 */
+/** 单条重查的落点，也是卡片上「上次结果」的来源 */
+type ReviveOutcome = "revived" | "still" | "broken";
+
+/** 卡片上的重查痕迹，界面拿来显示「已重查 N 次 · 仍不合格」 */
 interface ReviveStamp {
   at: string;
   count: number;
   by: "auto" | "manual";
   forced: boolean;
+  /**
+   * 这一轮的落点。
+   *
+   * 为什么必须落库而不是只靠 job.result：job 只保留最近一条，下一轮重查或任务
+   * 过期之后，行上的「上次怎么了」就没了 —— 而「查了 5 次还是不合格」恰恰是
+   * 人工判断该不该继续花这笔钱的关键信息。
+   */
+  outcome?: ReviveOutcome;
 }
 
 type RevivePick = { itemKey: string; kind?: string; card: StagingItem };
@@ -452,13 +488,19 @@ type RevivePick = { itemKey: string; kind?: string; card: StagingItem };
  *
  * 不新增列：board_items 的 card 是 JSON，加字段不用迁移，也不会打乱镜像结构。
  */
-function withReviveStamp(card: StagingItem, by: "auto" | "manual", forced: boolean): StagingItem {
+function withReviveStamp(
+  card: StagingItem,
+  by: "auto" | "manual",
+  forced: boolean,
+  outcome: ReviveOutcome,
+): StagingItem {
   const prev = (card as { revive?: { count?: number } }).revive;
   const stamp: ReviveStamp = {
     at: new Date().toISOString(),
     count: (prev?.count ?? 0) + 1,
     by,
     forced,
+    outcome,
   };
   return { ...card, revive: stamp } as StagingItem;
 }
@@ -473,7 +515,7 @@ function withReviveStamp(card: StagingItem, by: "auto" | "manual", forced: boole
  * 那时再探活也不迟。
  */
 async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<ReviveResult> {
-  const total: ReviveResult = { revived: 0, still: 0, broken: 0 };
+  const total: ReviveResult = emptyRevive();
   // --no-enrich 是「别花钱」的开关，复活这条线同样不能买流量
   if (!opts.enrich || picks.length === 0) return total;
 
@@ -498,6 +540,8 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
         `[staging] 本块 ${chunk.length} 个一条访问量都没拿到（vortex 疑似故障），不判定、不改状态`,
       );
       total.broken += chunk.length;
+      // 故障也要逐条记账：界面上这几行要显示「采集异常，可重试」，而不是停在「重查中」
+      total.brokenKeys.push(...chunk.map((p) => p.itemKey));
       continue;
     }
 
@@ -514,7 +558,11 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
        * 不展示。所以这里必须自己再挡一道，不能只靠 judge。
        */
       if (visitsOf(t) === undefined) {
-        stillCards.push({ key, kind: chunk[idx].kind, card: withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force) });
+        stillCards.push({
+          key,
+          kind: chunk[idx].kind,
+          card: withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force, "still"),
+        });
         return;
       }
       // a1 传 true：当初能进到流量这一步，说明已经过了 A1 粗筛
@@ -529,7 +577,11 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
          */
         const trafficReason = isTrafficReason(verdict.reason);
         if (!opts.manual || trafficReason) {
-          stillCards.push({ key, kind: chunk[idx].kind, card: withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force) });
+          stillCards.push({
+            key,
+            kind: chunk[idx].kind,
+            card: withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force, "still"),
+          });
           return;
         }
         console.log(`[staging] ${key} 流量已拿到，但判定仍为「${verdict.reason}」→ 交人工确认`);
@@ -537,7 +589,11 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
       back.push({
         key,
         kind: chunk[idx].kind,
-        card: { ...withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force), verdict, stage: "candidate" },
+        card: {
+          ...withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force, "revived"),
+          verdict,
+          stage: "candidate",
+        },
       });
     });
 
@@ -553,6 +609,8 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
 
     total.revived += back.length;
     total.still += stillCards.length;
+    total.revivedKeys.push(...back.map((b) => b.key));
+    total.stillKeys.push(...stillCards.map((s) => s.key));
 
     if (opts.dryRun) {
       console.log("[staging] dry-run，本块结果不写库");
@@ -609,14 +667,14 @@ async function reviveRejected(
   }>,
   opts: ReviveOptions,
 ): Promise<ReviveResult> {
-  if (!opts.enrich) return { revived: 0, still: 0, broken: 0 };
+  if (!opts.enrich) return emptyRevive();
   const limit = Math.min(opts.count ?? REVIVE_BATCH, MAX_REVIVE);
   const picks = pool
     .filter((d) => d.status === "rejected" && d.card && isTrafficReject(d.card))
     // 最久没查的优先：被反复重查过的自然排到队尾，形成轮转
     .sort((a, b) => a.updatedAt - b.updatedAt)
     .slice(0, limit);
-  if (picks.length === 0) return { revived: 0, still: 0, broken: 0 };
+  if (picks.length === 0) return emptyRevive();
 
   console.log(
     `[staging] 自动重查 ${picks.length} 个（池里共 ${pool.filter((d) => d.status === "rejected").length} 条拒绝）`,
@@ -645,7 +703,7 @@ async function reviveTargets(
   }>,
   opts: ReviveOptions,
 ): Promise<ReviveResult> {
-  if (!opts.enrich) return { revived: 0, still: 0, broken: 0 };
+  if (!opts.enrich) return emptyRevive();
   const byKey = new Map(pool.map((p) => [p.itemKey.toLowerCase(), p]));
   const picks: RevivePick[] = [];
   const skipped: string[] = [];
@@ -661,7 +719,7 @@ async function reviveTargets(
   if (skipped.length > 0) {
     console.log(`[staging] 跳过 ${skipped.length} 个指定域名：\n  - ${skipped.join("\n  - ")}`);
   }
-  if (picks.length === 0) return { revived: 0, still: 0, broken: 0 };
+  if (picks.length === 0) return emptyRevive();
 
   console.log(`[staging] 人工重查 ${picks.length} 个：${picks.map((p) => p.itemKey).join("、")}`);
   return reviveBatch(picks, { ...opts, manual: true });
@@ -833,6 +891,14 @@ async function main(): Promise<void> {
   const reviveCount = intArg("revive-count", REVIVE_BATCH, MAX_REVIVE);
   /** 强制重采：跳过当月 collect_raw 缓存，重新买一次 vortex（后台的「强制采集」） */
   const force = has("force");
+  /**
+   * 后台任务 ID（workflow 用 inputs.job_id 传进来）。
+   *
+   * 有它才能把逐条结果写回 tool_jobs.result —— 后台「拒绝池」面板靠这一列
+   * 把「排队中 / 已放回 / 仍不合格 / 采集异常」落到具体行上。没有它就只剩计数，
+   * 用户提交完 20 个仍然看不见自己勾的那几行怎么了。
+   */
+  const jobId = arg("job-id") ?? "";
 
   if (!dryRun) assertD1();
 
@@ -874,6 +940,26 @@ async function main(): Promise<void> {
       }),
     );
     setGithubOutput({ added: 0, judged: res.revived, total: pool.length });
+
+    /*
+     * 逐条结果回写。位置在最后、失败只告警：
+     * 钱已经花了、库已经改了，不能让一个展示字段回写失败毁掉整轮任务
+     * （0026 迁移没跑时这里必然失败）。
+     */
+    if (jobId && !dryRun) {
+      const written = await setJobResult(jobId, {
+        revived: res.revivedKeys,
+        still: res.stillKeys,
+        broken: res.brokenKeys,
+        at: new Date().toISOString(),
+      });
+      if (!written) {
+        console.warn(
+          `[staging] 任务结果没写回 tool_jobs（${jobId}），后台只能看到计数；` +
+            `首次上线请确认 0026 迁移已执行`,
+        );
+      }
+    }
     return;
   }
 

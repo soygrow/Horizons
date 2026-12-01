@@ -887,6 +887,14 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   <span title="本月的流量快照已买过时，重查会直接复用旧数据、结果多半不变；勾上则重新购买">强制采集</span>
                 </label>
                 <button
+                  id="tools-revive-refresh"
+                  type="button"
+                  title="重新拉取列表：已放回的条目会从拒绝池移除"
+                  class="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink"
+                >
+                  刷新
+                </button>
+                <button
                   id="tools-revive-submit"
                   type="button"
                   class="ml-auto rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
@@ -907,7 +915,7 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                       <th class="px-4 py-2.5 text-right font-medium">PH 赞</th>
                       <th class="px-4 py-2.5 text-right font-medium">月访问</th>
                       <th class="px-4 py-2.5 font-medium">当初判定</th>
-                      <th class="px-4 py-2.5 text-right font-medium">已查</th>
+                      <th class="px-4 py-2.5 font-medium">状态</th>
                       <th class="px-4 py-2.5 font-medium">最近更新</th>
                     </tr>
                   </thead>
