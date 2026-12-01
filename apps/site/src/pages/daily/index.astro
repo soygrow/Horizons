@@ -21,7 +21,6 @@ import {
   MODULE_META,
   formatDate,
   formatTime,
-  type ModuleKey,
 } from "../../lib/digest";
 
 const latest = latestDigest;
@@ -34,9 +33,11 @@ const issueNo = latest
 const headline = latest?.modules.find((m) => m.key === "headline") ?? null;
 const others = (latest?.modules ?? []).filter((m) => m.key !== "headline");
 const archive = digests.slice(1, 9);
-/** 首页预览卡不再放模型归纳的总结，改用最新一期第一条的真标题 */
-const preview = latest?.modules.flatMap((m) => m.items)[0] ?? null;
-const previewText = preview?.headline ?? preview?.title ?? null;
+/** 首页右侧「每日情报」块：第一条固定取最新一期头条，另外两条从其余情报里随机取 */
+const allItems = latest ? latest.modules.flatMap((m) => m.items) : [];
+const firstItem = allItems[0];
+const randomTwo = [...allItems.slice(1)].sort(() => Math.random() - 0.5).slice(0, 2);
+const featured = [firstItem, ...randomTwo].filter(Boolean).map((it) => it.headline ?? it.title);
 
 const title = "每日情报 · Horizons";
 const description = latest
@@ -51,10 +52,6 @@ const composition = latest
       tone: MODULE_TONE[i % MODULE_TONE.length],
     }))
   : [];
-
-/** 首屏摘要卡里的五个小数字；某类内容那天没有就是 0 */
-const countOf = (key: ModuleKey): number =>
-  latest?.modules.find((m) => m.key === key)?.items.length ?? 0;
 
 const modules = [
   { no: "01", name: "今日头条", volume: "3–5 条", desc: "今天真正变了的事：模型发布、产品更新、政策与事故。完整六块深度分析。", audience: "只想要一手资讯的人" },
@@ -150,46 +147,24 @@ const faqs = [
             href={latest ? `/daily/${latest.date}` : "/daily"}
             class="group relative block rounded-2xl border border-border bg-surface p-5 shadow-[0_18px_50px_-22px_rgba(12,31,80,0.35)] transition hover:border-border-strong sm:p-6"
           >
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div class="flex items-center gap-2">
                 <img src="/brand/mark.png" alt="" width="239" height="112" class="h-5 w-auto" />
                 <span class="text-xs font-semibold text-ink">每日情报</span>
               </div>
-              <span class="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] text-ink-muted tabular-nums">
-                {latest ? `第 ${issueNo} 期` : "待生成"}
+              <span class="text-[11px] text-ink-muted tabular-nums">
+                {latest ? `第 ${issueNo} 期 · ${formatDate(latest.date)}` : "待生成"}
               </span>
             </div>
 
-            <div class="mt-3 flex items-center justify-between border-b border-border pb-3">
-              <span class="text-[11px] text-ink-muted tabular-nums">{latest ? formatDate(latest.date) : "—"}</span>
-              <span class="text-[11px] text-ink-muted tabular-nums">{latest ? `${latestCount} 条 · 全部可核对` : "—"}</span>
-            </div>
-
-            {previewText ? (
-              <p class="mt-3 line-clamp-3 text-[13px] leading-[1.9] text-ink sm:text-sm" title={previewText}>{previewText}</p>
-            ) : (
-              <p class="mt-3 text-[13px] leading-[1.9] text-ink-secondary">第一期还在生成，稍后这里会显示今天最重要的一条。</p>
-            )}
-
-            <dl class="mt-4 grid grid-cols-5 gap-1 rounded-lg bg-surface-2 px-2 py-2.5 text-center">
-              {[
-                { key: "headline" as ModuleKey, name: "头条" },
-                { key: "tools" as ModuleKey, name: "能用" },
-                { key: "money" as ModuleKey, name: "钱" },
-                { key: "monetize" as ModuleKey, name: "生钱" },
-                { key: "action" as ModuleKey, name: "可做" },
-              ].map((m) => (
-                <div>
-                  <dd class="text-sm font-semibold text-ink tabular-nums">{countOf(m.key)}</dd>
-                  <dt class="mt-0.5 text-[10px] text-ink-muted">{m.name}</dt>
-                </div>
+            <ul class="mt-4 space-y-2.5">
+              {featured.map((t, i) => (
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-[10px] font-bold text-primary tabular-nums">{i + 1}</span>
+                  <p class="line-clamp-2 text-[13px] leading-[1.65] text-ink">{t}</p>
+                </li>
               ))}
-            </dl>
-
-            <p class="mt-3 flex items-center justify-end gap-1 text-[11px] font-medium text-primary">
-              读这一期
-              <span class="transition group-hover:translate-x-0.5" aria-hidden="true">→</span>
-            </p>
+            </ul>
           </a>
         </div>
       </div>
@@ -211,21 +186,49 @@ const faqs = [
         </div>
 
         <div class="mt-6 space-y-10">
-          {latest.modules.map((mod) => (
+          {headline && (
             <div>
               <div class="mb-4 flex items-baseline gap-2.5">
-                <span class="font-mono text-xs text-ink-muted/70">{MODULE_META[mod.key].no}</span>
-                <h3 class="text-base font-semibold text-ink">{MODULE_META[mod.key].name}</h3>
-                <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
+                <span class="font-mono text-xs text-ink-muted/70">{MODULE_META[headline.key].no}</span>
+                <h3 class="text-base font-semibold text-ink">{MODULE_META[headline.key].name}</h3>
+                <span class="text-[11px] text-ink-muted tabular-nums">{headline.items.length} 条</span>
               </div>
               <div class="space-y-4">
-                {mod.items.map((item, i) => (
-                  <IntelCard item={item} rank={i + 1} moduleKey={mod.key} />
+                {headline.items.map((item, i) => (
+                  <IntelCard item={item} rank={i + 1} moduleKey={headline.key} />
                 ))}
               </div>
             </div>
-          ))}
+          )}
         </div>
+
+        {others.length > 0 && (
+          <details class="group mt-8">
+            <summary class="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-border bg-surface px-5 py-3 text-sm font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink">
+              <span class="group-open:hidden">查看更多（共 {latestCount} 条情报）</span>
+              <span class="hidden group-open:inline">收起</span>
+              <svg class="h-4 w-4 text-ink-muted transition group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+              </svg>
+            </summary>
+            <div class="mt-8 space-y-10">
+              {others.map((mod) => (
+                <div>
+                  <div class="mb-4 flex items-baseline gap-2.5">
+                    <span class="font-mono text-xs text-ink-muted/70">{MODULE_META[mod.key].no}</span>
+                    <h3 class="text-base font-semibold text-ink">{MODULE_META[mod.key].name}</h3>
+                    <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
+                  </div>
+                  <div class="space-y-4">
+                    {mod.items.map((item, i) => (
+                      <IntelCard item={item} rank={i + 1} moduleKey={mod.key} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
       </section>
     )
   }

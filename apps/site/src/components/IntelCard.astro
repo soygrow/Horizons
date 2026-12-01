@@ -167,7 +167,7 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
       <ul class="mt-2 space-y-1.5">
         {item.related.map((r) => (
           <li class="flex gap-2 text-[13px] leading-relaxed text-ink-secondary">
-            <span class="shrink-0 rounded border border-border bg-surface-2 px-1 py-0.5 text-[10px] text-ink-muted">{r.relation}</span>
+            <span class="shrink-0 whitespace-nowrap text-[11px] font-medium text-ink-muted">{r.relation}</span>
             <span class="min-w-0">
               {r.summary}
               {r.url ? (

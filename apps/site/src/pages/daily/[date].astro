@@ -13,7 +13,6 @@ import {
   digestCounts,
   MODULE_META,
   formatDate,
-  formatTime,
   type Digest,
 } from "../../lib/digest";
 
@@ -53,21 +52,10 @@ const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，�
     </nav>
 
     <header class="mt-8 border-b border-border pb-8">
-      <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div class="max-w-2xl">
-          <p class="text-[11px] font-semibold tracking-[0.22em] text-primary">DAILY INTELLIGENCE</p>
-          <h1 class="mt-2.5 text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
-            第 {issueNo} 期 · 每日情报
-          </h1>
-          <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
-            {total} 条情报，按「头条 → 可用 → 钱 → 生钱 → 可做」五个模块排布，每一条都能点回原始出处。
-          </p>
-        </div>
-        <div class="text-right">
-          <p class="text-xl font-semibold text-ink tabular-nums sm:text-2xl">{formatDate(digest.date)}</p>
-          <p class="mt-1 text-[11px] text-ink-muted tabular-nums">{total} 条 · {digest.modules.length} 个模块</p>
-        </div>
-      </div>
+      <p class="text-[11px] font-semibold tracking-[0.22em] text-primary">DAILY INTELLIGENCE</p>
+      <h1 class="mt-2.5 text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
+        第 {issueNo} 期 · 每日情报
+      </h1>
     </header>
 
     <!-- 详细内容 -->
@@ -98,45 +86,7 @@ const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，�
       }
     </div>
 
-    <!-- 其他信息 -->
-    <section class="mt-12 rounded-xl border border-border bg-surface p-4">
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="text-sm font-semibold text-ink">其他信息 · 来源与采集</h2>
-        <span class="text-[11px] text-ink-muted tabular-nums">
-          从 {digest.stats.candidates} 条候选里选出 {total} 条
-        </span>
-      </div>
-
-      <ul class="mt-3 flex flex-wrap gap-1.5">
-        {
-          digest.sourceHealth.map((s) => (
-            <li
-              class:list={[
-                "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px]",
-                s.ok
-                  ? "border-border bg-surface-2 text-ink-secondary"
-                  : "border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400",
-              ]}
-              title={s.error ?? s.note ?? ""}
-            >
-              <span class:list={["h-1.5 w-1.5 rounded-full", s.ok ? "bg-emerald-500" : "bg-red-500"]} />
-              {s.source}
-              <span class="text-ink-muted tabular-nums">{s.items} 条</span>
-            </li>
-          ))
-        }
-      </ul>
-
-      <p class="mt-3 text-[11px] leading-relaxed text-ink-muted">
-        源失败不会让整期缺内容，但会在上面标红；任何一期都能追溯到具体是哪个源没取到。
-        缺一手材料的条目一律不发，所以这里出现的每一条都能点回原始出处。
-      </p>
-    </section>
-
-    <footer class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-      <p class="text-[11px] text-ink-muted">
-        生成于 {formatTime(digest.generatedAt)} · 数据可回溯到原始链接
-      </p>
+    <footer class="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
       <div class="flex gap-3 text-[11px]">
         <a href="/daily" class="text-ink-secondary transition hover:text-ink">每日情报首页</a>
         <a href="/tools" class="text-ink-secondary transition hover:text-ink">AI 工具榜</a>
