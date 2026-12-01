@@ -826,6 +826,99 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
             <p id="tools-fetch-estimate" class="px-4 pb-4 text-[11px] leading-relaxed text-ink-muted">—</p>
           </article>
 
+          <!-- 拒绝池重查：拒绝名单不是黑名单。
+               当初因「无流量」被判死的条目里，相当一部分其实是 vortex 查询失败
+               （和 Similarweb 真没收录在数据上一个样），需要能手动捞回来重查一次。
+               这条通道只买流量、不抓源站、不覆盖卡片，跑完把够线的放回待确认。 -->
+          <article class="rounded-2xl border border-border bg-surface">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+              <div class="min-w-0">
+                <h2 class="text-sm font-semibold">拒绝池重查</h2>
+                <p id="tools-revive-meta" class="mt-1 text-xs text-ink-muted">—</p>
+              </div>
+              <button
+                id="tools-revive-toggle"
+                type="button"
+                class="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink"
+              >
+                展开
+              </button>
+            </div>
+            <div id="tools-revive-panel" class="hidden">
+              <div class="flex flex-wrap items-end gap-2 border-b border-border px-4 py-3">
+                <label class="block text-xs font-medium text-ink-secondary">
+                  排序
+                  <select
+                    id="tools-revive-sort"
+                    class="mt-1 block rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary"
+                  >
+                    <option value="oldest" selected>最久没查优先</option>
+                    <option value="newest">最近更新的优先</option>
+                  </select>
+                </label>
+                <label class="block text-xs font-medium text-ink-secondary">
+                  数量
+                  <select
+                    id="tools-revive-count"
+                    class="mt-1 block rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary"
+                  >
+                    <option value="10">10 个（约 $0.02）</option>
+                    <option value="20" selected>20 个（约 $0.04）</option>
+                    <option value="30">30 个（约 $0.06）</option>
+                    <option value="50">50 个（约 $0.10）</option>
+                  </select>
+                </label>
+                <button
+                  id="tools-revive-pick"
+                  type="button"
+                  title="按当前排序勾选本页前 N 个，提交前能看清具体是哪几个"
+                  class="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink"
+                >
+                  取前 20 个
+                </button>
+                <input
+                  id="tools-revive-search"
+                  type="search"
+                  placeholder="搜索名称或域名"
+                  class="w-40 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary sm:w-52"
+                />
+                <label class="flex items-center gap-1.5 pb-1.5 text-xs text-ink-secondary">
+                  <input id="tools-revive-force" type="checkbox" class="h-3.5 w-3.5 accent-[var(--c-primary)]" />
+                  <span title="本月的流量快照已买过时，重查会直接复用旧数据、结果多半不变；勾上则重新购买">强制采集</span>
+                </label>
+                <button
+                  id="tools-revive-submit"
+                  type="button"
+                  class="ml-auto rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  重查 0 个
+                </button>
+              </div>
+              <p id="tools-revive-hint" class="border-b border-border px-4 py-2.5 text-[11px] leading-relaxed text-ink-muted">—</p>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[880px] text-left text-sm">
+                  <thead class="bg-surface-2/60 text-xs text-ink-muted">
+                    <tr>
+                      <th class="w-8 px-2 py-2.5">
+                        <input id="tools-revive-select-all" type="checkbox" class="h-3.5 w-3.5 rounded border-border" aria-label="全选当前页" />
+                      </th>
+                      <th class="px-4 py-2.5 font-medium">工具</th>
+                      <th class="px-4 py-2.5 font-medium">域名</th>
+                      <th class="px-4 py-2.5 text-right font-medium">PH 赞</th>
+                      <th class="px-4 py-2.5 text-right font-medium">月访问</th>
+                      <th class="px-4 py-2.5 font-medium">当初判定</th>
+                      <th class="px-4 py-2.5 text-right font-medium">已查</th>
+                      <th class="px-4 py-2.5 font-medium">最近更新</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tools-revive-body" class="divide-y divide-border"></tbody>
+                </table>
+              </div>
+              <div id="tools-revive-pager" class="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-ink-muted"></div>
+              <p id="tools-revive-result" class="border-t border-border px-4 py-3 text-[11px] leading-relaxed text-ink-muted">—</p>
+            </div>
+          </article>
+
           <article class="rounded-2xl border border-border bg-surface">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
               <div class="min-w-0">

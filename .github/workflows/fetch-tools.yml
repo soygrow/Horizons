@@ -13,10 +13,19 @@ name: Fetch Tools (staging)
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "任务类型：fetch=抓新工具；revive=拒绝池重查（只查流量，不抓源站、不落新卡片）"
+        type: choice
+        options: [fetch, revive]
+        default: fetch
       count:
-        description: "抓取数量（1-200）"
+        description: "数量：fetch=1-200；revive=本轮重查 1-50 个（脚本取 updated_at 最久未查的）"
         required: false
         default: "60"
+      force:
+        description: "强制重采：忽略当月已缓存的流量快照重新购买（约 $0.002/站，仅 revive 有效）"
+        type: boolean
+        default: false
       order:
         description: "Product Hunt 排序（newest 会抓到 1 票上下/无票的新品，判定端必然拒收，不建议）"
         type: choice
@@ -102,11 +111,31 @@ jobs:
           # 走 env 而不是直接拼进命令行：这是人填的自由文本，
           # 直接插值会被 shell 当成语法执行
           MANUAL_DOMAINS: ${{ inputs.domains }}
+          # 走 env 的理由同上：数量会被拼进命令行，从 input 直取不好审
+          REVIVE_COUNT: ${{ inputs.count }}
         run: |
           EXTRA=()
           if [ -n "$MANUAL_DOMAINS" ]; then
             EXTRA+=(--domains "$MANUAL_DOMAINS")
           fi
+
+          # 拒绝池重查：另一条分支，不抓 PH/HN、不做粗筛、不翻译、不落新卡片，
+          # 只拿原卡片重买一次流量并重判。因此不需要 xvfb（不启浏览器）。
+          #
+          # --enrich 必须显式给：脚本里 --no-enrich 是「别花钱」的总开关，
+          # 会把重查一起关掉，跑完只会得到 0 条结果。
+          if [ "${{ inputs.mode }}" = "revive" ]; then
+            if [ "${{ inputs.force }}" = "true" ]; then
+              EXTRA+=(--force)
+            fi
+            pnpm tsx scripts/admin/fetch-staging.ts \
+              --revive \
+              --revive-count "${REVIVE_COUNT:-20}" \
+              --enrich \
+              "${EXTRA[@]}"
+            exit 0
+          fi
+
           xvfb-run -a pnpm tsx scripts/admin/fetch-staging.ts \
             --count "${{ inputs.count }}" \
             --order "${{ inputs.order }}" \

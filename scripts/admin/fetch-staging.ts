@@ -20,6 +20,7 @@
  * 直接把给定域名做成候选条目，后面的富化/判定/翻译/落库完全同一套逻辑。
  */
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import { getDomain } from "tldts";
 import type { AITool } from "@horizons/shared";
 import { config } from "../fetch/config"; // 顺带加载 .env.local
@@ -47,7 +48,7 @@ import { looksLikeAiProduct } from "../fetch/ai-relevance";
 import { translateInPlace } from "../fetch/translate";
 import { d1Configured } from "./d1-client";
 import { readListedTools } from "./hydrate-tools";
-import { listCandidates, syncCandidates, touchRejected, type ItemStatus } from "./board-items";
+import { listCandidates, syncCandidates, stampRejected, type ItemStatus } from "./board-items";
 import {
   judge,
   visitsOf,
@@ -115,10 +116,36 @@ const META_CONCURRENCY = 6;
  */
 const REVIVE_BATCH = 10;
 
+/**
+ * 人工重查单次上限。
+ *
+ * 快速重查只买 vortex（一个站 1–5 秒），50 个在 45 分钟的 job 预算内绰绰有余。
+ * 这里卡的是「一次点多少」，不是「写库多少」——写库按 REVIVE_CHUNK 分块。
+ */
+const MAX_REVIVE = 50;
+
+/**
+ * 写库分块大小。
+ *
+ * 以前是「整批查完 → 一次性写」，10 个没问题，放开到 50 就是隐患：中途抛异常
+ * 或 job 被掐，前面的查询结果全丢，钱花了状态还停在 rejected。按 10 个一块
+ * 提交后，跑到第 3 块挂掉，前两块的结论已经落库。
+ */
+const REVIVE_CHUNK = 10;
+
+/**
+ * 这条拒绝理由是不是「流量不够」造成的？
+ *
+ * A4 的两条文案（无流量 / 月访问 < 1,000）都落在这里；A1/A2/A3 与流量无关。
+ * 判定只认文案，judge 改文案这里要同步改 —— 更好的做法是让 verdict 带枚举码。
+ */
+function isTrafficReason(reason: string): boolean {
+  return reason.includes("无流量") || reason.includes("月访问");
+}
+
 /** 当初是因为流量被判死的？A1/A2/A3 的拒绝不进复活队列 */
 function isTrafficReject(card: unknown): boolean {
-  const reason = (card as StagingItem | null)?.verdict?.reason ?? "";
-  return reason.includes("无流量") || reason.includes("月访问");
+  return isTrafficReason((card as StagingItem | null)?.verdict?.reason ?? "");
 }
 
 /* ------------------------------- 在榜基线 ------------------------------- */
@@ -273,7 +300,10 @@ interface AdmissionResult {
  *
  * 超出 MAX_VORTEX_BUY 的站不在 checked 里 —— 它们没查，不该被误杀。
  */
-async function collectAdmission(items: AITool[]): Promise<AdmissionResult> {
+async function collectAdmission(
+  items: AITool[],
+  opts: { force?: boolean } = {},
+): Promise<AdmissionResult> {
   const out = new Map<string, VortexSnapshot>();
   const checked = new Set<string>();
   if (items.length === 0) return { snapshots: out, checked, ok: 0 };
@@ -295,16 +325,18 @@ async function collectAdmission(items: AITool[]): Promise<AdmissionResult> {
 
   const period = currentPeriod();
 
-  /* ① 查库：本快照月份已经买过就直接用 */
+  /* ① 查库：本快照月份已经买过就直接用（force 跳过，强制重买） */
   const pending: AITool[] = [];
   for (const tool of budget) {
-    const hit = await getRaw<SimilarwebItem>(tool.domain, "vortex_base", period);
-    if (hit?.ok && hit.payload) {
-      const snap = parseVortexBase(hit.payload, hit.period || period);
-      applyVortexAdmission(tool, snap);
-      out.set(tool.domain.toLowerCase(), snap);
-      checked.add(tool.domain.toLowerCase());
-      continue;
+    if (!opts.force) {
+      const hit = await getRaw<SimilarwebItem>(tool.domain, "vortex_base", period);
+      if (hit?.ok && hit.payload) {
+        const snap = parseVortexBase(hit.payload, hit.period || period);
+        applyVortexAdmission(tool, snap);
+        out.set(tool.domain.toLowerCase(), snap);
+        checked.add(tool.domain.toLowerCase());
+        continue;
+      }
     }
     pending.push(tool);
   }
@@ -387,111 +419,252 @@ async function collectAdmission(items: AITool[]): Promise<AdmissionResult> {
 
 /* ------------------------------- 复活重查 ------------------------------- */
 
+/** 重查结果。broken = 流量源异常、本轮没判定的条数（状态一律不动） */
+interface ReviveResult {
+  revived: number;
+  still: number;
+  broken: number;
+}
+
+interface ReviveOptions {
+  dryRun: boolean;
+  enrich: boolean;
+  /** 跳过当月 collect_raw 缓存，强制重新购买（界面上的「强制采集」） */
+  force?: boolean;
+  /** 人工点名：不按 isTrafficReject 过滤，非流量原因的拒绝也放回待确认 */
+  manual?: boolean;
+  /** 自动轮转时取几个，缺省 REVIVE_BATCH */
+  count?: number;
+}
+
+/** 卡片上的重查痕迹，界面拿来显示「已重查 N 次」 */
+interface ReviveStamp {
+  at: string;
+  count: number;
+  by: "auto" | "manual";
+  forced: boolean;
+}
+
+type RevivePick = { itemKey: string; kind?: string; card: StagingItem };
+
 /**
- * 把「因流量被拒」的条目捞回来，只重查流量，够了就放回待确认。
+ * 把重查痕迹写进卡片。
+ *
+ * 不新增列：board_items 的 card 是 JSON，加字段不用迁移，也不会打乱镜像结构。
+ */
+function withReviveStamp(card: StagingItem, by: "auto" | "manual", forced: boolean): StagingItem {
+  const prev = (card as { revive?: { count?: number } }).revive;
+  const stamp: ReviveStamp = {
+    at: new Date().toISOString(),
+    count: (prev?.count ?? 0) + 1,
+    by,
+    forced,
+  };
+  return { ...card, revive: stamp } as StagingItem;
+}
+
+/**
+ * 对一批已选中的拒绝条目「只查流量」重判，按 REVIVE_CHUNK 分块提交。
  *
  * 与主流程的区别：不抓源站、不解析域名、不翻译、不探活。那几件事对新条目是必需的，
  * 对池里的存量则是纯浪费 —— 名字、描述、票数都在卡片里存着，缺的只是一个流量数字。
  *
- * 判定口径完全复用 judge() 与主流程一致，只是 alive 传 null（没探活）：流量够的条目
- * 进待确认后由人工审核，那时再探活也不迟。
+ * 判定口径复用 judge()，alive 传 null（没探活）：流量够的条目进待确认后由人工审核，
+ * 那时再探活也不迟。
+ */
+async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<ReviveResult> {
+  const total: ReviveResult = { revived: 0, still: 0, broken: 0 };
+  // --no-enrich 是「别花钱」的开关，复活这条线同样不能买流量
+  if (!opts.enrich || picks.length === 0) return total;
+
+  for (let i = 0; i < picks.length; i += REVIVE_CHUNK) {
+    const chunk = picks.slice(i, i + REVIVE_CHUNK);
+    console.log(
+      `[staging] 重查第 ${i / REVIVE_CHUNK + 1} 块（${chunk.length} 个${opts.force ? "｜强制重采" : ""}）：` +
+        chunk.map((p) => p.itemKey).join("、"),
+    );
+
+    // 卡片就是当初的 AITool，只多带 verdict/stage 两个字段，judge 和 collectAdmission 不读它们
+    const tools = chunk.map((p) => ({ ...p.card }));
+    const { snapshots, ok: fetched } = await collectAdmission(tools, { force: opts.force });
+
+    /*
+     * 这一块一条都没拿到 = vortex 故障（超配额、Actor 挂、token 失效），
+     * 这时判「仍然没流量」是错的，连 updated_at 都不能动：
+     * 动了就把它们排到队尾，等于让故障惩罚它们一轮。只跳过这一块，其余继续。
+     */
+    if (fetched === 0) {
+      console.warn(
+        `[staging] 本块 ${chunk.length} 个一条访问量都没拿到（vortex 疑似故障），不判定、不改状态`,
+      );
+      total.broken += chunk.length;
+      continue;
+    }
+
+    const back: Array<{ key: string; kind?: string; card: StagingItem }> = [];
+    const stillCards: Array<{ key: string; kind?: string; card: StagingItem }> = [];
+
+    tools.forEach((t, idx) => {
+      const key = chunk[idx].itemKey;
+      /*
+       * 只认「这次真拿到了流量」。
+       *
+       * visits 为空说明 vortex 这次又没查成、或 Similarweb 仍然没收录。此时 judge
+       * 会按 PH 票兜进观察区（watch）—— 那正是这次要解决的问题：没流量数字的站
+       * 不展示。所以这里必须自己再挡一道，不能只靠 judge。
+       */
+      if (visitsOf(t) === undefined) {
+        stillCards.push({ key, kind: chunk[idx].kind, card: withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force) });
+        return;
+      }
+      // a1 传 true：当初能进到流量这一步，说明已经过了 A1 粗筛
+      const verdict = judge(t, null, true, snapshots.get(t.domain.toLowerCase()));
+      if (verdict.tier === "reject") {
+        /*
+         * 人工点名的场景下，A1/A2/A3 这类「与流量无关」的拒绝要放回待确认：
+         * 流量明明拿到了，说明当初判死的理由已经不成立了，该让人看一眼。
+         *
+         * 但流量原因（A4：无流量 / 月访问 < 1,000）仍留在拒绝池 —— 否则几百个
+         * 三五百访问的站会一次灌满待确认，人工审核直接瘫痪。
+         */
+        const trafficReason = isTrafficReason(verdict.reason);
+        if (!opts.manual || trafficReason) {
+          stillCards.push({ key, kind: chunk[idx].kind, card: withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force) });
+          return;
+        }
+        console.log(`[staging] ${key} 流量已拿到，但判定仍为「${verdict.reason}」→ 交人工确认`);
+      }
+      back.push({
+        key,
+        kind: chunk[idx].kind,
+        card: { ...withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force), verdict, stage: "candidate" },
+      });
+    });
+
+    console.log(
+      `[staging] 本块结果：放回待确认 ${back.length} 条｜仍不合格 ${stillCards.length} 条` +
+        (back.length > 0
+          ? `（${back
+              .slice(0, 5)
+              .map((b) => `${b.card.name} 月访问 ${visitsOf(b.card)?.toLocaleString() ?? "无"}`)
+              .join("、")}）`
+          : ""),
+    );
+
+    total.revived += back.length;
+    total.still += stillCards.length;
+
+    if (opts.dryRun) {
+      console.log("[staging] dry-run，本块结果不写库");
+      continue;
+    }
+
+    if (back.length > 0) {
+      const saved = await syncCandidates(
+        "tools",
+        back.map((b) => ({
+          itemKey: b.key,
+          name: b.card.name,
+          url: b.card.url ?? null,
+          cats: b.card.categories ?? null,
+          status: "candidate" as ItemStatus,
+          // 不带 kind 会把「线上更新」条目打回 new，两个 tab 就串了
+          kind: b.kind === "refresh" ? ("refresh" as const) : ("new" as const),
+          judge: b.card.verdict,
+          card: b.card,
+        })),
+      );
+      if (saved !== back.length) {
+        throw new Error(`复活写入不完整：${saved}/${back.length}`);
+      }
+    }
+
+    // 仍旧不合格的刷新时间排到队尾，同时把「已重查 N 次」写回卡片
+    if (stillCards.length > 0) {
+      await stampRejected(
+        "tools",
+        stillCards.map((s) => ({ itemKey: s.key, judge: s.card.verdict, card: s.card })),
+      );
+    }
+  }
+
+  return total;
+}
+
+/**
+ * 自动轮转：每轮从「因流量被拒」里取 updated_at 最久的几个重查。
  *
- * @returns revived 放回待确认的条数，still 重查后仍不合格的条数
+ * 拒绝名单不该是黑名单，尤其是流量那批。当初判死的理由里，可信度最低的恰恰是
+ * 「无流量」—— vortex 查询失败（网络抖动、超配额、Actor 抽风）和 Similarweb
+ * 真没收录，在数据上是同一个样子：monthlyVisits 为空。一批好站就这么被误拒了，
+ * 之后再也回不来。
  */
 async function reviveRejected(
-  pool: Array<{ itemKey: string; status: string; updatedAt: number; card: StagingItem | null }>,
-  opts: { dryRun: boolean; enrich: boolean },
-): Promise<{ revived: number; still: number }> {
-  // --no-enrich 是「别花钱」的开关，复活这条线同样不能买流量
-  if (!opts.enrich) return { revived: 0, still: 0 };
+  pool: Array<{
+    itemKey: string;
+    kind?: string;
+    status: string;
+    updatedAt: number;
+    card: StagingItem | null;
+  }>,
+  opts: ReviveOptions,
+): Promise<ReviveResult> {
+  if (!opts.enrich) return { revived: 0, still: 0, broken: 0 };
+  const limit = Math.min(opts.count ?? REVIVE_BATCH, MAX_REVIVE);
   const picks = pool
     .filter((d) => d.status === "rejected" && d.card && isTrafficReject(d.card))
     // 最久没查的优先：被反复重查过的自然排到队尾，形成轮转
     .sort((a, b) => a.updatedAt - b.updatedAt)
-    .slice(0, REVIVE_BATCH);
-  if (picks.length === 0) return { revived: 0, still: 0 };
+    .slice(0, limit);
+  if (picks.length === 0) return { revived: 0, still: 0, broken: 0 };
 
   console.log(
-    `[staging] 复活重查 ${picks.length} 个（池里共 ${pool.filter((d) => d.status === "rejected").length} 条拒绝）` +
-      `：${picks.map((p) => p.itemKey).join("、")}`,
+    `[staging] 自动重查 ${picks.length} 个（池里共 ${pool.filter((d) => d.status === "rejected").length} 条拒绝）`,
   );
 
-  // 卡片就是当初的 AITool，只多带 verdict/stage 两个字段，judge 和 collectAdmission 不读它们
-  const tools = picks.map((p) => ({ ...(p.card as StagingItem) }));
-  const { snapshots, ok: fetched } = await collectAdmission(tools);
-
-  /*
-   * 一条都没拿到 = vortex 故障（超配额、Actor 挂、token 失效），
-   * 这时判「仍然没流量」是错的，连 updated_at 都不能动：
-   * 动了就把这 10 个排到队尾，等于让故障惩罚它们一轮。
-   */
-  if (fetched === 0) {
-    console.warn(
-      `[staging] 复活重查 ${picks.length} 个一条访问量都没拿到（vortex 疑似故障），本轮不判定`,
-    );
-    return { revived: 0, still: 0 };
-  }
-
-  const back: Array<{ key: string; card: StagingItem }> = [];
-  const still: string[] = [];
-  tools.forEach((t, i) => {
-    /*
-     * 只认「这次真拿到了流量」。
-     *
-     * visits 为空说明 vortex 这次又没查成、或 Similarweb 仍然没收录。此时 judge
-     * 会按 PH 票兜进观察区（watch）—— 那正是这次要解决的问题：没流量数字的站
-     * 不展示。所以这里必须自己再挡一道，不能只靠 judge。
-     */
-    if (visitsOf(t) === undefined) {
-      still.push(picks[i].itemKey);
-      return;
-    }
-    // a1 传 true：当初能进到流量这一步，说明已经过了 A1 粗筛
-    const verdict = judge(t, null, true, snapshots.get(t.domain.toLowerCase()));
-    if (verdict.tier === "reject") {
-      still.push(picks[i].itemKey);
-      return;
-    }
-    back.push({ key: picks[i].itemKey, card: { ...t, verdict, stage: "candidate" } });
-  });
-
-  console.log(
-    `[staging] 复活结果：放回待确认 ${back.length} 条｜仍不合格 ${still.length} 条` +
-      (back.length > 0
-        ? `（${back
-            .slice(0, 5)
-            .map((b) => `${b.card.name} 月访问 ${visitsOf(b.card)?.toLocaleString() ?? "无"}`)
-            .join("、")}）`
-        : ""),
+  return reviveBatch(
+    picks.map((p) => ({ itemKey: p.itemKey, kind: p.kind, card: p.card as StagingItem })),
+    opts,
   );
+}
 
-  if (opts.dryRun) {
-    console.log("[staging] dry-run，复活结果不写库");
-    return { revived: back.length, still: still.length };
-  }
-
-  if (back.length > 0) {
-    const saved = await syncCandidates(
-      "tools",
-      back.map((b) => ({
-        itemKey: b.key,
-        name: b.card.name,
-        url: b.card.url ?? null,
-        cats: b.card.categories ?? null,
-        status: "candidate" as ItemStatus,
-        judge: b.card.verdict,
-        card: b.card,
-      })),
-    );
-    if (saved !== back.length) {
-      throw new Error(`复活写入不完整：${saved}/${back.length}`);
+/**
+ * 人工点名：审核员在拒绝池面板里勾了哪几个，就只查哪几个。
+ *
+ * 与自动轮转的差别只有两处：不按 isTrafficReason 过滤（A1/A2/A3 的拒绝也能点），
+ * 以及非流量原因的拒绝在拿到流量后放回待确认（见 reviveBatch 里的说明）。
+ */
+async function reviveTargets(
+  domains: string[],
+  pool: Array<{
+    itemKey: string;
+    kind?: string;
+    status: string;
+    updatedAt: number;
+    card: StagingItem | null;
+  }>,
+  opts: ReviveOptions,
+): Promise<ReviveResult> {
+  if (!opts.enrich) return { revived: 0, still: 0, broken: 0 };
+  const byKey = new Map(pool.map((p) => [p.itemKey.toLowerCase(), p]));
+  const picks: RevivePick[] = [];
+  const skipped: string[] = [];
+  for (const d of domains) {
+    const row = byKey.get(d);
+    // 只认「当前确实在拒绝池里」的：中途被审核、被发布、被丢弃的都不该被这次覆盖
+    if (!row || row.status !== "rejected" || !row.card) {
+      skipped.push(`${d}（${row ? `状态 ${row.status}` : "不在候选池"}）`);
+      continue;
     }
+    picks.push({ itemKey: row.itemKey, kind: row.kind, card: row.card });
   }
+  if (skipped.length > 0) {
+    console.log(`[staging] 跳过 ${skipped.length} 个指定域名：\n  - ${skipped.join("\n  - ")}`);
+  }
+  if (picks.length === 0) return { revived: 0, still: 0, broken: 0 };
 
-  // 仍旧不合格的刷新时间，排到队尾 —— 不刷的话它下轮还是「最久没查」那个，等于每轮都重查它
-  if (still.length > 0) await touchRejected("tools", still);
-
-  return { revived: back.length, still: still.length };
+  console.log(`[staging] 人工重查 ${picks.length} 个：${picks.map((p) => p.itemKey).join("、")}`);
+  return reviveBatch(picks, { ...opts, manual: true });
 }
 
 /* ------------------------------- 多源合并抓取 ------------------------------- */
@@ -654,10 +827,15 @@ async function main(): Promise<void> {
   const days = intArg("days", 30, MAX_DAYS);
   /** 非空 = 指定网站模式，count/order/topic/days 全部忽略 */
   const manualDomains = parseDomains(arg("domains"));
+  /** 只跑拒绝池重查：不抓源、不判定新条目 */
+  const reviveOnly = has("revive");
+  /** 单次重查多少个（自动轮转缺省 10，人工点名由域名个数决定） */
+  const reviveCount = intArg("revive-count", REVIVE_BATCH, MAX_REVIVE);
+  /** 强制重采：跳过当月 collect_raw 缓存，重新买一次 vortex（后台的「强制采集」） */
+  const force = has("force");
 
   if (!dryRun) assertD1();
 
-  const existing = await loadListedForDedupe();
   /*
    * 候选池只从 D1 读，全量都算「见过」——包括已拒绝的。
    *
@@ -666,6 +844,40 @@ async function main(): Promise<void> {
    * 跟这边是两条独立通道。
    */
   const pool = await listCandidates<StagingItem>("tools");
+
+  /*
+   * 拒绝池重查专用通道。
+   *
+   * `--revive` 一旦出现，整轮只做这一件事：不抓 PH/HN、不做 A1 粗筛、不翻译、不落新条目。
+   * 后台「拒绝池」面板点重查走的就是这里（workflow 传 `--revive [--domains ...]`）。
+   *
+   * 为什么单独一条通道：主流程的 --domains 会用 buildManualTools 造一张简化的
+   * card（只有首页 title/description），把富化结果和审核进度一起冲掉。重查只需要
+   * 一个流量数字，用原卡片去查就够了。
+   */
+  if (reviveOnly) {
+    const res = manualDomains.length
+      ? await reviveTargets(manualDomains, pool, { dryRun, enrich, force })
+      : await reviveRejected(pool, { dryRun, enrich, force, count: reviveCount });
+    const rejectedBefore = pool.filter((d) => d.status === "rejected").length;
+    console.log(
+      `[staging] 重查结束：放回待确认 ${res.revived}｜仍不合格 ${res.still}｜流量源异常未判定 ${res.broken}` +
+        `｜拒绝池 ${rejectedBefore} → ${dryRun ? rejectedBefore : rejectedBefore - res.revived} 条`,
+    );
+    console.log(
+      JSON.stringify({
+        added: 0,
+        revived: res.revived,
+        still: res.still,
+        broken: res.broken,
+        total: pool.length,
+      }),
+    );
+    setGithubOutput({ added: 0, judged: res.revived, total: pool.length });
+    return;
+  }
+
+  const existing = await loadListedForDedupe();
 
   // 已发布 + 候选池，两类都算「见过」，避免重复抓取占额度
   const seen = new Set<string>([
@@ -944,7 +1156,16 @@ async function main(): Promise<void> {
   );
 }
 
-main().catch((e) => {
-  console.error("[staging] 失败：", e);
-  process.exit(1);
-});
+/*
+ * 只有被当作入口直接执行时才跑 main()。
+ *
+ * 少了这层判断，任何 `import "./fetch-staging"` 都会把整轮抓取真的跑起来：
+ * 开 Chromium 抓 Product Hunt、逐个探活、再按站买 vortex —— 每一样都是真金白银
+ * 和几分钟起步的耗时。只想过一遍语法检查的人不该付出这个代价。
+ */
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => {
+    console.error("[staging] 失败：", e);
+    process.exit(1);
+  });
+}

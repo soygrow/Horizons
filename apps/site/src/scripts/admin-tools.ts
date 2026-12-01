@@ -223,6 +223,323 @@ const state = {
   mounted: false,
 };
 
+/* ------------------------------ 拒绝池重查 ------------------------------ */
+
+/**
+ * 拒绝池里的一行。
+ *
+ * 与待发布表中的行不同，这里不看 stage（全是 rejected），看的是「为什么被拒」
+ * 和「查过几次」—— 重查面板要回答的只有一个问题：这一轮挑哪几个去重查。
+ */
+interface ReviveRow {
+  domain: string;
+  name: string;
+  url: string | null;
+  description: string | null;
+  categories: string[] | null;
+  phUpvotes: number;
+  monthlyVisits: number | null;
+  tier: string | null;
+  reason: string | null;
+  kind: string;
+  updatedAt: number;
+  /** 重查过的次数（脚本写在卡片里的 revive.count） */
+  reviveCount: number;
+  reviveAt: string | null;
+  /**
+   * 本月 vortex 快照已经买过。
+   *
+   * 这种行重查会直接复用旧数据、结论几乎不会变，所以要提前说出来，
+   * 并让用户显式打开「强制采集」—— 否则点了没反应，只会以为按钮坏了。
+   */
+  cachedThisMonth: boolean;
+}
+
+interface ReviveResp {
+  total: number;
+  /** 其中「因流量被拒」的条数：默认值得先看这一批，A1/A2/A3 重查多少次结论都一样 */
+  trafficTotal: number;
+  page: number;
+  pageSize: number;
+  period: string;
+  items: ReviveRow[];
+}
+
+/** 与后端 MAX_REVIVE 一致，只是提前拦一次，省得白跑一趟 job */
+const MAX_REVIVE_PICK = 50;
+/** vortex base_data 单价，仅用于界面估算（与脚本 VORTEX_BASE_USD 一致） */
+const REVIVE_USD = 0.002;
+
+const reviveState = {
+  open: false,
+  loaded: false,
+  page: 1,
+  q: "",
+  sort: "oldest" as "oldest" | "newest",
+  data: null as ReviveResp | null,
+  /**
+   * 勾选**跨页保留**：前 20 个常常跨页，翻页就清空等于让人没法用。
+   * 只在上限、提交成功或手动取消时清。
+   */
+  selected: new Set<string>(),
+};
+
+const reviveUsd = (n: number): string => `约 $${(n * REVIVE_USD).toFixed(3)}`;
+
+/** 勾选/数量/排序任一变化后，按钮文案与提示都要跟着算 —— 数字写在按钮上比弹确认框干脆 */
+function syncReviveControls(): void {
+  const btn = $("tools-revive-submit") as HTMLButtonElement | null;
+  const hint = $("tools-revive-hint");
+  if (btn) {
+    const picked = reviveState.selected.size;
+    const count = Number(($("tools-revive-count") as HTMLSelectElement | null)?.value ?? 20);
+    btn.textContent = picked
+      ? `重查 ${picked} 个（${reviveUsd(picked)}）`
+      : `按排序重查 ${count} 个（${reviveUsd(count)}）`;
+    btn.disabled = picked > MAX_REVIVE_PICK || (reviveState.data?.total ?? 0) === 0;
+  }
+
+  const pickBtn = $("tools-revive-pick") as HTMLButtonElement | null;
+  if (pickBtn) {
+    const count = Number(($("tools-revive-count") as HTMLSelectElement | null)?.value ?? 20);
+    pickBtn.textContent = `取前 ${count} 个`;
+  }
+
+  if (!hint) return;
+  const force = ($("tools-revive-force") as HTMLInputElement | null)?.checked ?? false;
+  const picked = reviveState.selected.size;
+  const rows = reviveState.data?.items ?? [];
+  const cachedPicked = rows.filter(
+    (r) => reviveState.selected.has(r.domain) && r.cachedThisMonth,
+  ).length;
+  const parts = [`已选 ${picked} / 上限 ${MAX_REVIVE_PICK}`];
+  if (force) {
+    parts.push("强制采集：忽略本月已买的快照重新购买，本月查过 0 的站也照样再买一次");
+  } else if (cachedPicked > 0) {
+    parts.push(
+      `其中 ${cachedPicked} 个本月已采过，重查会复用旧快照、结论多半不变 —— 想拿新数据请勾「强制采集」`,
+    );
+  }
+  parts.push("只查流量：不抓源站、不覆盖卡片；够线的自动回到「待发布 · 待确认」");
+  hint.textContent = parts.join("　｜　");
+}
+
+function renderRevive(data: ReviveResp): void {
+  reviveState.data = data;
+  reviveState.loaded = true;
+
+  $("tools-revive-meta").textContent =
+    `拒绝池 ${data.total} 条 · 其中因流量被拒 ${data.trafficTotal} 条 · 快照月份 ${data.period}`;
+
+  // 勾选只保留仍然存在的域名：别人刚审核/发布掉的，这次提交会被服务端拒掉
+  const visible = new Set(data.items.map((r) => r.domain));
+  // 注意不清 selected 里跨页的部分，只在数据完全对不上时（换搜索/排序）收缩
+  if (reviveState.q || reviveState.sort !== "oldest") {
+    for (const d of [...reviveState.selected]) if (!visible.has(d)) reviveState.selected.delete(d);
+  }
+
+  const selectAll = $("tools-revive-select-all") as HTMLInputElement | null;
+  if (selectAll) {
+    selectAll.checked =
+      data.items.length > 0 && data.items.every((r) => reviveState.selected.has(r.domain));
+    selectAll.disabled = data.items.length === 0;
+  }
+
+  const body = $("tools-revive-body");
+  if (!data.items.length) {
+    body.innerHTML = `<tr><td colspan="8" class="px-4 py-10 text-center text-xs text-ink-muted">没有符合条件的条目</td></tr>`;
+  } else {
+    body.innerHTML = data.items
+      .map((row) => {
+        const checked = reviveState.selected.has(row.domain) ? " checked" : "";
+        const cached = row.cachedThisMonth
+          ? `<span class="ml-1 rounded bg-surface-2 px-1 py-0.5 text-[10px] text-ink-muted" title="本月 vortex 快照已买过，不勾「强制采集」会复用旧数据">本月已采</span>`
+          : "";
+        const tried =
+          row.reviveCount > 0
+            ? `${row.reviveCount} 次`
+            : "—";
+        return `<tr class="transition hover:bg-surface-2/50">
+            <td class="px-2 py-2.5">
+              <input type="checkbox" data-revive-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked} aria-label="选择 ${esc(row.name)}" />
+            </td>
+            <td class="max-w-[240px] px-4 py-2.5">
+              <a href="${esc(row.url || `https://${row.domain}`)}" target="_blank" rel="noopener" class="block max-w-full truncate font-medium text-ink hover:text-primary">${esc(row.name)}</a>
+              <div class="mt-0.5 max-w-full truncate text-[11px] text-ink-muted">${esc(row.description ?? "")}</div>
+            </td>
+            <td class="px-4 py-2.5 text-xs text-ink-secondary">${esc(row.domain)}${cached}</td>
+            <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${fmtNum(row.phUpvotes)}</td>
+            <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${fmtVisits(row.monthlyVisits)}</td>
+            <td class="max-w-[220px] px-4 py-2.5">
+              <div class="max-w-full truncate text-[11px] text-ink-muted" title="${esc(row.reason ?? "")}">${esc(row.reason ?? "—")}</div>
+            </td>
+            <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary" title="${row.reviveAt ? `上次重查 ${fmtTime(row.reviveAt)}` : "还没重查过"}">${tried}</td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-xs text-ink-secondary">${fmtTime(row.updatedAt)}</td>
+          </tr>`;
+      })
+      .join("");
+  }
+
+  const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
+  $("tools-revive-pager").innerHTML = `<span>第 ${data.page} / ${pages} 页</span>
+      <span class="flex gap-3">
+        <button type="button" data-revive-page="${data.page - 1}" ${data.page <= 1 ? 'class="cursor-not-allowed opacity-40" disabled' : 'class="text-primary hover:underline"'}>上一页</button>
+        <button type="button" data-revive-page="${data.page + 1}" ${data.page >= pages ? 'class="cursor-not-allowed opacity-40" disabled' : 'class="text-primary hover:underline"'}>下一页</button>
+      </span>`;
+
+  syncReviveControls();
+}
+
+async function loadRevive(): Promise<void> {
+  const params = new URLSearchParams({
+    page: String(reviveState.page),
+    pageSize: "50",
+    sort: reviveState.sort,
+  });
+  if (reviveState.q) params.set("q", reviveState.q);
+  try {
+    renderRevive(await apiGet<ReviveResp>(`/tools/rejected?${params.toString()}`));
+  } catch (e) {
+    $("tools-revive-meta").textContent = `读取失败：${e instanceof Error ? e.message : String(e)}`;
+  }
+}
+
+async function submitRevive(): Promise<void> {
+  const btn = $("tools-revive-submit") as HTMLButtonElement;
+  const picked = [...reviveState.selected];
+  const force = ($("tools-revive-force") as HTMLInputElement).checked;
+  const count = Number(($("tools-revive-count") as HTMLSelectElement).value);
+  if (picked.length > MAX_REVIVE_PICK) {
+    window.alert(`一次最多重查 ${MAX_REVIVE_PICK} 个，当前 ${picked.length} 个，请分批提交。`);
+    return;
+  }
+  const n = picked.length || count;
+  if (!n) return;
+
+  btn.disabled = true;
+  btn.textContent = "提交中…";
+  try {
+    const res = await apiPost<{ job: unknown; skipped?: string[] }>("/tools/jobs", {
+      mode: "revive",
+      // 没勾就交给脚本按 updated_at 最久没查的取 N 个，和自动轮转同一个口径
+      ...(picked.length > 0 ? { domains: picked } : {}),
+      count: n,
+      force,
+    });
+    const skipped = res.skipped ?? [];
+    $("tools-revive-result").textContent =
+      `已提交：重查 ${n} 个（${reviveUsd(n)}）${force ? "，强制采集（不走本月快照）" : ""}` +
+      (skipped.length > 0
+        ? `　｜　跳过 ${skipped.length} 个（已不在拒绝池，多半是刚被审核或发布）：${skipped.slice(0, 5).join("、")}`
+        : "") +
+      "　｜　结果在上方「运行记录」里看，够线的会自动回到「待发布 · 待确认」";
+    reviveState.selected.clear();
+    void loadJobs();
+    // 一个站 1–5 秒，20 个要一两分钟；太早拉还是旧状态，反倒像没生效
+    window.setTimeout(() => {
+      if (reviveState.open) void loadRevive();
+    }, 90_000);
+  } catch (e) {
+    $("tools-revive-result").textContent = `提交失败：${e instanceof Error ? e.message : String(e)}`;
+  } finally {
+    syncReviveControls();
+  }
+}
+
+/** 拒绝池面板的交互：懒加载、跨页勾选、取前 N、提交 */
+function bindRevive(): void {
+  const toggle = $("tools-revive-toggle") as HTMLButtonElement;
+  const panel = $("tools-revive-panel");
+
+  const setOpen = (open: boolean): void => {
+    reviveState.open = open;
+    panel.classList.toggle("hidden", !open);
+    toggle.textContent = open ? "收起" : "展开";
+    // 懒加载：默认收起就不请求。拒绝池上千条，没必要每次进后台都拉一遍
+    if (open && !reviveState.loaded) void loadRevive();
+  };
+  toggle.addEventListener("click", () => setOpen(!reviveState.open));
+
+  ($("tools-revive-sort") as HTMLSelectElement).addEventListener("change", (event) => {
+    reviveState.sort = (event.target as HTMLSelectElement).value === "newest" ? "newest" : "oldest";
+    reviveState.page = 1;
+    void loadRevive();
+  });
+
+  ($("tools-revive-count") as HTMLSelectElement).addEventListener("change", syncReviveControls);
+
+  $("tools-revive-pick").addEventListener("click", () => {
+    const data = reviveState.data;
+    if (!data) return;
+    const n = Number(($("tools-revive-count") as HTMLSelectElement).value);
+    /*
+     * 「取前 N 个」只作用于当前页：跨页去凑会让人看不出到底勾了哪些，
+     * 而「提交前能看清具体是哪几个」是这个按钮的全部意义。
+     */
+    const take = data.items.slice(0, n);
+    reviveState.selected.clear();
+    for (const r of take) reviveState.selected.add(r.domain);
+    renderRevive(data);
+    if (take.length < n) {
+      $("tools-revive-hint").textContent =
+        `当前页只有 ${take.length} 个符合条件的条目，已全部勾选；要凑够 ${n} 个请翻页后手动勾选。`;
+    }
+  });
+
+  ($("tools-revive-force") as HTMLInputElement).addEventListener("change", syncReviveControls);
+
+  $("tools-revive-search").addEventListener(
+    "input",
+    debounce(() => {
+      reviveState.q = ($("tools-revive-search") as HTMLInputElement).value.trim();
+      reviveState.page = 1;
+      void loadRevive();
+    }),
+  );
+
+  ($("tools-revive-select-all") as HTMLInputElement).addEventListener("change", (event) => {
+    const data = reviveState.data;
+    if (!data) return;
+    if ((event.target as HTMLInputElement).checked) {
+      for (const r of data.items) {
+        if (reviveState.selected.size >= MAX_REVIVE_PICK) break;
+        reviveState.selected.add(r.domain);
+      }
+    } else {
+      for (const r of data.items) reviveState.selected.delete(r.domain);
+    }
+    renderRevive(data);
+  });
+
+  // 行内勾选是动态渲染的，统一用事件委托
+  $("tools-revive-body").addEventListener("change", (event) => {
+    const box = (event.target as HTMLElement).closest<HTMLInputElement>("[data-revive-select]");
+    const domain = box?.dataset.reviveSelect;
+    if (!box || !domain) return;
+    if (box.checked) {
+      if (reviveState.selected.size >= MAX_REVIVE_PICK) {
+        box.checked = false;
+        window.alert(`一次最多重查 ${MAX_REVIVE_PICK} 个，请分批提交。`);
+        return;
+      }
+      reviveState.selected.add(domain);
+    } else {
+      reviveState.selected.delete(domain);
+    }
+    syncReviveControls();
+  });
+
+  $("tools-revive-pager").addEventListener("click", (event) => {
+    const btn = (event.target as HTMLElement).closest<HTMLElement>("[data-revive-page]");
+    const page = Number(btn?.dataset.revivePage);
+    if (!btn || !Number.isFinite(page) || page < 1) return;
+    reviveState.page = page;
+    void loadRevive();
+  });
+
+  $("tools-revive-submit").addEventListener("click", () => void submitRevive());
+}
+
 /* -------------------------------- 渲染 ---------------------------------- */
 
 /**
@@ -1370,6 +1687,7 @@ function bind(): void {
   $("tools-fetch-domains").addEventListener("input", updateFetchEstimate);
   updateFetchEstimate();
   mountTopicPicker();
+  bindRevive();
 
   $("tools-fetch-btn").addEventListener("click", async () => {
     const btn = $("tools-fetch-btn") as HTMLButtonElement;

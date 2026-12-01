@@ -295,6 +295,38 @@ export async function touchRejected(board: string, itemKeys: readonly string[]):
   return changed;
 }
 
+/**
+ * 刷新一批「已拒绝」条目的 updated_at + 卡片，status 不动。
+ *
+ * 与 touchRejected 的区别：重查过的条目要把「已重查 N 次」写回卡片，
+ * 后台列表才能显示查过几次；同时仍要刷新时间戳把它排到轮转队尾。
+ *
+ * 只更新 status='rejected' 的行：期间被人工改成别的状态时不该被这条逻辑覆盖，
+ * 这也是它不能直接复用 syncCandidates 的原因（后者是 UPSERT，会强写 status）。
+ */
+export async function stampRejected(
+  board: string,
+  items: readonly { itemKey: string; judge?: unknown; card?: unknown }[],
+): Promise<number> {
+  if (!items.length) return 0;
+  const client = openClient();
+  if (!client) return 0;
+  const now = Date.now();
+  let changed = 0;
+  for (const it of items) {
+    try {
+      const res = await client.query(
+        "UPDATE board_items SET judge=?, card=?, updated_at=? WHERE board=? AND item_key=? AND status='rejected'",
+        [jsonOrNull(it.judge), jsonOrNull(it.card), now, board, it.itemKey],
+      );
+      changed += res.changes;
+    } catch (e) {
+      console.warn(`[items] 刷新拒绝卡片失败（${it.itemKey}）：`, e);
+    }
+  }
+  return changed;
+}
+
 /** 读取某榜的条目，供发布脚本合并 */
 export async function listCandidates<T = unknown>(
   board: string,

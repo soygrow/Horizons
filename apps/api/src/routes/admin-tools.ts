@@ -83,6 +83,17 @@ const MAX_MANUAL_DOMAINS = 50;
 const MAX_REFRESH_DOMAINS = 24;
 
 /**
+ * 拒绝池「快速重查」单次上限，与 fetch-staging.ts 的 MAX_REVIVE 保持一致。
+ *
+ * 快速重查只买 vortex（1–5 秒/站），50 个约 5 分钟；脚本侧会按 10 个一块提交，
+ * 中途挂掉也只丢当前块，所以 50 是安全值。全量重抓那条线不走这里（要走
+ * MAX_REFRESH_DOMAINS / MAX_ENRICH_BATCH 的口径）。
+ */
+const MAX_REVIVE = 50;
+/** 快速重查的缺省条数：够一次人工过一遍，又不至于让人盯太久 */
+const DEFAULT_REVIVE = 20;
+
+/**
  * 清洗后台「指定网站」输入。
  *
  * 只做轻量处理（去协议/www/路径、小写、去重），注册域归一交给 fetch-staging 的 tldts：
@@ -106,6 +117,47 @@ function normalizeDomainInput(raw: unknown): string[] {
     }
   }
   return out.slice(0, MAX_MANUAL_DOMAINS);
+}
+
+/**
+ * 从给定域名里挑出「当前确实躺在拒绝池里」的那些。
+ *
+ * 重查通道只对 `status='rejected'` 生效，这里先在服务端卡一道：
+ * 前端列表可能已经过期（有人刚审核完/刚发布），放行的话这次重查会用旧卡片
+ * 覆盖掉那条记录的最新状态 —— 等于绕过人工审核。
+ */
+async function filterRejectedKeys(env: Env, domains: string[]): Promise<Set<string>> {
+  if (!domains.length) return new Set();
+  const holes = domains.map(() => "?").join(",");
+  const { results } = await env.DB.prepare(
+    `SELECT item_key FROM board_items
+      WHERE board = 'tools' AND status = 'rejected' AND item_key IN (${holes})`,
+  )
+    .bind(...domains)
+    .all<{ item_key: string }>();
+  return new Set((results ?? []).map((r) => r.item_key));
+}
+
+/**
+ * 采集口径的「当前月份」（YYYY-MM），必须与 scripts/fetch/collect-store.ts 一致。
+ *
+ * 每月 3 号前仍算上个月：Similarweb 快照是月初才刷新的，1、2 号去查只能拿到
+ * 上个月的数。口径不一致的后果是「界面标记本月已采、重查却真的买了一次新数据」，
+ * 或者反过来 —— 用户会以为按钮坏了。
+ */
+function currentPeriod(now: Date = new Date()): string {
+  const d = now.getUTCDate() < 3 ? new Date(now.getTime() - 3 * 86_400_000) : now;
+  return d.toISOString().slice(0, 7);
+}
+
+/** 卡片/journal 的 JSON 容错解析：库里是脚本写进去的字符串，坏一条不该整页 500 */
+function parseJson<T>(raw: string | null): T | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
 }
 
 /* ------------------------------- 收录口径 ------------------------------- */
@@ -307,6 +359,129 @@ tools.get("/jobs", async (c) => {
   return c.json({ jobs: rows.map((r) => refreshed.get(r.id) ?? r) });
 });
 
+/* ---------------------------- 拒绝池（重查流量） ---------------------------- */
+
+/**
+ * 拒绝池列表：只给后台「重查流量」面板用。
+ *
+ * 为什么不复用 GET /tools/staging：那个接口**故意把 rejected 剔掉**（见
+ * lib/board-items.ts 的 resolvedTools），被拒的条目不该混在待发布队列里。
+ * 重查面板要的正好相反 —— 只看 rejected，而且要多带两样东西：
+ *
+ *   - `revive`：卡片里的重查痕迹（查过几次、上次什么时候、人工还是自动）；
+ *   - `cachedThisMonth`：本月的 vortex 快照是否已经买到。
+ *
+ * 后者是关键：命中当月缓存时重查会直接复用旧快照，结果几乎不可能变化
+ * （这正是「查完还是 0」的由来）。前端据此把该行标灰、默认不勾，
+ * 要查必须显式打开「强制采集」。
+ */
+tools.get("/rejected", async (c) => {
+  const page = Math.max(1, Math.floor(Number(c.req.query("page") ?? 1) || 1));
+  const pageSize = Math.max(
+    1,
+    Math.min(Math.floor(Number(c.req.query("pageSize") ?? 50) || 50), MAX_PAGE_SIZE),
+  );
+  const q = (c.req.query("q") ?? "").trim().toLowerCase();
+  /*
+   * 默认「最久没查优先」，与脚本自动轮转（reviveRejected）的取数口径一致：
+   * 两边都从 updated_at 最旧的一头取，人工挑的那批就不会和自动轮转的那批重复。
+   */
+  const newest = c.req.query("sort") === "newest";
+
+  const where = ["board = 'tools'", "status = 'rejected'"];
+  const args: unknown[] = [];
+  if (q) {
+    where.push("(lower(item_key) LIKE ? OR lower(name) LIKE ?)");
+    args.push(`%${q}%`, `%${q}%`);
+  }
+  const clause = where.join(" AND ");
+
+  /*
+   * 计数跟着搜索走（和 staging 那边同一个理由：下拉写 842、列表 3 条最伤人）。
+   * 两个数分开：总数给分页用，「因流量被拒」给默认筛选用 —— 后者的重查才有意义，
+   * A1/A2/A3 的拒绝重查多少次结论都一样。
+   */
+  const counted = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS all_n,
+            SUM(CASE WHEN json_valid(judge) AND (
+                  json_extract(judge, '$.reason') LIKE '%无流量%'
+               OR json_extract(judge, '$.reason') LIKE '%月访问%') THEN 1 ELSE 0 END) AS traffic_n
+       FROM board_items WHERE ${clause}`,
+  )
+    .bind(...args)
+    .all<{ all_n: number; traffic_n: number | null }>();
+  const counts = {
+    all: Number(counted.results?.[0]?.all_n ?? 0),
+    traffic: Number(counted.results?.[0]?.traffic_n ?? 0),
+  };
+
+  const listed = await c.env.DB.prepare(
+    `SELECT item_key, name, url, judge, card, kind, updated_at
+       FROM board_items
+      WHERE ${clause}
+      ORDER BY updated_at ${newest ? "DESC" : "ASC"}
+      LIMIT ? OFFSET ?`,
+  )
+    .bind(...args, pageSize, (page - 1) * pageSize)
+    .all<{
+      item_key: string;
+      name: string;
+      url: string | null;
+      judge: string | null;
+      card: string | null;
+      kind: string;
+      updated_at: number;
+    }>();
+
+  const rows = listed.results ?? [];
+
+  // 只查当前页这 50 个域名的快照，不做全表扫；命中就是「本月已采」
+  const period = currentPeriod();
+  const cached = new Set<string>();
+  if (rows.length > 0) {
+    const holes = rows.map(() => "?").join(",");
+    const hit = await c.env.DB.prepare(
+      `SELECT domain FROM collect_raw
+        WHERE source = 'vortex_base' AND period = ? AND ok = 1
+          AND domain IN (${holes})`,
+    )
+      .bind(period, ...rows.map((r) => r.item_key))
+      .all<{ domain: string }>();
+    for (const h of hit.results ?? []) cached.add(h.domain);
+  }
+
+  const items = rows.map((r) => {
+    const card = parseJson<Record<string, unknown>>(r.card) ?? {};
+    const verdict = parseJson<{ tier?: string; reason?: string }>(r.judge);
+    const rawRevive = card.revive;
+    const revive =
+      rawRevive && typeof rawRevive === "object"
+        ? (rawRevive as { at?: string; count?: number; by?: string })
+        : null;
+    const traffic = card.trafficMetrics as { monthlyVisits?: number } | undefined;
+    const visits = Number(traffic?.monthlyVisits ?? 0);
+    return {
+      domain: r.item_key,
+      name: r.name,
+      url: r.url,
+      description: typeof card.description === "string" ? card.description : null,
+      categories: Array.isArray(card.categories) ? (card.categories as string[]) : null,
+      phUpvotes: Number(card.phUpvotes ?? 0),
+      // 0 和「没有数」是两件事：面板上「—」比「0」诚实
+      monthlyVisits: visits > 0 ? visits : null,
+      tier: verdict?.tier ?? null,
+      reason: verdict?.reason ?? null,
+      kind: r.kind,
+      updatedAt: r.updated_at,
+      reviveCount: Number(revive?.count ?? 0),
+      reviveAt: typeof revive?.at === "string" ? revive.at : null,
+      cachedThisMonth: cached.has(r.item_key),
+    };
+  });
+
+  return c.json({ total: counts.all, trafficTotal: counts.traffic, page, pageSize, period, items });
+});
+
 tools.post("/jobs", async (c) => {
   const cfg = ghConfig(c.env);
   if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 503);
@@ -316,6 +491,75 @@ tools.post("/jobs", async (c) => {
     body = (await c.req.json()) as Record<string, unknown>;
   } catch {
     return c.json({ error: "invalid_json" }, 400);
+  }
+
+  /*
+   * 拒绝池重查：只查流量，不抓源站、不判定新条目、不落新卡片。
+   *
+   * 与 fetch 模式的区别不是「参数不同」而是「脚本走另一条分支」（--revive）：
+   * fetch 模式用 buildManualTools 造简化卡片，会把富化结果和审核进度冲掉，
+   * 而重查只需要一个流量数字，拿原卡片去查就够了。
+   */
+  if (body.mode === "revive") {
+    const all = normalizeDomainInput(body.domains);
+    // 勾了就按勾的来；没勾按 count 取（脚本侧按 updated_at 最久没查优先排序）
+    const wantCount = all.length
+      ? all.length
+      : Math.max(1, Math.min(Number(body.count ?? DEFAULT_REVIVE) || DEFAULT_REVIVE, MAX_REVIVE));
+    const force = body.force === true;
+
+    // 只放行仍在拒绝池里的：列表可能已过期，放行等于绕过人工审核覆盖状态
+    const inPool = all.length ? await filterRejectedKeys(c.env, all) : new Set<string>();
+    const domains = all.filter((d) => inPool.has(d));
+    const skipped = all.filter((d) => !inPool.has(d));
+    if (all.length > 0 && domains.length === 0) {
+      return c.json({ error: "not_in_rejected_pool", domains: skipped }, 400);
+    }
+
+    const id = crypto.randomUUID();
+    const now = Date.now();
+    let run: WorkflowRun | null;
+    try {
+      run = await dispatchWorkflow(cfg, FETCH_WORKFLOW, {
+        mode: "revive",
+        count: String(domains.length || wantCount),
+        // 重查必须开富化：--no-enrich 在脚本里是「别花钱」的总开关，会把重查一起关掉
+        enrich: "true",
+        force: force ? "true" : "false",
+        domains: domains.join(","),
+        job_id: id,
+      });
+    } catch (e) {
+      return c.json(
+        { error: "dispatch_failed", detail: e instanceof Error ? e.message : String(e) },
+        502,
+      );
+    }
+
+    await c.env.DB.prepare(
+      `INSERT INTO tool_jobs (id, kind, status, params, gh_run_id, run_url, created_at, updated_at)
+       VALUES (?, 'fetch', ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        id,
+        run ? mapStatus(run, "queued") : "queued",
+        JSON.stringify({
+          mode: "revive",
+          count: domains.length || wantCount,
+          force,
+          ...(domains.length ? { domains } : {}),
+        }),
+        run?.id ?? null,
+        run?.html_url ?? null,
+        now,
+        now,
+      )
+      .run();
+
+    const { results } = await c.env.DB.prepare("SELECT * FROM tool_jobs WHERE id = ?")
+      .bind(id)
+      .all<JobRow>();
+    return c.json({ job: results?.[0] ?? null, skipped });
   }
 
   // 指定网站优先：填了名单就按名单抓，count/order/topic 由脚本忽略
