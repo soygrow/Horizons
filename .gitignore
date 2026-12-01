@@ -50,6 +50,9 @@ next-env.d.ts
 content/cache/
 content/backup/
 
+# 本地会话缓存（.cache/trends/cookie.json 存的是 Google 会话凭据，绝不入库）
+.cache/
+
 # 前端派生数据（由 scripts/build/web-data.mjs 生成）
 content/github-web.json
 

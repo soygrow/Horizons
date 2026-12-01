@@ -43,6 +43,16 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      # 体检时若拿到 NID，会落到 .cache/trends/cookie.json；缓存带回后，
+      # 采集轮次就不必再碰 explore 页。这条也是验证「落盘复用」有没有生效的入口。
+      - name: 恢复 Trends 会话
+        uses: actions/cache@v4
+        with:
+          path: .cache/trends
+          key: trends-cookie-${{ github.run_id }}
+          restore-keys: |
+            trends-cookie-
+
       # 直连这条一定会 429，但需要一个对照，免得误判成「代理没生效」
       - name: 体检 · 直连
         run: pnpm trends:probe || true

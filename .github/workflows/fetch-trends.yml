@@ -67,6 +67,18 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      # 会话持久化：NID cookie 一个能用数月，而 explore 那个 HTML 页是唯一会被
+      # Google 机器人判定拦住的入口（429 就出在这一步）。存下来之后正常轮次完全
+      # 不碰 HTML 页，429 的暴露面直接降一个数量级。
+      # key 带 run_id 保证每次都能存回去，restore-keys 取最近一份。
+      - name: 恢复 Trends 会话
+        uses: actions/cache@v4
+        with:
+          path: .cache/trends
+          key: trends-cookie-${{ github.run_id }}
+          restore-keys: |
+            trends-cookie-
+
       - name: 记录后台任务号
         if: inputs.job_id != ''
         run: echo "::notice::后台任务 job_id=${{ inputs.job_id }}"

@@ -5,7 +5,7 @@ import type { AITrend, TrendSeries, TrendSourceRef, ValueVerdict } from "@horizo
 import { toRankRow } from "@horizons/shared";
 import { hasLLM } from "../sources/llm";
 import { exitCount, exitLabel } from "../proxy";
-import { ExitUnusableError, RateLimitError, sleep } from "./http";
+import { ExitUnusableError, RateLimitError, cookieSummary, sleep } from "./http";
 import { runProbe } from "./probe";
 import {
   COMPARE_LIMIT,
@@ -416,6 +416,8 @@ async function main(): Promise<void> {
   }
 
   console.log(`[trends] 词库现有 ${dataset.keywords.length} 个，本次预算 ${args.limit} 个（geo=${args.geo}）`);
+  // 会话命中落盘时整轮都不碰 explore 页（那才是 429 的入口），值得在日志里留证
+  console.log(`[trends] 会话：${cookieSummary()}`);
 
   const forced = args.slugs;
   // 定向重采不碰发现链路：省掉 RSS/GitHub 的网络与限流风险，也不会顺手收进新词
