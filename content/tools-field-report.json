@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-01T10:00:01.763Z",
-  "total": 45,
-  "itemsWithIssues": 13,
+  "generatedAt": "2026-12-01T11:34:09.924Z",
+  "total": 51,
+  "itemsWithIssues": 19,
   "dimensions": [
     {
       "key": "description",
@@ -9,16 +9,28 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 10,
-      "invalidRatio": 22,
+      "invalid": 13,
+      "invalidRatio": 25,
       "invalidSamples": [
         {
-          "domain": "agentsky.co",
-          "reason": "简介过短（18 字）"
+          "domain": "ada.com",
+          "reason": "简介过短（14 字）"
         },
         {
-          "domain": "architect.com",
-          "reason": "简介过短（11 字）"
+          "domain": "expertise.ai",
+          "reason": "简介过短（17 字）"
+        },
+        {
+          "domain": "gemini3.com",
+          "reason": "简介过短（19 字）"
+        },
+        {
+          "domain": "nowadays.com",
+          "reason": "简介过短（13 字）"
+        },
+        {
+          "domain": "openclaw.ai",
+          "reason": "简介过短（15 字）"
         },
         {
           "domain": "ciro.io",
@@ -70,15 +82,19 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 2,
-      "invalidRatio": 4,
+      "invalid": 3,
+      "invalidRatio": 6,
       "invalidSamples": [
         {
-          "domain": "remento.com",
+          "domain": "onair.io",
           "reason": "月访问量为 0 或负数"
         },
         {
-          "domain": "getyourlawyers.com",
+          "domain": "emergent.com",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "agentsky.co",
           "reason": "月访问量为 0 或负数"
         }
       ]
@@ -86,11 +102,12 @@
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
-      "missing": 3,
-      "missingRatio": 7,
+      "missing": 4,
+      "missingRatio": 8,
       "missingDomains": [
-        "remento.com",
-        "coval.com",
+        "nora.ai",
+        "extract.com",
+        "emergent.com",
         "heywa.com"
       ],
       "invalid": 0,
@@ -100,12 +117,17 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 20,
-      "missingRatio": 44,
+      "missing": 25,
+      "missingRatio": 49,
       "missingDomains": [
-        "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -131,14 +153,21 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 22,
-      "missingRatio": 49,
+      "missing": 29,
+      "missingRatio": 57,
       "missingDomains": [
-        "remento.com",
-        "getyourlawyers.com",
+        "onair.io",
+        "nora.ai",
+        "emergent.com",
         "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -164,14 +193,22 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 22,
-      "missingRatio": 49,
+      "missing": 30,
+      "missingRatio": 59,
       "missingDomains": [
-        "remento.com",
-        "getyourlawyers.com",
+        "onair.io",
+        "llamao.app",
+        "extract.com",
+        "emergent.com",
         "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -197,37 +234,43 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 45,
+      "missing": 51,
       "missingRatio": 100,
       "missingDomains": [
-        "youmind.com",
-        "zerogpu.ai",
-        "zapier.com",
-        "webvizio.com",
-        "trickle.app",
-        "trae.com",
-        "tanka.ai",
-        "taloai.com",
-        "tana.app",
-        "relaticle.com",
-        "seobot.ai",
-        "supabase.com",
-        "remento.com",
-        "mailadept.com",
-        "lomi.com",
-        "inferless.com",
-        "integrity.com",
-        "guideflow.com",
-        "getyourlawyers.com",
-        "eigen.io",
-        "expert.ai",
-        "carry.com",
-        "coval.com",
-        "blogbowl.io",
-        "agnost.ai",
+        "pio.com",
+        "remio.com",
+        "marblism.com",
+        "onair.io",
+        "nora.ai",
+        "liftmycv.com",
+        "llamao.app",
+        "kuse.ai",
+        "incerto.ai",
+        "impakt.com",
+        "kombai.com",
+        "heyboss.ai",
+        "hellocv.com",
+        "genfuseai.com",
+        "extract.com",
+        "gauge.ai",
+        "elevenmusic.com",
+        "emergent.com",
+        "dualite.com",
+        "drymerge.com",
+        "doraverse.com",
         "agentsky.co",
+        "context.ai",
+        "claudeskills.com",
         "architect.com",
         "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -243,8 +286,7 @@
         "openobserve.ai",
         "struct.com",
         "sun.io",
-        "thordata.com",
-        "truefoundry.com"
+        "thordata.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -253,13 +295,17 @@
     {
       "key": "observations.competitors",
       "label": "竞品",
-      "missing": 21,
-      "missingRatio": 47,
+      "missing": 25,
+      "missingRatio": 49,
       "missingDomains": [
-        "guideflow.com",
-        "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -285,22 +331,30 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 30,
-      "missingRatio": 67,
+      "missing": 38,
+      "missingRatio": 75,
       "missingDomains": [
-        "zerogpu.ai",
-        "trickle.app",
-        "trae.com",
-        "tana.app",
-        "remento.com",
-        "integrity.com",
-        "getyourlawyers.com",
-        "eigen.io",
-        "expert.ai",
-        "coval.com",
+        "remio.com",
+        "nora.ai",
+        "liftmycv.com",
+        "llamao.app",
+        "incerto.ai",
+        "hellocv.com",
+        "gauge.ai",
+        "elevenmusic.com",
+        "emergent.com",
+        "dualite.com",
         "agentsky.co",
+        "claudeskills.com",
         "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -326,12 +380,17 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 20,
-      "missingRatio": 44,
+      "missing": 25,
+      "missingRatio": 49,
       "missingDomains": [
-        "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -350,11 +409,23 @@
         "thordata.com",
         "truefoundry.com"
       ],
-      "invalid": 1,
-      "invalidRatio": 2,
+      "invalid": 4,
+      "invalidRatio": 8,
       "invalidSamples": [
         {
-          "domain": "expert.ai",
+          "domain": "onair.io",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "emergent.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "claudeskills.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "architect.com",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -362,12 +433,17 @@
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 20,
-      "missingRatio": 44,
+      "missing": 25,
+      "missingRatio": 49,
       "missingDomains": [
-        "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -393,12 +469,17 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 20,
-      "missingRatio": 44,
+      "missing": 25,
+      "missingRatio": 49,
       "missingDomains": [
-        "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -424,12 +505,17 @@
     {
       "key": "aiInsight",
       "label": "AI 叙事",
-      "missing": 20,
-      "missingRatio": 44,
+      "missing": 25,
+      "missingRatio": 49,
       "missingDomains": [
-        "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -455,12 +541,17 @@
     {
       "key": "performanceInsight",
       "label": "AI 判断",
-      "missing": 20,
-      "missingRatio": 44,
+      "missing": 25,
+      "missingRatio": 49,
       "missingDomains": [
-        "agentsky.co",
-        "architect.com",
-        "asteroid.ai",
+        "ada.com",
+        "contentin.io",
+        "expertise.ai",
+        "gemini3.com",
+        "nowadays.com",
+        "openclaw.ai",
+        "portfoliolab.ai",
+        "trophy.com",
         "capcut.com",
         "catdoes.com",
         "ciro.io",
@@ -479,19 +570,24 @@
         "thordata.com",
         "truefoundry.com"
       ],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 2,
+      "invalidSamples": [
+        {
+          "domain": "heyboss.ai",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "youmind.com",
-      "name": "YouMind",
+      "domain": "pio.com",
+      "name": "PIO",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 1377586,
+      "monthlyVisits": 12385,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -500,11 +596,11 @@
       "issues": []
     },
     {
-      "domain": "zerogpu.ai",
-      "name": "ZeroGPU",
-      "tier": "watch",
+      "domain": "remio.com",
+      "name": "remio",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 9353,
+      "monthlyVisits": 2899,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -514,11 +610,11 @@
       "issues": []
     },
     {
-      "domain": "zapier.com",
-      "name": "Zapier MCP",
+      "domain": "marblism.com",
+      "name": "Marblism",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 5065248,
+      "monthlyVisits": 186203,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -527,24 +623,53 @@
       "issues": []
     },
     {
-      "domain": "webvizio.com",
-      "name": "Webvizio for AI Coding Agents",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 19703,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "trickle.app",
-      "name": "Trickle - Magic Canvas",
+      "domain": "onair.io",
+      "name": "AI agents can now call you",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 3294,
+      "monthlyVisits": 0,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 2,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "nora.ai",
+      "name": "Nora",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 14163,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "liftmycv.com",
+      "name": "LiftmyCV",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 24594,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -554,11 +679,39 @@
       "issues": []
     },
     {
-      "domain": "trae.com",
-      "name": "Trae",
+      "domain": "llamao.app",
+      "name": "Llamao",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 5416,
+      "monthlyVisits": 1475,
+      "gapCount": 3,
+      "gaps": [
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kuse.ai",
+      "name": "Kuse",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 159775,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "incerto.ai",
+      "name": "Incerto",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 3713,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -568,11 +721,11 @@
       "issues": []
     },
     {
-      "domain": "tanka.ai",
-      "name": "Tanka",
+      "domain": "impakt.com",
+      "name": "Impakt AI App",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 18629,
+      "monthlyVisits": 10538,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -581,11 +734,11 @@
       "issues": []
     },
     {
-      "domain": "taloai.com",
-      "name": "Talo",
+      "domain": "kombai.com",
+      "name": "Kombai",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 10220,
+      "monthlyVisits": 85231,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -594,11 +747,30 @@
       "issues": []
     },
     {
-      "domain": "tana.app",
-      "name": "Tana",
+      "domain": "heyboss.ai",
+      "name": "HeyBoss AI Boss Mode",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 1994,
+      "monthlyVisits": 18377,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "hellocv.com",
+      "name": "HelloCV AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4182,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -608,11 +780,11 @@
       "issues": []
     },
     {
-      "domain": "relaticle.com",
-      "name": "Relaticle",
+      "domain": "genfuseai.com",
+      "name": "GenFuse AI",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 4147,
+      "monthlyVisits": 5403,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -621,34 +793,51 @@
       "issues": []
     },
     {
-      "domain": "seobot.ai",
-      "name": "SEObot",
+      "domain": "extract.com",
+      "name": "/extract by Firecrawl",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 2203,
-      "gapCount": 1,
+      "monthlyVisits": 1483,
+      "gapCount": 3,
       "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "geoDistribution",
         "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "supabase.com",
-      "name": "Supabase AI Assistant [LW24]",
+      "domain": "gauge.ai",
+      "name": "Gauge",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 30779413,
-      "gapCount": 1,
+      "monthlyVisits": 11566,
+      "gapCount": 2,
       "gaps": [
-        "keywords"
+        "keywords",
+        "pricing"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "remento.com",
-      "name": "Remento",
+      "domain": "elevenmusic.com",
+      "name": "Eleven Music",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 5326,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "emergent.com",
+      "name": "Emergent",
       "tier": "watch",
       "stage": "enriched",
       "monthlyVisits": 0,
@@ -660,60 +849,26 @@
         "keywords",
         "pricing"
       ],
-      "issueCount": 1,
+      "issueCount": 2,
       "issues": [
         {
           "key": "trafficMetrics.monthlyVisits",
           "label": "月访问量",
           "reason": "月访问量为 0 或负数"
+        },
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
         }
       ]
     },
     {
-      "domain": "mailadept.com",
-      "name": "MailAdept by mailwarm",
+      "domain": "dualite.com",
+      "name": "Dualite Alpha",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 4369,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "lomi.com",
-      "name": "LOMI",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 58276,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "inferless.com",
-      "name": "Inferless",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 9736,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "integrity.com",
-      "name": "Integrity",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 862012,
+      "monthlyVisits": 1487,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -723,22 +878,34 @@
       "issues": []
     },
     {
-      "domain": "guideflow.com",
-      "name": "Guideflow",
-      "tier": "core",
+      "domain": "drymerge.com",
+      "name": "DryMerge",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 240030,
-      "gapCount": 2,
+      "monthlyVisits": 2924,
+      "gapCount": 1,
       "gaps": [
-        "keywords",
-        "observations.competitors"
+        "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "getyourlawyers.com",
-      "name": "Get Your Lawyers",
+      "domain": "doraverse.com",
+      "name": "Doraverse",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 11009,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agentsky.co",
+      "name": "AgentSky",
       "tier": "watch",
       "stage": "enriched",
       "monthlyVisits": 0,
@@ -759,25 +926,24 @@
       ]
     },
     {
-      "domain": "eigen.io",
-      "name": "Eigen",
-      "tier": "watch",
+      "domain": "context.ai",
+      "name": "Context Gateway",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 2936,
-      "gapCount": 2,
+      "monthlyVisits": 37474,
+      "gapCount": 1,
       "gaps": [
-        "keywords",
-        "pricing"
+        "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "expert.ai",
-      "name": "Expert Chase for iOS & Android",
+      "domain": "claudeskills.com",
+      "name": "Claude Skills",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 24754,
+      "monthlyVisits": 4016,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -793,114 +959,22 @@
       ]
     },
     {
-      "domain": "carry.com",
-      "name": "Carry",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 46879,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "coval.com",
-      "name": "Coval",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 8719,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "blogbowl.io",
-      "name": "BlogBowl",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 1464,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "agnost.ai",
-      "name": "Agnost AI",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 30317,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "agentsky.co",
-      "name": "AgentSky",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 1309,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "description",
-          "label": "简介",
-          "reason": "简介过短（18 字）"
-        }
-      ]
-    },
-    {
       "domain": "architect.com",
       "name": "Architect by Lyzr",
       "tier": "watch",
-      "stage": "approved",
+      "stage": "enriched",
       "monthlyVisits": 4082,
-      "gapCount": 11,
+      "gapCount": 2,
       "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
         "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
+        "pricing"
       ],
       "issueCount": 1,
       "issues": [
         {
-          "key": "description",
-          "label": "简介",
-          "reason": "简介过短（11 字）"
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
         }
       ]
     },
@@ -908,8 +982,212 @@
       "domain": "asteroid.ai",
       "name": "Asteroid",
       "tier": "core",
-      "stage": "approved",
+      "stage": "enriched",
       "monthlyVisits": 15434,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "ada.com",
+      "name": "Ada",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 375366,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（14 字）"
+        }
+      ]
+    },
+    {
+      "domain": "contentin.io",
+      "name": "ContentIn for Agents",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 65170,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "expertise.ai",
+      "name": "Expertise AI",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 37208,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（17 字）"
+        }
+      ]
+    },
+    {
+      "domain": "gemini3.com",
+      "name": "Gemini 3",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 4345,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（19 字）"
+        }
+      ]
+    },
+    {
+      "domain": "nowadays.com",
+      "name": "Nowadays",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 7704,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（13 字）"
+        }
+      ]
+    },
+    {
+      "domain": "openclaw.ai",
+      "name": "OpenClaw",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 1903068,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（15 字）"
+        }
+      ]
+    },
+    {
+      "domain": "portfoliolab.ai",
+      "name": "Portfolio Lab",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 5410,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "trophy.com",
+      "name": "Trophy 2.0",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 6315,
       "gapCount": 11,
       "gaps": [
         "metrics.registeredAt",
