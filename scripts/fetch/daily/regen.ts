@@ -78,6 +78,7 @@ async function analyzeItem(
   return {
     id: s.ev.id,
     status: "drafted",
+    evidence: s.evidence,
     tier: tierOf(key),
     headline: analysis.headline,
     title: primary.title,
@@ -130,9 +131,17 @@ async function main(): Promise<void> {
 
   const current = await readFromD1(date);
   const events = mergeEvents(raw.items, date);
+  // 见 build.ts：不能用 Date.now() 作 reduce 初值，否则回放历史日期时
+  // 采集时刻会被今天吞掉，新鲜度全部归零。
+  let now = 0;
+  for (const i of raw.items) {
+    const t = Date.parse(i.fetchedAt ?? "");
+    if (!Number.isNaN(t) && t > now) now = t;
+  }
+  if (now === 0) now = Date.now();
   const scored: Scored[] = events.map((ev) => {
     const rank = Math.max(...ev.items.map((i) => i.signals.rank ?? 0));
-    return scoreEvent(ev, rank);
+    return scoreEvent(ev, rank, now);
   });
 
   // 当前一期已有的条目 id（用于「补采」避开重复）
@@ -156,10 +165,10 @@ async function main(): Promise<void> {
       targets.push({ s, key: prevKey ?? moduleOf(s) });
     }
   } else {
-    // 补采：从高分、已核验、不在当前一期里的事件里挑
+    // 补采：从高分、非传闻、不在当前一期里的事件里挑
     const fresh = scored
       .filter(
-        (s) => s.onTopic && s.evidence === "verified" && !s.ev.items[0].repeat && s.score >= 45 && !currentIds.has(s.ev.id),
+        (s) => s.onTopic && s.evidence !== "rumor" && !s.ev.items[0].repeat && s.score >= 45 && !currentIds.has(s.ev.id),
       )
       .sort((a, b) => b.score - a.score)
       .slice(0, count);
@@ -180,7 +189,7 @@ async function main(): Promise<void> {
   const bodies = await fetchBodies(bodyTargets);
 
   const peers = scored
-    .filter((s) => s.onTopic && s.evidence === "verified")
+    .filter((s) => s.onTopic && s.evidence !== "rumor")
     .sort((a, b) => b.score - a.score)
     .slice(0, 20)
     .map((s) => {

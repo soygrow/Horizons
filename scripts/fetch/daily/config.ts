@@ -148,14 +148,35 @@ export const digestQuota = {
   action: 2,
 } as const;
 
-/** 关键词 → 模块粗分类，只用于打标签，不决定是否入选 */
+/**
+ * 关键词 → 模块粗分类，只用于打标签，不决定是否入选。
+ *
+ * 顺序有意义：`primaryCategory` 取第一个命中组。所以把「模型」排在首位，
+ * 「发布」放到后面的 product_launch —— 一条「腾讯混元发布 3D 大模型」会先
+ * 命中 model_release，而不是 product_launch。
+ *
+ * 中文词用子串匹配（见 normalize.matchKeywords），别用单个太泛的字；
+ * 「模型」「大模型」这种成词，足够区分「发布模型」与「发布汽车/办公套件」。
+ */
 export const keywordGroups: Record<string, string[]> = {
-  model_release: ["model", "llm", "release", "开源模型", "模型发布", "weights"],
-  ai_agent: ["agent", "智能体", "mcp", "tool use", "workflow"],
-  ai_coding: ["coding", "code assistant", "copilot", "ide", "programming"],
-  product_launch: ["launch", "launched", "now available", "beta", "上线", "开放"],
-  open_source: ["open source", "github", "开源", "self-hosted", "mit license"],
-  business: ["funding", "raises", "acquisition", "pricing", "api price", "融资", "收购", "降价"],
+  model_release: [
+    "model", "llm", "release", "weights", "benchmark",
+    "模型", "大模型", "基础模型", "开源模型", "权重",
+  ],
+  ai_agent: ["agent", "agents", "智能体", "多智能体", "mcp", "tool use", "workflow"],
+  ai_coding: ["coding", "code assistant", "copilot", "ide", "programming", "编程", "代码"],
+  product_launch: [
+    "launch", "launched", "now available", "available", "beta",
+    "上线", "开放", "发布", "推出", "开放申请",
+  ],
+  open_source: ["open source", "open-source", "github", "开源", "self-hosted", "mit license"],
+  business: [
+    "funding", "raises", "raised", "valuation", "acquisition", "acquire", "acquired",
+    "pricing", "revenue", "ipo",
+    "融资", "收购", "估值", "定价", "营收", "上市", "套现", "涨价", "降价",
+    // 芯片/算力供应链的新闻（暂停出货、算力押注）属商业与市场动态，而非「模型发布」
+    "chip", "chips", "gpu", "gpus", "芯片", "算力", "出货",
+  ],
 };
 
 /** GitHub Token：匿名也能用，但限流严重；个人 PAT 免费且额度高得多 */

@@ -14,13 +14,15 @@ import { formatDate as formatYMD } from "./format";
 
 /* ------------------------------- 类型 ------------------------------- */
 
-export type EvidenceLevel = "verified" | "pending" | "rumor";
+export type EvidenceLevel = "verified" | "corroborated" | "reported" | "rumor";
 export type ModuleKey = "headline" | "tools" | "money" | "action";
 export type ItemTier = "headline" | "brief";
 
 export interface DigestSource {
   type: "official" | "repo" | "community" | "media";
   label: string;
+  title?: string;
+  publishedAt?: string | null;
   url: string;
   verified: boolean;
 }
@@ -217,7 +219,7 @@ export function publishedDigest(digest: Digest): Digest {
     .filter((m) => m.items.length > 0);
   const count = modules.reduce((n, m) => n + m.items.length, 0);
   const verified = modules.reduce(
-    (n, m) => n + m.items.filter((i) => i.sources.some((s) => s.verified)).length,
+    (n, m) => n + m.items.filter((i) => i.evidence !== "rumor").length,
     0,
   );
   return {

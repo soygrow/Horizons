@@ -63,7 +63,7 @@ function sourceTypeOf(item: RawItem): DigestSource["type"] {
   return item.firstHand ? "official" : "media";
 }
 
-/** 从原始条目构造可核对的来源（可核实的事实由代码生成，不靠模型） */
+/** 从原始条目构造可核对的来源（docs/19：标题 + 发布机构 + 发布时间 + 链接，均由代码生成） */
 export function digestSourceOf(item: RawItem): DigestSource {
   const type = sourceTypeOf(item);
   let label: string;
@@ -75,7 +75,14 @@ export function digestSourceOf(item: RawItem): DigestSource {
     const feed = typeof item.raw.feed === "string" ? item.raw.feed : "";
     label = FEED_LABEL[feed] ?? feed ?? "RSS";
   }
-  return { type, label, url: item.url, verified: item.firstHand };
+  return {
+    type,
+    label,
+    title: item.title,
+    publishedAt: item.publishedAt,
+    url: item.url,
+    verified: item.firstHand,
+  };
 }
 
 /** 把一条原始信息压成 LLM 能读的文本：标题 + 来源 + 时间 + 正文/摘要 + 关键数字 */
@@ -216,33 +223,65 @@ function imagesOf(ev: Event, headline: string): IntelImage[] {
 
 /* ------------------------------- 降级口径 ------------------------------- */
 
-/** 没有 LLM 或调用失败时，退回旧模板口径，保证不出空榜 */
-function fallbackOut(ev: Event, tier: ItemTier): Omit<AnalyzeOutput, "images"> {
+function categoryZh(category: string): string {
+  const map: Record<string, string> = {
+    model_release: "模型发布",
+    business: "商业动态",
+    ai_agent: "AI 智能体",
+    product_launch: "产品上线",
+    open_source: "开源项目",
+    ai_coding: "AI 编程工具",
+    other: "AI 动态",
+  };
+  return map[category] ?? "AI 动态";
+}
+
+/**
+ * 没有 LLM 或调用失败时的降级口径。不编造分析，只用代码可核实的事实
+ * （分类 / 来源 / Star / HN 分数）拼一个能看懂的中文结构；正文摘要保留原文，
+ * 但明确标注「原文」，不再让读者看到一堆裸英文却不知道是什么。
+ */
+function fallbackOut(ev: Event, category: string, _tier: ItemTier): Omit<AnalyzeOutput, "images"> {
   const primary = ev.items[0];
-  const text = primary.title;
-  if (tier === "headline") {
-    return {
-      headline: text,
-      detail: {
-        background: "",
-        coreEvent: materialOf(primary, null),
-        keyChange: "",
-        keyData: [],
-      },
-      why: {
-        coreValue: "以原始出处为准，链接见下方来源。",
-        industryImpact: "",
-        trend: "",
-        opportunity: "",
-        action: "",
-      },
-      related: [],
-    };
+  // 用成稿阶段重算后的分类，而不是 raw 里抓取时的快照（见 normalize.categoryOf）
+  const catZh = categoryZh(category ?? "other");
+
+  const nums: string[] = [];
+  const sig = primary.signals;
+  if (primary.source === "github") {
+    if (sig.stars !== undefined) nums.push(`Star ${sig.stars}`);
+    if (sig.starPerDay !== undefined) nums.push(`日均新增约 ${Math.round(sig.starPerDay)} Star`);
+  } else if (primary.source === "hackernews") {
+    if (sig.points !== undefined) nums.push(`HN ${sig.points} 分`);
+    if (sig.comments !== undefined) nums.push(`${sig.comments} 条评论`);
   }
+  const numText = nums.length ? `（${nums.join("，")}）` : "";
+
+  const desc =
+    typeof primary.raw.description === "string" && primary.raw.description.trim()
+      ? primary.raw.description.replace(/\s+/g, " ").trim().slice(0, 200)
+      : "";
+
+  const coreEvent = [
+    `来源：${sourceLabel(primary)}${numText}。`,
+    desc ? `原文简介：${desc}` : "",
+  ].filter(Boolean).join("\n");
+
   return {
-    headline: text,
-    detail: { background: "", coreEvent: materialOf(primary, null), keyChange: "", keyData: [] },
-    why: { coreValue: "以原始出处为准，链接见下方来源。", industryImpact: "", trend: "", opportunity: "", action: "" },
+    headline: `${catZh}｜${primary.title}`,
+    detail: {
+      background: "",
+      coreEvent,
+      keyChange: "",
+      keyData: nums,
+    },
+    why: {
+      coreValue: `这是一条「${catZh}」类信息，未生成深度分析，详情以来源原文为准。`,
+      industryImpact: "",
+      trend: "",
+      opportunity: "",
+      action: "",
+    },
     related: [],
   };
 }
@@ -301,7 +340,7 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
   const maxTokens = ctx.tier === "headline" ? 3000 : 1500;
 
   if (!hasLLM()) {
-    const out = fallbackOut(ev, ctx.tier);
+    const out = fallbackOut(ev, ctx.category, ctx.tier);
     return { ...out, images: imagesOf(ev, out.headline) };
   }
 
@@ -335,7 +374,7 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
     const headline = clean(raw.headline, 120) || primary.title;
     // 模型偶尔返回空壳（全字段空）：按降级处理，避免出现空情报
     if (!detail.coreEvent && !why.coreValue && !headline) {
-      const out = fallbackOut(ev, ctx.tier);
+      const out = fallbackOut(ev, ctx.category, ctx.tier);
       return { ...out, images: imagesOf(ev, out.headline) };
     }
     return { headline, detail, why, related, images: imagesOf(ev, headline) };
@@ -343,7 +382,7 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
     console.warn(
       `[analyze] ${ev.id} 分析失败，降级为模板：${e instanceof Error ? e.message.slice(0, 120) : e}`,
     );
-    const out = fallbackOut(ev, ctx.tier);
+    const out = fallbackOut(ev, ctx.category, ctx.tier);
     return { ...out, images: imagesOf(ev, out.headline) };
   }
 }

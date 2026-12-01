@@ -76,8 +76,18 @@ export interface Event {
 
 /* ---------- 成稿层 ---------- */
 
-/** rumor 只作为内部判定（命中后直接丢弃），不会出现在成稿里 */
-export type EvidenceLevel = "verified" | "pending" | "rumor";
+/**
+ * 证据分级（对应 docs/19 第三步「事实核验」：查一手来源、交叉验证、区分事实与推测）。
+ *
+ * 与旧版的区别：旧版只有 verified / pending / rumor 三档，且 pending（媒体转述）
+ * 被直接丢弃 —— 结果头条天天 0 条。docs/19 的精神是「转述≠错误，标注清楚即可」，
+ * 所以拆成四档，只有 rumor 才拒绝发布：
+ *   verified     官方一手（官方博客 / 官方仓库 / 论文原文）
+ *   corroborated ≥2 个独立来源交叉印证（不同媒体/域，无一手）
+ *   reported     单一权威来源转述（综合媒体 / 垂直媒体 / 官方社交，authority 足够）
+ *   rumor        未发布/未证实/预告/泄露，或仅来自低权威社区且无印证
+ */
+export type EvidenceLevel = "verified" | "corroborated" | "reported" | "rumor";
 /** 四个模块，顺序即读者动作：知道 → 拿来用 → 算账 → 动手 */
 export type ModuleKey = "headline" | "tools" | "money" | "action";
 /**
@@ -89,7 +99,12 @@ export type ItemTier = "headline" | "brief";
 
 export interface DigestSource {
   type: "official" | "repo" | "community" | "media";
+  /** 发布机构（GitHub · repo / Hacker News / 媒体名） */
   label: string;
+  /** 原文标题，docs/19 要求一手来源注明「标题」 */
+  title?: string;
+  /** 原始发布时间，ISO；来源未给时为 null。docs/19 要求注明「发布时间」 */
+  publishedAt?: string | null;
   url: string;
   verified: boolean;
 }
@@ -143,6 +158,8 @@ export interface DigestItem {
   id: string;
   /** 单条状态：drafted=已生成可预览；discarded=已废弃（不发布）。发布后的状态由榜单体现 */
   status: "drafted" | "discarded";
+  /** 整条情报的证据等级（官方一手 / 多源印证 / 单一来源 / 未证实），用于透明标注 */
+  evidence: EvidenceLevel;
   tier: ItemTier;
   /** 中文情报标题：一句话说清发生了什么 + 核心价值 */
   headline: string;

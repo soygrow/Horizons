@@ -25,6 +25,14 @@ const why: IntelWhy = (item.why as IntelWhy) ?? { coreValue: "", industryImpact:
 const full = item.tier === "headline";
 const signals = signalText(item);
 
+/** ISO 时间 → 「M-D」，一手来源的发布时间只给短格式，太长会挤坏排版 */
+const fmtDate = (iso?: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getMonth() + 1}-${d.getDate()}`;
+};
+
 const WHY_FIELDS: Array<{ key: keyof IntelWhy; label: string }> = [
   { key: "coreValue", label: "核心价值" },
   { key: "industryImpact", label: "行业影响" },
@@ -150,10 +158,12 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
         href={s.url}
         target="_blank"
         rel="noopener noreferrer nofollow"
+        title={s.title ? (s.publishedAt ? `${s.title}（${fmtDate(s.publishedAt)}）` : s.title) : s.label}
         class="inline-flex items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-ink-secondary transition hover:border-border-strong hover:text-ink"
       >
         <span class:list={["h-1 w-1 rounded-full", s.verified ? "bg-emerald-500" : "bg-ink-muted"]} />
         {s.label}
+        {s.publishedAt && <span class="text-[10px] text-ink-muted/70 tabular-nums">{fmtDate(s.publishedAt)}</span>}
       </a>
     ))}
     <span class="min-w-0 truncate text-ink-muted" title={item.title}>原文：{item.title}</span>

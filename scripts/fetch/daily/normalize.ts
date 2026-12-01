@@ -151,6 +151,21 @@ export function primaryCategory(text: string): string {
 }
 
 /**
+ * 重新计算一条原始条目的分类（成稿/评分阶段调用）。
+ *
+ * makeItem 在采集时也会把 category 写进 raw，但那是抓取时的快照 ——
+ * keywordGroups 会迭代，旧 raw 里的 category 不会跟着变。回放历史日期或
+ * 调整关键词后再成稿时，必须在这里按最新词表重算，而不是读快照。
+ * GitHub 靠 description + topics 判断（标题只是仓库名，无语义）。
+ */
+export function categoryOf(item: RawItem): string {
+  const desc = typeof item.raw.description === "string" ? item.raw.description : "";
+  const topics = Array.isArray(item.raw.topics) ? (item.raw.topics as string[]).join(" ") : "";
+  const text = item.source === "github" ? `${item.title} ${desc} ${topics}` : item.title;
+  return matchKeywords(text)[0] ?? "other";
+}
+
+/**
  * PR / 软广 / 赞助内容标记。
  *
  * 媒体源 feed 里混着赞助公告与内容营销稿，标题往往还带 launch，会以

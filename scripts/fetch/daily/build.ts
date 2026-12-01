@@ -38,7 +38,6 @@ function argValue(name: string): string | undefined {
 function dropReason(s: Scored): string {
   if (!s.onTopic) return "与 AI 主题无关";
   if (s.evidence === "rumor") return "未证实，不发布";
-  if (s.evidence === "pending") return "缺一手材料，不发布";
   if (s.ev.items[0].repeat) return "旧闻，此前已出现过";
   if (s.score < 45) return `分数 ${s.score} < 45`;
   return "分数够但模块配额已满 / 类别未命中";
@@ -87,9 +86,21 @@ async function main(): Promise<void> {
   }
 
   const events = mergeEvents(raw.items, date);
+  // 以「采集完成时刻」作为评分基准，保证 dry-run / 补采旧期时的新鲜度不因
+  // 运行日（Date.now）漂移 —— 否则三天后重跑，昨天的新闻 novelty 全掉成 3 分。
+  //
+  // 注意：不能用 Date.now() 作 reduce 初值 —— Math.max(今天, 采集时刻) 在回放
+  // 历史日期时永远等于今天，采集时刻就被吞掉了。必须从 0 起算，找不到有效时间
+  // 才退回 Date.now()。
+  let now = 0;
+  for (const i of raw.items) {
+    const t = Date.parse(i.fetchedAt ?? "");
+    if (!Number.isNaN(t) && t > now) now = t;
+  }
+  if (now === 0) now = Date.now();
   const scored: Scored[] = events.map((ev) => {
     const rank = Math.max(...ev.items.map((i) => i.signals.rank ?? 0));
-    return scoreEvent(ev, rank);
+    return scoreEvent(ev, rank, now);
   });
   const allocation = allocate(scored);
 
@@ -104,7 +115,10 @@ async function main(): Promise<void> {
     total += m.items.length;
     console.log(`\n${MODULE_NAME[m.key]}（${m.items.length}）`);
     for (const s of m.items) {
-      const flag = s.evidence === "verified" ? "验" : s.evidence === "pending" ? "待" : "闻";
+      const flag =
+        s.evidence === "verified" ? "验" :
+        s.evidence === "corroborated" ? "互" :
+        s.evidence === "reported" ? "转" : "闻";
       const src = s.ev.items[0].source.padEnd(10);
       const signal = isBusiness(s) ? "商业" : "";
       console.log(
@@ -140,9 +154,9 @@ async function main(): Promise<void> {
     console.log(`\n正文抓取：${fetched}/${targets.length} 条成功（失败静默降级）`);
   }
 
-  // 「相关信息」候选池：当天其它高分的已核验事件，供 LLM 挑选同类/竞品/生态关联
+  // 「相关信息」候选池：当天其它高分的非传闻事件，供 LLM 挑选同类/竞品/生态关联
   const peers = scored
-    .filter((s) => s.onTopic && s.evidence === "verified")
+    .filter((s) => s.onTopic && s.evidence !== "rumor")
     .sort((a, b) => b.score - a.score)
     .slice(0, 20)
     .map((s) => {
@@ -172,6 +186,7 @@ async function main(): Promise<void> {
       items.push({
         id: s.ev.id,
         status: "drafted",
+        evidence: s.evidence,
         tier: tierOf(m.key),
         headline: analysis.headline,
         title: primary.title,
@@ -194,7 +209,7 @@ async function main(): Promise<void> {
 
   const published = modules.reduce((n, m) => n + m.items.length, 0);
   const verified = modules.reduce(
-    (n, m) => n + m.items.filter((i) => i.sources.some((src) => src.verified)).length,
+    (n, m) => n + m.items.filter((i) => i.evidence !== "rumor").length,
     0,
   );
   const digest: Digest = {
@@ -221,8 +236,10 @@ async function main(): Promise<void> {
       if (!item.sources.some((s) => s.url.startsWith("http"))) {
         warnings.push(`缺可访问链接：${item.headline.slice(0, 40)}`);
       }
-      if (!item.sources.some((s) => s.verified)) {
-        warnings.push(`非一手材料被发布：${item.headline.slice(0, 40)}`);
+      if (item.evidence === "rumor") {
+        warnings.push(`未证实内容混入：${item.headline.slice(0, 40)}`);
+      } else if (item.evidence === "reported") {
+        warnings.push(`单一来源转述：${item.headline.slice(0, 40)}`);
       }
     }
   }

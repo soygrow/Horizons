@@ -2,6 +2,7 @@
 // 重要性 = 影响 40 + 新颖 25 + 相关性 20 + 证据 15；热度单独算，不叠加原始分数。
 
 import { dailyConfig, digestQuota } from "./config";
+import { categoryOf } from "./normalize";
 import type { EvidenceLevel, Event, ModuleKey, RawItem } from "./types";
 
 const RUMOR_HINTS = [
@@ -15,11 +16,15 @@ const CN_ECOSYSTEM = [
   // 「千问办公 2.0」这类国产模型新闻会被判成「与 AI 主题无关」直接丢掉。
   "千问", "豆包", "混元", "即梦",
   "阿里", "字节", "腾讯", "百度", "商汤", "中文",
+  "华为", "小米", "科大讯飞", "讯飞", "美团", "蚂蚁",
 ];
 
 const BIG_ORGS = [
   "openai", "anthropic", "google", "deepmind", "meta", "microsoft", "nvidia",
   "apple", "amazon", "mistral", "hugging face", "cohere", "xai", "perplexity",
+  // 中文媒体惯用译名：relevance 只认英文名会让「纳德拉承认微软放缓招聘」
+  // 这类中文新闻的相关性打 0 分，于是进不了头条。补上常见中文公司名。
+  "微软", "谷歌", "英伟达", "苹果", "亚马逊", "特斯拉",
 ];
 
 /**
@@ -88,11 +93,15 @@ const AI_CORE_EN = [
   "finetune", "inference", "prompt engineering", "rag", "mcp", "ai agent",
   "agentic", "multimodal", "machine learning", "deep learning", "copilot",
   "chatbot", "gpt", "ai model", "artificial intelligence",
+  // 算力与通用 AI 语境：单独出现的 "AI"、AI 框架/芯片、GPU、算力。
+  // 「Nvidia 暂停芯片出货」「ARTEX AI framework」「AI bet」此前被判「无关」误丢。
+  "ai", "ai framework", "ai chip", "ai chips", "gpu", "gpus", "chip", "chips", "compute",
 ];
 
 const AI_CORE_CN = [
   "模型", "大模型", "智能体", "人工智能", "微调", "提示词", "上下文",
   "开源模型", "推理加速", "训练数据", "多模态",
+  "芯片", "算力", "显卡", "框架", "推理引擎", "参数",
 ];
 
 /** 英文词表预编译成一条正则：逐词 new RegExp 在几百条候选上太慢 */
@@ -132,7 +141,24 @@ export function isOnTopic(ev: Event): boolean {
   return AI_CORE_RE.test(text) || hit(text, AI_CORE_CN);
 }
 
-/** 证据分级：一手材料优先；来源只有一个时明确写缺什么 */
+/** 独立出处：RSS 按 feed 区分，github 按 owner，HN 按帖子 —— 交叉印证要数「家」，不是数「类型」 */
+function originKeyOf(item: RawItem): string {
+  if (item.source === "rss") {
+    const feed = typeof item.raw.feed === "string" ? item.raw.feed : "rss";
+    return `rss:${feed}`;
+  }
+  if (item.source === "github") {
+    const owner = (item.sourceItemId || "").split("/")[0] || item.sourceItemId || "github";
+    return `github:${owner}`;
+  }
+  return `${item.source}:${item.sourceItemId || "?"}`;
+}
+
+/**
+ * 证据分级（docs/19 第三步「事实核验」）：
+ * 查一手来源、交叉验证、区分事实与推测。转述≠错误 —— 不再把媒体转述直接丢弃，
+ * 而是分「多源印证」与「单一来源」两档，由 allocate 决定哪类能进头条。
+ */
 export function gradeEvidence(ev: Event): { evidence: EvidenceLevel; missing?: string } {
   const primary = ev.items[0];
   const text = ev.items.map(textOf).join(" ");
@@ -143,16 +169,11 @@ export function gradeEvidence(ev: Event): { evidence: EvidenceLevel; missing?: s
   if (ev.items.some((it) => it.firstHand)) {
     return { evidence: "verified" };
   }
-  if (ev.sourceCount >= 2) {
-    return {
-      evidence: "pending",
-      missing: "多个来源均为转述，暂缺一手材料（官方公告 / 原始仓库 / 可复现数据）",
-    };
+  const origins = new Set(ev.items.map(originKeyOf));
+  if (origins.size >= 2) {
+    return { evidence: "corroborated", missing: "多家转述交叉印证，暂缺一手材料" };
   }
-  return {
-    evidence: "pending",
-    missing: `只有单一来源（${primary.source}），需等官方公告或第二家独立报道`,
-  };
+  return { evidence: "reported", missing: `单一来源转述（${primary.source}），发布时标注出处` };
 }
 
 /** 分类权重：模型发布与商业信号对读者的行动价值更高 */
@@ -184,15 +205,19 @@ const RSS_AUTHORITY = new Map<string, number>(
 );
 
 function authorityOf(item: RawItem): number {
+  if (item.source === "github") return 1;
+  // 社区热度 ≠ 权威：HN 单帖没有第二家报道跟进，不足以单独支撑头条
+  if (item.source === "hackernews") return 0.7;
   const feed = typeof item.raw.feed === "string" ? item.raw.feed : null;
   return (feed && RSS_AUTHORITY.get(feed)) || 1;
 }
 
-export function scoreEvent(ev: Event, rank: number): Scored {
+export function scoreEvent(ev: Event, rank: number, now: number = Date.now()): Scored {
   const primary = ev.items[0];
   const text = ev.items.map(textOf).join(" ");
   const { evidence, missing } = gradeEvidence(ev);
-  const category = primary.category ?? "other";
+  // 在评分阶段按最新 keywordGroups 重算分类，而不是读 raw 里抓取时的快照
+  const category = categoryOf(primary);
 
   // 影响：源内归一化后的强度（0–100）+ 分类权重，上限 40，再乘源权威度
   const baseImpact = Math.min(40, Math.round((rank / 100) * 28) + (CATEGORY_WEIGHT[category] ?? 3));
@@ -210,7 +235,7 @@ export function scoreEvent(ev: Event, rank: number): Scored {
    * 时间缺失按 24 小时算：发布时间不明不该被当作「刚发布」。
    */
   const ageHours = primary.publishedAt
-    ? (Date.now() - Date.parse(primary.publishedAt)) / 3600_000
+    ? (now - Date.parse(primary.publishedAt)) / 3600_000
     : 24;
   let novelty: number;
   if (ageHours <= 6) novelty = 25;
@@ -220,7 +245,7 @@ export function scoreEvent(ev: Event, rank: number): Scored {
   else if (ageHours <= 30) novelty = 8;
   else novelty = 3;
   const createdAt = typeof primary.raw.createdAt === "string" ? Date.parse(primary.raw.createdAt) : NaN;
-  if (!Number.isNaN(createdAt) && Date.now() - createdAt < 30 * 86_400_000) novelty += 4;
+  if (!Number.isNaN(createdAt) && now - createdAt < 30 * 86_400_000) novelty += 4;
   // 重复出现（前几期已发）不是扣分而是近乎作废：读者不想看第二遍
   if (primary.repeat) novelty = Math.round(novelty * 0.3);
   novelty = Math.max(0, Math.min(25, novelty));
@@ -240,7 +265,10 @@ export function scoreEvent(ev: Event, rank: number): Scored {
   if (hit(headlineText, ENTITY_HINTS)) relevance += 4;
   relevance = Math.min(20, relevance);
 
-  const evidenceScore = evidence === "verified" ? 15 : evidence === "pending" ? 8 : 3;
+  const evidenceScore =
+    evidence === "verified" ? 15 :
+    evidence === "corroborated" ? 12 :
+    evidence === "reported" ? 8 : 3;
 
   const score = Math.max(0, Math.min(100, impact + novelty + relevance + evidenceScore));
   return {
@@ -256,15 +284,23 @@ export function scoreEvent(ev: Event, rank: number): Scored {
 }
 
 export function isBusiness(s: Scored): boolean {
-  return s.category === "business" || BUSINESS_RE.test(s.ev.items.map(textOf).join(" "));
+  if (s.category === "business") return true;
+  // 「基金/收购/估值/营收」这类商业事件几乎一定写进标题；只在标题里找。
+  // 旧版查全文 —— 「RoboScience 发布 GenSight」的正文提到过「资本蜂拥而入」、
+  // 「How Clay Builds GTM Agents」的摘要里出现 acquire（acquire customers），
+  // 于是两条都不是融资事件的内容被误塞进了「钱与机会」。
+  return BUSINESS_RE.test(s.ev.items[0].title);
 }
 
 export function isActionable(s: Scored): boolean {
-  if (s.evidence !== "verified") return false;
+  if (s.evidence === "rumor") return false;
   const primary = s.ev.items[0];
   const createdAt = typeof primary.raw.createdAt === "string" ? Date.parse(primary.raw.createdAt) : NaN;
   const fresh = !Number.isNaN(createdAt) && Date.now() - createdAt < 45 * 86_400_000;
-  return fresh || ACTION_RE.test(textOf(primary));
+  // 「今天就能做」应当一眼在标题里看到动作（发布/上线/开源/试用…）。
+  // 只在标题里找，不要查全文 —— 否则「纳德拉放缓招聘」这类评论稿，正文顺带
+  // 提了句「微软发布财报」也会被误当成可执行动作塞进「今天就能做」。
+  return fresh || ACTION_RE.test(primary.title);
 }
 
 /**
@@ -273,8 +309,21 @@ export function isActionable(s: Scored): boolean {
  * 只降权不够，实测仍会让个人仓库挤掉第 4 条头条。
  */
 function headlinePriority(s: Scored): number {
-  const evidenceBonus = s.evidence === "verified" ? 4 : 0;
+  const evidenceBonus =
+    s.evidence === "verified" ? 6 :
+    s.evidence === "corroborated" ? 3 : 0;
   return s.score + evidenceBonus;
+}
+
+/**
+ * 头条可信度门槛：rumor 不要；单源转述（reported）只收权威机构，
+ * HN / 个人博客的单一来源贴不进头条 —— 连第二家报道都没有，撑不起「今天最大的事」。
+ * verified / corroborated 直接放行。
+ */
+function headlineEligible(s: Scored): boolean {
+  if (s.evidence === "rumor") return false;
+  if (s.evidence === "reported") return authorityOf(s.ev.items[0]) >= 0.8;
+  return true;
 }
 
 export interface Allocation {
@@ -299,7 +348,7 @@ export function allocate(scored: Scored[]): Allocation {
   const eligible = sorted.filter(
     (s) =>
       s.onTopic &&
-      s.evidence === "verified" &&
+      s.evidence !== "rumor" &&
       !s.ev.items[0].repeat &&
       s.score >= 45,
   );
@@ -400,27 +449,47 @@ export function allocate(scored: Scored[]): Allocation {
   };
 
   const q = digestQuota;
-  const headline = takeHeadline(q.headline, (s) => s.score >= 62 && !isSoft(s) && hasEntity(s));
+  const headline = takeHeadline(q.headline, (s) =>
+    s.score >= 62 && headlineEligible(s) && !isSoft(s) && hasEntity(s),
+  );
   if (headline.length < q.headline) {
     headline.push(
-      ...takeHeadline(q.headline - headline.length, (s) => s.score >= 55 && !isSoft(s) && hasEntity(s)),
+      ...takeHeadline(q.headline - headline.length, (s) =>
+        s.score >= 55 && headlineEligible(s) && !isSoft(s) && hasEntity(s),
+      ),
     );
   }
   if (headline.length < 3) {
-    // 极端日子才放宽同源上限：宁愿少一条，也不让一家厂商占满头条
+    // 极端日子才放宽「分数与同源上限」，定性门槛（事件性 / 实体 / 证据可信度）始终保留：
+    // 宁愿少一条，也不放教程、谣言或单源社区贴凑数。
     for (const s of headlinePool) {
       if (headline.length >= 3) break;
       if (used.has(s.ev.id) || s.score < 45) continue;
+      if (!headlineEligible(s) || isSoft(s) || !hasEntity(s)) continue;
       used.add(s.ev.id);
       headline.push(s);
     }
   }
   const rest = eligible;
 
+  /**
+   * 工具榜的候选池与头条/钱/行动不同：github 仓库是「能直接用的」耐用工具，
+   * 连续几天出现在热榜上是常态，不等于「旧闻」。repeat 只挡新闻（同一篇文章
+   * 昨天发过今天不该再发），不能挡仓库 —— 否则 star 增量最大的仓库（orca +2307、
+   * ARTEX +1445）因为昨天也在榜上就被埋掉，工具榜反被新闻案例充数。
+   */
+  const toolPool = sorted.filter(
+    (s) =>
+      s.onTopic &&
+      s.evidence !== "rumor" &&
+      s.score >= 45 &&
+      (s.ev.items[0].source === "github" || !s.ev.items[0].repeat),
+  );
+
   // 顺序即优先级：先认钱，再认能直接用的东西，最后才是可执行动作。
   // 否则「能直接用的」会被 Star 高的仓库占满，商业信号一条都进不来。
   const money = take(rest, q.money, isBusiness);
-  const tools = take(rest, q.tools, (s) =>
+  const tools = take(toolPool, q.tools, (s) =>
     s.ev.items[0].source === "github" ||
     s.category === "open_source" ||
     s.category === "ai_agent" ||
