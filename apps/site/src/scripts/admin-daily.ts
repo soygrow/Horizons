@@ -629,6 +629,26 @@ async function run(mode: "fetch" | "build" | "compose" | "publish" | "all", labe
     return;
   }
 
+  // 采集类模式会重写同一天的数据（采集原文 + 落库都是幂等覆盖）。
+  // 提交前先查这一期是否已有数据，有就二次确认，避免误覆盖已发布 / 已成稿的一期。
+  if ((mode === "fetch" || mode === "compose" || mode === "all") && date) {
+    try {
+      const draft = await apiGet<DraftRes>(`/daily/draft/${date}`);
+      if (draft?.status !== "missing") {
+        const kind = draft.status === "published" ? "已发布" : "已成稿（草稿）";
+        const ok = window.confirm(
+          `${date} 这一期已有数据（${kind}），重新「${label}」会覆盖上一次采集/成稿的内容。确认覆盖？`,
+        );
+        if (!ok) {
+          setStatus("daily-gen-status", "已取消，未覆盖已有数据。", "idle");
+          return;
+        }
+      }
+    } catch {
+      // 状态读不到（网络抖动等）不拦截；覆盖由脚本侧的幂等逻辑兜底
+    }
+  }
+
   const ids = [
     "daily-run-fetch",
     "daily-run-build",
