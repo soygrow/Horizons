@@ -158,11 +158,21 @@ export function primaryCategory(text: string): string {
  * 调整关键词后再成稿时，必须在这里按最新词表重算，而不是读快照。
  * GitHub 靠 description + topics 判断（标题只是仓库名，无语义）。
  */
+const PROJECT_CATEGORIES = new Set(["open_source", "ai_agent", "ai_coding"]);
+
 export function categoryOf(item: RawItem): string {
   const desc = typeof item.raw.description === "string" ? item.raw.description : "";
   const topics = Array.isArray(item.raw.topics) ? (item.raw.topics as string[]).join(" ") : "";
   const text = item.source === "github" ? `${item.title} ${desc} ${topics}` : item.title;
-  return matchKeywords(text)[0] ?? "other";
+  const hits = matchKeywords(text);
+  if (item.source === "github") {
+    // 仓库的 description / topics 几乎必含 model / llm / release 这类词，但那只是
+    // 项目描述，不代表「模型发布 / 产品发布」事件；把仓库判成 model_release 会让
+    // 大量开源工具顶上一顶「发布模型」的帽子。「模型发布」这类事件分类只应由媒体 /
+    // 官方博客的发布稿触发，GitHub 仓库只从项目类（开源 / 智能体 / 编程）里选。
+    return hits.find((g) => PROJECT_CATEGORIES.has(g)) ?? "open_source";
+  }
+  return hits[0] ?? "other";
 }
 
 /**
