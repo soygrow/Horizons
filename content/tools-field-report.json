@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-01T01:14:19.626Z",
-  "total": 16,
-  "itemsWithIssues": 5,
+  "generatedAt": "2026-12-01T02:16:00.405Z",
+  "total": 25,
+  "itemsWithIssues": 2,
   "dimensions": [
     {
       "key": "description",
@@ -9,30 +9,9 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 5,
-      "invalidRatio": 31,
-      "invalidSamples": [
-        {
-          "domain": "eigen.io",
-          "reason": "简介过短（18 字）"
-        },
-        {
-          "domain": "flyerworks.app",
-          "reason": "简介过短（18 字）"
-        },
-        {
-          "domain": "supernova.ai",
-          "reason": "简介过短（19 字）"
-        },
-        {
-          "domain": "tote.ai",
-          "reason": "简介过短（16 字）"
-        },
-        {
-          "domain": "zerogpu.ai",
-          "reason": "简介过短（13 字）"
-        }
-      ]
+      "invalid": 0,
+      "invalidRatio": 0,
+      "invalidSamples": []
     },
     {
       "key": "categories",
@@ -50,20 +29,30 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 2,
+      "invalidRatio": 8,
+      "invalidSamples": [
+        {
+          "domain": "zoodata.ai",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "cowork.ai",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
     },
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
-      "missing": 4,
-      "missingRatio": 25,
+      "missing": 5,
+      "missingRatio": 20,
       "missingDomains": [
-        "airoom.com",
-        "fastn.ai",
+        "zoodata.ai",
         "munito.ai",
-        "zoodata.ai"
+        "lightfield.com",
+        "fastn.ai",
+        "airoom.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -72,25 +61,9 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 15,
-      "missingRatio": 94,
-      "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -98,24 +71,13 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 15,
-      "missingRatio": 94,
+      "missing": 4,
+      "missingRatio": 16,
       "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
+        "zoodata.ai",
         "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
+        "documentationai.com",
+        "cowork.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -124,24 +86,11 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 15,
-      "missingRatio": 94,
+      "missing": 2,
+      "missingRatio": 8,
       "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
+        "zoodata.ai",
+        "cowork.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -150,25 +99,34 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 16,
+      "missing": 25,
       "missingRatio": 100,
       "missingDomains": [
-        "heyvid.ai",
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
+        "typeless.com",
+        "zoodata.ai",
         "superflow.com",
-        "supernova.ai",
         "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
+        "siteline.com",
+        "supernova.ai",
+        "parallel.ai",
+        "postsyncer.com",
+        "planeatai.com",
+        "novavoice.app",
+        "mulerun.com",
+        "munito.ai",
+        "moltbook.com",
+        "littlebird.ai",
+        "giselle.com",
+        "lightfield.com",
+        "flyerworks.app",
+        "fastn.ai",
+        "documentationai.com",
+        "cowork.ai",
+        "clickup.com",
+        "chronicle.ai",
+        "airoom.com",
+        "aeosome.com",
+        "heyvid.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -177,25 +135,9 @@
     {
       "key": "observations.competitors",
       "label": "竞品",
-      "missing": 15,
-      "missingRatio": 94,
-      "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -203,24 +145,16 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 15,
-      "missingRatio": 94,
+      "missing": 7,
+      "missingRatio": 28,
       "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
         "superflow.com",
-        "supernova.ai",
         "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
+        "planeatai.com",
+        "moltbook.com",
+        "giselle.com",
+        "cowork.ai",
+        "airoom.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -229,25 +163,9 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 15,
-      "missingRatio": 94,
-      "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -255,25 +173,9 @@
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 15,
-      "missingRatio": 94,
-      "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -281,25 +183,9 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 15,
-      "missingRatio": 94,
-      "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -307,25 +193,9 @@
     {
       "key": "aiInsight",
       "label": "AI 叙事",
-      "missing": 15,
-      "missingRatio": 94,
-      "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -333,25 +203,9 @@
     {
       "key": "performanceInsight",
       "label": "AI 判断",
-      "missing": 15,
-      "missingRatio": 94,
-      "missingDomains": [
-        "aeosome.com",
-        "airoom.com",
-        "contentin.io",
-        "eigen.io",
-        "fastn.ai",
-        "flyerworks.app",
-        "getyourlawyers.com",
-        "munito.ai",
-        "parallel.ai",
-        "superflow.com",
-        "supernova.ai",
-        "tote.ai",
-        "trophy.com",
-        "zerogpu.ai",
-        "zoodata.ai"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -359,6 +213,348 @@
   ],
   "entryIssues": [],
   "items": [
+    {
+      "domain": "typeless.com",
+      "name": "Typeless for iOS",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 527829,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "zoodata.ai",
+      "name": "ZooData",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
+    },
+    {
+      "domain": "superflow.com",
+      "name": "Superflow AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 11691,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "tote.ai",
+      "name": "Tote",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1141,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "siteline.com",
+      "name": "Siteline",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 28031,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "supernova.ai",
+      "name": "Supernova",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4730,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "parallel.ai",
+      "name": "Parallel AI for Google Ads",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 409256,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "postsyncer.com",
+      "name": "PostSyncer",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 16775,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "planeatai.com",
+      "name": "PlanEat AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 13287,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "novavoice.app",
+      "name": "NovaVoice",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 8151,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "mulerun.com",
+      "name": "MuleRun",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 211441,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "munito.ai",
+      "name": "Munito AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1226,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "moltbook.com",
+      "name": "moltbook",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 472184,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "littlebird.ai",
+      "name": "Littlebird",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 88479,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "giselle.com",
+      "name": "Giselle",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4665,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "lightfield.com",
+      "name": "Lightfield",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4099,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "flyerworks.app",
+      "name": "Flyerworks",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 3741,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "fastn.ai",
+      "name": "fastn",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 5143,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "documentationai.com",
+      "name": "Documentation.AI",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1210,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "cowork.ai",
+      "name": "Cowork",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
+    },
+    {
+      "domain": "clickup.com",
+      "name": "ClickUp 4.0",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 33885155,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chronicle.ai",
+      "name": "Chronicle 2.0",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 5037,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "airoom.com",
+      "name": "airoom",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 6381,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "aeosome.com",
+      "name": "AEOsome",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1408,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
     {
       "domain": "heyvid.ai",
       "name": "Heyvid",
@@ -368,385 +564,6 @@
       "gapCount": 1,
       "gaps": [
         "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "aeosome.com",
-      "name": "AEOsome",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 1408,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "airoom.com",
-      "name": "airoom",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 6381,
-      "gapCount": 12,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "contentin.io",
-      "name": "ContentIn for Agents",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 65170,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "eigen.io",
-      "name": "Eigen",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 2936,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "description",
-          "label": "简介",
-          "reason": "简介过短（18 字）"
-        }
-      ]
-    },
-    {
-      "domain": "fastn.ai",
-      "name": "fastn",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 5143,
-      "gapCount": 12,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "flyerworks.app",
-      "name": "Flyerworks",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 3741,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "description",
-          "label": "简介",
-          "reason": "简介过短（18 字）"
-        }
-      ]
-    },
-    {
-      "domain": "getyourlawyers.com",
-      "name": "Get Your Lawyers",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 1077,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "munito.ai",
-      "name": "Munito AI",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 1226,
-      "gapCount": 12,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "parallel.ai",
-      "name": "Parallel AI for Google Ads",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 409256,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "superflow.com",
-      "name": "Superflow AI",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 11691,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "supernova.ai",
-      "name": "Supernova",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 4730,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "description",
-          "label": "简介",
-          "reason": "简介过短（19 字）"
-        }
-      ]
-    },
-    {
-      "domain": "tote.ai",
-      "name": "Tote",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 1141,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "description",
-          "label": "简介",
-          "reason": "简介过短（16 字）"
-        }
-      ]
-    },
-    {
-      "domain": "trophy.com",
-      "name": "Trophy 2.0",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 6315,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "zerogpu.ai",
-      "name": "ZeroGPU",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 9353,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "description",
-          "label": "简介",
-          "reason": "简介过短（13 字）"
-        }
-      ]
-    },
-    {
-      "domain": "zoodata.ai",
-      "name": "ZooData",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 1252,
-      "gapCount": 12,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
       ],
       "issueCount": 0,
       "issues": []
