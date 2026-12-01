@@ -468,7 +468,10 @@ const emptyRevive = (): ReviveResult => ({
 interface ReviveOptions {
   dryRun: boolean;
   enrich: boolean;
-  /** 跳过当月 collect_raw 缓存，强制重新购买（界面上的「强制采集」） */
+  /**
+   * 当新站重采（界面上的「强制采集」）：重抓站点信息、探活、补翻译，
+   * 并跳过当月 collect_raw 缓存重新购买流量。
+   */
   force?: boolean;
   /** 人工点名：不按 isTrafficReject 过滤，非流量原因的拒绝也放回待确认 */
   manual?: boolean;
@@ -520,10 +523,61 @@ function withReviveStamp(
 }
 
 /**
+ * 强制采集 = 把这一条当新站重采一遍。
+ *
+ * 拒绝池里相当一部分不是「流量不够」，是当初根本没采成：首页 title 空着（名字退化
+ * 成域名）、描述是英文甚至为空、探活超时、vortex 那次查询失败。这类条目只补一个流量
+ * 数字，判完仍是「无流量 + 无热度」，于是年复一年躺在池子里打转。
+ *
+ * 这一层能补三样：站点 meta、存活状态、中文描述。PH/HN 票数补不了 —— 两个源都是按
+ * topic 拉整页列表，没有按域名回查的接口；而热度字段恰恰是 A4 的兜底依据，清空它们
+ * 会把「靠票数进观察区」这条路一起堵死，所以原样保留。
+ *
+ * 站点这次也抓不到东西时不覆盖原字段：用空值盖掉一份可能还完整的卡片，比不补更糟。
+ */
+async function recollectAsNew(
+  tools: AITool[],
+): Promise<{ tools: AITool[]; alive: Map<string, boolean | null> }> {
+  const metas = await Promise.all(tools.map((t) => fetchSiteMeta(t.url || `https://${t.domain}`)));
+
+  let refreshed = 0;
+  const rebuilt: AITool[] = tools.map((t, i) => {
+    const meta = metas[i] ?? {};
+    const name = nameFromTitle(meta.title);
+    const desc = (meta.description ?? "").trim();
+    if (!name && !desc) return t;
+    refreshed += 1;
+    return {
+      ...t,
+      name: name ? name.slice(0, 80) : t.name,
+      description: desc ? desc.slice(0, 160) : t.description,
+      descriptionSource: desc ? "source" : t.descriptionSource,
+      collectedAt: new Date().toISOString(),
+    };
+  });
+
+  /*
+   * 探活。A3 只有在这一步才有真值：平时重查的 alive 传 null（不探活），
+   * 一个已经打不开的站也能靠旧流量数字回到待确认，白让审核员点一次。
+   */
+  const alive = await probeAll(rebuilt);
+
+  // 英文描述翻中文：审核页展示的就是这一栏，和主流程同一条兜底
+  const zh = await translateInPlace(rebuilt);
+  console.log(
+    `[staging] 强制重采：站点信息更新 ${refreshed}/${rebuilt.length} 个｜探活 ${alive.size} 个｜` +
+      `中文描述 翻译 ${zh.translated}｜失败 ${zh.failed}｜已是中文 ${zh.skipped}`,
+  );
+  return { tools: rebuilt, alive };
+}
+
+/**
  * 对一批已选中的拒绝条目「只查流量」重判，按 REVIVE_CHUNK 分块提交。
  *
  * 与主流程的区别：不抓源站、不解析域名、不翻译、不探活。那几件事对新条目是必需的，
  * 对池里的存量则是纯浪费 —— 名字、描述、票数都在卡片里存着，缺的只是一个流量数字。
+ *
+ * 例外是 `--force`（后台的「强制采集」）：那时按新站重采一遍，见 recollectAsNew()。
  *
  * 判定口径复用 judge()，alive 传 null（没探活）：流量够的条目进待确认后由人工审核，
  * 那时再探活也不迟。
@@ -541,7 +595,11 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
     );
 
     // 卡片就是当初的 AITool，只多带 verdict/stage 两个字段，judge 和 collectAdmission 不读它们
-    const tools = chunk.map((p) => ({ ...p.card }));
+    const cards = chunk.map((p) => ({ ...p.card }));
+    // 强制采集走「当新站重采」：先补站点信息、探活、翻译，再去买流量
+    const { tools, alive } = opts.force
+      ? await recollectAsNew(cards)
+      : { tools: cards, alive: new Map<string, boolean | null>() };
     const { snapshots, ok: fetched } = await collectAdmission(tools, { force: opts.force });
 
     /*
@@ -572,15 +630,34 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
        * 不展示。所以这里必须自己再挡一道，不能只靠 judge。
        */
       if (visitsOf(t) === undefined) {
+        /*
+         * 没拿到流量就仍留在拒绝池：没有数字的站放回待确认，等于拿一堆空白行
+         * 灌满审核队列。但理由要刷成这次重判的 —— 强制采集换掉了描述、探过活，
+         * 旧 reason 可能还写着「A1 不像 AI 产品」，留给后台只会误导人。
+         * 非强制采集时原样保留：这一轮只补流量，没有新证据支持改判。
+         */
+        const refreshed = opts.force
+          ? judge(t, alive.get(t.domain) ?? null, true, snapshots.get(t.domain.toLowerCase()))
+          : (t as StagingItem).verdict;
         stillCards.push({
           key,
           kind: chunk[idx].kind,
-          card: withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force, "still"),
+          card: withReviveStamp(
+            { ...(t as StagingItem), verdict: refreshed },
+            opts.manual ? "manual" : "auto",
+            !!opts.force,
+            "still",
+          ),
         });
         return;
       }
-      // a1 传 true：当初能进到流量这一步，说明已经过了 A1 粗筛
-      const verdict = judge(t, null, true, snapshots.get(t.domain.toLowerCase()));
+      /*
+       * a1 传 true：当初能进到流量这一步，说明已经过了 A1 粗筛。
+       *
+       * alive 只有强制重采时才有值 —— 那一轮真的探过活，已经打不开的站就该判 A3，
+       * 不能因为历史上曾有过流量数字就把它放回待确认让审核员白点一次。
+       */
+      const verdict = judge(t, alive.get(t.domain) ?? null, true, snapshots.get(t.domain.toLowerCase()));
       if (verdict.tier === "reject") {
         /*
          * 人工点名的场景下，A1/A2/A3 这类「与流量无关」的拒绝要放回待确认：
@@ -591,10 +668,16 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
          */
         const trafficReason = isTrafficReason(verdict.reason);
         if (!opts.manual || trafficReason) {
+          // 同上：把这次判出来的理由写进卡片，judge 列才不会停在旧结论上
           stillCards.push({
             key,
             kind: chunk[idx].kind,
-            card: withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force, "still"),
+            card: withReviveStamp(
+              { ...(t as StagingItem), verdict },
+              opts.manual ? "manual" : "auto",
+              !!opts.force,
+              "still",
+            ),
           });
           return;
         }
@@ -655,7 +738,13 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
     if (stillCards.length > 0) {
       await stampRejected(
         "tools",
-        stillCards.map((s) => ({ itemKey: s.key, judge: s.card.verdict, card: s.card })),
+        // 带上 name：强制重采可能刚把「只有域名」的名字换成真实标题，列表要跟着变
+        stillCards.map((s) => ({
+          itemKey: s.key,
+          judge: s.card.verdict,
+          card: s.card,
+          name: opts.force ? s.card.name : undefined,
+        })),
       );
     }
   }
@@ -935,7 +1024,14 @@ async function main(): Promise<void> {
   const reviveOnly = has("revive");
   /** 单次重查多少个（自动轮转缺省 10，人工点名由域名个数决定） */
   const reviveCount = intArg("revive-count", REVIVE_BATCH, MAX_REVIVE);
-  /** 强制重采：跳过当月 collect_raw 缓存，重新买一次 vortex（后台的「强制采集」） */
+  /**
+   * 强制采集（后台的「强制采集」）。
+   *
+   * 重查通道里它的含义是「当新站重采」：重抓站点 meta、探活、补中文翻译，
+   * 再跳过当月 collect_raw 缓存重买一次 vortex。只跳过缓存是不够的 ——
+   * 拒绝池里大量条目当初就栽在采集上（标题空、描述英文、探活超时），
+   * 光换一个流量数字，判完还是同样的结论。
+   */
   const force = has("force");
   /**
    * 后台任务 ID（workflow 用 inputs.job_id 传进来）。

@@ -884,7 +884,9 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 />
                 <label class="flex items-center gap-1.5 pb-1.5 text-xs text-ink-secondary">
                   <input id="tools-revive-force" type="checkbox" class="h-3.5 w-3.5 accent-[var(--c-primary)]" />
-                  <span title="本月的流量快照已买过时，重查会直接复用旧数据、结果多半不变；勾上则重新购买">强制采集</span>
+                  <span
+                    title="勾上则把选中的站当新站重采一遍：重抓站点标题与描述、补中文翻译、重新探活，并重新购买本月流量快照（约 $0.002/站）。不勾只补一次流量数字，采集失败留下的空名字/英文描述不会修好"
+                  >强制采集</span>
                 </label>
                 <button
                   id="tools-revive-refresh"

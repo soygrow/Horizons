@@ -490,7 +490,7 @@ function syncReviveControls(): void {
   ).length;
   const parts = [`已选 ${picked} / 上限 ${MAX_REVIVE_PICK}`];
   if (force) {
-    parts.push("强制采集：忽略本月已买的快照重新购买，本月查过 0 的站也照样再买一次");
+    parts.push("强制采集：当新站重采（站点信息/翻译/探活）并重买流量，不勾只补流量");
   } else if (cachedPicked > 0) {
     parts.push(
       `其中 ${cachedPicked} 个本月已采过，重查会复用旧快照、结论多半不变 —— 想拿新数据请勾「强制采集」`,
@@ -646,7 +646,7 @@ async function submitRevive(): Promise<void> {
       ? domains.filter((d) => !data.items.some((r) => r.domain === d)).length
       : 0;
     $("tools-revive-result").textContent =
-      `已提交：重查 ${domains.length} 个（${reviveUsd(domains.length)}）${force ? "，强制采集（不走本月快照）" : ""}` +
+      `已提交：重查 ${domains.length} 个（${reviveUsd(domains.length)}）${force ? "，强制采集（当新站重采）" : ""}` +
       (domains.length > 0
         ? `　｜　本轮：${domains.slice(0, 5).join("、")}${domains.length > 5 ? "…" : ""}`
         : "") +

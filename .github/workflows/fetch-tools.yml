@@ -23,7 +23,7 @@ on:
         required: false
         default: "60"
       force:
-        description: "强制重采：忽略当月已缓存的流量快照重新购买（约 $0.002/站，仅 revive 有效）"
+        description: "强制采集：把选中的站当新站重采（重抓站点信息、补中文翻译、重新探活）并重买流量快照（约 $0.002/站，仅 revive 有效）"
         type: boolean
         default: false
       order:
@@ -125,8 +125,12 @@ jobs:
             EXTRA+=(--domains "$MANUAL_DOMAINS")
           fi
 
-          # 拒绝池重查：另一条分支，不抓 PH/HN、不做粗筛、不翻译、不落新卡片，
+          # 拒绝池重查：另一条分支，不抓 PH/HN、不做粗筛、不落新卡片，
           # 只拿原卡片重买一次流量并重判。因此不需要 xvfb（不启浏览器）。
+          #
+          # 带 --force（后台的「强制采集」）时按新站重采：重抓站点 meta、探活、
+          # 补中文翻译，再跳过当月快照重买流量。全是普通 HTTP 与 LLM 请求，
+          # 同样不需要浏览器。
           #
           # --enrich 必须显式给：脚本里 --no-enrich 是「别花钱」的总开关，
           # 会把重查一起关掉，跑完只会得到 0 条结果。

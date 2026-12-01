@@ -306,7 +306,7 @@ export async function touchRejected(board: string, itemKeys: readonly string[]):
  */
 export async function stampRejected(
   board: string,
-  items: readonly { itemKey: string; judge?: unknown; card?: unknown }[],
+  items: readonly { itemKey: string; judge?: unknown; card?: unknown; name?: string }[],
 ): Promise<number> {
   if (!items.length) return 0;
   const client = openClient();
@@ -315,9 +315,15 @@ export async function stampRejected(
   let changed = 0;
   for (const it of items) {
     try {
+      /*
+       * name 用 COALESCE(NULLIF(?,''), name) 而不是直接覆盖：
+       * 强制重采会拿到新的 title（原来是空的、或干脆是域名），这时该更新；
+       * 普通重查不传 name，空字符串归一成 NULL，保持原值不动。
+       */
       const res = await client.query(
-        "UPDATE board_items SET judge=?, card=?, updated_at=? WHERE board=? AND item_key=? AND status='rejected'",
-        [jsonOrNull(it.judge), jsonOrNull(it.card), now, board, it.itemKey],
+        "UPDATE board_items SET judge=?, card=?, name=COALESCE(NULLIF(?, ''), name), updated_at=?" +
+          " WHERE board=? AND item_key=? AND status='rejected'",
+        [jsonOrNull(it.judge), jsonOrNull(it.card), it.name ?? "", now, board, it.itemKey],
       );
       changed += res.changes;
     } catch (e) {
