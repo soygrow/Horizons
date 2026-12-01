@@ -256,7 +256,7 @@ const faqs = [
               </div>
               <div class="space-y-4">
                 {mod.items.map((item, i) => (
-                  <IntelCard item={item} rank={i + 1} />
+                  <IntelCard item={item} rank={i + 1} moduleKey={mod.key} />
                 ))}
               </div>
             </div>

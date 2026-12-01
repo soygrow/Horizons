@@ -130,7 +130,7 @@ const description = brief
 
             <div class="space-y-4">
               {mod.items.map((item) => (
-                <IntelCard item={item} rank={item.rank} />
+                <IntelCard item={item} rank={item.rank} moduleKey={mod.key} />
               ))}
             </div>
           </section>
