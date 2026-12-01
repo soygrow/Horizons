@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-01T15:50:38.001Z",
-  "total": 10,
-  "itemsWithIssues": 2,
+  "generatedAt": "2026-12-01T15:58:10.577Z",
+  "total": 11,
+  "itemsWithIssues": 3,
   "dimensions": [
     {
       "key": "description",
@@ -29,9 +29,14 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 9,
+      "invalidSamples": [
+        {
+          "domain": "onair.io",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
     },
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
@@ -47,7 +52,7 @@
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
       "missing": 1,
-      "missingRatio": 10,
+      "missingRatio": 9,
       "missingDomains": [
         "agentsky.co"
       ],
@@ -58,9 +63,10 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 1,
-      "missingRatio": 10,
+      "missing": 2,
+      "missingRatio": 18,
       "missingDomains": [
+        "onair.io",
         "agentsky.co"
       ],
       "invalid": 0,
@@ -70,9 +76,10 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 1,
-      "missingRatio": 10,
+      "missing": 2,
+      "missingRatio": 18,
       "missingDomains": [
+        "onair.io",
         "agentsky.co"
       ],
       "invalid": 0,
@@ -82,19 +89,20 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 10,
+      "missing": 11,
       "missingRatio": 100,
       "missingDomains": [
-        "unterm.app",
-        "tile.ai",
-        "quickcompare.ai",
-        "openobserve.ai",
-        "notebooks.com",
-        "lightning.ai",
-        "conversational.com",
-        "capcut.com",
+        "onair.io",
         "agentsky.co",
-        "heyvid.ai"
+        "capcut.com",
+        "conversational.com",
+        "heyvid.ai",
+        "lightning.ai",
+        "notebooks.com",
+        "openobserve.ai",
+        "quickcompare.ai",
+        "tile.ai",
+        "unterm.app"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -104,7 +112,7 @@
       "key": "observations.competitors",
       "label": "竞品",
       "missing": 1,
-      "missingRatio": 10,
+      "missingRatio": 9,
       "missingDomains": [
         "agentsky.co"
       ],
@@ -116,11 +124,11 @@
       "key": "pricing",
       "label": "定价",
       "missing": 3,
-      "missingRatio": 30,
+      "missingRatio": 27,
       "missingDomains": [
-        "tile.ai",
+        "agentsky.co",
         "quickcompare.ai",
-        "agentsky.co"
+        "tile.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -130,13 +138,17 @@
       "key": "pageStructure",
       "label": "页面结构",
       "missing": 1,
-      "missingRatio": 10,
+      "missingRatio": 9,
       "missingDomains": [
         "agentsky.co"
       ],
-      "invalid": 1,
-      "invalidRatio": 10,
+      "invalid": 2,
+      "invalidRatio": 18,
       "invalidSamples": [
+        {
+          "domain": "onair.io",
+          "reason": "页面结构缺 H1"
+        },
         {
           "domain": "notebooks.com",
           "reason": "页面结构缺 H1"
@@ -147,7 +159,7 @@
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
       "missing": 1,
-      "missingRatio": 10,
+      "missingRatio": 9,
       "missingDomains": [
         "agentsky.co"
       ],
@@ -159,7 +171,7 @@
       "key": "siteAudit",
       "label": "站点体检",
       "missing": 1,
-      "missingRatio": 10,
+      "missingRatio": 9,
       "missingDomains": [
         "agentsky.co"
       ],
@@ -171,7 +183,7 @@
       "key": "aiInsight",
       "label": "AI 叙事",
       "missing": 1,
-      "missingRatio": 10,
+      "missingRatio": 9,
       "missingDomains": [
         "agentsky.co"
       ],
@@ -183,12 +195,12 @@
       "key": "performanceInsight",
       "label": "AI 判断",
       "missing": 1,
-      "missingRatio": 10,
+      "missingRatio": 9,
       "missingDomains": [
         "agentsky.co"
       ],
       "invalid": 1,
-      "invalidRatio": 10,
+      "invalidRatio": 9,
       "invalidSamples": [
         {
           "domain": "openobserve.ai",
@@ -200,122 +212,30 @@
   "entryIssues": [],
   "items": [
     {
-      "domain": "unterm.app",
-      "name": "Unterm",
+      "domain": "onair.io",
+      "name": "AI agents can now call you",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 5330,
-      "gapCount": 1,
+      "monthlyVisits": 0,
+      "gapCount": 3,
       "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
         "keywords"
       ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "tile.ai",
-      "name": "Tile",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 1814,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "quickcompare.ai",
-      "name": "QuickCompare by Trismik",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 1401,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "openobserve.ai",
-      "name": "OpenObserve",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 118573,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 1,
+      "issueCount": 2,
       "issues": [
         {
-          "key": "performanceInsight",
-          "label": "AI 判断",
-          "reason": "四要素缺 1 项"
-        }
-      ]
-    },
-    {
-      "domain": "notebooks.com",
-      "name": "Notebooks in Gemini",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 14804,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 1,
-      "issues": [
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        },
         {
           "key": "pageStructure",
           "label": "页面结构",
           "reason": "页面结构缺 H1"
         }
       ]
-    },
-    {
-      "domain": "lightning.ai",
-      "name": "Lightning V3",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 272562,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "conversational.com",
-      "name": "Conversational AI 2.0 From ElevenLabs",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 2280,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "capcut.com",
-      "name": "CapCut AI Suite",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 54700686,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
     },
     {
       "domain": "agentsky.co",
@@ -341,11 +261,129 @@
       "issues": []
     },
     {
+      "domain": "capcut.com",
+      "name": "CapCut AI Suite",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 54700686,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "conversational.com",
+      "name": "Conversational AI 2.0 From ElevenLabs",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2280,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
       "domain": "heyvid.ai",
       "name": "Heyvid",
       "tier": "?",
       "stage": "enriched",
       "monthlyVisits": 155870,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "lightning.ai",
+      "name": "Lightning V3",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 272562,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "notebooks.com",
+      "name": "Notebooks in Gemini",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 14804,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "openobserve.ai",
+      "name": "OpenObserve",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 118573,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "quickcompare.ai",
+      "name": "QuickCompare by Trismik",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1401,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "tile.ai",
+      "name": "Tile",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1814,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "unterm.app",
+      "name": "Unterm",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 5330,
       "gapCount": 1,
       "gaps": [
         "keywords"
