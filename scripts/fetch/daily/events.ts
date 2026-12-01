@@ -62,6 +62,26 @@ const KEY_ORGS = [
   "kimi", "glm", "grok", "sora", "midjourney", "stability", "langchain",
 ];
 
+/**
+ * 中文机构/地点名 → 英文规范名。同一事件的中文转述与英文原文词面几乎无交集，
+ * 只有把「英伟达」和「Nvidia」「以色列」和「Israel」映射到同一 key，
+ * 跨语言的两条标题才能对上同一主体。KEY_ORGS 只认英文，这里补齐中文译名。
+ */
+const CN_ORG_MAP: Record<string, string> = {
+  "英伟达": "nvidia", "谷歌": "google", "微软": "microsoft", "苹果": "apple",
+  "亚马逊": "amazon", "特斯拉": "tesla", "脸书": "meta", "阿里巴巴": "alibaba",
+  "阿里": "alibaba", "字节跳动": "bytedance", "字节": "bytedance", "腾讯": "tencent",
+  "百度": "baidu", "华为": "huawei", "商汤": "sensetime", "小米": "xiaomi",
+  "美团": "meituan", "蚂蚁": "ant", "openai": "openai", "anthropic": "anthropic",
+};
+
+/** 常见地点的中文译名 → 英文，作为地点锚点参与跨语言去重 */
+const CN_PLACE_MAP: Record<string, string> = {
+  "以色列": "israel", "美国": "us", "英国": "uk", "日本": "japan", "中国": "china",
+  "韩国": "korea", "德国": "germany", "法国": "france", "印度": "india",
+  "加拿大": "canada", "欧洲": "europe", "中东": "middle east",
+};
+
 function actionsOf(title: string): Set<string> {
   const out = new Set<string>();
   for (const word of title.toLowerCase().split(/[^a-z-]+/)) {
@@ -103,6 +123,50 @@ function numbersOf(title: string): Set<string> {
   return new Set(title.match(/\d+(?:\.\d+)?/g) ?? []);
 }
 
+/** 归一化机构/地点：英文机构名 + 中文译名统一到同一 key，跨语言才能对上主体 */
+function normalizedOrgs(title: string): Set<string> {
+  const out = orgsOf(title);
+  const lower = title.toLowerCase();
+  for (const [cn, en] of Object.entries(CN_ORG_MAP)) {
+    if (lower.includes(cn) || lower.includes(en)) out.add(en);
+  }
+  for (const [cn, en] of Object.entries(CN_PLACE_MAP)) {
+    if (lower.includes(cn)) out.add(en);
+  }
+  return out;
+}
+
+/**
+ * 数字归一化：把「20 万」「200k」「200,000」统一成 200000，
+ * 让中英两条标题共享同一个「量级」锚点。年份这类普通数字原样保留。
+ */
+function normalizedNumbers(title: string): Set<number> {
+  const out = new Set<number>();
+  const lower = title.toLowerCase();
+  // 带单位：20万 / 2000万 / 2亿 / 200k / 2m / 5b
+  for (const m of lower.matchAll(/(\d+(?:\.\d+)?)\s*(万|亿|w|k|m|b)/g)) {
+    const v = parseFloat(m[1]);
+    const u = m[2];
+    out.add(
+      u === "万" || u === "w" ? v * 1e4
+        : u === "亿" ? v * 1e8
+        : u === "k" ? v * 1e3
+        : u === "m" ? v * 1e6
+        : v * 1e9,
+    );
+  }
+  // 千分位：200,000
+  for (const m of lower.matchAll(/\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b/g)) {
+    out.add(parseFloat(m[0].replace(/,/g, "")));
+  }
+  // 普通数字（年份、版本、数量、以及「20 万」拆出的「20」）
+  for (const m of title.matchAll(/\d+(?:\.\d+)?/g)) {
+    const n = parseFloat(m[0]);
+    if (!Number.isNaN(n)) out.add(n);
+  }
+  return out;
+}
+
 function overlapRatio(a: Set<string>, b: Set<string>): number {
   if (a.size === 0 || b.size === 0) return 0;
   let inter = 0;
@@ -140,7 +204,21 @@ export function sameEvent(titleA: string, titleB: string): boolean {
 
   const ratio = overlapRatio(wordsA, wordsB);
   const hasEntityAnchor = intersects(entitiesA, entitiesB);
-  return hasEntityAnchor ? ratio >= 0.6 : ratio >= 0.85;
+  if (hasEntityAnchor ? ratio >= 0.6 : ratio >= 0.85) return true;
+
+  // 跨语言同事件：中文转述 vs 英文原文词面几乎无交集（「20 万 GPU」 vs 「200k GPUs」），
+  // 但机构/地点归一化后一致、且共享一个「非年份」的大数字（≥1000 且不是 2000–2100 的年份），
+  // 即可判定为同一事件。这个强锚点（主体 + 量级）假阳率很低，用于解决「英伟达 20 万 GPU」这类重复。
+  const normOrgsA = normalizedOrgs(titleA);
+  const normOrgsB = normalizedOrgs(titleB);
+  if (normOrgsA.size > 0 && normOrgsB.size > 0 && intersects(normOrgsA, normOrgsB)) {
+    const numsNormA = normalizedNumbers(titleA);
+    const numsNormB = normalizedNumbers(titleB);
+    for (const n of numsNormA) {
+      if (numsNormB.has(n) && n >= 1000 && (n < 2000 || n > 2100)) return true;
+    }
+  }
+  return false;
 }
 
 /** 合并中间态：一个事件桶，items[0] 为信号最强的主条目 */

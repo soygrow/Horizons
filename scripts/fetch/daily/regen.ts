@@ -2,7 +2,7 @@ import { analyzeEvent, digestSourceOf } from "./analyze";
 import { composeBrief } from "./compose";
 import { todayInTimezone } from "./config";
 import { mergeEvents } from "./events";
-import { allocate, isActionable, isBusiness, scoreEvent, type Scored } from "./score";
+import { allocate, isActionable, isBusiness, isMonetize, scoreEvent, type Scored } from "./score";
 import { fetchBodies } from "./sources/body";
 import { loadRawDigest } from "./store";
 import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
@@ -35,6 +35,7 @@ function tierOf(key: ModuleKey): ItemTier {
 /** 补采时给新事件定模块：复用 allocate 的判断口径（简化版） */
 function moduleOf(s: Scored): ModuleKey {
   if (isBusiness(s)) return "money";
+  if (isMonetize(s)) return "monetize";
   const primary = s.ev.items[0];
   if (
     primary.source === "github" ||
@@ -226,7 +227,7 @@ async function main(): Promise<void> {
   }
 
   // 各模块内按分数降序，头条在最前
-  const ORDER: ModuleKey[] = ["headline", "tools", "money", "action"];
+  const ORDER: ModuleKey[] = ["headline", "tools", "money", "monetize", "action"];
   modules.sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
   for (const m of modules) m.items.sort((a, b) => b.score - a.score);
 

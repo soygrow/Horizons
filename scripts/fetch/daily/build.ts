@@ -24,6 +24,7 @@ const MODULE_NAME: Record<ModuleKey, string> = {
   headline: "今日头条",
   tools: "能直接用的",
   money: "钱与机会",
+  monetize: "生钱之道",
   action: "今天就能做",
 };
 
@@ -37,7 +38,7 @@ function argValue(name: string): string | undefined {
 /** 未采用的原因：先给结构性否决，再给分数与配额，避免把「配额满」误读成「不重要」 */
 function dropReason(s: Scored): string {
   if (!s.onTopic) return "与 AI 主题无关";
-  if (s.evidence === "rumor") return "未证实，不发布";
+  if (s.evidence === "rumor") return "未证实（未达高热度或未验证配额已满）";
   if (s.ev.items[0].repeat) return "旧闻，此前已出现过";
   if (s.score < 45) return `分数 ${s.score} < 45`;
   return "分数够但模块配额已满 / 类别未命中";
@@ -237,9 +238,9 @@ async function main(): Promise<void> {
         warnings.push(`缺可访问链接：${item.headline.slice(0, 40)}`);
       }
       if (item.evidence === "rumor") {
-        warnings.push(`未证实内容混入：${item.headline.slice(0, 40)}`);
+        warnings.push(`未验证内容（页面已标注）：${item.headline.slice(0, 40)}`);
       } else if (item.evidence === "reported") {
-        warnings.push(`单一来源转述：${item.headline.slice(0, 40)}`);
+        warnings.push(`单一来源转述（页面已标注）：${item.headline.slice(0, 40)}`);
       }
     }
   }
@@ -249,7 +250,7 @@ async function main(): Promise<void> {
   if (total < 10) warnings.push(`本期仅 ${total} 条，低于 10 条下限（不凑数，照实发）`);
   console.log(
     warnings.length === 0
-      ? `\n闸门：全部通过（${total} 条，无重复、无未证实内容、链接齐全）`
+      ? `\n闸门：全部通过（${published} 条，无重复、链接齐全，风险条目均已标注）`
       : `\n闸门：${warnings.length} 条提示\n  - ${warnings.join("\n  - ")}`,
   );
 

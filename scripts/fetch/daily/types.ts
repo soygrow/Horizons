@@ -81,15 +81,15 @@ export interface Event {
  *
  * 与旧版的区别：旧版只有 verified / pending / rumor 三档，且 pending（媒体转述）
  * 被直接丢弃 —— 结果头条天天 0 条。docs/19 的精神是「转述≠错误，标注清楚即可」，
- * 所以拆成四档，只有 rumor 才拒绝发布：
+ * 所以拆成四档；rumor 只在热度很高时少量放行（每期 ≤2 条）并标注「未验证」：
  *   verified     官方一手（官方博客 / 官方仓库 / 论文原文）
  *   corroborated ≥2 个独立来源交叉印证（不同媒体/域，无一手）
  *   reported     单一权威来源转述（综合媒体 / 垂直媒体 / 官方社交，authority 足够）
  *   rumor        未发布/未证实/预告/泄露，或仅来自低权威社区且无印证
  */
 export type EvidenceLevel = "verified" | "corroborated" | "reported" | "rumor";
-/** 四个模块，顺序即读者动作：知道 → 拿来用 → 算账 → 动手 */
-export type ModuleKey = "headline" | "tools" | "money" | "action";
+/** 五个模块，顺序即读者动作：知道 → 拿来用 → 算账 → 生钱 → 动手 */
+export type ModuleKey = "headline" | "tools" | "money" | "monetize" | "action";
 /**
  * 一条情报的深浅：
  *   headline —— 完整六块深度分析（标题 / 详情 / 相关信息 / 为什么重要 / 来源 / 图片）

@@ -53,6 +53,20 @@ const ACTION_HINTS = [
 ];
 
 /**
+ * 「生钱之道」：面向个人的赚钱机会（AI 工具站、AI app 想法、副业、独立变现）。
+ *
+ * 与 BUSINESS_HINTS（公司级融资/收购/估值/营收）是两件事 —— 这里收的是
+ * 「读者自己能不能复制」的信号词。刻意不收 revenue/定价/订阅这类泛词，
+ * 否则和 business 分类打架；只收「个人 + 变现」的特化表达。
+ */
+const MONETIZE_HINTS = [
+  "变现", "赚钱", "副业", "被动收入", "独立开发", "独立开发者", "一人公司", "小而美",
+  "side project", "side hustle", "indie hacker", "bootstrapped", "bootstrapping",
+  "monetize", "monetization", "profitable", "recurring revenue",
+  "sold for", "launched on product hunt",
+];
+
+/**
  * 把词表编译成「按词边界匹配」的正则，中文仍按子串。
  *
  * 原来的 `text.includes(word)` 有个隐蔽的错误：`valuation` 是 `evaluation`
@@ -72,6 +86,7 @@ function buildWordRe(words: string[]): RegExp {
 
 const BUSINESS_RE = buildWordRe(BUSINESS_HINTS);
 const ACTION_RE = buildWordRe(ACTION_HINTS);
+const MONETIZE_RE = buildWordRe(MONETIZE_HINTS);
 
 /**
  * 强相关词表：这条到底是不是 AI 情报。
@@ -180,6 +195,7 @@ export function gradeEvidence(ev: Event): { evidence: EvidenceLevel; missing?: s
 const CATEGORY_WEIGHT: Record<string, number> = {
   model_release: 12,
   business: 11,
+  monetize: 10,
   ai_agent: 9,
   product_launch: 9,
   open_source: 7,
@@ -290,6 +306,12 @@ export function isBusiness(s: Scored): boolean {
   // 「How Clay Builds GTM Agents」的摘要里出现 acquire（acquire customers），
   // 于是两条都不是融资事件的内容被误塞进了「钱与机会」。
   return BUSINESS_RE.test(s.ev.items[0].title);
+}
+
+/** 「生钱之道」：个人可以复制的赚钱机会，只在标题里找（同 isBusiness 一样避免正文误判） */
+export function isMonetize(s: Scored): boolean {
+  if (s.category === "monetize") return true;
+  return MONETIZE_RE.test(s.ev.items[0].title);
 }
 
 export function isActionable(s: Scored): boolean {
@@ -470,6 +492,33 @@ export function allocate(scored: Scored[]): Allocation {
       headline.push(s);
     }
   }
+  /**
+   * 高热度未验证新闻（rumor）：热度很高的大新闻即使还没一手证实也值得读者知道，
+   * 但「未验证」是负信号，全期最多 2 条、只进头条、排在头条末尾，页面标「未验证」。
+   *
+   * 闸门不放 low：heat ≥ 4（评分 ~61 分以上，对 rumor 而言要影响/新颖/相关都接近拉满），
+   * 且必须点名实体、且是事件而非教程 —— 否则「传闻/预告」会被当成今天的事实误发。
+   */
+  const MAX_RUMOR_HEADLINE = 2;
+  const hotRumors = sorted
+    .filter(
+      (s) =>
+        s.onTopic &&
+        s.evidence === "rumor" &&
+        s.heat >= 4 &&
+        !s.ev.items[0].repeat &&
+        s.ev.items[0].source !== "github",
+    )
+    .sort((a, b) => b.heat - a.heat || b.score - a.score);
+  let rumorTaken = 0;
+  for (const s of hotRumors) {
+    if (rumorTaken >= MAX_RUMOR_HEADLINE) break;
+    if (used.has(s.ev.id) || isSoft(s) || !hasEntity(s)) continue;
+    used.add(s.ev.id);
+    headline.push(s);
+    rumorTaken++;
+  }
+
   const rest = eligible;
 
   /**
@@ -486,21 +535,24 @@ export function allocate(scored: Scored[]): Allocation {
       (s.ev.items[0].source === "github" || !s.ev.items[0].repeat),
   );
 
-  // 顺序即优先级：先认钱，再认能直接用的东西，最后才是可执行动作。
-  // 否则「能直接用的」会被 Star 高的仓库占满，商业信号一条都进不来。
+  // 顺序即优先级：先认「公司商业动态」（money），再认「个人赚钱机会」（monetize），
+  // 能直接用的东西走独立工具池，最后才是可执行动作。
+  // 否则「能直接用的」会被 Star 高的仓库占满，商业/生钱信号一条都进不来。
   const money = take(rest, q.money, isBusiness);
+  const monetize = take(rest, q.monetize, isMonetize);
   const tools = take(toolPool, q.tools, (s) =>
     s.ev.items[0].source === "github" ||
     s.category === "open_source" ||
     s.category === "ai_agent" ||
     s.category === "ai_coding",
   );
-  const action = take(rest, q.action, (s) => isActionable(s) && !isBusiness(s));
+  const action = take(rest, q.action, (s) => isActionable(s) && !isBusiness(s) && !isMonetize(s));
 
   const modules: Array<{ key: ModuleKey; items: Scored[] }> = [
     { key: "headline", items: headline },
     { key: "tools", items: tools },
     { key: "money", items: money },
+    { key: "monetize", items: monetize },
     { key: "action", items: action },
   ];
 

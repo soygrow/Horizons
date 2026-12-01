@@ -144,6 +144,7 @@ export const dailyConfig = {
 export const digestQuota = {
   headline: 10,
   money: 3,
+  monetize: 3,
   tools: 5,
   action: 2,
 } as const;
@@ -176,6 +177,16 @@ export const keywordGroups: Record<string, string[]> = {
     "融资", "收购", "估值", "定价", "营收", "上市", "套现", "涨价", "降价",
     // 芯片/算力供应链的新闻（暂停出货、算力押注）属商业与市场动态，而非「模型发布」
     "chip", "chips", "gpu", "gpus", "芯片", "算力", "出货",
+  ],
+  // 生钱之道：个人可复制的新赚钱机会（AI 工具站、AI app 想法、副业、独立变现）。
+  // 与 business（公司级融资/收购/估值/营收）分开 —— 这里收「读者能不能自己做」的信号词。
+  monetize: [
+    "变现", "赚钱", "副业", "被动收入", "独立开发", "独立开发者", "一人公司", "小而美",
+    "side project", "side hustle", "indie hacker", "bootstrapped", "bootstrapping",
+    // 注意：不要放 mrr / arr 这类短缩写 —— matchKeywords 是子串匹配，
+    // 「arr」会误命中 carried / arrange 等普通词（实测 DWP 网络攻击新闻被判成生钱之道）。
+    "monetize", "monetization", "profitable", "recurring revenue", "sold for",
+    "launched on product hunt",
   ],
 };
 

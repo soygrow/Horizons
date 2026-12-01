@@ -227,6 +227,7 @@ function categoryZh(category: string): string {
   const map: Record<string, string> = {
     model_release: "模型发布",
     business: "商业动态",
+    monetize: "生钱之道",
     ai_agent: "AI 智能体",
     product_launch: "产品上线",
     open_source: "开源项目",

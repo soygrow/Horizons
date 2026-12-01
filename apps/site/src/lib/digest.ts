@@ -15,7 +15,7 @@ import { formatDate as formatYMD } from "./format";
 /* ------------------------------- 类型 ------------------------------- */
 
 export type EvidenceLevel = "verified" | "corroborated" | "reported" | "rumor";
-export type ModuleKey = "headline" | "tools" | "money" | "action";
+export type ModuleKey = "headline" | "tools" | "money" | "monetize" | "action";
 export type ItemTier = "headline" | "brief";
 
 export interface DigestSource {
@@ -160,6 +160,7 @@ function deriveBrief(modules: Digest["modules"]): DailySummary {
     ai_agent: "智能体",
     ai_coding: "AI 编程",
     business: "商业化",
+    monetize: "生钱之道",
     other: "其他",
   };
   const zh = (key: string) => ZH[key] ?? key;
@@ -182,18 +183,20 @@ function deriveBrief(modules: Digest["modules"]): DailySummary {
 
   const tools = countOf("tools");
   const money = countOf("money");
+  const monetize = countOf("monetize");
   const action = countOf("action");
   const parts: string[] = [];
   if (topCats.length > 0) parts.push(`${topCats.join("、")}，是变动最集中的方向`);
   if (tools > 0) parts.push(`${tools} 个能直接上手的项目`);
-  if (money > 0) parts.push(`${money} 条成本或定价变化`);
+  if (money > 0) parts.push(`${money} 条商业或定价变化`);
+  if (monetize > 0) parts.push(`${monetize} 条可以复制的新赚钱机会`);
   if (action > 0) parts.push(`${action} 个当天就能验证的动作`);
 
   const lead =
     (opener ? `${opener}。` : "") +
     `整期 ${all.length} 条：${parts.join("；")}。每条都有一手出处，点开链接就能核对。`;
 
-  const order: ModuleKey[] = ["headline", "tools", "money", "action"];
+  const order: ModuleKey[] = ["headline", "tools", "money", "monetize", "action"];
   const points = order
     .flatMap((key) => modules.find((m) => m.key === key)?.items ?? [])
     .filter((i) => i.status !== "discarded")
@@ -243,11 +246,12 @@ export function digestByDate(date: string): Digest | null {
   return digests.find((d) => d.date === date) ?? null;
 }
 
-export const MODULE_META: Record<ModuleKey, { no: string; name: string; desc: string }> = {
-  headline: { no: "01", name: "今日头条", desc: "今天真正变了的事" },
-  tools: { no: "02", name: "能直接用的", desc: "开源项目、可自部署工具、免费额度" },
-  money: { no: "03", name: "成本与定价", desc: "定价、成本、融资与公开的商业化案例" },
-  action: { no: "04", name: "今天就能做", desc: "半小时内可验证的下一步" },
+export const MODULE_META: Record<ModuleKey, { no: string; name: string }> = {
+  headline: { no: "01", name: "今日头条" },
+  tools: { no: "02", name: "能直接用的" },
+  money: { no: "03", name: "钱与机会" },
+  monetize: { no: "04", name: "生钱之道" },
+  action: { no: "05", name: "今天就能做" },
 };
 
 /** 采集侧的分类键是英文的，页面一律显示中文 */
@@ -258,6 +262,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   ai_agent: "智能体",
   ai_coding: "AI 编程",
   business: "商业",
+  monetize: "生钱之道",
   other: "其他",
 };
 
