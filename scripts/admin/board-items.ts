@@ -145,7 +145,18 @@ function batchOf(card: unknown): string | null {
  * 所以旧值更大时一律保留。0 是有效值（确实一票没有），只有「这次是 null/缺字段」
  * 才算没采到，不能用它覆盖旧值。
  */
-const HEAT_KEYS = ["phUpvotes", "phComments", "hnPoints", "githubStars"] as const;
+const HEAT_KEYS = [
+  "phUpvotes",
+  "phComments",
+  "hnPoints",
+  "githubStars",
+  /**
+   * 热度分也一起护住：排名和产物已改为从票数实时换算（heatOf），
+   * 但它仍是「没有票数的目录源」唯一的兜底值 —— 被人工点名采集的 0 覆盖后，
+   * 这些站在首页热门里会直接沉底，且没有票数能把它们捞回来。
+   */
+  "heatScore",
+] as const;
 
 function keepHeat(
   next: unknown,

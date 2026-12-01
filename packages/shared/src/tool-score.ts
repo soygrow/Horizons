@@ -43,6 +43,45 @@ export interface ToolScore {
   model: string;
 }
 
+/* ------------------------------ 外部热度 ------------------------------ */
+
+/**
+ * 外部热度分（0-100），从票数实时换算，口径与采集时完全一致：
+ *   PH 票数 ×20、Show HN 分 ×25（HN 的量级比 PH 小一个数量级）
+ *
+ * 之所以不再直接读 `heatScore`：那个字段是首次采集时算完就冻住的快照，
+ * 之后 phUpvotes 更新了它不会跟着变，排名就会一直按旧票数算。
+ */
+export function heatFromPhVotes(votes: number): number {
+  return Math.min(100, Math.round(Math.log10(votes + 1) * 20));
+}
+
+export function heatFromHnPoints(points: number): number {
+  return Math.min(100, Math.round(Math.log10(points + 1) * 25));
+}
+
+/**
+ * 取一条工具的外部热度分：票数优先，heatScore 只做兜底。
+ *
+ * 只认 PH / HN 这两种「社区投票」，不认 githubStars ——
+ * AI 工具站的 githubStars 是顺带关联到的仓库，经常不是同一件东西
+ * （replicate.com 关联的仓库只有 68 星），拿它算热度会把站按无关的仓库拖下去。
+ * GitHub 源的工具本来就在采集时用星数写进 heatScore 了，兜底能覆盖到。
+ *
+ * `heatScore` 兜底还负责目录源（discover-similar 按流量生成的热度分）与旧数据。
+ */
+export function heatOf(tool: {
+  phUpvotes?: number | null;
+  hnPoints?: number | null;
+  heatScore?: number | null;
+}): number | undefined {
+  const ph = tool.phUpvotes;
+  if (typeof ph === "number" && ph > 0) return heatFromPhVotes(ph);
+  const hn = tool.hnPoints;
+  if (typeof hn === "number" && hn > 0) return heatFromHnPoints(hn);
+  return typeof tool.heatScore === "number" ? tool.heatScore : undefined;
+}
+
 /* ------------------------------ 取值（数据源优先级与页面一致） ------------------------------ */
 
 /** 月访问量：Similarweb(vortex) 优先，回退 DFS */
@@ -71,7 +110,7 @@ export function computeToolScore(tool: AITool): ToolScore {
   const visits = monthlyVisitsOf(tool);
   const growth = momGrowthOf(tool);
   const share = organicShareOf(tool);
-  const heat = typeof tool.heatScore === "number" ? tool.heatScore : undefined;
+  const heat = heatOf(tool);
   const grank = tool.ranks?.global;
   const opp = tool.opportunity?.score;
 
@@ -111,7 +150,7 @@ export function computeToolScore(tool: AITool): ToolScore {
     });
   }
 
-  /* 4. 外部热度 15：直接用 heatScore（PH 票数 / GitHub 星标归一结果） */
+  /* 4. 外部热度 15：票数实时换算，heatScore 只做兜底（见 heatOf） */
   if (heat !== undefined) {
     raw.push({
       key: "heat",
@@ -120,9 +159,9 @@ export function computeToolScore(tool: AITool): ToolScore {
       value: round1(clamp(heat)),
       note: tool.phUpvotes
         ? `Product Hunt ${tool.phUpvotes.toLocaleString("en-US")} 票`
-        : tool.githubStars
-          ? `GitHub ${tool.githubStars.toLocaleString("en-US")} 星`
-          : "热度分",
+        : tool.hnPoints
+          ? `Show HN ${tool.hnPoints.toLocaleString("en-US")} 分`
+          : "热度分（无社区票数，取历史热度）",
     });
   }
 
@@ -180,7 +219,7 @@ export function computeToolScore(tool: AITool): ToolScore {
 export function compareByToolScore(a: AITool, b: AITool): number {
   const d = computeToolScore(b).score - computeToolScore(a).score;
   if (d !== 0) return d;
-  const h = (b.heatScore ?? 0) - (a.heatScore ?? 0);
+  const h = (heatOf(b) ?? 0) - (heatOf(a) ?? 0);
   if (h !== 0) return h;
   return a.domain.localeCompare(b.domain);
 }

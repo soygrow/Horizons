@@ -2,6 +2,7 @@ import {
   compareByScore,
   compareByToolScore,
   computeProductScore,
+  heatOf,
   isListed,
   tierOf,
 } from "@horizons/shared";
@@ -15,7 +16,7 @@ export const tools = toolsData as AITool[];
  * 收录判定已收拢到 `@horizons/shared` 的 tool-tier。
  * 这里重新导出，保持既有调用方（页面、脚本）不用改 import 路径。
  */
-export { isListed, tierOf };
+export { heatOf, isListed, tierOf };
 export type { ToolTier } from "@horizons/shared";
 
 /** 达到收录门槛、可展示的工具（主榜 + 观察区） */
@@ -44,11 +45,13 @@ export const allCategories = [
 ] as const;
 
 /**
- * 按热度降序（heatScore）。
- * 仅用于首页「热门」板块：首页排序口径与 /tools 榜单不同，改动请单独评估。
+ * 按外部热度降序，热度从票数/星标实时换算（见 heatOf）。
+ *
+ * 不直接读 heatScore：那个字段是快照，票数涨了它不会跟着变，
+ * 首页「热门」就会一直按首次采集时的旧热度排。没有票数的目录源仍靠它兜底。
  */
 export function getToolsSorted(): AITool[] {
-  return [...listedTools].sort((a, b) => b.heatScore - a.heatScore);
+  return [...listedTools].sort((a, b) => (heatOf(b) ?? 0) - (heatOf(a) ?? 0));
 }
 
 /**

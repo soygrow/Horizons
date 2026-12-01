@@ -23,6 +23,7 @@ import {
   getToolsByScore,
   getReposByScore,
   getBoards,
+  heatOf,
   getGithubTop,
   allCategories,
   computeGrowth,
@@ -154,7 +155,8 @@ function toToolRow(t: (typeof tools)[number], rank: number): ToolRow {
         : null,
     grank,
     grankLabel: grank === null ? null : "全球排名",
-    heat: t.heatScore,
+    // 实时换算，与排名口径同源；heatScore 只在没有票数时兜底
+    heat: heatOf(t) ?? t.heatScore ?? 0,
     growth: computeGrowth(t),
     spark: trafficSparklinePoints(t)?.map((v) => Math.round(v * 100)) ?? null,
     launchedAt: getLaunchedAt(t) ?? null,
