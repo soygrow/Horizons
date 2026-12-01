@@ -96,11 +96,24 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
         {actionMode ? (why.action || why.opportunity || (item.headline ?? item.title)) : (item.headline ?? item.title)}
       </h3>
     </div>
+
+    <!-- 非头条：右侧小缩略图，不再独占一行占用整行宽度 -->
+    {!full && item.images && item.images.length > 0 && (
+      <div class="mt-0.5 hidden h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-border sm:block">
+        <img
+          src={item.images[0].url}
+          alt={item.images[0].caption ?? item.headline}
+          loading="lazy"
+          class="h-full w-full object-cover"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+    )}
   </div>
 
-  <!-- 图片（GitHub 仓库卡片图等，有才显示） -->
-  {item.images && item.images.length > 0 && (
-    <div class:list={["mt-4 overflow-hidden rounded-xl border border-border", full ? "" : "max-w-[400px]"]}>
+  <!-- 头条：标题下方全宽配图 -->
+  {full && item.images && item.images.length > 0 && (
+    <div class="mt-4 overflow-hidden rounded-xl border border-border">
       <img
         src={item.images[0].url}
         alt={item.images[0].caption ?? item.headline}
@@ -175,22 +188,4 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
     </div>
   )}
 
-  <!-- 来源 -->
-  <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border pt-3 text-[11px] text-ink-muted">
-    <span class="shrink-0 text-ink-muted">一手来源</span>
-    {item.sources.map((s) => (
-      <a
-        href={s.url}
-        target="_blank"
-        rel="noopener noreferrer nofollow"
-        title={s.title ? (s.publishedAt ? `${s.title}（${fmtDate(s.publishedAt)}）` : s.title) : s.label}
-        class="inline-flex items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 text-ink-secondary transition hover:border-border-strong hover:text-ink"
-      >
-        <span class:list={["h-1 w-1 rounded-full", s.verified ? "bg-emerald-500" : "bg-ink-muted"]} />
-        {s.label}
-        {s.publishedAt && <span class="text-[10px] text-ink-muted/70 tabular-nums">{fmtDate(s.publishedAt)}</span>}
-      </a>
-    ))}
-    <span class="min-w-0 truncate text-ink-muted" title={item.title}>原文：{item.title}</span>
-  </div>
-</article>
+  </article>

@@ -135,6 +135,68 @@ function batchOf(card: unknown): string | null {
 }
 
 /**
+ * 只增不减的热度信号。
+ *
+ * PH/HN 票数是「一次性拿到就再也拿不到」的料：两个源都按 topic 拉整页列表，
+ * 没有按域名回查的接口。而人工点名采集（buildManualTools）造出来的卡片票数是
+ * null —— 整卡 UPSERT 下去，历史上的 120 票就被抹成 0；之后 A4 的「没流量但
+ * ≥10 票进观察区」兜底也跟着失效，那个站就再也出不来了。
+ *
+ * 所以旧值更大时一律保留。0 是有效值（确实一票没有），只有「这次是 null/缺字段」
+ * 才算没采到，不能用它覆盖旧值。
+ */
+const HEAT_KEYS = ["phUpvotes", "phComments", "hnPoints", "githubStars"] as const;
+
+function keepHeat(
+  next: unknown,
+  prev: Record<string, unknown> | undefined,
+): unknown {
+  if (!prev || !next || typeof next !== "object") return next;
+  const merged = { ...(next as Record<string, unknown>) };
+  for (const k of HEAT_KEYS) {
+    const oldV = prev[k];
+    const newV = merged[k];
+    if (typeof oldV !== "number") continue;
+    if (typeof newV !== "number" || newV < oldV) merged[k] = oldV;
+  }
+  return merged;
+}
+
+/**
+ * 读回一批已有条目的卡片，供 keepHeat 合并。
+ *
+ * 读失败就返回空表：宁可这一轮按新值写，也不能因为一次 SELECT 没成让整批落不了库 ——
+ * 落不了库的表现是「采集成功、后台一条没有」，比票数被覆盖严重得多。
+ */
+async function readCards(
+  client: D1Client,
+  board: string,
+  keys: readonly string[],
+): Promise<Map<string, Record<string, unknown>>> {
+  const out = new Map<string, Record<string, unknown>>();
+  if (keys.length === 0) return out;
+  try {
+    const holes = keys.map(() => "?").join(",");
+    const res = await client.query<{ item_key: string; card: string | null }>(
+      `SELECT item_key, card FROM board_items WHERE board = ? AND item_key IN (${holes})`,
+      [board, ...keys],
+    );
+    for (const r of res.results ?? []) {
+      const parsed = r.card ? safeJson(r.card) : null;
+      if (parsed && typeof parsed === "object") {
+        out.set(r.item_key, parsed as Record<string, unknown>);
+      }
+    }
+  } catch (e) {
+    console.warn(
+      "[items] 读取旧卡片失败，本轮按新值写入（票数可能被覆盖）：",
+      e instanceof Error ? e.message.slice(0, 160) : e,
+    );
+  }
+  return out;
+}
+
+/**
  * 批量写入候选条目（按 (board, item_key) 覆盖）。
  *
  * 采集结束后一次性落库：新增的插入，已有的更新判定与卡片。
@@ -161,7 +223,15 @@ export async function syncCandidates(
       const rows = chunk.map(() => "(?,?,?,?,?,?,?,?,?,?,?)").join(",");
       const params: unknown[] = [];
 
+      // 票数只增不减：写入前先读回旧卡片合并，见 keepHeat()
+      const prevCards = await readCards(
+        client,
+        board,
+        chunk.map((it) => it.itemKey),
+      );
+
       for (const it of chunk) {
+        const card = keepHeat(it.card, prevCards.get(it.itemKey));
         params.push(
           board,
           it.itemKey,
@@ -171,8 +241,8 @@ export async function syncCandidates(
           it.url ?? null,
           jsonOrNull(it.cats),
           jsonOrNull(it.judge),
-          jsonOrNull(it.card),
-          batchOf(it.card),
+          jsonOrNull(card),
+          batchOf(card),
           now,
         );
       }

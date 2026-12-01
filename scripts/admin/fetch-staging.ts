@@ -970,6 +970,10 @@ function nameFromDomain(domain: string): string {
  * 这三个源之外没有「名字 + 简介」可用，所以抓一次首页取 title/description；
  * 抓不到（SPA、纯 JS 渲染、被拦截）就退回域名主体，不至于让审核页出现空白名字。
  * heatScore 记 0：指定网站本来就没有 PH/HN 热度信号，编一个数只会污染排序。
+ *
+ * 票数这里一律写 null，看着像「清零」，其实不会 —— 写库走 syncCandidates，
+ * 它会先把旧卡片读回来合并（见 board-items 的 keepHeat），旧值更大的原样保留。
+ * 别在这里改成读库取旧值：这条函数只该管「从站点抓到什么」，合并交落库那一层。
  */
 async function buildManualTools(domains: string[]): Promise<AITool[]> {
   const now = new Date().toISOString();
