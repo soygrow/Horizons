@@ -2,8 +2,11 @@
 /**
  * 一条深度情报的渲染卡片，首页与详情页共用。
  *
- * tier = headline 时展示完整六块（标题 / 详情 / 相关信息 / 为什么重要 / 来源 / 图片）；
- * tier = brief   时只展示标题 + 核心事件 + 核心价值 + 来源，紧凑排版。
+ * headline 与 brief 都展示完整六块结构（标题 / 详情 / 为什么重要 / 来源 / 图片），
+ * 保证「为什么重要、价值、行动建议」这类信息不因模块不同而被裁剪。
+ * 差异只在于：
+ *   - headline：标题字号更大、图片全宽、多一块「相关信息」
+ *   - action（「今天就能做」）：绿框绿徽标，标题直接显示动作，其余同 brief
  */
 import {
   categoryLabel,
@@ -108,52 +111,47 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
     </div>
   )}
 
-  <!-- 详情 -->
-  {full ? (
-    <div class="mt-4 space-y-2.5">
-      {DETAIL_FIELDS.map((f) =>
-        detail[f.key] ? (
-          <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
-            <span class="text-[11px] font-medium text-ink-muted">{f.label}</span>
-            <p class="text-[14px] leading-[1.85] text-ink">{detail[f.key]}</p>
-          </div>
-        ) : null,
-      )}
-      {detail.keyData.length > 0 && (
+  <!-- 详情：所有卡片统一展示完整六块，不再按 tier 裁剪 -->
+  <div class="mt-4 space-y-2.5">
+    {DETAIL_FIELDS.map((f) =>
+      detail[f.key] ? (
         <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
-          <span class="text-[11px] font-medium text-ink-muted">关键数据</span>
-          <ul class="flex flex-wrap gap-1.5">
-            {detail.keyData.map((d) => (
-              <li class="rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-ink-secondary tabular-nums">{d}</li>
-            ))}
-          </ul>
+          <span class="text-[11px] font-medium text-ink-muted">{f.label}</span>
+          <p class="text-[14px] leading-[1.85] text-ink">{detail[f.key]}</p>
         </div>
+      ) : null,
+    )}
+    {detail.keyData.length > 0 && (
+      <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
+        <span class="text-[11px] font-medium text-ink-muted">关键数据</span>
+        <ul class="flex flex-wrap gap-1.5">
+          {detail.keyData.map((d) => (
+            <li class="rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-ink-secondary tabular-nums">{d}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+
+  <!-- 为什么重要：所有卡片统一展示完整字段，行动卡跳过 action（动作已在标题里） -->
+  <div class:list={[
+    "mt-4 rounded-xl border p-4",
+    actionMode ? "border-emerald-500/15 bg-emerald-500/[0.03]" : "border-primary/15 bg-primary/[0.03]",
+  ]}>
+    <p class:list={["text-[11px] font-semibold", actionMode ? "text-emerald-600 dark:text-emerald-400" : "text-primary"]}>为什么重要</p>
+    <div class="mt-2.5 space-y-2">
+      {WHY_FIELDS.map((f) =>
+        actionMode && f.key === "action"
+          ? null
+          : why[f.key] ? (
+              <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
+                <span class="text-[11px] font-medium text-ink-muted">{f.label}</span>
+                <p class="text-[13px] leading-[1.8] text-ink-secondary">{why[f.key]}</p>
+              </div>
+            ) : null,
       )}
     </div>
-  ) : (
-    <p class="mt-3 text-[14px] leading-[1.85] text-ink">{actionMode ? (why.coreValue || detail.coreEvent) : detail.coreEvent}</p>
-  )}
-
-  <!-- 为什么重要 -->
-  {full ? (
-    <div class="mt-4 rounded-xl border border-primary/15 bg-primary/[0.03] p-4">
-      <p class="text-[11px] font-semibold text-primary">为什么重要</p>
-      <div class="mt-2.5 space-y-2">
-        {WHY_FIELDS.map((f) =>
-          why[f.key] ? (
-            <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
-              <span class="text-[11px] font-medium text-ink-muted">{f.label}</span>
-              <p class="text-[13px] leading-[1.8] text-ink-secondary">{why[f.key]}</p>
-            </div>
-          ) : null,
-        )}
-      </div>
-    </div>
-  ) : (
-    !actionMode && why.coreValue ? (
-      <p class="mt-2.5 text-[13px] leading-[1.8] text-ink-secondary">{why.coreValue}</p>
-    ) : null
-  )}
+  </div>
 
   <!-- 相关信息 -->
   {full && item.related && item.related.length > 0 && (
