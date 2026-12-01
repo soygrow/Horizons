@@ -948,11 +948,32 @@ async function main(): Promise<void> {
 
       await sleep(randomDelay());
     } catch (e) {
-      // 出口被挡（验证页 / 页面打不开）：换不到出口就只能收工，退避没有意义
+      /*
+       * 出口被挡（explore 页 429 / 验证页）：换不到出口时，只有「等解封」和「收工」两条路。
+       *
+       * 之前这里无条件收工，于是 --patient 在最常见的「开局就被挡」场景里完全失效 ——
+       * 一轮 240 分钟的任务在 1 秒内结束，20 个词一个都没试。
+       * 现在按耐心轮次长睡重试：单出口 10 + 20 分钟，正好覆盖一次典型封禁窗口。
+       */
       if (e instanceof ExitUnusableError) {
-        stoppedByLimit = true;
-        console.warn(`[trends] 出口不可用（${e.message}），本次收工，已采集结果保留`);
-        break;
+        // 这一批已经从队列里摘出来了，不收回去就是凭空丢掉 4 个词（既不算失败也不重试）
+        for (const item of chunk) queue.push(item);
+        if (!args.patient || patientRounds >= PATIENT_ROUNDS) {
+          stoppedByLimit = true;
+          console.warn(`[trends] 出口不可用（${e.message}），本次收工，已采集结果保留`);
+          break;
+        }
+        patientRounds++;
+        const wait = Math.min(PATIENT_MAX_WAIT, PATIENT_BASE_WAIT * patientRounds);
+        console.warn(
+          `[trends] 出口不可用（${e.message}），休眠 ${Math.round(wait / 60_000)} 分钟后重试` +
+            `（第 ${patientRounds}/${PATIENT_ROUNDS} 轮，队列剩 ${queue.length} 个词）`,
+        );
+        await sleep(wait);
+        events.length = 0;
+        attempts.clear();
+        lastSeenExit = exitLabel();
+        continue;
       }
       if (e instanceof RateLimitError) {
         note(true);

@@ -113,8 +113,18 @@ export function discoverFromAitools(): TrendCandidate[] {
   try {
     const raw = JSON.parse(fs.readFileSync(file, "utf-8")) as AITool[] | { tools?: AITool[] };
     tools = Array.isArray(raw) ? raw : (raw.tools ?? []);
-  } catch {
-    console.warn("[aitools] 读取失败，跳过");
+  } catch (e) {
+    /*
+     * content/aitools.json 在 .gitignore 里（榜单真源是 D1），CI checkout 下来必然没有。
+     * 说清楚原因，免得每次日志里一句「读取失败」被当成真故障去查。
+     */
+    const missing =
+      e instanceof Error && (e as NodeJS.ErrnoException).code === "ENOENT";
+    console.warn(
+      missing
+        ? "[aitools] 跳过词源：content/aitools.json 不存在（本地未 hydrate，CI 不还原该文件）"
+        : `[aitools] 跳过词源：解析失败 ${e instanceof Error ? e.message.slice(0, 80) : ""}`,
+    );
     return [];
   }
 

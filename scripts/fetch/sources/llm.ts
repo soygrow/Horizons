@@ -51,6 +51,29 @@ function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/**
+ * 把 undici 塞在 cause 里的真实原因摊开。
+ *
+ * 原生 fetch 对外只说一句 "fetch failed"，真因（ENOTFOUND / ECONNRESET /
+ * TLS 握手失败）全在 e.cause 里。不打出来的话，CI 日志里看到的就是一行
+ * `[policy] 价值判定失败：fetch failed`，完全分不清是 DNS、被墙还是证书问题。
+ */
+function errDetail(e: unknown): string {
+  if (!(e instanceof Error)) return String(e);
+  const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+  const inner = [cause?.code, cause?.message].filter(Boolean).join(" / ");
+  return inner ? `${e.message}（${inner}）` : e.message;
+}
+
+/** 只用于日志：别把 key 打出来 */
+function endpointHost(): string {
+  try {
+    return new URL(llmEndpoint()).host;
+  } catch {
+    return "未知端点";
+  }
+}
+
 function retryable(e: unknown): boolean {
   if (!(e instanceof Error)) return false;
   // 偶发返回内容被截断，重试通常就能过
@@ -112,11 +135,17 @@ export async function chatJSON<T>(
       return JSON.parse(content) as T;
     } catch (e) {
       // 最后一次仍失败就抛出，由调用方记录该站失败
-      if (attempt >= RETRIES || !retryable(e)) throw e;
+      if (attempt >= RETRIES || !retryable(e)) {
+        // 放弃前打一行带端点和真因的：调用方那边只剩一句 "fetch failed"，没法排查
+        const label = llmLabel();
+        const host = endpointHost();
+        console.warn(
+          `[llm] 调用失败（${label === host.split(":")[0] ? host : `${label}（${host}）`}）：${errDetail(e)}`,
+        );
+        throw e;
+      }
       const wait = 1500 * (attempt + 1);
-      console.warn(
-        `[llm] 第 ${attempt + 1} 次失败，${wait}ms 后重试：${e instanceof Error ? e.message.slice(0, 120) : e}`,
-      );
+      console.warn(`[llm] 第 ${attempt + 1} 次失败，${wait}ms 后重试：${errDetail(e)}`);
       await sleep(wait);
     }
   }
