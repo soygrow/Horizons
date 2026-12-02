@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-01T15:58:10.577Z",
-  "total": 11,
-  "itemsWithIssues": 3,
+  "generatedAt": "2026-12-02T03:26:15.117Z",
+  "total": 25,
+  "itemsWithIssues": 5,
   "dimensions": [
     {
       "key": "description",
@@ -29,11 +29,15 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 1,
-      "invalidRatio": 9,
+      "invalid": 2,
+      "invalidRatio": 8,
       "invalidSamples": [
         {
-          "domain": "onair.io",
+          "domain": "zoodata.ai",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "agentsky.co",
           "reason": "月访问量为 0 或负数"
         }
       ]
@@ -41,6 +45,19 @@
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
+      "missing": 2,
+      "missingRatio": 8,
+      "missingDomains": [
+        "zoodata.ai",
+        "wisry.ai"
+      ],
+      "invalid": 0,
+      "invalidRatio": 0,
+      "invalidSamples": []
+    },
+    {
+      "key": "metrics.registeredAt",
+      "label": "域名注册时间",
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
@@ -49,24 +66,13 @@
       "invalidSamples": []
     },
     {
-      "key": "metrics.registeredAt",
-      "label": "域名注册时间",
-      "missing": 1,
-      "missingRatio": 9,
-      "missingDomains": [
-        "agentsky.co"
-      ],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
-    },
-    {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 2,
-      "missingRatio": 18,
+      "missing": 3,
+      "missingRatio": 12,
       "missingDomains": [
-        "onair.io",
+        "zoodata.ai",
+        "wisry.ai",
         "agentsky.co"
       ],
       "invalid": 0,
@@ -76,10 +82,12 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 2,
-      "missingRatio": 18,
+      "missing": 4,
+      "missingRatio": 16,
       "missingDomains": [
-        "onair.io",
+        "zoodata.ai",
+        "zush.ai",
+        "wisp.com",
         "agentsky.co"
       ],
       "invalid": 0,
@@ -89,20 +97,34 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 11,
+      "missing": 25,
       "missingRatio": 100,
       "missingDomains": [
-        "onair.io",
+        "zoodata.ai",
+        "zeroclick.ai",
+        "zush.ai",
+        "zencoder.ai",
+        "zenmux.ai",
+        "yournextstore.com",
+        "zero.ai",
+        "youart.ai",
+        "yoroll.ai",
+        "yourdatingassistant.com",
+        "wonder.io",
+        "wizstar.com",
+        "yarn.so",
+        "yagni.app",
+        "wtfm.com",
+        "wisry.ai",
+        "willow.co",
+        "wisp.com",
+        "wingbits.com",
+        "winneradspy.com",
         "agentsky.co",
-        "capcut.com",
-        "conversational.com",
-        "heyvid.ai",
-        "lightning.ai",
-        "notebooks.com",
-        "openobserve.ai",
-        "quickcompare.ai",
-        "tile.ai",
-        "unterm.app"
+        "interactive.ai",
+        "one.ai",
+        "enterpilot.io",
+        "heyvid.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -111,11 +133,9 @@
     {
       "key": "observations.competitors",
       "label": "竞品",
-      "missing": 1,
-      "missingRatio": 9,
-      "missingDomains": [
-        "agentsky.co"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -123,12 +143,17 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 3,
-      "missingRatio": 27,
+      "missing": 8,
+      "missingRatio": 32,
       "missingDomains": [
+        "zush.ai",
+        "zenmux.ai",
+        "yoroll.ai",
+        "wonder.io",
+        "wtfm.com",
+        "wisp.com",
         "agentsky.co",
-        "quickcompare.ai",
-        "tile.ai"
+        "enterpilot.io"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -137,20 +162,18 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 1,
-      "missingRatio": 9,
-      "missingDomains": [
-        "agentsky.co"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 2,
-      "invalidRatio": 18,
+      "invalidRatio": 8,
       "invalidSamples": [
         {
-          "domain": "onair.io",
+          "domain": "yourdatingassistant.com",
           "reason": "页面结构缺 H1"
         },
         {
-          "domain": "notebooks.com",
+          "domain": "wisry.ai",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -158,11 +181,9 @@
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 1,
-      "missingRatio": 9,
-      "missingDomains": [
-        "agentsky.co"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -170,11 +191,9 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 1,
-      "missingRatio": 9,
-      "missingDomains": [
-        "agentsky.co"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -182,11 +201,9 @@
     {
       "key": "aiInsight",
       "label": "AI 叙事",
-      "missing": 1,
-      "missingRatio": 9,
-      "missingDomains": [
-        "agentsky.co"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -195,15 +212,15 @@
       "key": "performanceInsight",
       "label": "AI 判断",
       "missing": 1,
-      "missingRatio": 9,
+      "missingRatio": 4,
       "missingDomains": [
-        "agentsky.co"
+        "yourdatingassistant.com"
       ],
       "invalid": 1,
-      "invalidRatio": 9,
+      "invalidRatio": 4,
       "invalidSamples": [
         {
-          "domain": "openobserve.ai",
+          "domain": "zeroclick.ai",
           "reason": "四要素缺 1 项"
         }
       ]
@@ -212,131 +229,33 @@
   "entryIssues": [],
   "items": [
     {
-      "domain": "onair.io",
-      "name": "AI agents can now call you",
+      "domain": "zoodata.ai",
+      "name": "ZooData",
       "tier": "watch",
       "stage": "enriched",
       "monthlyVisits": 0,
-      "gapCount": 3,
+      "gapCount": 4,
       "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
         "trafficMetrics.organicSearchVisits",
         "geoDistribution",
-        "keywords"
-      ],
-      "issueCount": 2,
-      "issues": [
-        {
-          "key": "trafficMetrics.monthlyVisits",
-          "label": "月访问量",
-          "reason": "月访问量为 0 或负数"
-        },
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "agentsky.co",
-      "name": "AgentSky",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 1309,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "capcut.com",
-      "name": "CapCut AI Suite",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 54700686,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "conversational.com",
-      "name": "Conversational AI 2.0 From ElevenLabs",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 2280,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "heyvid.ai",
-      "name": "Heyvid",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 155870,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "lightning.ai",
-      "name": "Lightning V3",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 272562,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "notebooks.com",
-      "name": "Notebooks in Gemini",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 14804,
-      "gapCount": 1,
-      "gaps": [
         "keywords"
       ],
       "issueCount": 1,
       "issues": [
         {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
         }
       ]
     },
     {
-      "domain": "openobserve.ai",
-      "name": "OpenObserve",
-      "tier": "core",
+      "domain": "zeroclick.ai",
+      "name": "ZeroClick",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 118573,
+      "monthlyVisits": 7747,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -351,13 +270,14 @@
       ]
     },
     {
-      "domain": "quickcompare.ai",
-      "name": "QuickCompare by Trismik",
+      "domain": "zush.ai",
+      "name": "Zush",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 1401,
-      "gapCount": 2,
+      "monthlyVisits": 1475,
+      "gapCount": 3,
       "gaps": [
+        "geoDistribution",
         "keywords",
         "pricing"
       ],
@@ -365,11 +285,24 @@
       "issues": []
     },
     {
-      "domain": "tile.ai",
-      "name": "Tile",
+      "domain": "zencoder.ai",
+      "name": "Zencoder",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 1814,
+      "monthlyVisits": 64881,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "zenmux.ai",
+      "name": "ZenMux",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 444394,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -379,11 +312,288 @@
       "issues": []
     },
     {
-      "domain": "unterm.app",
-      "name": "Unterm",
+      "domain": "yournextstore.com",
+      "name": "AI-Native Ecommerce Platform",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 29195,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "zero.ai",
+      "name": "Zero",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 7191,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "youart.ai",
+      "name": "YouArt",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 315486,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "yoroll.ai",
+      "name": "AI Interactive Game Creator",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 42962,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "yourdatingassistant.com",
+      "name": "AI Dating Assistant",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2218,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "wonder.io",
+      "name": "Wonder.io",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 5330,
+      "monthlyVisits": 1858,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "wizstar.com",
+      "name": "wizstar.com",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 99600,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "yarn.so",
+      "name": "Yarn",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1414,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "yagni.app",
+      "name": "YAGNI: Stop shaving yaks. Hire one.",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 3711,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "wtfm.com",
+      "name": "WTFM",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 8559,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "wisry.ai",
+      "name": "Wisry",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2136,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "willow.co",
+      "name": "Willow",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 19026,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "wisp.com",
+      "name": "wisp.com",
+      "tier": "reject",
+      "stage": "enriched",
+      "monthlyVisits": 12491,
+      "gapCount": 3,
+      "gaps": [
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "wingbits.com",
+      "name": "wingbits.com",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 77091,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "winneradspy.com",
+      "name": "Winneradspy",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 21772,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agentsky.co",
+      "name": "AgentSky",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
+    },
+    {
+      "domain": "interactive.ai",
+      "name": "Interactive Simulations in Gemini",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 9818,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "one.ai",
+      "name": "One",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 9862,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "enterpilot.io",
+      "name": "GoModel",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1322,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "heyvid.ai",
+      "name": "Heyvid",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 155870,
       "gapCount": 1,
       "gaps": [
         "keywords"
