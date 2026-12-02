@@ -18,7 +18,6 @@ import {
   paywayLabel,
   percentileLabel,
   growthLabel,
-  checkoutLabel,
   signalDelta,
   priceLabel,
 } from "../../lib/revenue-labels";
@@ -141,12 +140,7 @@ const channelRows = channels
             <dt class="text-ink-muted">收款方式</dt>
             <dd class="text-right text-ink">{payway || <span class="text-ink-muted">未检测到</span>}</dd>
           </div>
-          {checkoutLabel(c.checkout) && (c.payment ?? []).length === 0 && (
-            <div class="flex items-baseline justify-between gap-3">
-              <dt class="text-ink-muted">结账形态</dt>
-              <dd class="text-right text-ink">{checkoutLabel(c.checkout)}</dd>
-            </div>
-          )}
+          
           <div class="flex items-baseline justify-between gap-3">
             <dt class="text-ink-muted">套餐档数</dt>
             <dd class="text-right text-ink">{c.priceTiers?.length ? `${c.priceTiers.length} 档` : "—"}</dd>
