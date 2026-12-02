@@ -1,16 +1,14 @@
 {
-  "generatedAt": "2026-12-02T07:58:29.200Z",
-  "total": 17,
-  "itemsWithIssues": 0,
+  "generatedAt": "2026-12-02T09:02:55.228Z",
+  "total": 30,
+  "itemsWithIssues": 8,
   "dimensions": [
     {
       "key": "description",
       "label": "简介",
-      "missing": 1,
-      "missingRatio": 6,
-      "missingDomains": [
-        "aethermug.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -31,15 +29,24 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 2,
+      "invalidRatio": 7,
+      "invalidSamples": [
+        {
+          "domain": "uselink.app",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "onair.io",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
     },
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
       "missing": 1,
-      "missingRatio": 6,
+      "missingRatio": 3,
       "missingDomains": [
         "uselink.app"
       ],
@@ -50,22 +57,9 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 12,
-      "missingRatio": 71,
-      "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -73,21 +67,11 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 12,
-      "missingRatio": 71,
+      "missing": 2,
+      "missingRatio": 7,
       "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
         "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
+        "onair.io"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -96,21 +80,13 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 12,
-      "missingRatio": 71,
+      "missing": 4,
+      "missingRatio": 13,
       "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
         "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
+        "uselink.app",
+        "upsolve.com",
+        "onair.io"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -119,25 +95,38 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 17,
+      "missing": 30,
       "missingRatio": 100,
       "missingDomains": [
-        "lechat.com",
-        "diabrowser.com",
-        "catdoes.com",
-        "portfoliolab.ai",
+        "vantage.com",
+        "valin.com",
+        "uxia.com",
+        "userology.co",
+        "valley.com",
+        "uselink.app",
+        "upsolve.com",
+        "toolfinder.com",
+        "todai.com",
+        "tooljet.com",
+        "tines.com",
+        "tidy.com",
+        "timeless.com",
+        "thunai.ai",
+        "throxy.com",
+        "theysaid.io",
+        "tencent.ai",
+        "textkit.com",
+        "testsprite.com",
+        "tendor.ai",
+        "termiprotocol.com",
+        "tendem.ai",
+        "tellers.ai",
+        "telescope.co",
+        "aethermug.com",
+        "onair.io",
+        "affiliate.com",
         "addness.com",
         "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com",
         "heyvid.ai"
       ],
       "invalid": 0,
@@ -147,22 +136,9 @@
     {
       "key": "observations.competitors",
       "label": "竞品",
-      "missing": 12,
-      "missingRatio": 71,
-      "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -170,22 +146,23 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 13,
-      "missingRatio": 76,
+      "missing": 14,
+      "missingRatio": 47,
       "missingDomains": [
-        "lechat.com",
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
+        "vantage.com",
         "valin.com",
-        "valley.com",
-        "vantage.com"
+        "uxia.com",
+        "userology.co",
+        "todai.com",
+        "timeless.com",
+        "throxy.com",
+        "theysaid.io",
+        "tencent.ai",
+        "textkit.com",
+        "tendor.ai",
+        "telescope.co",
+        "aethermug.com",
+        "affiliate.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -194,45 +171,52 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 12,
-      "missingRatio": 71,
-      "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
-      ],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
+      "invalid": 8,
+      "invalidRatio": 27,
+      "invalidSamples": [
+        {
+          "domain": "valley.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "uselink.app",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "todai.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "timeless.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "tencent.ai",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "textkit.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "aethermug.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "onair.io",
+          "reason": "页面结构缺 H1"
+        }
+      ]
     },
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 12,
-      "missingRatio": 71,
-      "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -240,22 +224,9 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 12,
-      "missingRatio": 71,
-      "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -263,22 +234,9 @@
     {
       "key": "aiInsight",
       "label": "AI 叙事",
-      "missing": 12,
-      "missingRatio": 71,
-      "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -286,22 +244,9 @@
     {
       "key": "performanceInsight",
       "label": "AI 判断",
-      "missing": 12,
-      "missingRatio": 71,
-      "missingDomains": [
-        "addness.com",
-        "adomate.com",
-        "aethermug.com",
-        "affiliate.com",
-        "onair.io",
-        "upsolve.com",
-        "uselink.app",
-        "userology.co",
-        "uxia.com",
-        "valin.com",
-        "valley.com",
-        "vantage.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -310,11 +255,11 @@
   "entryIssues": [],
   "items": [
     {
-      "domain": "lechat.com",
-      "name": "Le Chat",
+      "domain": "vantage.com",
+      "name": "Vantage Labs",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 8127,
+      "monthlyVisits": 9444,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -324,35 +269,312 @@
       "issues": []
     },
     {
-      "domain": "diabrowser.com",
-      "name": "Dia Browser",
+      "domain": "valin.com",
+      "name": "valin.com",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 1254172,
-      "gapCount": 1,
+      "monthlyVisits": 32149,
+      "gapCount": 2,
       "gaps": [
-        "keywords"
+        "keywords",
+        "pricing"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "catdoes.com",
-      "name": "CatDoes v4",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 102089,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "portfoliolab.ai",
-      "name": "Portfolio Lab",
+      "domain": "uxia.com",
+      "name": "UXIA",
       "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1346,
+      "gapCount": 3,
+      "gaps": [
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "userology.co",
+      "name": "Userology",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 14998,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "valley.com",
+      "name": "Valley",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 735818,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "uselink.app",
+      "name": "uselink",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 2,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "upsolve.com",
+      "name": "Upsolve AI",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1482,
+      "gapCount": 2,
+      "gaps": [
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "toolfinder.com",
+      "name": "Tool Finder",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 112335,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "todai.com",
+      "name": "Todai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4464,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "tooljet.com",
+      "name": "ToolJet",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 46637,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "tines.com",
+      "name": "Tines",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 273260,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "tidy.com",
+      "name": "TIDY",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 83234,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "timeless.com",
+      "name": "Timeless",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 2352,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "thunai.ai",
+      "name": "thunai.ai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 13464,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "throxy.com",
+      "name": "throxy.com",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 42103,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "theysaid.io",
+      "name": "theysaid.io",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 36779,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "tencent.ai",
+      "name": "Tencent Hy",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 679009,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "textkit.com",
+      "name": "Textkit Greek and Latin",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 128639,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "testsprite.com",
+      "name": "AI Testing Agent & Automation Platform",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 114205,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "tendor.ai",
+      "name": "Tendor",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4683,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "termiprotocol.com",
+      "name": "termiprotocol.com",
+      "tier": "core",
       "stage": "enriched",
       "monthlyVisits": 5410,
       "gapCount": 1,
@@ -363,47 +585,41 @@
       "issues": []
     },
     {
-      "domain": "addness.com",
-      "name": "Addness",
+      "domain": "tendem.ai",
+      "name": "AI + Human Agent to Get Any Task Done",
       "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 22439,
-      "gapCount": 11,
+      "stage": "enriched",
+      "monthlyVisits": 23465,
+      "gapCount": 1,
       "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
+        "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "adomate.com",
-      "name": "Adomate",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 4354,
-      "gapCount": 11,
+      "domain": "tellers.ai",
+      "name": "tellers.ai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 44250,
+      "gapCount": 1,
       "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "telescope.co",
+      "name": "Telescope",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1914,
+      "gapCount": 2,
+      "gaps": [
         "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
+        "pricing"
       ],
       "issueCount": 0,
       "issues": []
@@ -412,230 +628,84 @@
       "domain": "aethermug.com",
       "name": "Aether Mug",
       "tier": "watch",
-      "stage": "approved",
+      "stage": "enriched",
       "monthlyVisits": 2599,
-      "gapCount": 12,
+      "gapCount": 2,
       "gaps": [
-        "description",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
         "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
+        "pricing"
       ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "affiliate.com",
-      "name": "Affiliate.com",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 32716,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
     },
     {
       "domain": "onair.io",
       "name": "AI agents can now call you",
       "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 2588,
-      "gapCount": 11,
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 3,
       "gaps": [
-        "metrics.registeredAt",
         "trafficMetrics.organicSearchVisits",
         "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
+        "keywords"
       ],
-      "issueCount": 0,
-      "issues": []
+      "issueCount": 2,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
     },
     {
-      "domain": "upsolve.com",
-      "name": "Upsolve AI",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 1482,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "uselink.app",
-      "name": "uselink",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 1496,
-      "gapCount": 12,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "userology.co",
-      "name": "Userology",
+      "domain": "affiliate.com",
+      "name": "Affiliate.com",
       "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 14998,
-      "gapCount": 11,
+      "stage": "enriched",
+      "monthlyVisits": 32716,
+      "gapCount": 2,
       "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
         "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
+        "pricing"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "uxia.com",
-      "name": "UXIA",
-      "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 1346,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "valin.com",
-      "name": "valin.com",
+      "domain": "addness.com",
+      "name": "Addness",
       "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 32149,
-      "gapCount": 11,
+      "stage": "enriched",
+      "monthlyVisits": 22439,
+      "gapCount": 1,
       "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
+        "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "valley.com",
-      "name": "Valley",
-      "tier": "core",
-      "stage": "approved",
-      "monthlyVisits": 735818,
-      "gapCount": 11,
-      "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "vantage.com",
-      "name": "Vantage Labs",
+      "domain": "adomate.com",
+      "name": "Adomate",
       "tier": "watch",
-      "stage": "approved",
-      "monthlyVisits": 9444,
-      "gapCount": 11,
+      "stage": "enriched",
+      "monthlyVisits": 4354,
+      "gapCount": 1,
       "gaps": [
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "observations.competitors",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit",
-        "aiInsight",
-        "performanceInsight"
+        "keywords"
       ],
       "issueCount": 0,
       "issues": []
