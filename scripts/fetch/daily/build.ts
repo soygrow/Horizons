@@ -22,10 +22,10 @@ import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
 
 const MODULE_NAME: Record<ModuleKey, string> = {
   headline: "今日头条",
-  tools: "拿来就能用",
+  tools: "即拿即用",
   money: "钱与机会",
   monetize: "生钱之道",
-  action: "今天就能做",
+  action: "立即行动",
 };
 
 const tierOf = (key: ModuleKey): ItemTier => (key === "headline" ? "headline" : "brief");
