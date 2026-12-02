@@ -220,22 +220,21 @@ const description =
             class="mx-4 hidden h-9 w-px shrink-0 bg-primary/35 sm:block"
           ></span>
 
+          <!-- 产出格：结构与前四格同源，用淡主色底托起，表示「这是筛出来的东西」 -->
           <a
             href="/opportunity"
             aria-label={`每周 ${WEEKLY_OPPORTUNITIES} 个机会`}
-            class="group px-2 text-center sm:px-5 lg:px-6"
+            class="group -my-1 rounded-xl border border-primary/25 bg-primary/[0.05] px-4 py-1 text-center transition duration-200 hover:border-primary/45 hover:bg-primary/[0.09] hover:shadow-[0_2px_10px_rgba(12,31,80,0.08)]"
           >
             <div
-              class="flex items-baseline justify-center gap-1 text-[1.65rem] font-bold leading-none tracking-tight text-primary tabular-nums sm:text-[2.1rem]"
+              class="text-[1.65rem] font-bold leading-none tracking-tight text-primary tabular-nums sm:text-[2.1rem]"
             >
               {WEEKLY_OPPORTUNITIES}
-              <span
-                aria-hidden="true"
-                class="text-[0.66em] font-semibold text-primary/60 transition-transform duration-200 group-hover:translate-x-0.5"
-                >→</span
-              >
             </div>
-            <div class="mt-2 whitespace-nowrap text-[11px] text-ink-secondary sm:text-xs">
+            <div
+              class="mt-1.5 flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-primary/85 sm:mt-2 sm:text-xs"
+            >
+              <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-accent"></span>
               每周机会
             </div>
           </a>
