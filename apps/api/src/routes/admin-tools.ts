@@ -26,12 +26,16 @@ import {
 } from "../lib/github";
 import { readBoardStats, type BoardStats } from "../lib/board-stats";
 import {
+  countWorkspaceStatuses,
+  type ItemStatus,
   deleteAllPublished,
   deletePublished,
   expireStaleEnriching,
   expireStalePublishing,
+  getWorkspaceItem,
   hasWorkspace,
-  listWorkspace,
+  listWorkspacePage,
+  workspaceHead,
   markEnriching,
   markPublishing,
   listEnrichingItems,
@@ -852,11 +856,6 @@ tools.get("/staging", async (c) => {
     if (released > 0) console.log(`[staging] ${released} 条发布超时，已退回「发布失败」`);
   }
 
-  const ws = await listWorkspace<Record<string, unknown> & TierInput>(c.env.DB, "tools");
-  const { updatedAt } = ws;
-  const all = ws.items;
-  const rejectedList = ws.rejected;
-
   const q = (c.req.query("q") ?? "").trim().toLowerCase();
   const tierFilter = c.req.query("tier") ?? "all";
   /**
@@ -866,14 +865,102 @@ tools.get("/staging", async (c) => {
   const source = c.req.query("source") ?? "all";
   const page = Math.max(1, Number(c.req.query("page") ?? 1) || 1);
   const pageSize = Math.min(Math.max(1, Number(c.req.query("pageSize") ?? 50) || 50), MAX_PAGE_SIZE);
+  const since = Number(c.req.query("since") ?? 0) || 0;
 
-  const rejectedSet = new Set(rejectedList.map((d) => d.toLowerCase()));
+  /*
+   * 轮询短路：先只读 1 行「这一榜最后改过的时间」。
+   *
+   * 后台每十几秒刷一次列表，但绝大多数轮次数据根本没变。以前每个轮次都要把
+   * 1000+ 行连卡片一起读出来再算一遍，一天几千次 → 逼近亿级行读，
+   * 免费额度就是被这里打穿的。没变就回 { unchanged: true }，前端保持原样。
+   */
+  const headMs = await workspaceHead(c.env.DB, "tools");
+  const updatedAt = headMs ? new Date(headMs).toISOString() : null;
+  if (since > 0 && headMs <= since) {
+    return c.json({ unchanged: true, updatedAt, total: 0, counts: {}, items: [] });
+  }
 
-  const stageOf = (t: Record<string, unknown>): string => (t.stage as string) ?? "candidate";
-  const kindOf = (t: Record<string, unknown>): "new" | "refresh" =>
-    t.kind === "refresh" ? "refresh" : "new";
+  const { byKindStatus } = await countWorkspaceStatuses(c.env.DB, "tools", q || undefined);
 
-  const mapped = all.map((t) => {
+  /** 按 status 归并计数；source 决定是否只算某个 kind */
+  const byStatus: Record<string, number> = {};
+  let scopedTotal = 0;
+  for (const [key, n] of byKindStatus) {
+    const [kind, status] = key.split("|");
+    if (source !== "all" && kind !== source) continue;
+    byStatus[status] = (byStatus[status] ?? 0) + n;
+    scopedTotal += n;
+  }
+  const sumOf = (list: readonly string[]): number =>
+    list.reduce((acc, s) => acc + (byStatus[s] ?? 0), 0);
+  const kindSum = (kind: "new" | "refresh", list: readonly string[]): number =>
+    list.reduce((acc, s) => acc + (byKindStatus.get(`${kind}|${s}`) ?? 0), 0);
+
+  /**
+   * 档位 ↔ 状态：档位就是队列的 6 个状态，一个 stage 只落一档。
+   * 待确认 / 待富化（含富化中）/ 富化失败 / 待发布（含发布中）/ 发布失败 / 发布完成。
+   * 「进行中」（enriching、publishing）不单列 —— 它们和上一档是同一件事的两个时刻。
+   */
+  const TIER_STATUSES: Record<string, readonly ItemStatus[]> = {
+    pending: ["candidate"],
+    approved: ["approved", "enriching"],
+    enrich_failed: ["enrich_failed"],
+    enriched: ["enriched", "publishing"],
+    publish_failed: ["publish_failed"],
+    published: ["published"],
+  };
+  const ALL_STATUSES: readonly ItemStatus[] = [
+    "candidate",
+    "approved",
+    "enriching",
+    "enrich_failed",
+    "enriched",
+    "publishing",
+    "publish_failed",
+    "published",
+  ];
+
+  const statuses = TIER_STATUSES[tierFilter] ?? ALL_STATUSES;
+  const tierCounts: Record<string, number> = { all: scopedTotal };
+  for (const [tier, list] of Object.entries(TIER_STATUSES)) tierCounts[tier] = sumOf(list);
+
+  /*
+   * 已发榜的排在最后：它们等人工点「处理完成」，不该盖住还在等发布的条目。
+   * 分页下推 SQL 后不能再整体排序，改成两段各取 —— published 段永远接在其余段之后，
+   * 效果与旧的「全量读 + 稳定排序」一致，但每页只碰 pageSize 行。
+   */
+  const pubStatuses = statuses.filter((s) => s === "published");
+  const restStatuses = statuses.filter((s) => s !== "published");
+  const restTotal = sumOf(restStatuses);
+  const offset = (page - 1) * pageSize;
+  const kindFilter = source === "all" ? undefined : (source as "new" | "refresh");
+
+  const pageRows: (Record<string, unknown> & TierInput)[] = [];
+  if (offset < restTotal) {
+    pageRows.push(
+      ...(await listWorkspacePage<Record<string, unknown> & TierInput>(c.env.DB, "tools", {
+        statuses: restStatuses,
+        kind: kindFilter,
+        q: q || undefined,
+        limit: pageSize,
+        offset,
+      })),
+    );
+  }
+  const need = pageSize - pageRows.length;
+  if (need > 0 && pubStatuses.length > 0) {
+    pageRows.push(
+      ...(await listWorkspacePage<Record<string, unknown> & TierInput>(c.env.DB, "tools", {
+        statuses: pubStatuses,
+        kind: kindFilter,
+        q: q || undefined,
+        limit: need,
+        offset: Math.max(0, offset - restTotal),
+      })),
+    );
+  }
+
+  const mapped = pageRows.map((t) => {
     const verdict = t.verdict as { tier?: string; reason?: string } | undefined;
     return {
       domain: t.domain,
@@ -894,99 +981,45 @@ tools.get("/staging", async (c) => {
       // 采集时的判定结果优先，缺失才回退本地兜底判定
       tier: verdict?.tier ?? tierOf(t),
       reason: verdict?.reason ?? null,
-      stage: stageOf(t),
-      kind: kindOf(t),
+      stage: (t.stage as string) ?? "candidate",
+      kind: t.kind === "refresh" ? "refresh" : "new",
       // 一律按当前卡片实时算：存值只反映上次富化那一刻，采集入库的条目根本没有
       fieldGaps: fieldGapsOf(t),
-      rejected: rejectedSet.has(String(t.domain).toLowerCase()),
+      // 列表本身不含 rejected 行（它们只能从「已拒绝」抽屉里恢复），
+      // 字段留着是为了前端按同一份类型渲染
+      rejected: false,
     };
   });
-  type StagingCandidate = (typeof mapped)[number];
 
-  /**
-   * 每个档位的判定口径：筛选与「下拉里的计数」共用同一份。
-   *
-   * 分开写迟早会漂 —— 下拉显示 3 条、点进去 0 条，用户只会以为坏了。
-   *
-   * 档位就是队列的 6 个状态，一个 stage 只落一档：
-   * 待确认 / 待富化（含富化中）/ 富化失败 / 待发布（含发布中）/ 发布失败 / 发布完成。
-   * 「进行中」（enriching、publishing）不单列 —— 它们和上一档是同一件事的两个时刻，
-   * 分开筛只会让人在两处找同一条目。
-   */
-  const matchTier = (r: StagingCandidate, tier: string): boolean => {
-    if (tier === "pending") return r.stage === "candidate";
-    if (tier === "approved") return r.stage === "approved" || r.stage === "enriching";
-    if (tier === "enrich_failed") return r.stage === "enrich_failed";
-    if (tier === "enriched") return r.stage === "enriched" || r.stage === "publishing";
-    if (tier === "publish_failed") return r.stage === "publish_failed";
-    if (tier === "published") return r.stage === "published";
-    return true;
-  };
+  // 该档位总数（含已发榜段）；当前页由两段拼接，不会超过它
+  const tierTotal = tierFilter === "all" ? scopedTotal : sumOf(statuses);
 
-  // 搜索/来源先收窄：下拉计数跟着搜索走，否则会出现「全部 43」但列表 3 条
-  const scoped = mapped.filter((r) => {
-    if (source !== "all" && r.kind !== source) return false;
-    return !(q && !r.domain.toLowerCase().includes(q) && !r.name.toLowerCase().includes(q));
-  });
-
-  /**
-   * 各档位条数：前端据此只列出「当前真的有条目」的选项 ——
-   * 队列里没有富化失败时还挂着「仅富化失败」，点开就是一张空表。
-   */
-  const tierCounts: Record<string, number> = { all: scoped.length };
-  for (const tier of [
-    "pending",
-    "approved",
-    "enrich_failed",
-    "enriched",
-    "publish_failed",
-    "published",
-  ]) {
-    tierCounts[tier] = scoped.filter((r) => matchTier(r, tier)).length;
-  }
-
-  const filtered = scoped.filter((r) => matchTier(r, tierFilter));
-
-  // 已发榜的排在最后：它们等人工点「处理完成」，不该盖住还在等发布的条目
-  const rows = [...filtered].sort(
-    (a, b) => Number(a.stage === "published") - Number(b.stage === "published"),
-  );
-
-  const start = (page - 1) * pageSize;
   return c.json({
     updatedAt,
     // 库里没有「上次采集耗时」这类元信息，updatedAt 就是最近一次落库时间
     lastRun: null,
     lastEnrich: null,
-    total: rows.length,
+    total: tierTotal,
     // 各筛选档的条数（已按搜索/来源收窄）：前端下拉只列有货的档位
     counts: tierCounts,
-    // pending = 还没确认收录的（含判定为 reject 的）
-    pending: all.filter((t) => stageOf(t) === "candidate").length,
-    approved: all.filter((t) => stageOf(t) === "approved").length,
+    pending: byStatus.candidate ?? 0,
+    approved: byStatus.approved ?? 0,
     // 富化中单独计数：这些条目会被占住，不能重复选，也不该算进「待富化」里
-    enriching: all.filter((t) => stageOf(t) === "enriching").length,
-    enrichFailed: all.filter((t) => stageOf(t) === "enrich_failed").length,
-    enriched: all.filter((t) => stageOf(t) === "enriched").length,
+    enriching: byStatus.enriching ?? 0,
+    enrichFailed: byStatus.enrich_failed ?? 0,
+    enriched: byStatus.enriched ?? 0,
     // 发布三态单独计数：发布中占位、发布失败可重发、已发榜等「处理完成」
-    publishing: all.filter((t) => stageOf(t) === "publishing").length,
-    publishFailed: all.filter((t) => stageOf(t) === "publish_failed").length,
-    published: all.filter((t) => stageOf(t) === "published").length,
-    rejected: rejectedList.length,
+    publishing: byStatus.publishing ?? 0,
+    publishFailed: byStatus.publish_failed ?? 0,
+    published: byStatus.published ?? 0,
+    rejected: byStatus.rejected ?? 0,
     // 「线上榜单」tab 顶部的「更新待审核」红点：只算 refresh 且已跑完的
-    refreshPending: all.filter(
-      (t) =>
-        kindOf(t) === "refresh" &&
-        (stageOf(t) === "enriched" || stageOf(t) === "publish_failed"),
-    ).length,
-    refreshPublished: all.filter((t) => kindOf(t) === "refresh" && stageOf(t) === "publishing")
-      .length,
-    newPending: all.filter(
-      (t) => kindOf(t) === "new" && (stageOf(t) === "enriched" || stageOf(t) === "publish_failed"),
-    ).length,
+    refreshPending: kindSum("refresh", ["enriched", "publish_failed"]),
+    refreshPublished: kindSum("refresh", ["publishing"]),
+    newPending: kindSum("new", ["enriched", "publish_failed"]),
     page,
     pageSize,
-    items: rows.slice(start, start + pageSize),
+    items: mapped,
   });
 });
 
@@ -1026,17 +1059,19 @@ tools.post("/staging/done", async (c) => {
 tools.get("/staging/:domain", async (c) => {
   const domain = c.req.param("domain").toLowerCase();
 
-  const ws = await listWorkspace<Record<string, unknown>>(c.env.DB, "tools");
-  const items = ws.items;
-  const rejectedList = ws.rejected;
-
-  const tool = items.find((t) => String(t.domain).toLowerCase() === domain);
-  if (!tool) return c.json({ error: "not_found" }, 404);
+  // 点查：以前为了取这一条把整榜读出来（1133 行 × 每行 1–3KB）
+  const { item, rejected } = await getWorkspaceItem<Record<string, unknown>>(
+    c.env.DB,
+    "tools",
+    domain,
+  );
+  if (rejected) return c.json({ error: "rejected" }, 404);
+  if (!item) return c.json({ error: "not_found" }, 404);
 
   return c.json({
-    tool,
-    tier: tierOf(tool as unknown as TierInput),
-    rejected: rejectedList.includes(domain),
+    tool: item,
+    tier: tierOf(item as unknown as TierInput),
+    rejected: false,
   });
 });
 
@@ -1069,8 +1104,16 @@ tools.post("/staging/reject", async (c) => {
   );
   if (changed === 0) return c.json({ error: "not_found" }, 404);
 
-  const ws = await listWorkspace(c.env.DB, "tools");
-  return c.json({ ok: true, rejected: ws.rejected.length, pending: ws.items.length });
+  // 回显只为了更新两个数字，分组计数就够；不用把整榜卡片重新读一遍
+  const counts = await countWorkspaceStatuses(c.env.DB, "tools");
+  const countOf = (s: string): number =>
+    (counts.byKindStatus.get(`new|${s}`) ?? 0) + (counts.byKindStatus.get(`refresh|${s}`) ?? 0);
+  return c.json({
+    ok: true,
+    rejected: countOf("rejected"),
+    // 与列表的 total 同口径：非 rejected、非 discarded
+    pending: counts.total - countOf("rejected") - countOf("discarded"),
+  });
 });
 
 /**
@@ -1102,12 +1145,14 @@ tools.post("/staging/approve", async (c) => {
   );
   if (changed === 0) return c.json({ error: "not_found" }, 404);
 
-  const ws = await listWorkspace<Record<string, unknown>>(c.env.DB, "tools");
+  const counts = await countWorkspaceStatuses(c.env.DB, "tools");
+  const countOf = (s: string): number =>
+    (counts.byKindStatus.get(`new|${s}`) ?? 0) + (counts.byKindStatus.get(`refresh|${s}`) ?? 0);
   return c.json({
     ok: true,
     changed,
-    approved: ws.items.filter((t) => t.stage === "approved").length,
-    enriched: ws.items.filter((t) => t.stage === "enriched").length,
+    approved: countOf("approved"),
+    enriched: countOf("enriched"),
   });
 });
 
@@ -1449,8 +1494,11 @@ tools.get("/listed/:domain", async (c) => {
   const listed = rows.find((r) => r.item_key.toLowerCase() === domain);
   if (!listed) return c.json({ error: "not_listed", message: "该域名不在当前线上榜单" }, 404);
 
-  const ws = await listWorkspace<Record<string, unknown>>(c.env.DB, "tools");
-  const fresh = ws.items.find((t) => String(t.domain).toLowerCase() === domain) ?? null;
+  const { item: fresh } = await getWorkspaceItem<Record<string, unknown>>(
+    c.env.DB,
+    "tools",
+    domain,
+  );
   const freshKind = fresh && fresh.kind === "refresh" ? "refresh" : fresh ? "new" : null;
 
   const pick = (t: Record<string, unknown> | null) => {
@@ -1828,19 +1876,20 @@ tools.get("/raw", async (c) => {
  */
 tools.get("/publish/preview", async (c) => {
   // 候选池与两份报告都读库：不依赖 GitHub 凭据，也不会读到过期的文件
-  const ws = await listWorkspace<Record<string, unknown>>(c.env.DB, "tools");
+  // 预览只需要各状态条数：以前把整榜卡片读出来再 filter 计数，一次几万行读
+  const counts = await countWorkspaceStatuses(c.env.DB, "tools");
+  const countOf = (s: string): number =>
+    (counts.byKindStatus.get(`new|${s}`) ?? 0) + (counts.byKindStatus.get(`refresh|${s}`) ?? 0);
   const [stats, audit] = await Promise.all([
     loadReport<Record<string, unknown>>(c.env, "tools-stats"),
     loadReport<Record<string, unknown>>(c.env, "tools-audit"),
   ]);
 
-  const items = ws.items;
-  const stageOf = (t: Record<string, unknown>): string => (t.stage as string) ?? "candidate";
-  const enriched = items.filter((t) => stageOf(t) === "enriched").length;
-  const approved = items.filter((t) => stageOf(t) === "approved").length;
-  const candidates = items.filter((t) => stageOf(t) === "candidate").length;
+  const enriched = countOf("enriched");
+  const approved = countOf("approved");
+  const candidates = countOf("candidate");
   // 发布失败的也能再发一次，一起算进「可发榜」
-  const publishFailed = items.filter((t) => stageOf(t) === "publish_failed").length;
+  const publishFailed = countOf("publish_failed");
   // 只有已富化的条目才会被 publish-tools.ts 合并进榜单
   const pending = enriched + publishFailed;
   const s = (stats ?? undefined) as
@@ -1870,7 +1919,7 @@ tools.get("/publish/preview", async (c) => {
     enriched,
     publishFailed,
     candidates,
-    rejected: ws.rejected.length,
+    rejected: countOf("rejected"),
     stats,
     estimate: s
       ? {

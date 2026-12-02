@@ -359,6 +359,29 @@ function parse<T>(raw: string | null): T | null {
 }
 
 /**
+ * 一行 board_items → 后台要的条目对象。
+ *
+ * status / kind 以列为唯一真相：卡片里的 stage 是采集那一刻的旧值，
+ * 不覆盖的话后台点了「确认收录」再刷新还是待审。
+ */
+function toItem<T>(row: BoardItemRow): T {
+  const card = parse<T>(row.card);
+  if (card && typeof card === "object") {
+    (card as Record<string, unknown>).stage = row.status;
+    (card as Record<string, unknown>).kind = row.kind === "refresh" ? "refresh" : "new";
+    return card;
+  }
+  // 没有卡片时至少保留可用的最小结构，避免后台整行消失
+  return {
+    itemKey: row.item_key,
+    name: row.name,
+    url: row.url,
+    stage: row.status,
+    kind: row.kind ?? "new",
+  } as T;
+}
+
+/**
  * 读某榜的整个工作区。
  *
  * 返回结构与原来的 staging 文件对齐（items + rejected），
@@ -397,24 +420,7 @@ export async function listWorkspace<T = Record<string, unknown>>(
     }
     // 整批废弃的候选：既非可发布、也非「已拒绝单条」，从候选池视角直接隐藏
     if (row.status === "discarded") continue;
-    const card = parse<T>(row.card);
-    if (card && typeof card === "object") {
-      // status 列才是唯一真相：卡片里的 stage 是采集时的旧值，必须覆盖掉，
-      // 否则后台点了「确认收录」再刷新还是待审
-      (card as Record<string, unknown>).stage = row.status;
-      // kind 同理以列为准：卡片里的值可能来自上一次富化
-      (card as Record<string, unknown>).kind = row.kind === "refresh" ? "refresh" : "new";
-      items.push(card);
-    } else {
-      // 没有卡片时至少保留可用的最小结构，避免后台整行消失
-      items.push({
-        itemKey: row.item_key,
-        name: row.name,
-        url: row.url,
-        stage: row.status,
-        kind: row.kind ?? "new",
-      } as T);
-    }
+    items.push(toItem<T>(row));
   }
 
   return {
@@ -423,6 +429,132 @@ export async function listWorkspace<T = Record<string, unknown>>(
     updatedAt: latest ? new Date(latest).toISOString() : null,
     lastRun: null,
   };
+}
+
+/**
+ * 这一榜最后一次落库的时间（epoch ms），没有数据时为 0。
+ *
+ * 走 idx_items_board_updated (board, updated_at DESC)：索引尾部一次点查，读 1 行。
+ * 后台轮询先问它「变过没有」——没变就直接返回空响应，
+ * 不必把上千行卡片重新读一遍再丢掉（那正是每天 9.4M 行读的来源）。
+ */
+export async function workspaceHead(db: D1Database, board: string): Promise<number> {
+  const row = await db
+    .prepare("SELECT updated_at FROM board_items WHERE board = ? ORDER BY updated_at DESC LIMIT 1")
+    .bind(board)
+    .first<{ updated_at: number }>()
+    .catch(() => null);
+  return row?.updated_at ?? 0;
+}
+
+/** 点查单条：后台详情抽屉、拒绝/恢复后的回显都只需要这一条 */
+export async function getWorkspaceItem<T = Record<string, unknown>>(
+  db: D1Database,
+  board: string,
+  itemKey: string,
+): Promise<{ item: T | null; rejected: boolean }> {
+  const row = await db
+    .prepare(
+      "SELECT item_key, status, kind, name, url, cats, judge, card, updated_at" +
+        "  FROM board_items WHERE board = ? AND item_key = ?",
+    )
+    .bind(board, itemKey)
+    .first<BoardItemRow>();
+  if (!row) return { item: null, rejected: false };
+  if (row.status === "rejected") return { item: null, rejected: true };
+  if (row.status === "discarded") return { item: null, rejected: false };
+  return { item: toItem<T>(row), rejected: false };
+}
+
+export interface WorkspaceCounts {
+  /** key = `${kind}|${status}`，kind 已归一到 new / refresh */
+  byKindStatus: Map<string, number>;
+  /** 该榜全部行（含 rejected） */
+  total: number;
+}
+
+/**
+ * 按 kind + status 分组计数，不读 card。
+ *
+ * 走 idx_items_kind (board, kind, status, updated_at DESC) 覆盖索引：
+ * 后台下拉里的「待确认 12 / 待发布 3」只需要计数，不需要把每行几 KB 的卡片捞出来。
+ */
+export async function countWorkspaceStatuses(
+  db: D1Database,
+  board: string,
+  q?: string,
+): Promise<WorkspaceCounts> {
+  const where = ["board = ?"];
+  const args: unknown[] = [board];
+  if (q) {
+    where.push("(lower(item_key) LIKE ? OR lower(name) LIKE ?)");
+    args.push(`%${q}%`, `%${q}%`);
+  }
+  const { results } = await db
+    .prepare(
+      `SELECT kind, status, COUNT(*) AS n
+         FROM board_items
+        WHERE ${where.join(" AND ")}
+        GROUP BY kind, status`,
+    )
+    .bind(...args)
+    .all<{ kind: string | null; status: string; n: number }>();
+
+  const byKindStatus = new Map<string, number>();
+  let total = 0;
+  for (const r of results ?? []) {
+    const kind = r.kind === "refresh" ? "refresh" : "new";
+    byKindStatus.set(`${kind}|${r.status}`, Number(r.n ?? 0));
+    total += Number(r.n ?? 0);
+  }
+  return { byKindStatus, total };
+}
+
+export interface WorkspacePageQuery {
+  /** 命中的状态集合（由后台档位映射而来，全部是白名单常量） */
+  statuses: readonly ItemStatus[];
+  kind?: "new" | "refresh";
+  q?: string;
+  limit: number;
+  offset: number;
+}
+
+/**
+ * 只取一页，把筛选与分页下推到 SQL。
+ *
+ * 原来 GET /admin/tools/staging 是「整榜读出来 → JS 里 filter → slice」，
+ * 每次请求都是 1000+ 行 × 每行 1–3KB 卡片，一天几千次轮询直接把额度打爆。
+ */
+export async function listWorkspacePage<T = Record<string, unknown>>(
+  db: D1Database,
+  board: string,
+  query: WorkspacePageQuery,
+): Promise<T[]> {
+  const where = ["board = ?", `status IN (${query.statuses.map(() => "?").join(",")})`];
+  const args: unknown[] = [board, ...query.statuses];
+  if (query.kind) {
+    where.push("kind = ?");
+    args.push(query.kind);
+  }
+  if (query.q) {
+    where.push("(lower(item_key) LIKE ? OR lower(name) LIKE ?)");
+    args.push(`%${query.q}%`, `%${query.q}%`);
+  }
+
+  const { results } = await db
+    .prepare(
+      `SELECT item_key, status, kind, name, url, cats, judge, card, updated_at
+         FROM board_items
+        WHERE ${where.join(" AND ")}
+        ORDER BY updated_at DESC
+        LIMIT ? OFFSET ?`,
+    )
+    .bind(...args, query.limit, query.offset)
+    .all<BoardItemRow>();
+
+  const out: T[] = [];
+  for (const row of results ?? []) out.push(toItem<T>(row));
+  return out;
 }
 
 /** 库中该榜是否已有数据 —— 调用方据此决定要不要回落到文件 */

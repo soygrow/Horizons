@@ -91,6 +91,8 @@ interface StagingRow {
 }
 
 interface StagingResp {
+  /** 轮询短路命中：数据没变，其余字段为空，前端保持现状即可 */
+  unchanged?: boolean;
   updatedAt: string | null;
   lastRun: { at: string; requested: number; added: number; skipped: number; enriched: number } | null;
   total: number;
@@ -1716,15 +1718,24 @@ async function loadJobs(): Promise<void> {
   }
 }
 
-async function loadStaging(): Promise<void> {
+async function loadStaging(opts: { poll?: boolean } = {}): Promise<void> {
   const params = new URLSearchParams({
     page: String(state.page),
     pageSize: "50",
     tier: state.tier,
   });
   if (state.q) params.set("q", state.q);
+  /*
+   * 轮询时带上「上次看到的最新落库时间」：服务端先只读 1 行比对，
+   * 没变就回 unchanged —— 后台开着不动不再每秒几千行地空转。
+   */
+  const since = state.staging?.updatedAt ? Date.parse(state.staging.updatedAt) : 0;
+  if (opts.poll && since > 0) params.set("since", String(since));
+
   try {
-    renderStaging(await apiGet<StagingResp>(`/tools/staging?${params.toString()}`));
+    const data = await apiGet<StagingResp>(`/tools/staging?${params.toString()}`);
+    if (data.unchanged) return;
+    renderStaging(data);
   } catch (e) {
     $("tools-staging-meta").textContent = `读取失败：${e instanceof Error ? e.message : String(e)}`;
   }
@@ -1749,14 +1760,15 @@ async function loadFieldReport(): Promise<void> {
   }
 }
 
-/** 有任务在跑就每 12 秒刷一次，跑完自动停 */
+/** 有任务在跑就每 20 秒刷一次，跑完自动停 */
 function schedulePolling(shouldRun: boolean): void {
   if (shouldRun && !state.polling) {
     state.polling = window.setInterval(() => {
       void loadJobs();
       void loadOverview();
-      void loadStaging();
-    }, 12_000);
+      // 队列用 since 增量：没变化时服务端只读 1 行就返回
+      void loadStaging({ poll: true });
+    }, 20_000);
   } else if (!shouldRun && state.polling) {
     window.clearInterval(state.polling);
     state.polling = undefined;
