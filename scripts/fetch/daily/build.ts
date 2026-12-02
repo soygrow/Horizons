@@ -22,7 +22,7 @@ import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
 
 const MODULE_NAME: Record<ModuleKey, string> = {
   headline: "今日头条",
-  tools: "能直接用的",
+  tools: "拿来就能用",
   money: "钱与机会",
   monetize: "生钱之道",
   action: "今天就能做",

@@ -248,7 +248,7 @@ export function digestByDate(date: string): Digest | null {
 
 export const MODULE_META: Record<ModuleKey, { no: string; name: string }> = {
   headline: { no: "01", name: "今日头条" },
-  tools: { no: "02", name: "能直接用的" },
+  tools: { no: "02", name: "拿来就能用" },
   money: { no: "03", name: "钱与机会" },
   monetize: { no: "04", name: "生钱之道" },
   action: { no: "05", name: "今天就能做" },
