@@ -220,11 +220,11 @@ const description =
             class="mx-4 hidden h-9 w-px shrink-0 bg-primary/35 sm:block"
           ></span>
 
-          <!-- 产出格：结构与前四格同源，用淡主色底托起，表示「这是筛出来的东西」 -->
+          <!-- 产出格：结构与前四格同源，用淡主色底托起，边框加一道流光表示「这 5 个机会是活的」 -->
           <a
             href="/opportunity"
             aria-label={`每周 ${WEEKLY_OPPORTUNITIES} 个机会`}
-            class="group -my-1 rounded-xl border border-primary/25 bg-primary/[0.05] px-4 py-1 text-center transition duration-200 hover:border-primary/45 hover:bg-primary/[0.09] hover:shadow-[0_2px_10px_rgba(12,31,80,0.08)]"
+            class="flow-ring group relative -my-1 overflow-hidden rounded-xl border border-primary/25 bg-primary/[0.05] px-4 py-1 text-center transition duration-200 hover:border-primary/45 hover:bg-primary/[0.09] hover:shadow-[0_2px_10px_rgba(12,31,80,0.08)]"
           >
             <div
               class="text-[1.65rem] font-bold leading-none tracking-tight text-primary tabular-nums sm:text-[2.1rem]"
@@ -311,3 +311,52 @@ const description =
     </BoardSection>
   </div>
 </Base>
+
+<style>
+  /* 产出格四边流光：一道光沿边框绕圈，暗示「这 5 个机会是本周期新筛出来的」 */
+  @property --flow-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  .flow-ring::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(
+      from var(--flow-angle),
+      transparent 0deg,
+      transparent 225deg,
+      color-mix(in srgb, var(--color-primary) 30%, transparent) 265deg,
+      var(--color-primary) 312deg,
+      var(--color-primary) 338deg,
+      transparent 352deg
+    );
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-primary) 60%, transparent));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: flow-ring-spin 3.6s linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes flow-ring-spin {
+    to {
+      --flow-angle: 360deg;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flow-ring::after {
+      animation: none;
+    }
+  }
+</style>
