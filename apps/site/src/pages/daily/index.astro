@@ -74,12 +74,6 @@ const sources = [
   { name: "科技媒体", detail: "The Verge · Ars Technica · BBC · MIT 科技评论" },
 ];
 
-const faqs = [
-  { q: "以后会收费吗？", a: "现在免费开放，不登录也能看完整一期。转订阅后每日正文会进入付费范围，但每条原始链接始终公开可点 —— 你随时能自己核对。" },
-  { q: "会不会出现 AI 编造的内容？", a: "标题、详情和「为什么重要」由模型生成，但只基于抓到的原文与摘要；参数、金额、用户数这类数字没有来源就不写。拿不出一手材料的条目直接不发，看到的每一条都能点回原文。" },
-  { q: "和 AI 工具榜、GitHub 榜是什么关系？", a: "榜单回答「现在什么在涨」，情报回答「今天发生了什么」。情报里提到的项目和工具会链接回对应榜单条目。" },
-  { q: "每天要看多久？", a: "头条每条是完整分析，挑 2-3 条读约 5 分钟；工具与商业扫一眼标题即可。" },
-];
 ---
 
 <Base title={title} description={description}>
@@ -332,26 +326,6 @@ const faqs = [
           </li>
         ))}
       </ul>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section class="border-t border-border/60 bg-surface/40">
-    <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
-      <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">开始之前，你可能想问</h2>
-      <div class="mt-6 max-w-3xl space-y-3">
-        {faqs.map((f) => (
-          <details class="group rounded-xl border border-border bg-surface">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-ink">
-              {f.q}
-              <svg class="h-4 w-4 shrink-0 text-ink-muted transition group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-              </svg>
-            </summary>
-            <p class="px-5 pb-4 text-sm leading-relaxed text-ink-secondary">{f.a}</p>
-          </details>
-        ))}
-      </div>
     </div>
   </section>
 
