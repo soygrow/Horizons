@@ -53,8 +53,8 @@ const boards = [
   },
 ];
 
-/** 四个榜单加起来，就是每周交叉验证的素材池 */
-const materialTotal = boards.reduce((sum, b) => sum + b.count, 0);
+/** 四个榜单是原料，每周固定只交出 5 个机会 */
+const WEEKLY_OPPORTUNITIES = 5;
 
 /** 趋势词名次：trendRows 已按趋势强度排序，下标 + 1 即真实名次 */
 const trendRank = new Map(trendRows.map((r, i) => [r.slug, i + 1]));
@@ -186,43 +186,58 @@ const description =
 
       <!-- 各榜单实时规模（榜单数据变化 → 这里同步变化） -->
       <div class="mx-auto mt-8 w-full sm:mt-10">
+        <!-- 前四格是原料规模，第五格是产出；同构但用主色 + 箭头区分 -->
         <div
-          class="mx-auto grid w-fit grid-cols-2 gap-x-6 gap-y-6 sm:flex sm:items-start sm:justify-center sm:gap-0 sm:divide-x sm:divide-border"
+          class="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-center sm:gap-0"
         >
-          {
-            boards.map((b) => (
-              <a
-                href={b.href}
-                aria-label={`${b.label}：${b.count} ${b.unit}`}
-                class="group px-2 text-center sm:px-5 lg:px-6"
-              >
-                <div class="text-[1.65rem] font-bold leading-none tracking-tight text-ink tabular-nums transition duration-200 group-hover:text-primary sm:text-[2.1rem]">
-                  {b.count}
-                </div>
-                <div class="mt-2 whitespace-nowrap text-[11px] text-ink-secondary sm:text-xs">
-                  {b.unit}
-                </div>
-              </a>
-            ))
-          }
-        </div>
+          <div
+            class="grid w-fit grid-cols-2 gap-x-6 gap-y-6 sm:flex sm:items-center sm:gap-0 sm:divide-x sm:divide-border"
+          >
+            {
+              boards.map((b) => (
+                <a
+                  href={b.href}
+                  aria-label={`${b.label}：${b.count} ${b.unit}`}
+                  class="group px-2 text-center sm:px-5 lg:px-6"
+                >
+                  <div class="text-[1.65rem] font-bold leading-none tracking-tight text-ink tabular-nums transition duration-200 group-hover:text-primary sm:text-[2.1rem]">
+                    {b.count}
+                  </div>
+                  <div class="mt-2 whitespace-nowrap text-[11px] text-ink-secondary sm:text-xs">
+                    {b.unit}
+                  </div>
+                </a>
+              ))
+            }
+          </div>
 
-        <!-- 素材 → 机会：四个榜单是原料，交叉验证后每周只留 5 条 -->
-        <div class="mt-5 flex flex-col items-center sm:mt-6">
           <span
             aria-hidden="true"
-            class="h-4 w-px bg-gradient-to-b from-border-strong/70 to-primary/50"
+            class="h-4 w-px bg-gradient-to-b from-border-strong/70 to-primary/50 sm:hidden"
           ></span>
+          <span
+            aria-hidden="true"
+            class="mx-4 hidden h-9 w-px shrink-0 bg-primary/35 sm:block"
+          ></span>
+
           <a
             href="/opportunity"
-            class="group mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-surface px-3.5 py-1.5 text-[12px] leading-none text-ink-secondary shadow-[0_1px_2px_rgba(12,31,80,0.05)] transition duration-200 hover:border-primary/50 hover:bg-primary/[0.04] hover:text-ink"
+            aria-label={`每周 ${WEEKLY_OPPORTUNITIES} 个机会`}
+            class="group px-2 text-center sm:px-5 lg:px-6"
           >
-            <span class="tabular-nums">{materialTotal.toLocaleString("en-US")}</span>
-            <span>条素材，交叉验证后每周只留</span>
-            <span class="font-bold leading-none text-primary">5 个机会</span>
-            <span aria-hidden="true" class="transition-transform duration-200 group-hover:translate-x-0.5"
-              >→</span
+            <div
+              class="flex items-baseline justify-center gap-1 text-[1.65rem] font-bold leading-none tracking-tight text-primary tabular-nums sm:text-[2.1rem]"
             >
+              {WEEKLY_OPPORTUNITIES}
+              <span
+                aria-hidden="true"
+                class="text-[0.66em] font-semibold text-primary/60 transition-transform duration-200 group-hover:translate-x-0.5"
+                >→</span
+              >
+            </div>
+            <div class="mt-2 whitespace-nowrap text-[11px] text-ink-secondary sm:text-xs">
+              每周机会
+            </div>
           </a>
         </div>
       </div>
