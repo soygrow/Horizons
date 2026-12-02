@@ -501,6 +501,42 @@ interface ReviveStamp {
 type RevivePick = { itemKey: string; kind?: string; card: StagingItem };
 
 /**
+ * 只有占位行的拒绝条目，造一张最小卡片顶上。
+ *
+ * 后台提交的候选域名在池里就是这种行：name 等于域名、url/judge/card 全空 ——
+ * 它从来没被采集过，只是「提交过」。这类恰恰最该重采，不能因为缺卡片跳过。
+ *
+ * 字段取最保守的值：description 空、heatScore 0、sourceType=submitted。
+ * 强制重采会重抓 meta、探活、翻译、买流量，缺的东西都会补回来。
+ */
+function placeholderCard(domain: string, seenAt?: number): StagingItem {
+  const now = new Date().toISOString();
+  /*
+   * firstSeenAt 用这一行的 updated_at，而不是「现在」。
+   *
+   * 首页「新星」按 firstSeenAt 排序：写成今天，这些一两年没采成的老站会集体
+   * 冒充新品挤进新星榜。占位行没被重查过，updated_at 就是它当初提交的时间，
+   * 是最接近真实的「第一次见到它」。
+   */
+  const firstSeenAt = seenAt ? new Date(seenAt).toISOString() : now;
+  return {
+    id: domain,
+    name: domain,
+    domain,
+    url: `https://${domain}`,
+    description: "",
+    // 与 buildManualTools 一致：分类先挂 Other，富化时再由 LLM 细分
+    categories: ["Other"] as StagingItem["categories"],
+    heatScore: 0,
+    firstSeenAt,
+    collectedAt: now,
+    verified: "pending",
+    sourceType: "submitted",
+    sourceUrl: "",
+  } as StagingItem;
+}
+
+/**
  * 把重查痕迹写进卡片。
  *
  * 不新增列：board_items 的 card 是 JSON，加字段不用迁移，也不会打乱镜像结构。
@@ -774,7 +810,12 @@ async function reviveRejected(
   if (!opts.enrich) return emptyRevive();
   const limit = Math.min(opts.count ?? REVIVE_BATCH, MAX_REVIVE);
   const picks = pool
-    .filter((d) => d.status === "rejected" && d.card && isTrafficReject(d.judge, d.card))
+    /*
+     * 没有卡片的也算「因流量被拒」：占位行意味着这条从来没采成过，
+     * 谈不上别的拒绝理由，重新买一次流量是唯一能推进的动作。
+     * 重采后卡片会被写回去（still 分支也会写），所以不会每轮重复捞同一条。
+     */
+    .filter((d) => d.status === "rejected" && (!d.card || isTrafficReject(d.judge, d.card)))
     // 最久没查的优先：被反复重查过的自然排到队尾，形成轮转
     .sort((a, b) => a.updatedAt - b.updatedAt)
     .slice(0, limit);
@@ -803,7 +844,11 @@ async function reviveRejected(
   );
 
   return reviveBatch(
-    picks.map((p) => ({ itemKey: p.itemKey, kind: p.kind, card: p.card as StagingItem })),
+    picks.map((p) => ({
+      itemKey: p.itemKey,
+      kind: p.kind,
+      card: p.card ?? placeholderCard(p.itemKey, p.updatedAt),
+    })),
     opts,
   );
 }
@@ -842,14 +887,31 @@ async function reviveTargets(
   }
   const picks: RevivePick[] = [];
   const skipped: string[] = [];
+  const placeholder: string[] = [];
   for (const d of domains) {
     const row = byKey.get(d);
     // 只认「当前确实在拒绝池里」的：中途被审核、被发布、被丢弃的都不该被这次覆盖
-    if (!row || row.status !== "rejected" || !row.card) {
+    if (!row || row.status !== "rejected") {
       skipped.push(`${d}（${row ? `状态 ${row.status}` : "不在候选池"}）`);
       continue;
     }
-    picks.push({ itemKey: row.itemKey, kind: row.kind, card: row.card });
+    /*
+     * 缺卡片不等于不能重采。
+     *
+     * 池里 1555 条拒绝有 1548 条是占位行（name=域名、url/judge/card 全空），
+     * 原本这里一刀切掉，表现就是「勾了 50 个，日志说状态 rejected，然后一条都没采」。
+     * 占位行其实是「提交过但从未采过」，比有卡的更该重采。
+     */
+    const card = row.card ?? placeholderCard(row.itemKey, row.updatedAt);
+    if (!row.card) placeholder.push(row.itemKey);
+    picks.push({ itemKey: row.itemKey, kind: row.kind, card });
+  }
+  if (placeholder.length > 0) {
+    console.log(
+      `[staging] 其中 ${placeholder.length} 个只有占位行（从未采集过），按新站重采：` +
+        placeholder.slice(0, 8).join("、") +
+        (placeholder.length > 8 ? " 等" : ""),
+    );
   }
   if (skipped.length > 0) {
     console.log(`[staging] 跳过 ${skipped.length} 个指定域名：\n  - ${skipped.join("\n  - ")}`);
