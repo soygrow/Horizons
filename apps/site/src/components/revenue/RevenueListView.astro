@@ -26,7 +26,15 @@ const { scale, growth, median, dataDay, basePath, query = "", preview = false } 
 
 // 筛选项从实际数据里取，不写死：分类会变，写死就会出现点了没结果的空选项
 const all = scale.concat(growth);
-const categories = [...new Set(all.map((r) => r.category))].filter(Boolean).sort();
+// category 是逗号拼接的多分类（AI Chat,Productivity），筛选项要拆成单个才算得准；
+// 行上的 data-cat 也是按同样粒度拆开的，两边必须一致。
+const categories = [
+  ...new Set(
+    all.flatMap((r) => (r.category ?? "").split(","))
+      .map((c) => c.trim())
+      .filter(Boolean),
+  ),
+].sort();
 const tiers = [...new Set(scale.map((r) => r.tier))].sort();
 const providers = [
   ...new Set(scale.flatMap((r) => (r.card.payment ?? []).filter((p): p is string => typeof p === "string"))),
@@ -74,7 +82,7 @@ const providers = [
       </li>
       <li>· 它由站点公开可验证的信息推算得出；没有公开付费入口的站，信号为 0。</li>
       <li>· 增长榜的「3 月增速」是信号在近三个月的变化倍数，不是收入的同比增速。</li>
-      <li>· 收费方式与收款渠道来自工具官网的公开信息，检测不到时留空。</li>
+      <li>· 收费方式与收款渠道来自工具官网的公开信息，检测不到时标注为「未识别」。</li>
     </ul>
   </section>
 </div>

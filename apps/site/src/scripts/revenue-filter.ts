@@ -38,20 +38,22 @@ function readState(root: HTMLElement): State {
 
 function matchRow(el: HTMLElement, s: State): boolean {
   if (s.q && !(el.dataset.name ?? "").includes(s.q)) return false;
-  if (s.cat && !(el.dataset.cat ?? "").split(" ").includes(s.cat)) return false;
+  // 多值一律用「|」分隔：分类名本身带空格（AI Chat / Data & Analytics），
+  // 用空格当分隔符会把一个分类拆成两个词，筛选直接筛不出东西。
+  if (s.cat && !(el.dataset.cat ?? "").split("|").includes(s.cat)) return false;
   if (s.tier && el.dataset.tier !== s.tier) return false;
 
   // 「无付费入口」是 models 为空的那批站：筛选值用 none 表达，避免和「没有该筛选」混淆
   if (s.models === "none") {
     if ((el.dataset.models ?? "").trim() !== "") return false;
-  } else if (s.models && !(el.dataset.models ?? "").split(" ").includes(s.models)) {
+  } else if (s.models && !(el.dataset.models ?? "").split("|").includes(s.models)) {
     return false;
   }
 
   if (s.pay) {
     // 一个站可能同时挂 Stripe 和 Paddle，data-pay 是空格分隔的多值；
     // 直接等值比较会让「筛选 Stripe」漏掉这类站，所以按 token 匹配。
-    if (!(el.dataset.pay ?? "").split(" ").includes(s.pay)) return false;
+    if (!(el.dataset.pay ?? "").split("|").includes(s.pay)) return false;
   }
 
   if (s.visits > 0 && Number(el.dataset.visits ?? 0) < s.visits) return false;
