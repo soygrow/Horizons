@@ -38,8 +38,8 @@ const featured = [firstItem, ...randomTwo].filter(Boolean).map((it) => it.headli
 
 const title = "每日情报 · Horizons";
 const description = latest
-  ? `${formatDate(latest.date)} 的 AI 情报：${latestCount} 条，每一条都有一手出处。`
-  : "每天更新一份 AI 情报：新模型、能直接用的开源项目、价格与成本变化，以及今天就能动手的机会。每条都带原始链接。";
+  ? `${formatDate(latest.date)} 的 AI 情报：${latestCount} 条。`
+  : "每天更新一份 AI 情报：新模型、能直接用的开源项目、价格与成本变化，以及今天就能动手的机会。";
 
 const MODULE_TONE = ["bg-primary", "bg-sky-500", "bg-violet-500", "bg-amber-500", "bg-emerald-500"];
 const composition = latest
@@ -60,9 +60,8 @@ const modules = [
 
 const rule = {
   title: "只发能核对的",
-  desc: "官方公告、原始仓库、官方文档、可复现数据 —— 四条里至少踩中一条才进榜。只有媒体转述、拿不出一手材料的内容直接不发。每一条上页面的内容都能点回原文。",
+  desc: "官方公告、原始仓库、官方文档、可复现数据 —— 四条里至少踩中一条才进榜。只有媒体转述、拿不出一手材料的内容直接不发。",
   points: [
-    "每条都能点回原始出处，链接失效即视为不可引用",
     "参数、金额、用户数这类数字，没有来源就不写",
     "传闻、泄露、预告只在热度极高时少量收录（每期最多 2 条），并明确标注「未验证」",
   ],
@@ -114,7 +113,7 @@ const faqs = [
           </h1>
 
           <p class="mt-5 max-w-xl text-sm leading-[1.85] text-ink-secondary sm:text-[15px]">
-            每天精选几条值得一看的 AI 动态，讲清楚「发生了什么、为什么重要、能做什么」，每条附出处。
+            每天精选几条值得一看的 AI 动态，讲清楚「发生了什么、为什么重要、能做什么」。
           </p>
 
           <div class="mt-7 flex flex-wrap items-center gap-3">
@@ -326,7 +325,6 @@ const faqs = [
     <div class="mt-4 rounded-2xl border border-primary/20 bg-primary/[0.04] p-5">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h3 class="text-sm font-semibold text-ink">{rule.title}</h3>
-        <span class="rounded-full border border-primary/25 bg-surface px-2 py-0.5 text-[10px] font-medium text-primary">全部有一手出处</span>
       </div>
       <p class="mt-3 max-w-3xl text-[13px] leading-[1.85] text-ink-secondary">{rule.desc}</p>
       <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
