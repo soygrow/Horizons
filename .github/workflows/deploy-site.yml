@@ -96,7 +96,7 @@ jobs:
         continue-on-error: true
         run: |
           fail=0
-          for path in / /tools /github /trends /daily /models /opportunity /sitemap.xml /robots.txt; do
+          for path in / /tools /revenue /github /trends /daily /models /opportunity /sitemap.xml /robots.txt; do
             code=$(curl -s -o /dev/null -w '%{http_code}' \
               --max-time 10 --retry 2 --retry-delay 2 --retry-all-errors \
               "https://horizons.tools$path" || true)

@@ -150,6 +150,15 @@ async function main() {
   const cardOf = (r: BoardRow): Record<string, unknown> => {
     const tool = byDomain.get(r.domain);
     const pay = payments.get(r.domain);
+    const tiers = tool ? priceTiers(tool) : [];
+
+    // 探针只能看到 HTML 里内联的脚本，SPA 站点多是进了应用才注入收银台，
+    // 所以「没抓到支付脚本」不等于没有自助购买。官网把每个套餐明码标价，
+    // 本身就是自助结账的事实证据——用它补一档，比一律标成「未识别」准确。
+    const probeCheckout = pay?.checkout ?? "unknown";
+    const checkout =
+      probeCheckout === "unknown" && tiers.length > 0 ? "self-serve" : probeCheckout;
+
     return {
       domain: r.domain,
       name: r.name,
@@ -172,9 +181,9 @@ async function main() {
 
       // 变现事实（官网公开信息，可展示）。
       // 只给官网原文套餐，不给内部换算的单价——那个是模型中间量，对外没有意义
-      priceTiers: tool ? priceTiers(tool) : [],
+      priceTiers: tiers,
       payment: pay?.providers ?? [],
-      checkout: pay?.checkout ?? "unknown",
+      checkout,
 
       // 流量地基
       visits: r.inputs.visits,

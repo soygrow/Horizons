@@ -25,7 +25,8 @@ export function modelLabels(models: string[]): string[] {
 const CHECKOUT_LABELS: Record<string, string> = {
   "self-serve": "自助结账",
   "sales-led": "销售成单",
-  unknown: "",
+  // 留空会让整列看起来像没渲染，宁可写清楚「没查出来」
+  unknown: "未识别",
 };
 
 export function checkoutLabel(checkout: string | null | undefined): string {
