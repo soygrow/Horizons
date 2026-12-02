@@ -2,11 +2,11 @@
 /**
  * 一条深度情报的渲染卡片，首页与详情页共用。
  *
- * 每条卡片默认折叠：只显示标题，点「查看更多」展开详情（事件背景、为什么重要等）。
+ * 每条卡片默认折叠：显示标题 + 一行摘要，点击展开详情（事件背景、为什么重要等）。
  * headline 与 brief 都展示完整六块结构（标题 / 详情 / 为什么重要 / 图片），
  * 保证「为什么重要、价值、行动建议」这类信息不因模块不同而被裁剪。
  * 差异只在于：
- *   - headline：标题字号更大、图片全宽、多一块「相关信息」
+ *   - headline：图片全宽、多一块「相关信息」
  *   - brief：图片只作为右侧小缩略图，不占用整行
  *   - action（「今天就能做」）：绿框绿徽标，标题直接显示动作，其余同 brief
  */
@@ -33,10 +33,8 @@ const why: IntelWhy = (item.why as IntelWhy) ?? { coreValue: "", industryImpact:
 const full = item.tier === "headline";
 const actionMode = moduleKey === "action";
 const signals = signalText(item);
-/** 非头条卡片默认态的一行摘要：优先「核心事件」，退而取「核心价值 / 机会 / 背景」 */
-const teaser = !full
-  ? detail.coreEvent || why.coreValue || why.opportunity || detail.background || ""
-  : "";
+/** 卡片默认态的一行摘要：优先「核心事件」，退而取「核心价值 / 机会 / 背景」 */
+const teaser = detail.coreEvent || why.coreValue || why.opportunity || detail.background || "";
 
 const WHY_FIELDS: Array<{ key: keyof IntelWhy; label: string }> = [
   { key: "coreValue", label: "核心价值" },
@@ -56,8 +54,8 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
     "scroll-mt-24 overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(12,31,80,0.05)] transition-colors duration-200 hover:border-border-strong",
     actionMode ? "border-emerald-500/25 bg-emerald-500/[0.04]" : "border-border bg-surface",
   ]}>
-  <details class="group" open={full}>
-    <!-- 摘要：头条默认展开；其余默认收起，只显示标题 + 一行摘要 -->
+  <details class="group">
+    <!-- 摘要：默认收起，显示标题 + 一行摘要，点击展开 -->
     <summary class="block cursor-pointer list-none select-none p-4 sm:p-5">
       <div class="flex items-start gap-3 sm:gap-4">
         {rank != null && (
@@ -92,13 +90,11 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
             ))}
           </div>
 
-          <h3 class:list={["mt-2.5 font-bold leading-snug tracking-tight text-ink", full ? "text-xl sm:text-2xl" : "text-base sm:text-lg"]}>
+          <h3 class="mt-2.5 font-bold leading-snug tracking-tight text-ink text-base sm:text-lg">
             <span>{actionMode ? (why.action || why.opportunity || (item.headline ?? item.title)) : (item.headline ?? item.title)}</span>
-            {!full && (
-              <svg class="ml-1.5 inline-block h-4 w-4 shrink-0 -translate-y-px align-middle text-ink-muted/50 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-              </svg>
-            )}
+            <svg class="ml-1.5 inline-block h-4 w-4 shrink-0 -translate-y-px align-middle text-ink-muted/50 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+            </svg>
           </h3>
 
           {teaser && (
