@@ -253,6 +253,13 @@ interface ReviveRow {
    * 并让用户显式打开「强制采集」—— 否则点了没反应，只会以为按钮坏了。
    */
   cachedThisMonth: boolean;
+  /**
+   * 库里只有 item_key 的占位行：这条从来没被采集过。
+   *
+   * 面板上要把这个说清楚 —— 它的描述、票数、流量全空不是因为「站不行」，
+   * 而是当初压根没采。重查这类会自动按「强制采集」处理（脚本侧判定）。
+   */
+  untouched?: boolean;
 }
 
 /** 一轮重查的逐条落点，和 tool_jobs.result 一致 */
@@ -508,7 +515,7 @@ function renderRevive(data: ReviveResp, opts: { keepJob?: boolean } = {}): void 
 
   const jobLine = describeReviveJob(reviveState.job);
   $("tools-revive-meta").textContent =
-    `拒绝池 ${data.total} 条 · 其中因流量被拒 ${data.trafficTotal} 条 · 快照月份 ${data.period}` +
+    `拒绝池 ${data.total} 条 · 其中可重查 ${data.trafficTotal} 条（含从未采集的占位行）· 快照月份 ${data.period}` +
     (jobLine ? ` · ${jobLine}` : "");
 
   /*
@@ -540,15 +547,19 @@ function renderRevive(data: ReviveResp, opts: { keepJob?: boolean } = {}): void 
         const cached = row.cachedThisMonth
           ? `<span class="ml-1 rounded bg-surface-2 px-1 py-0.5 text-[10px] text-ink-muted" title="本月 vortex 快照已买过，不勾「强制采集」会复用旧数据">本月已采</span>`
           : "";
+        // 占位行：名字就是域名、没有卡片，重查会自动按「强制采集」处理
+        const untouched = row.untouched
+          ? `<span class="ml-1 rounded bg-surface-2 px-1 py-0.5 text-[10px] text-ink-muted" title="从未采集过：库里只有域名，没有任何卡片数据。重查会自动按「强制采集」重抓">未采集</span>`
+          : "";
         return `<tr class="transition hover:bg-surface-2/50">
             <td class="px-2 py-2.5">
               <input type="checkbox" data-revive-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked} aria-label="选择 ${esc(row.name)}" />
             </td>
             <td class="max-w-[240px] px-4 py-2.5">
               <a href="${esc(row.url || `https://${row.domain}`)}" target="_blank" rel="noopener" class="block max-w-full truncate font-medium text-ink hover:text-primary">${esc(row.name)}</a>
-              <div class="mt-0.5 max-w-full truncate text-[11px] text-ink-muted">${esc(row.description ?? "")}</div>
+              <div class="mt-0.5 max-w-full truncate text-[11px] text-ink-muted">${esc(row.description ?? (row.untouched ? "从未采集过，重查会重抓站点信息" : ""))}</div>
             </td>
-            <td class="px-4 py-2.5 text-xs text-ink-secondary">${esc(row.domain)}${cached}</td>
+            <td class="px-4 py-2.5 text-xs text-ink-secondary">${esc(row.domain)}${untouched}${cached}</td>
             <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${fmtNum(row.phUpvotes)}</td>
             <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${fmtVisits(row.monthlyVisits)}</td>
             <td class="max-w-[220px] px-4 py-2.5">

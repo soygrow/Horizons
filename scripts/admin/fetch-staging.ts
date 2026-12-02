@@ -498,7 +498,13 @@ interface ReviveStamp {
   outcome?: ReviveOutcome;
 }
 
-type RevivePick = { itemKey: string; kind?: string; card: StagingItem };
+type RevivePick = {
+  itemKey: string;
+  kind?: string;
+  card: StagingItem;
+  /** 卡片是现造的占位卡（池里只有 item_key）——这类必须当新站重采 */
+  placeholder?: boolean;
+};
 
 /**
  * 只有占位行的拒绝条目，造一张最小卡片顶上。
@@ -623,20 +629,34 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
   // --no-enrich 是「别花钱」的开关，复活这条线同样不能买流量
   if (!opts.enrich || picks.length === 0) return total;
 
+  /*
+   * 占位行一律按强制采集处理。
+   *
+   * 只有 item_key 的条目没有卡片可复用：只买一个流量数字回来，名字还是域名、
+   * 描述还是空，判完留在池子里仍是个空壳 —— 下次点重查还是白花钱。
+   * 这类必须当新站重抓一遍 meta、探活、翻译，卡片才算真的建起来。
+   * 混批里有一条占位就整批强制：多抓的只是免费端点，流量该买的一次不少。
+   */
+  const placeholderCount = picks.filter((p) => p.placeholder).length;
+  const force = opts.force || placeholderCount > 0;
+  if (placeholderCount > 0 && !opts.force) {
+    console.log(`[staging] 本批含 ${placeholderCount} 个只有占位行的条目，自动按「强制采集」处理`);
+  }
+
   for (let i = 0; i < picks.length; i += REVIVE_CHUNK) {
     const chunk = picks.slice(i, i + REVIVE_CHUNK);
     console.log(
-      `[staging] 重查第 ${i / REVIVE_CHUNK + 1} 块（${chunk.length} 个${opts.force ? "｜强制重采" : ""}）：` +
+      `[staging] 重查第 ${i / REVIVE_CHUNK + 1} 块（${chunk.length} 个${force ? "｜强制重采" : ""}）：` +
         chunk.map((p) => p.itemKey).join("、"),
     );
 
     // 卡片就是当初的 AITool，只多带 verdict/stage 两个字段，judge 和 collectAdmission 不读它们
     const cards = chunk.map((p) => ({ ...p.card }));
     // 强制采集走「当新站重采」：先补站点信息、探活、翻译，再去买流量
-    const { tools, alive } = opts.force
+    const { tools, alive } = force
       ? await recollectAsNew(cards)
       : { tools: cards, alive: new Map<string, boolean | null>() };
-    const { snapshots, ok: fetched } = await collectAdmission(tools, { force: opts.force });
+    const { snapshots, ok: fetched } = await collectAdmission(tools, { force });
 
     /*
      * 这一块一条都没拿到 = vortex 故障（超配额、Actor 挂、token 失效），
@@ -672,7 +692,7 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
          * 旧 reason 可能还写着「A1 不像 AI 产品」，留给后台只会误导人。
          * 非强制采集时原样保留：这一轮只补流量，没有新证据支持改判。
          */
-        const refreshed = opts.force
+        const refreshed = force
           ? judge(t, alive.get(t.domain) ?? null, true, snapshots.get(t.domain.toLowerCase()))
           : (t as StagingItem).verdict;
         stillCards.push({
@@ -681,7 +701,7 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
           card: withReviveStamp(
             { ...(t as StagingItem), verdict: refreshed },
             opts.manual ? "manual" : "auto",
-            !!opts.force,
+            !!force,
             "still",
           ),
         });
@@ -711,7 +731,7 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
             card: withReviveStamp(
               { ...(t as StagingItem), verdict },
               opts.manual ? "manual" : "auto",
-              !!opts.force,
+              !!force,
               "still",
             ),
           });
@@ -723,7 +743,7 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
         key,
         kind: chunk[idx].kind,
         card: {
-          ...withReviveStamp(t, opts.manual ? "manual" : "auto", !!opts.force, "revived"),
+          ...withReviveStamp(t, opts.manual ? "manual" : "auto", !!force, "revived"),
           verdict,
           stage: "candidate",
         },
@@ -779,7 +799,7 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
           itemKey: s.key,
           judge: s.card.verdict,
           card: s.card,
-          name: opts.force ? s.card.name : undefined,
+          name: force ? s.card.name : undefined,
         })),
       );
     }
@@ -848,6 +868,7 @@ async function reviveRejected(
       itemKey: p.itemKey,
       kind: p.kind,
       card: p.card ?? placeholderCard(p.itemKey, p.updatedAt),
+      placeholder: !p.card,
     })),
     opts,
   );
@@ -904,7 +925,7 @@ async function reviveTargets(
      */
     const card = row.card ?? placeholderCard(row.itemKey, row.updatedAt);
     if (!row.card) placeholder.push(row.itemKey);
-    picks.push({ itemKey: row.itemKey, kind: row.kind, card });
+    picks.push({ itemKey: row.itemKey, kind: row.kind, card, placeholder: !row.card });
   }
   if (placeholder.length > 0) {
     console.log(

@@ -148,15 +148,23 @@ async function filterRejectedKeys(env: Env, domains: string[]): Promise<Set<stri
  *
  * 口径与脚本 reviveRejected 保持一致：只取「当初只因流量被拒」且 updated_at 最旧的。
  * A1/A2/A3 那类拒绝重查多少次结论都一样，占了额度纯浪费。
+ *
+ * 没有卡片的占位行也算「因流量被拒」：池里 1500 多条是后台提交域名时留下的
+ * 空壳（只有 item_key），它们从来没采成过，谈不上别的拒绝理由。排在前面，
+ * 让自动重查先把这批消化掉 —— 否则它们永远不满足 json_valid(judge) 那条，
+ * 只能靠人一条条勾。
  */
 async function pickReviveCandidates(env: Env, limit: number): Promise<string[]> {
   const { results } = await env.DB.prepare(
     `SELECT item_key FROM board_items
       WHERE board = 'tools' AND status = 'rejected'
-        AND json_valid(judge)
-        AND (json_extract(judge, '$.reason') LIKE '%无流量%'
-          OR json_extract(judge, '$.reason') LIKE '%月访问%')
-      ORDER BY updated_at ASC
+        AND (
+          card IS NULL
+          OR (json_valid(judge) AND (
+                json_extract(judge, '$.reason') LIKE '%无流量%'
+             OR json_extract(judge, '$.reason') LIKE '%月访问%'))
+        )
+      ORDER BY (card IS NULL) DESC, updated_at ASC
       LIMIT ?`,
   )
     .bind(limit)
@@ -513,9 +521,9 @@ tools.get("/rejected", async (c) => {
    */
   const counted = await c.env.DB.prepare(
     `SELECT COUNT(*) AS all_n,
-            SUM(CASE WHEN json_valid(judge) AND (
+            SUM(CASE WHEN card IS NULL OR (json_valid(judge) AND (
                   json_extract(judge, '$.reason') LIKE '%无流量%'
-               OR json_extract(judge, '$.reason') LIKE '%月访问%') THEN 1 ELSE 0 END) AS traffic_n
+               OR json_extract(judge, '$.reason') LIKE '%月访问%')) THEN 1 ELSE 0 END) AS traffic_n
        FROM board_items WHERE ${clause}`,
   )
     .bind(...args)
@@ -586,6 +594,8 @@ tools.get("/rejected", async (c) => {
       reviveCount: Number(revive?.count ?? 0),
       reviveAt: typeof revive?.at === "string" ? revive.at : null,
       cachedThisMonth: cached.has(r.item_key),
+      // 只有 item_key 的占位行：从来没采过，重查必须当新站重抓
+      untouched: r.card === null,
     };
   });
 
