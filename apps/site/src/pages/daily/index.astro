@@ -114,7 +114,7 @@ const faqs = [
           </h1>
 
           <p class="mt-5 max-w-xl text-sm leading-[1.85] text-ink-secondary sm:text-[15px]">
-            每条情报都是「发生了什么、为什么重要、能做什么」的完整分析；今天最重要的一条放在最前面。每条都有出处，拿不出材料的不发。
+            每天精选几条值得一看的 AI 动态，讲清楚「发生了什么、为什么重要、能做什么」，每条附出处。
           </p>
 
           <div class="mt-7 flex flex-wrap items-center gap-3">
@@ -175,10 +175,14 @@ const faqs = [
         <div class="space-y-10">
           {latest.modules.map((mod) => (
             <div>
-              <div class="mb-4 flex items-baseline gap-2.5">
-                <span class="font-mono text-xs text-ink-muted/70">{MODULE_META[mod.key].no}</span>
-                <h3 class="text-base font-semibold text-ink">{MODULE_META[mod.key].name}</h3>
-                <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
+              <div class="mb-6 flex items-center gap-3">
+                <span
+                  class="h-7 w-1 shrink-0 rounded-full"
+                  style="background-image: linear-gradient(180deg, #0866fa 0%, #703ff4 100%);"
+                ></span>
+                <span class="font-mono text-sm font-semibold tracking-tight text-ink-muted/80">{MODULE_META[mod.key].no}</span>
+                <h3 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">{MODULE_META[mod.key].name}</h3>
+                <span class="rounded-full border border-border bg-surface-2 px-2.5 py-0.5 text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
               </div>
               <div class="space-y-4">
                 {mod.items.map((item, i) => (
