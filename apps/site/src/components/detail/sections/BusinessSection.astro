@@ -4,7 +4,6 @@ import SectionHeader from "../SectionHeader.astro";
 import Badge from "../Badge.astro";
 import Pending from "../Pending.astro";
 import { getDict } from "../../../lib/i18n";
-import { formatCount } from "../../../lib/format";
 
 interface Props {
   tool: Record<string, any>;
@@ -58,22 +57,13 @@ const gp = tool.growthPlaybook;
                 <p class="mt-1 text-sm font-medium leading-relaxed break-words text-ink">{mb.model}</p>
               </div>
               <div class="rounded-xl bg-surface-2 px-4 py-3">
+                {/*
+                  这里原本渲染 monthlyRevenueSignal（美元估算的月收入），
+                  裸数字既没有单位、又会被误读成真实营收。收入信号统一放到
+                  收入信号榜（0–1000 的相对刻度），本页只留收款方式这一事实。
+                */}
                 <span class="text-xs text-ink-muted">{t.payment}</span>
-                {mb.monthlyRevenueSignal ? (
-                  <>
-                    <p class="mt-1 text-2xl font-semibold tabular-nums text-ink">
-                      {formatCount(mb.monthlyRevenueSignal)}
-                    </p>
-                    <p class="mt-0.5 text-xs text-ink-muted">{t.paymentNote}</p>
-                    {mb.paymentDetected?.length ? (
-                      <div class="mt-2 flex flex-wrap gap-2">
-                        {mb.paymentDetected.map((p: string) => (
-                          <Badge>{p}</Badge>
-                        ))}
-                      </div>
-                    ) : null}
-                  </>
-                ) : mb.paymentDetected?.length ? (
+                {mb.paymentDetected?.length ? (
                   <div class="mt-1.5 flex flex-wrap gap-2">
                     {mb.paymentDetected.map((p: string) => (
                       <Badge>{p}</Badge>
@@ -82,6 +72,9 @@ const gp = tool.growthPlaybook;
                 ) : (
                   <p class="mt-1 text-sm text-ink-muted">未检测到</p>
                 )}
+                <a href="/revenue" class="mt-2 inline-block text-xs text-primary hover:underline">
+                  在收入信号榜看它的相对位置 →
+                </a>
               </div>
             </div>
             {mb.tiers?.length ? (

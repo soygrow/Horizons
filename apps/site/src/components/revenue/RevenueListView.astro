@@ -1,0 +1,85 @@
+---
+/**
+ * 收入榜列表视图。线上页与后台预览页共用同一份渲染，
+ * 差别只在 basePath（决定行链接指向线上还是预览）和顶部预览条。
+ *
+ * 抽出来的原因很实际：预览必须「长什么样就是什么样」，
+ * 两份各自维护的模板迟早会漂移，预览就失去意义了。
+ */
+import RevenueFilterBar from "./RevenueFilterBar.astro";
+import RevenueBoard from "./RevenueBoard.astro";
+import type { RevenueItem } from "../../lib/revenue-db";
+
+interface Props {
+  scale: RevenueItem[];
+  growth: RevenueItem[];
+  median: number;
+  dataDay: string;
+  basePath: string;
+  /** 预览态的批次参数（含问号），线上页留空 */
+  query?: string;
+  /** 预览态：数据来自未发布草稿 */
+  preview?: boolean;
+}
+
+const { scale, growth, median, dataDay, basePath, query = "", preview = false } = Astro.props;
+
+// 筛选项从实际数据里取，不写死：分类会变，写死就会出现点了没结果的空选项
+const all = scale.concat(growth);
+const categories = [...new Set(all.map((r) => r.category))].filter(Boolean).sort();
+const tiers = [...new Set(scale.map((r) => r.tier))].sort();
+const providers = [
+  ...new Set(scale.flatMap((r) => (r.card.payment ?? []).filter((p): p is string => typeof p === "string"))),
+].sort();
+---
+
+<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+  <header>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 工具收入信号榜</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+      用 <span class="font-medium text-ink">0–1000 的收入信号</span>比较工具站的收入体量与增长速度。
+      信号反映收入的相对大小——数值越大，代表收入越大，仅此而已。
+    </p>
+
+    <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border py-3 text-xs text-ink-muted">
+      <span>规模榜 <strong class="text-ink">{scale.length}</strong> 个站</span>
+      <span>增长榜 <strong class="text-ink">{growth.length}</strong> 个站</span>
+      <span>信号中位 <strong class="text-ink">{median || "—"}</strong></span>
+      {dataDay && <span>数据截至 <strong class="text-ink">{dataDay}</strong></span>}
+    </div>
+  </header>
+
+  {scale.length === 0 && growth.length === 0 ? (
+    <div class="mt-10 rounded-xl border border-border bg-surface px-6 py-16 text-center">
+      <p class="text-sm font-medium text-ink">榜单正在生成</p>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+        这一期还没有发布。稍后再来看看，或者先看看
+        <a href="/tools" class="text-primary underline underline-offset-2">AI 工具榜</a>。
+      </p>
+    </div>
+  ) : (
+    <>
+      <RevenueFilterBar categories={categories} tiers={tiers} providers={providers} />
+      <RevenueBoard scale={scale} growth={growth} basePath={basePath} query={query} />
+    </>
+  )}
+
+  {/* 口径说明：全页唯一一处，读者有疑问时只需要读这一段 */}
+  <section class="mt-12 rounded-xl border border-border bg-surface p-5">
+    <h2 class="text-sm font-semibold text-ink">关于「收入信号」</h2>
+    <ul class="mt-3 space-y-2 text-sm leading-relaxed text-ink-secondary">
+      <li>
+        · 信号是一个 <span class="text-ink">0–1000 的相对值</span>，只表示收入大小的先后顺序，不代表真实收入金额，
+        也不构成对任何工具实际收入的估算。
+      </li>
+      <li>· 它由站点公开可验证的信息推算得出；没有公开付费入口的站，信号为 0。</li>
+      <li>· 增长榜的「3 月增速」是信号在近三个月的变化倍数，不是收入的同比增速。</li>
+      <li>· 收费方式与收款渠道来自工具官网的公开信息，检测不到时留空。</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+  import { initRevenueBoard } from "../../scripts/revenue-filter";
+  initRevenueBoard();
+</script>

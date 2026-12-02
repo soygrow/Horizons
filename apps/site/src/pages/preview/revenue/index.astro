@@ -1,0 +1,88 @@
+---
+/**
+ * 收入榜预览（后台内部）。
+ *
+ * 只在后台用：/preview/* 由站点 Worker 先校验管理员 session 才放行到这里。
+ * 默认读最新 draft 批次，也可以用 ?batch= 指定某一期回看。
+ *
+ * 视图和线上页完全同一份组件，只是行链接指向 /preview/revenue，
+ * 免得在预览里点进详情跳回线上榜。
+ */
+export const prerender = false;
+
+import Base from "../../../layouts/Base.astro";
+import RevenueListView from "../../../components/revenue/RevenueListView.astro";
+import { env } from "cloudflare:workers";
+import {
+  getDraftBatchId,
+  getBatch,
+  getBoardRows,
+  type D1Like,
+  type RevenueItem,
+} from "../../../lib/revenue-db";
+
+const db = (env as { DB?: D1Like }).DB;
+const url = new URL(Astro.request.url);
+const wanted = url.searchParams.get("batch");
+
+let batchId: string | null = null;
+let status = "";
+let createdAt = 0;
+let scale: RevenueItem[] = [];
+let growth: RevenueItem[] = [];
+let median = 0;
+let dataDay = "";
+
+if (db) {
+  batchId = wanted ?? (await getDraftBatchId(db));
+  if (batchId) {
+    const batch = await getBatch(db, batchId);
+    status = batch?.status ?? "";
+    createdAt = batch?.createdAt ?? 0;
+    median = batch?.stats.ri?.p50 ?? 0;
+    dataDay = (batch?.stats.source?.version ?? "").slice(0, 10);
+    [scale, growth] = await Promise.all([
+      getBoardRows(db, batchId, "scale"),
+      getBoardRows(db, batchId, "growth"),
+    ]);
+  }
+}
+
+const stamp = createdAt ? new Date(createdAt).toISOString().slice(0, 16).replace("T", " ") : "";
+---
+
+<Base title="收入榜预览 · 后台" description="收入榜预览" noindex={true}>
+  <!-- 预览条：必须一眼看出这不是线上数据，否则很容易把草稿当成已发布 -->
+  <div class="border-b border-amber-500/30 bg-amber-500/10">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs text-amber-200 sm:px-6">
+      <span class="rounded bg-amber-500/20 px-1.5 py-0.5 font-medium">预览</span>
+      {batchId ? (
+        <>
+          <span>批次 {batchId}</span>
+          <span class="text-amber-200/60">·</span>
+          <span>状态 {status === "draft" ? "草稿（未发布）" : status}</span>
+          {stamp && <><span class="text-amber-200/60">·</span><span>生成于 {stamp} UTC</span></>}
+        </>
+      ) : (
+        <span>还没有可预览的批次，先去后台点「重新计算」。</span>
+      )}
+    </div>
+  </div>
+
+  {batchId ? (
+    <RevenueListView
+      scale={scale}
+      growth={growth}
+      median={median}
+      dataDay={dataDay}
+      basePath="/preview/revenue"
+      query={`?batch=${encodeURIComponent(batchId)}`}
+      preview
+    />
+  ) : (
+    <div class="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+      <p class="text-sm text-ink">没有待预览的批次</p>
+      <p class="mt-2 text-sm text-ink-muted">回到后台「收入榜」点一次「重新计算」，生成草稿后再预览。</p>
+    </div>
+  )}
+</Base>

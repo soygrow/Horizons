@@ -1,0 +1,55 @@
+---
+/**
+ * 收入榜详情（线上）。数据来自当前发布批次，渲染交给 RevenueDetailView，
+ * 与后台预览页共用同一份视图——预览看到的就是发布后的样子。
+ */
+export const prerender = false;
+
+import Base from "../../layouts/Base.astro";
+import RevenueDetailView from "../../components/revenue/RevenueDetailView.astro";
+import { env } from "cloudflare:workers";
+import { categoryLabel } from "../../lib/labels";
+import { percentileLabel } from "../../lib/revenue-labels";
+import {
+  getLiveBatchId,
+  getBatch,
+  getSiteRows,
+  type D1Like,
+  type RevenueItem,
+  type RevenueStats,
+} from "../../lib/revenue-db";
+
+const { domain } = Astro.params;
+const db = (env as { DB?: D1Like }).DB;
+
+let scale: RevenueItem | null = null;
+let growth: RevenueItem | null = null;
+let stats: RevenueStats = {};
+
+if (db && domain) {
+  const batchId = await getLiveBatchId(db);
+  if (batchId) {
+    const batch = await getBatch(db, batchId);
+    stats = batch?.stats ?? {};
+    const rows = await getSiteRows(db, batchId, domain);
+    scale = rows.scale;
+    growth = rows.growth;
+  }
+}
+
+const item = scale ?? growth;
+if (!item) {
+  return new Response("这个站不在当前收入榜里。", {
+    status: 404,
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
+}
+
+const c = item.card;
+const title = `${c.name} 收入信号 ${item.signal} · 收入榜详情 - Horizons`;
+const description = `${c.name}（${item.domain}）的收入信号为 ${item.signal}，${item.tier} 分档，在 ${categoryLabel(item.category)} 分类中${percentileLabel(c.percentile) || "位居前列"}。查看变现方式、官网套餐与流量结构。`;
+---
+
+<Base title={title} description={description} noindex={true}>
+  <RevenueDetailView item={item} growth={growth} stats={stats} basePath="/revenue" />
+</Base>

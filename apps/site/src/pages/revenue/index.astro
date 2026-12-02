@@ -1,0 +1,47 @@
+---
+/**
+ * 收入信号榜（线上）。
+ *
+ * 按需渲染：每次请求读 D1 的当前发布批次。发布新一期只切一个指针，
+ * 页面立刻换榜，不需要重建静态站——这也是后台「重算 → 预览 → 发布」
+ * 三步能闭环的原因。
+ *
+ * 口径只在视图里说一次：信号反映收入的相对大小，不是真实收入金额。
+ * 页面上任何地方都不出现货币符号，也不出现「月入 / 营收」这类词。
+ */
+export const prerender = false;
+
+import Base from "../../layouts/Base.astro";
+import RevenueListView from "../../components/revenue/RevenueListView.astro";
+import { env } from "cloudflare:workers";
+import { getLiveBatchId, getBatch, getBoardRows, type D1Like, type RevenueItem } from "../../lib/revenue-db";
+
+const db = (env as { DB?: D1Like }).DB;
+
+let scale: RevenueItem[] = [];
+let growth: RevenueItem[] = [];
+let median = 0;
+let dataDay = "";
+
+if (db) {
+  const batchId = await getLiveBatchId(db);
+  if (batchId) {
+    const batch = await getBatch(db, batchId);
+    [scale, growth] = await Promise.all([
+      getBoardRows(db, batchId, "scale"),
+      getBoardRows(db, batchId, "growth"),
+    ]);
+    median = batch?.stats.ri?.p50 ?? 0;
+    // 统计里的 source.version 是数据版本（抓取时间），比发布时刻更能说明「这期数据到哪天」
+    dataDay = (batch?.stats.source?.version ?? "").slice(0, 10);
+  }
+}
+
+const title = "AI 工具收入信号榜 · 规模与增长排行 - Horizons";
+const description =
+  "按收入信号排序的 AI 工具站榜单：收入规模榜看谁的收入体量更大，收入增长榜看谁在快速起量。信号反映收入的相对大小，不代表真实收入金额。";
+---
+
+<Base title={title} description={description}>
+  <RevenueListView scale={scale} growth={growth} median={median} dataDay={dataDay} basePath="/revenue" />
+</Base>

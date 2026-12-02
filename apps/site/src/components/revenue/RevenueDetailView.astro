@@ -1,0 +1,283 @@
+---
+/**
+ * 收入榜详情视图。线上页与后台预览页共用。
+ *
+ * 和 AI 工具详情页（/tools/[domain]）的分工：
+ *   那边回答「这是什么产品、值不值得做」；
+ *   这边回答「它在收入维度排在哪、它怎么收钱、同行怎么收」。
+ *
+ * 所以这里**不解释信号怎么算**。信号是内部推导结果，对外只给结论与位置：
+ * 多少分、第几名、超过多少站、和同类比高还是低。
+ */
+import ToolIcon from "../ToolIcon.astro";
+import Sparkline from "../Sparkline.astro";
+import { categoryLabel } from "../../lib/labels";
+import { formatNum } from "../../lib/format";
+import {
+  modelLabels,
+  paywayLabel,
+  percentileLabel,
+  growthLabel,
+  checkoutLabel,
+  signalDelta,
+  priceLabel,
+} from "../../lib/revenue-labels";
+import { categoryOf, type RevenueItem, type RevenueStats } from "../../lib/revenue-db";
+
+interface Props {
+  item: RevenueItem;
+  /** 同时进增长榜时带上，用来补一行名次 */
+  growth: RevenueItem | null;
+  stats: RevenueStats;
+  /** 榜单基础路径：线上 /revenue，预览 /preview/revenue */
+  basePath: string;
+}
+
+const { item, growth, stats, basePath } = Astro.props;
+
+const c = item.card;
+const models = modelLabels(c.models ?? []);
+const payway = paywayLabel(c);
+const catStats = categoryOf(stats, item.category);
+const spark = (c.history ?? []).map((h) => h.signal);
+const channels = c.channels;
+const hasChannels = !!channels && channels.direct + channels.search + channels.referral + channels.social > 0;
+
+const paymentDist = catStats?.payment
+  ? Object.entries(catStats.payment)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+  : [];
+const paymentDistTotal = paymentDist.reduce((s, [, n]) => s + n, 0);
+
+const channelRows = channels
+  ? [
+      { label: "直接访问", v: channels.direct },
+      { label: "自然搜索", v: channels.search },
+      { label: "推荐", v: channels.referral },
+      { label: "社交", v: channels.social },
+    ]
+  : [];
+---
+
+<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+  <nav class="flex items-center gap-2 text-xs text-ink-muted" aria-label="面包屑">
+    <a href={basePath} class="transition hover:text-ink">收入信号榜</a>
+    <span aria-hidden="true">/</span>
+    <span class="text-ink-secondary">{categoryLabel(item.category)}</span>
+  </nav>
+
+  {/* ---------------- 头部：站 + 信号主数 ---------------- */}
+  <header class="mt-4 flex flex-col gap-6 border-b border-border pb-8 sm:flex-row sm:items-start sm:justify-between">
+    <div class="flex min-w-0 gap-3">
+      <ToolIcon domain={item.domain} name={c.name} size="lg" />
+      <div class="min-w-0">
+        <h1 class="truncate text-xl font-semibold tracking-tight text-ink sm:text-2xl">{c.name}</h1>
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+          <span>{item.domain}</span>
+          <span class="rounded-md border border-border px-1.5 py-0.5">{categoryLabel(item.category)}</span>
+          <a href={c.url} target="_blank" rel="noopener noreferrer nofollow" class="text-primary hover:underline">官网 ↗</a>
+          <a href={`/tools/${item.domain}`} class="text-ink-secondary hover:text-primary">AI 工具详情 →</a>
+        </div>
+        {c.description && (
+          <p class="mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-ink-secondary">{c.description}</p>
+        )}
+      </div>
+    </div>
+
+    <div class="shrink-0 rounded-xl border border-border bg-surface px-5 py-4 sm:w-64">
+      <p class="text-xs text-ink-muted">收入信号</p>
+      <div class="mt-1 flex items-end gap-3">
+        <span class="text-4xl font-semibold leading-none text-ink tabular-nums">{item.signal}</span>
+        <span class="mb-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">{item.tier}</span>
+      </div>
+      <span class="mt-3 block h-1.5 overflow-hidden rounded-full bg-surface-2">
+        <span class="block h-full rounded-full bg-primary" style={`width:${Math.max(1.5, item.signal / 10)}%`}></span>
+      </span>
+      <p class="mt-3 text-xs leading-relaxed text-ink-muted">
+        {item.rank ? `规模第 ${item.rank} 名` : "未进入规模榜"}
+        {c.percentile ? ` · ${percentileLabel(c.percentile)}的站` : ""}
+      </p>
+    </div>
+  </header>
+
+  {/* ---------------- 榜单位置 ---------------- */}
+  <section class="mt-8">
+    <h2 class="text-sm font-semibold text-ink">榜单位置</h2>
+    <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">收入信号</p>
+        <p class="mt-1 text-lg font-semibold text-ink tabular-nums">{item.signal}</p>
+      </div>
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">规模名次</p>
+        <p class="mt-1 text-lg font-semibold text-ink tabular-nums">{item.rank ? `第 ${item.rank}` : "—"}</p>
+      </div>
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">增长信号</p>
+        <p class="mt-1 text-lg font-semibold text-ink tabular-nums">{c.gi ?? "—"}</p>
+      </div>
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">3 月增速</p>
+        <p class="mt-1 text-lg font-semibold text-accent tabular-nums">{growthLabel(c.r3) || "—"}</p>
+      </div>
+    </div>
+    {growth && <p class="mt-2 text-xs text-ink-muted">同时位列增长榜第 {growth.rank} 名。</p>}
+  </section>
+
+  {/* ---------------- 变现结构 ---------------- */}
+  <section class="mt-10">
+    <h2 class="text-sm font-semibold text-ink">变现结构</h2>
+    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <dl class="space-y-3 text-sm">
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">收费模式</dt>
+            <dd class="text-right text-ink">
+              {models.length > 0 ? models.join(" · ") : <span class="text-ink-muted">公开信息里没有付费入口</span>}
+            </dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">收款方式</dt>
+            <dd class="text-right text-ink">{payway || <span class="text-ink-muted">未检测到</span>}</dd>
+          </div>
+          {checkoutLabel(c.checkout) && (c.payment ?? []).length === 0 && (
+            <div class="flex items-baseline justify-between gap-3">
+              <dt class="text-ink-muted">结账形态</dt>
+              <dd class="text-right text-ink">{checkoutLabel(c.checkout)}</dd>
+            </div>
+          )}
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">套餐档数</dt>
+            <dd class="text-right text-ink">{c.priceTiers?.length ? `${c.priceTiers.length} 档` : "—"}</dd>
+          </div>
+        </dl>
+      </div>
+
+      {/* 套餐价格：官网公开定价原样展示。这是产品事实，不是收入估算 */}
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">官网套餐</p>
+        {c.priceTiers?.length ? (
+          <ul class="mt-2 space-y-2">
+            {c.priceTiers.slice(0, 5).map((t) => (
+              <li class="flex items-baseline justify-between gap-3 text-sm">
+                <span class="min-w-0 truncate text-ink-secondary">{t.plan || "默认档"}</span>
+                <span class="shrink-0 font-medium text-ink tabular-nums">{priceLabel(t.price)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="mt-2 text-sm text-ink-muted">没有可展示的公开套餐。</p>
+        )}
+      </div>
+    </div>
+  </section>
+
+  {/* ---------------- 流量地基 ---------------- */}
+  <section class="mt-10">
+    <h2 class="text-sm font-semibold text-ink">流量地基</h2>
+    <p class="mt-1 text-xs text-ink-muted">以下两项是该站公开可查的流量事实，与信号分开看。</p>
+    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">月访问量</p>
+        <p class="mt-1 text-2xl font-semibold text-ink tabular-nums">
+          {c.visits !== null && c.visits !== undefined ? formatNum(c.visits) : "—"}
+        </p>
+        {c.visitsGrowth !== null && c.visitsGrowth !== undefined && (
+          <p
+            class:list={[
+              "mt-1 text-xs tabular-nums",
+              c.visitsGrowth >= 0 ? "text-accent" : "text-rose-400",
+            ]}
+          >
+            {c.visitsGrowth >= 0 ? "+" : ""}{c.visitsGrowth}% 环比
+          </p>
+        )}
+      </div>
+
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">流量来源</p>
+        {hasChannels ? (
+          <ul class="mt-2 space-y-1.5">
+            {channelRows.map((row) => (
+              <li class="flex items-center gap-2 text-xs">
+                <span class="w-16 shrink-0 text-ink-muted">{row.label}</span>
+                <span class="h-1 flex-1 overflow-hidden rounded-full bg-surface-2">
+                  <span class="block h-full rounded-full bg-primary/70" style={`width:${Math.min(100, row.v)}%`}></span>
+                </span>
+                <span class="w-8 shrink-0 text-right text-ink-secondary tabular-nums">{Math.round(row.v)}%</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="mt-2 text-sm text-ink-muted">没有采集到流量结构。</p>
+        )}
+      </div>
+    </div>
+  </section>
+
+  {/* ---------------- 同赛道 ---------------- */}
+  {catStats && catStats.count > 2 && (
+    <section class="mt-10">
+      <h2 class="text-sm font-semibold text-ink">同赛道对比 · {categoryLabel(item.category)}</h2>
+      <div class="mt-3 rounded-xl border border-border bg-surface p-4">
+        <div class="flex items-baseline justify-between gap-4 text-xs text-ink-muted">
+          <span>本工具 <strong class="text-ink tabular-nums">{item.signal}</strong></span>
+          <span>分类中位 <strong class="text-ink tabular-nums">{catStats.median}</strong></span>
+          <span>分类最高 <strong class="text-ink tabular-nums">{catStats.max}</strong></span>
+        </div>
+        <div class="relative mt-3 h-2 rounded-full bg-surface-2">
+          <span
+            class="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-surface bg-primary"
+            style={`left:${Math.min(100, Math.max(0, (item.signal / Math.max(1, catStats.max)) * 100))}%`}
+          ></span>
+        </div>
+        <p class="mt-2 text-xs text-ink-muted">
+          {signalDelta(item.signal, catStats.median)}，本分类共 {catStats.count} 个站进榜。
+        </p>
+
+        {paymentDist.length > 0 && paymentDistTotal > 0 && (
+          <div class="mt-4 border-t border-border pt-3">
+            <p class="text-xs text-ink-muted">同行收款方式</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              {paymentDist.map(([name, n]) => (
+                <span class="rounded-md border border-border px-2 py-1 text-[11px] text-ink-secondary">
+                  {name}
+                  <span class="ml-1 text-ink-muted tabular-nums">{Math.round((n / paymentDistTotal) * 100)}%</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+  {/* ---------------- 信号走势 ---------------- */}
+  {spark.length >= 2 && (
+    <section class="mt-10">
+      <h2 class="text-sm font-semibold text-ink">信号走势</h2>
+      <div class="mt-3 flex items-center gap-6 rounded-xl border border-border bg-surface p-4">
+        <Sparkline points={spark} width={120} height={36} strokeWidth={2} />
+        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted">
+          {(c.history ?? []).map((h) => (
+            <span>
+              {h.asOf.slice(0, 7)} <strong class="text-ink tabular-nums">{h.signal}</strong>
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {/* ---------------- 口径 ---------------- */}
+  <footer class="mt-10 border-t border-border pt-5 text-xs leading-relaxed text-ink-muted">
+    <p>
+      收入信号是 0–1000 的相对值，反映收入大小，不代表真实收入金额。套餐与收款方式来自工具官网公开信息。
+      {stats.source?.version ? `数据截至 ${stats.source.version.slice(0, 10)}。` : ""}
+    </p>
+    <p class="mt-2">
+      回到 <a href={basePath} class="text-primary hover:underline">收入信号榜</a> 查看完整排名。
+    </p>
+  </footer>
+</div>

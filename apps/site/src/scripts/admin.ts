@@ -7,6 +7,7 @@ import { mountAdminDaily } from "./admin-daily";
 import { mountNewCollect } from "./admin-field-collect";
 import { mountAdminGithub } from "./admin-github";
 import { mountAdminModels, mountAdminOpps } from "./admin-simple-boards";
+import { mountAdminRevenue } from "./admin-revenue";
 import { mountAdminTools } from "./admin-tools";
 import { mountAdminTrends } from "./admin-trends";
 
@@ -254,6 +255,7 @@ const TAB_IDS = [
   "github",
   "models",
   "opps",
+  "revenue",
   "boards",
   "daily",
   "fields",
@@ -987,6 +989,7 @@ function activateTab(tab: TabId, syncUrl = true): void {
   if (tab === "github") mountAdminGithub();
   if (tab === "models") mountAdminModels();
   if (tab === "opps") mountAdminOpps();
+  if (tab === "revenue") mountAdminRevenue();
   if (tab === "boards") mountAdminBoards();
   if (tab === "daily") mountAdminDaily();
   if (tab === "fields" && !fieldHealth) void loadFieldHealth();

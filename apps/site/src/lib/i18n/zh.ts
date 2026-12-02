@@ -258,8 +258,8 @@ export const zh = {
     tiers: "定价阶梯",
     /** 官网抓到的官方价格档位（事实数据），与上面的 LLM「定价阶梯」解读区分 */
     pricePlans: "官方价格",
-    payment: "收入信号",
-    paymentNote: "当月估算值，仅作参考，不代表真实收入",
+    /** 收款服务商（Stripe / Paddle 等）是官网可验证的事实，不是收入估算 */
+    payment: "收款方式",
     pricingAdvice: "起步定价建议",
     growth: "增长复盘",
     coldStart: "冷启动路径",

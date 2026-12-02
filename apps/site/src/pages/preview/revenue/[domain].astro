@@ -1,0 +1,65 @@
+---
+/**
+ * 收入榜详情预览（后台内部）。同 /preview/revenue，读 draft 批次并复用线上视图。
+ */
+export const prerender = false;
+
+import Base from "../../../layouts/Base.astro";
+import RevenueDetailView from "../../../components/revenue/RevenueDetailView.astro";
+import { env } from "cloudflare:workers";
+import {
+  getDraftBatchId,
+  getBatch,
+  getSiteRows,
+  type D1Like,
+  type RevenueItem,
+  type RevenueStats,
+} from "../../../lib/revenue-db";
+
+const { domain } = Astro.params;
+const db = (env as { DB?: D1Like }).DB;
+const url = new URL(Astro.request.url);
+const wanted = url.searchParams.get("batch");
+
+let batchId: string | null = null;
+let scale: RevenueItem | null = null;
+let growth: RevenueItem | null = null;
+let stats: RevenueStats = {};
+
+if (db && domain) {
+  batchId = wanted ?? (await getDraftBatchId(db));
+  if (batchId) {
+    const batch = await getBatch(db, batchId);
+    stats = batch?.stats ?? {};
+    const rows = await getSiteRows(db, batchId, domain);
+    scale = rows.scale;
+    growth = rows.growth;
+  }
+}
+
+const item = scale ?? growth;
+if (!item) {
+  return new Response("这个站在该批次里不存在。", {
+    status: 404,
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
+}
+---
+
+<Base title={`${item.card.name} · 收入榜预览`} description="收入榜预览" noindex={true}>
+  <div class="border-b border-amber-500/30 bg-amber-500/10">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs text-amber-200 sm:px-6">
+      <span class="rounded bg-amber-500/20 px-1.5 py-0.5 font-medium">预览</span>
+      <span>批次 {batchId}</span>
+      <span class="text-amber-200/60">·</span>
+      <span>未发布草稿，线上不展示</span>
+    </div>
+  </div>
+
+  <RevenueDetailView
+    item={item}
+    growth={growth}
+    stats={stats}
+    basePath={`/preview/revenue${batchId ? `?batch=${encodeURIComponent(batchId)}` : ""}`}
+  />
+</Base>

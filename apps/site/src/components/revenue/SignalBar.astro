@@ -1,0 +1,32 @@
+---
+/**
+ * 收入信号刻度条：0–1000 的单调量，越长表示收入越大。
+ *
+ * 刻意不叫「收入」也不带货币符号——这是一个相对信号，不是金额估计。
+ * 条本身是辅助读数的，给 <span> 而不是 SVG，330 行也不会拖慢首屏。
+ */
+interface Props {
+  value: number;
+  /** 数字宽度，增长榜的数字是 3 位，默认够用 */
+  compact?: boolean;
+}
+
+const { value, compact = false } = Astro.props;
+// 最小 1.5% 保证 0 分也有一条可见的起点，否则读者会以为没渲染
+const pct = Math.max(1.5, Math.min(100, (value / 1000) * 100));
+---
+
+<div class="flex items-center gap-2">
+  <span
+    class:list={[
+      "text-sm font-semibold tabular-nums text-ink",
+      compact ? "w-8" : "w-9",
+    ]}
+    title={`收入信号 ${value} / 1000`}
+  >
+    {value}
+  </span>
+  <span class="relative block h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+    <span class="absolute inset-y-0 left-0 rounded-full bg-primary" style={`width:${pct}%`}></span>
+  </span>
+</div>

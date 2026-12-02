@@ -1,0 +1,142 @@
+---
+/**
+ * 榜单一行。规模和增长两个榜共用，靠 board 切换「信号 / 增速」这几列，
+ * 免得两套行组件字段慢慢漂移。
+ *
+ * 数据属性（data-*）是给客户端筛选用的：330 行全量渲染后只做显示/隐藏，
+ * 不重新渲染，翻页和筛选都在毫秒级。
+ */
+import Sparkline from "../Sparkline.astro";
+import ToolIcon from "../ToolIcon.astro";
+import SignalBar from "./SignalBar.astro";
+import { categoryLabel } from "../../lib/labels";
+import { formatCount } from "../../lib/format";
+import { modelLabels, paywayLabel, percentileLabel, growthLabel, GRID_SCALE, GRID_GROWTH } from "../../lib/revenue-labels";
+import type { RevenueItem } from "../../lib/revenue-db";
+
+interface Props {
+  item: RevenueItem;
+  board: "scale" | "growth";
+  /** 榜单基础路径：线上 /revenue，预览 /preview/revenue */
+  basePath: string;
+  /** 预览时带上的批次参数（含问号），保证点进详情仍是同一批次 */
+  query?: string;
+}
+
+const { item, board, basePath, query = "" } = Astro.props;
+const c = item.card;
+const models = modelLabels(c.models ?? []);
+const payway = paywayLabel(c);
+const spark = (c.history ?? []).map((h) => h.signal);
+const visits = c.visits ?? null;
+const cats = (item.category ?? "Other").split(",");
+---
+
+{/* 桌面：完整 10 列 */}
+<a
+  href={`${basePath}/${item.domain}${query}`}
+  class:list={[
+    "revenue-row group hidden items-center gap-3 border-b border-border px-4 py-3 transition hover:bg-surface-2 md:px-5",
+    board === "scale" ? GRID_SCALE : GRID_GROWTH,
+  ]}
+  data-domain={item.domain}
+  data-name={`${c.name} ${item.domain}`.toLowerCase()}
+  data-cat={cats.join(" ")}
+  data-tier={item.tier}
+  data-models={(c.models ?? []).join(" ")}
+  data-pay={(c.payment ?? []).join(" ") || c.checkout || ""}
+  data-visits={visits ?? 0}
+  data-signal={item.signal}
+  data-r3={c.r3 ?? 0}
+>
+  <span class="text-center text-sm font-semibold text-ink-muted tabular-nums">
+    {String(item.rank).padStart(2, "0")}
+  </span>
+
+  <div class="flex min-w-0 items-center gap-2.5">
+    <ToolIcon domain={item.domain} name={c.name} />
+    <div class="min-w-0">
+      <h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">{c.name}</h3>
+      <p class="mt-0.5 truncate text-xs text-ink-muted">{item.domain}</p>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap gap-1">
+    {cats.slice(0, 1).map((cat) => (
+      <span class="whitespace-nowrap rounded-md border border-border px-1.5 py-0.5 text-[11px] text-ink-secondary">
+        {categoryLabel(cat)}
+      </span>
+    ))}
+  </div>
+
+  {board === "scale" ? (
+    <>
+      <SignalBar value={item.signal} />
+      <span class="text-center text-xs font-medium text-ink-secondary">{item.tier}</span>
+      <span class="text-center text-xs text-ink-secondary tabular-nums">{percentileLabel(c.percentile)}</span>
+      <span class="text-center text-sm text-ink-secondary tabular-nums">
+        {visits !== null ? formatCount(visits) : "—"}
+      </span>
+      <div class="flex flex-wrap gap-1">
+        {models.length > 0
+          ? models.slice(0, 2).map((m) => (
+              <span class="whitespace-nowrap rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-secondary">
+                {m}
+              </span>
+            ))
+          : <span class="text-[11px] text-ink-muted">无付费入口</span>}
+      </div>
+      <span class="truncate text-center text-xs text-ink-secondary" title={payway}>{payway || "—"}</span>
+      <div class="flex justify-center">
+        <Sparkline points={spark} width={52} height={20} />
+      </div>
+    </>
+  ) : (
+    <>
+      <SignalBar value={item.signal} />
+      <SignalBar value={c.gi ?? 0} />
+      <span class="text-center text-sm font-semibold text-accent tabular-nums">{growthLabel(c.r3)}</span>
+      <span class="text-center text-xs text-ink-muted tabular-nums">
+        规模第 {c.rank ?? "—"}
+      </span>
+      <span class="truncate text-center text-xs text-ink-secondary" title={payway}>{payway || "—"}</span>
+      <span class="text-center text-sm text-ink-secondary tabular-nums">
+        {visits !== null ? formatCount(visits) : "—"}
+      </span>
+    </>
+  )}
+</a>
+
+{/* 移动端：只留「名次 / 工具 / 信号」，其余信息进详情页 */}
+<a
+  href={`${basePath}/${item.domain}${query}`}
+  class="revenue-row flex items-center gap-3 border-b border-border px-4 py-3 md:hidden"
+  data-domain={item.domain}
+  data-name={`${c.name} ${item.domain}`.toLowerCase()}
+  data-cat={cats.join(" ")}
+  data-tier={item.tier}
+  data-models={(c.models ?? []).join(" ")}
+  data-pay={(c.payment ?? []).join(" ") || c.checkout || ""}
+  data-visits={visits ?? 0}
+  data-signal={item.signal}
+  data-r3={c.r3 ?? 0}
+>
+  <span class="w-6 shrink-0 text-xs font-semibold text-ink-muted tabular-nums">
+    {String(item.rank).padStart(2, "0")}
+  </span>
+  <ToolIcon domain={item.domain} name={c.name} />
+  <div class="min-w-0 flex-1">
+    <h3 class="truncate text-sm font-semibold text-ink">{c.name}</h3>
+    <p class="truncate text-xs text-ink-muted">{item.domain}</p>
+  </div>
+  <div class="shrink-0">
+    {board === "scale" ? (
+      <SignalBar value={item.signal} compact />
+    ) : (
+      <div class="text-right">
+        <div class="text-sm font-semibold text-ink tabular-nums">{c.gi ?? 0}</div>
+        <div class="text-[11px] text-accent tabular-nums">{growthLabel(c.r3)}</div>
+      </div>
+    )}
+  </div>
+</a>

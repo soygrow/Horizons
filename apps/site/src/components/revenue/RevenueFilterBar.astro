@@ -1,0 +1,79 @@
+---
+/**
+ * 筛选栏：搜索 + 分类 + 分档 + 收费方式 + 收款方式 + 最低访问量。
+ *
+ * 全部在客户端过滤已渲染的行（见 scripts/revenue-filter.ts），
+ * 所以不产生 URL 参数、不请求服务端，切一下就是即时的。
+ * 下拉用原生 select：移动端原生选择器比自绘弹层可靠得多。
+ */
+import { categoryLabel } from "../../lib/labels";
+
+interface Props {
+  categories: string[];
+  tiers: string[];
+  /** 检测到的支付服务商，只有真的出现过才显示对应选项 */
+  providers: string[];
+}
+
+const { categories, tiers, providers } = Astro.props;
+---
+
+<div class="mt-4 space-y-3" data-revenue-filter>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <label class="relative flex-1">
+      <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <input
+        type="search"
+        data-filter="q"
+        placeholder="搜索工具名或域名"
+        class="w-full rounded-lg border border-border bg-surface py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none"
+      />
+    </label>
+
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <select data-filter="cat" class="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-ink-secondary focus:border-primary focus:outline-none">
+        <option value="">全部分类</option>
+        {categories.map((c) => <option value={c}>{categoryLabel(c)}</option>)}
+      </select>
+
+      <select data-filter="tier" class="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-ink-secondary focus:border-primary focus:outline-none">
+        <option value="">全部分档</option>
+        {tiers.map((t) => <option value={t}>{t}</option>)}
+      </select>
+
+      <select data-filter="models" class="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-ink-secondary focus:border-primary focus:outline-none">
+        <option value="">全部收费方式</option>
+        <option value="subscription">订阅</option>
+        <option value="usage">按量</option>
+        <option value="enterprise">企业版</option>
+        <option value="none">无付费入口</option>
+      </select>
+
+      <select data-filter="pay" class="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-ink-secondary focus:border-primary focus:outline-none">
+        <option value="">全部收款方式</option>
+        {providers.map((p) => <option value={p}>{p}</option>)}
+        <option value="self-serve">自助结账</option>
+        <option value="sales-led">销售成单</option>
+      </select>
+    </div>
+
+    <select data-filter="visits" class="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-ink-secondary focus:border-primary focus:outline-none">
+      <option value="">不限流量</option>
+      <option value="1000">月访问 ≥ 1K</option>
+      <option value="10000">月访问 ≥ 1万</option>
+      <option value="100000">月访问 ≥ 10万</option>
+      <option value="1000000">月访问 ≥ 100万</option>
+    </select>
+
+    <button
+      type="button"
+      data-filter-reset
+      class="whitespace-nowrap rounded-lg border border-border px-3 py-2 text-sm text-ink-muted transition hover:text-ink"
+    >
+      重置
+    </button>
+  </div>
+</div>
