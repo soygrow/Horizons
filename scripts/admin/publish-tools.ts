@@ -33,7 +33,7 @@ import {
   syncCandidates,
   type ItemStatus,
 } from "./board-items";
-import { d1Configured } from "./d1-client";
+import { createD1Client, d1Configured } from "./d1-client";
 import { readListedTools } from "./hydrate-tools";
 import type { PublishRow } from "./publish-board";
 import { statsLine, writeToolStats } from "./tool-stats";
@@ -215,6 +215,25 @@ async function loadCurrentTools(): Promise<AITool[]> {
   return tools;
 }
 
+/**
+ * 黑名单 / 下榜名单（board='tools'）。
+ *
+ * 表可能还没迁移（老环境），读失败就降级为空名单并告警 —— 不能因为一份
+ * 辅助名单把整个发布卡死，最坏情况是这轮漏排除、下轮补上。
+ */
+async function loadExclusions(): Promise<Set<string>> {
+  if (!d1Configured()) return new Set();
+  try {
+    const { results } = await createD1Client().query<{ item_key: string }>(
+      "SELECT item_key FROM tool_exclusions WHERE board = 'tools'",
+    );
+    return new Set(results.map((r) => r.item_key.toLowerCase()));
+  } catch (e) {
+    console.warn(`[publish] 读取黑名单/下榜名单失败，本轮不排除：${String(e).slice(0, 160)}`);
+    return new Set();
+  }
+}
+
 async function main(): Promise<void> {
   const dryRun = process.argv.includes("--dry");
   const includeApproved = process.argv.includes("--include-approved");
@@ -225,7 +244,21 @@ async function main(): Promise<void> {
   /** 只发某一来源：后台「数据抓取」发新条目、「线上榜单」发更新 */
   const kindFilter = parseKind();
 
-  const tools = await loadCurrentTools();
+  /*
+   * 黑名单 / 下榜名单：发布侧一律排除。
+   *
+   * 只删 board_listed 的当前版本没用 —— 这里是从基线重建，名单里的条目
+   * 会被原样写回来。所以排除要发生在「读基线之后、写新版本之前」。
+   */
+  const excluded = await loadExclusions();
+  const allTools = await loadCurrentTools();
+  const excludedOnList = new Set(
+    allTools.map((t) => t.domain.toLowerCase()).filter((d) => excluded.has(d)),
+  );
+  const tools = allTools.filter((t) => !excludedOnList.has(t.domain.toLowerCase()));
+  if (excludedOnList.size > 0) {
+    console.log(`[publish] 排除黑名单/下榜 ${excludedOnList.size} 条：${[...excludedOnList].slice(0, 8).join("、")}`);
+  }
 
   /*
    * 候选池只读 D1（没有文件兜底了）。
@@ -287,6 +320,8 @@ async function main(): Promise<void> {
 
   for (const item of staging.items) {
     if (!item?.domain) continue;
+    // 名单优先于拒绝名单：拉黑的域名连「复活」的机会都不给
+    if (excluded.has(item.domain.toLowerCase())) continue;
     if (rejected.has(item.domain)) {
       rejectedHit.push(item.domain);
       if (item.stage === "publishing") stuck.push(item.domain);
@@ -354,7 +389,11 @@ async function main(): Promise<void> {
     console.log(`[publish] 本次将下榜 ${drops.domains.size} 条：${[...drops.domains].slice(0, 12).join("、")}`);
   }
 
-  if (accepted.length === 0 && drops.domains.size === 0) {
+  /*
+   * 名单里还有线上条目时必须继续走：即使没有可发布的新条目，
+   * 也要生成一个「少了这几条」的新版本，否则后台点下榜/拉黑后线上纹丝不动。
+   */
+  if (accepted.length === 0 && drops.domains.size === 0 && excludedOnList.size === 0) {
     /*
      * 空发布也必须收尾占位，否则被 /publish 标成 publishing 的行会永远停在
      * 「发布中」（2026-11-24 两条条目就是这样卡的：点了发布 → 域名其实已在线上
@@ -442,7 +481,9 @@ async function main(): Promise<void> {
    * 全部这样卡住了。
    */
   for (const d of duplicates) handled.add(d.toLowerCase());
-  const remaining = staging.items.filter((i) => !handled.has(i.domain.toLowerCase()));
+  const remaining = staging.items.filter(
+    (i) => !handled.has(i.domain.toLowerCase()) && !excluded.has(i.domain.toLowerCase()),
+  );
 
   // 先标「已发榜」再重建队列，顺序不能反：clearCandidates 只删非 published 的行。
   // 这些行留在库里，后台才能显示「发布成功」，等人工点「处理完成」再清掉。
@@ -466,11 +507,13 @@ async function main(): Promise<void> {
         judge: i.verdict,
         card: i,
       })),
-      ...staging.rejected.map((d) => ({
-        itemKey: d.toLowerCase(),
-        name: d,
-        status: "rejected" as const,
-      })),
+      ...staging.rejected
+        .filter((d) => !excluded.has(d.toLowerCase()))
+        .map((d) => ({
+          itemKey: d.toLowerCase(),
+          name: d,
+          status: "rejected" as const,
+        })),
     ]);
   }
 
@@ -482,10 +525,11 @@ async function main(): Promise<void> {
   });
 
   const stats = await writeToolStats();
+  const droppedTotal = drops.domains.size + excludedOnList.size;
   console.log(
-    `[publish] 已写入 D1 与本地缓存（${tools.length} → ${nextTools.length} 条，` +
+    `[publish] 已写入 D1 与本地缓存（${allTools.length} → ${nextTools.length} 条，` +
       `新增 ${newItems.length} / 更新 ${refreshItems.length}` +
-      `${drops.domains.size ? ` / 下榜 ${drops.domains.size}` : ""}）`,
+      `${droppedTotal ? ` / 下榜 ${droppedTotal}` : ""}）`,
   );
   console.log(`[publish] 队列剩余 ${remaining.length} 个待处理`);
   if (newItems.length) {
@@ -498,7 +542,7 @@ async function main(): Promise<void> {
     JSON.stringify({
       added: newItems.length,
       updated: refreshItems.length,
-      dropped: drops.domains.size,
+      dropped: droppedTotal,
       remaining: remaining.length,
       notReady: notReady.length,
       duplicates: duplicates.length,
@@ -509,14 +553,14 @@ async function main(): Promise<void> {
   emitReport({
     added: newItems.length,
     updated: refreshItems.length,
-    dropped: drops.domains.size,
+    dropped: droppedTotal,
     remaining: remaining.length,
     notReady: notReady.length,
     duplicates: duplicates.length,
     notListed: notListed.length,
     candidates: stats.candidates,
     // CI 只看这个：本次是否真的改了线上榜单
-    changed: newItems.length + refreshItems.length + drops.domains.size > 0,
+    changed: newItems.length + refreshItems.length + droppedTotal > 0,
   });
 }
 

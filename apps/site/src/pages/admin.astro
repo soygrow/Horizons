@@ -712,6 +712,9 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 class="ml-1 hidden rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] font-semibold text-danger"
               ></span>
             </button>
+            <button type="button" data-tools-view="blacklist" class="admin-subtab">
+              黑名单
+            </button>
           </nav>
 
           <!-- 运行记录放在两个页签之间：抓取、更新、发布、重判都要跑 GitHub Actions，
@@ -1137,13 +1140,31 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                     重跑文案
                   </label>
                 </div>
-                <button
-                  id="tools-listed-refresh-btn"
-                  type="button"
-                  class="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  更新数据
-                </button>
+                <div class="flex items-center gap-2">
+                  <button
+                    id="tools-listed-delist"
+                    type="button"
+                    title="从线上榜单下掉（不拦采集，以后想收录可以重新发布）。站点重建约 20 分钟后线上消失"
+                    class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    下榜
+                  </button>
+                  <button
+                    id="tools-listed-blacklist"
+                    type="button"
+                    title="明确不是 AI 工具站：采集直接跳过、永不上榜，后台可在「黑名单」页签释放"
+                    class="rounded-lg border border-danger/40 px-3 py-1.5 text-xs font-medium text-danger transition hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    加入黑名单
+                  </button>
+                  <button
+                    id="tools-listed-refresh-btn"
+                    type="button"
+                    class="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    更新数据
+                  </button>
+                </div>
               </div>
 
               <div class="overflow-x-auto">
@@ -1193,6 +1214,43 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                     下一页
                   </button>
                 </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- 黑名单：明确不是 AI 工具站的域名。采集侧优先于拒绝列表判断，
+               直接跳过，连流量都不买；这里可以查看快照并释放。 -->
+          <div id="tools-view-blacklist" hidden class="space-y-4">
+            <article class="rounded-2xl border border-border bg-surface">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+                <div>
+                  <h2 class="text-sm font-semibold">黑名单</h2>
+                  <p id="tools-blacklist-meta" class="mt-1 text-xs text-ink-muted">正在读取…</p>
+                </div>
+                <input
+                  id="tools-blacklist-search"
+                  type="search"
+                  placeholder="搜索名称或域名"
+                  class="w-44 rounded-lg border border-border bg-surface px-2 py-1.5 text-xs"
+                />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[920px] text-xs">
+                  <thead class="border-b border-border bg-surface-2/30 text-left text-ink-muted">
+                    <tr>
+                      <th class="w-56 px-3 py-2.5 font-medium">工具站名称</th>
+                      <th class="w-56 px-3 py-2.5 font-medium">网址</th>
+                      <th class="px-3 py-2.5 font-medium" title="加入黑名单时从线上/候选池留的快照，最多两行">简介</th>
+                      <th class="w-28 px-3 py-2.5 font-medium text-right">流量情况</th>
+                      <th class="w-32 px-3 py-2.5 font-medium">加入时间</th>
+                      <th class="w-20 px-3 py-2.5 font-medium">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tools-blacklist-body" class="divide-y divide-border/70"></tbody>
+                </table>
+              </div>
+              <div class="border-t border-border p-4 text-xs text-ink-muted">
+                释放只解除黑名单，不会自动重新采集或上榜；下次扫描或手动提交时才会再次进入采集链路。
               </div>
             </article>
           </div>

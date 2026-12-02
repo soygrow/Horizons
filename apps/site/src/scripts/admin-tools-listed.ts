@@ -12,7 +12,7 @@
  *   → enrich-staging → enrich-site → collectSite()
  *   → 结果落「更新待审核」，对比新旧数值后点「发布更新」才会覆盖线上
  */
-import { $, apiGet, apiPost, debounce, esc, fmtTime } from "./admin-shared";
+import { $, apiDelete, apiGet, apiPost, debounce, esc, fmtTime } from "./admin-shared";
 
 /* --------------------------------- 类型 --------------------------------- */
 
@@ -276,9 +276,17 @@ function renderRows(): void {
           <td class="whitespace-nowrap px-3 py-2.5 pt-3 text-ink-muted">${r.analyzedAt ? fmtTime(r.analyzedAt) : "—"}</td>
           <td class="px-3 py-2.5 pt-3">${stateBadge(r.state)}</td>
           <td class="whitespace-nowrap px-3 py-2.5 pt-3">
-            <button type="button" data-raw-open="${esc(r.domain)}"
-                    class="rounded-md border border-border px-2 py-1 text-[11px] text-ink-muted transition hover:border-border-strong hover:bg-surface-2 hover:text-ink"
-                    title="看这个域名最近一次采集的接口原文">原文</button>
+            <div class="flex items-center gap-1">
+              <button type="button" data-raw-open="${esc(r.domain)}"
+                      class="rounded-md border border-border px-2 py-1 text-[11px] text-ink-muted transition hover:border-border-strong hover:bg-surface-2 hover:text-ink"
+                      title="看这个域名最近一次采集的接口原文">原文</button>
+              <button type="button" data-delist="${esc(r.domain)}"
+                      class="rounded-md border border-border px-2 py-1 text-[11px] text-ink-secondary transition hover:border-border-strong hover:bg-surface-2 hover:text-ink"
+                      title="从线上榜单下掉：不拦采集，但下次发布不会再带上它，站点重建后线上消失">下榜</button>
+              <button type="button" data-blacklist="${esc(r.domain)}"
+                      class="rounded-md border border-danger/40 px-2 py-1 text-[11px] text-danger transition hover:bg-danger-soft"
+                      title="不是 AI 工具站：采集直接跳过、永不上榜">拉黑</button>
+            </div>
           </td>
         </tr>`;
       })
@@ -299,6 +307,8 @@ function syncPicked(): void {
       ? "已选 0 条"
       : `已选 ${n} 条（${Math.ceil(n / BATCH)} 批，约 ${Math.ceil((n * SECONDS_PER_ITEM) / 60)} 分钟）`;
   ($("tools-listed-refresh-btn") as HTMLButtonElement).disabled = n === 0;
+  ($("tools-listed-delist") as HTMLButtonElement).disabled = n === 0;
+  ($("tools-listed-blacklist") as HTMLButtonElement).disabled = n === 0;
 }
 
 function renderPending(): void {
@@ -664,8 +674,32 @@ function bind(): void {
         .forEach((b) => b.dataset.active = String(b === btn));
       $("tools-view-fetch").hidden = view !== "fetch";
       $("tools-view-listed").hidden = view !== "listed";
+      $("tools-view-blacklist").hidden = view !== "blacklist";
       if (view === "listed") void refreshAll();
+      if (view === "blacklist") void loadBlacklist();
     });
+  });
+
+  $("tools-listed-delist").addEventListener("click", () => {
+    void delistDomains([...state.picked]);
+  });
+
+  $("tools-listed-blacklist").addEventListener("click", () => {
+    void blacklistDomains([...state.picked]);
+  });
+
+  $("tools-blacklist-search").addEventListener(
+    "input",
+    debounce(() => {
+      blacklistQuery = ($("tools-blacklist-search") as HTMLInputElement).value.trim().toLowerCase();
+      renderBlacklist();
+    }, 200),
+  );
+
+  $("tools-blacklist-body").addEventListener("click", (event) => {
+    const key = (event.target as HTMLElement).closest<HTMLElement>("[data-blacklist-release]")
+      ?.dataset.blacklistRelease;
+    if (key) void releaseBlacklist(key);
   });
 
   $("tools-listed-status").addEventListener("change", () => {
@@ -703,6 +737,17 @@ function bind(): void {
     const rawDomain = target.closest<HTMLElement>("[data-raw-open]")?.dataset.rawOpen;
     if (rawDomain) {
       void showRaw(rawDomain);
+      return;
+    }
+    // 下榜/拉黑同样是按钮，必须在「button 直接 return」之前处理
+    const delistDomain = target.closest<HTMLElement>("[data-delist]")?.dataset.delist;
+    if (delistDomain) {
+      void delistDomains([delistDomain]);
+      return;
+    }
+    const blacklistDomain = target.closest<HTMLElement>("[data-blacklist]")?.dataset.blacklist;
+    if (blacklistDomain) {
+      void blacklistDomains([blacklistDomain]);
       return;
     }
     if (target.closest("input, a, button")) return;
@@ -867,6 +912,189 @@ async function publishRefresh(): Promise<void> {
     window.setTimeout(() => {
       btn.textContent = "发布更新";
     }, 8000);
+  }
+}
+
+/* ---------------------------- 黑名单 / 下榜 ---------------------------- */
+
+interface BlacklistRow {
+  itemKey: string;
+  name: string;
+  url: string;
+  description: string | null;
+  monthlyVisits: number | null;
+  snapshotMonth: string | null;
+  note: string | null;
+  createdAt: number;
+}
+
+let blacklistItems: BlacklistRow[] = [];
+let blacklistQuery = "";
+
+async function loadBlacklist(): Promise<void> {
+  const body = $("tools-blacklist-body");
+  const meta = $("tools-blacklist-meta");
+  meta.textContent = "正在读取…";
+  try {
+    const resp = await apiGet<{ total: number; items: BlacklistRow[] }>("/tools/blacklist");
+    blacklistItems = resp.items;
+    meta.textContent = resp.total
+      ? `${resp.total} 个域名被拉黑：采集时直接跳过，不买流量也不进队列；释放后才会重新进入采集链路`
+      : "黑名单是空的。在「线上榜单」里勾选后点「加入黑名单」，或点行内的「拉黑」。";
+    renderBlacklist();
+  } catch (e) {
+    meta.textContent = "读取失败";
+    body.innerHTML = `<tr><td colspan="6" class="px-3 py-8 text-center text-danger">${esc(
+      e instanceof Error ? e.message : String(e),
+    )}</td></tr>`;
+  }
+}
+
+function renderBlacklist(): void {
+  const body = $("tools-blacklist-body");
+  const rows = blacklistQuery
+    ? blacklistItems.filter((r) => `${r.name} ${r.itemKey}`.toLowerCase().includes(blacklistQuery))
+    : blacklistItems;
+
+  if (rows.length === 0) {
+    body.innerHTML = `<tr><td colspan="6" class="px-3 py-8 text-center text-ink-muted">${
+      blacklistQuery ? "没有匹配的域名" : "黑名单为空"
+    }</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = rows
+    .map((r) => {
+      const shown = r.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+      return `<tr class="align-top">
+        <td class="px-3 py-2.5">
+          <div class="max-w-[210px] truncate font-medium">${esc(r.name)}</div>
+          ${r.note ? `<div class="max-w-[210px] truncate text-[11px] text-ink-muted" title="${esc(r.note)}">${esc(r.note)}</div>` : ""}
+        </td>
+        <td class="px-3 py-2.5">
+          <a href="${esc(r.url)}" target="_blank" rel="noopener"
+             class="block max-w-[210px] truncate text-primary hover:underline"
+             title="${esc(r.url)}">${esc(shown)}</a>
+        </td>
+        <td class="px-3 py-2.5">
+          ${
+            r.description
+              ? `<p class="line-clamp-2 max-w-[320px] text-[11px] leading-[1.45] text-ink-secondary" title="${esc(r.description)}">${esc(r.description)}</p>`
+              : `<span class="text-ink-muted">—</span>`
+          }
+        </td>
+        <td class="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
+          <div class="font-medium">${fmtVisits(r.monthlyVisits)}</div>
+          <div class="text-[11px] text-ink-muted">${esc(fmtMonth(r.snapshotMonth))}</div>
+        </td>
+        <td class="whitespace-nowrap px-3 py-2.5 text-ink-muted">${esc(fmtTime(r.createdAt))}</td>
+        <td class="whitespace-nowrap px-3 py-2.5">
+          <button type="button" data-blacklist-release="${esc(r.itemKey)}"
+                  class="rounded-md border border-border px-2 py-1 text-[11px] text-ink-secondary transition hover:border-border-strong hover:bg-surface-2 hover:text-ink"
+                  title="解除黑名单：只放开采集判断，不会自动重新采集或上榜">释放</button>
+        </td>
+      </tr>`;
+    })
+    .join("");
+}
+
+async function releaseBlacklist(key: string): Promise<void> {
+  if (
+    !window.confirm(
+      `把 ${key} 从黑名单释放？\n\n` +
+        `释放只解除「采集跳过」的判断，不会自动重新采集，也不会自动回到线上榜单；\n` +
+        `要等下次扫描、或你手动提交这个域名时才会重新进入链路。`,
+    )
+  ) {
+    return;
+  }
+  try {
+    await apiDelete<{ removed: number }>(`/tools/blacklist/${encodeURIComponent(key)}`);
+    blacklistItems = blacklistItems.filter((r) => r.itemKey !== key);
+    $("tools-blacklist-meta").textContent = `${blacklistItems.length} 个域名被拉黑：采集时直接跳过，不买流量也不进队列`;
+    renderBlacklist();
+  } catch (e) {
+    window.alert(`释放失败：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+async function blacklistDomains(domains: string[]): Promise<void> {
+  if (domains.length === 0) return;
+  if (
+    !window.confirm(
+      `将 ${domains.length} 个域名加入黑名单。\n\n` +
+        `加入后：采集直接跳过（连流量都不买）、从待审核队列移除、不再出现在线上榜单。\n` +
+        `确认不是 AI 工具站再操作，加入后可以在「黑名单」页签释放。\n\n确认？`,
+    )
+  ) {
+    return;
+  }
+
+  const btn = $<HTMLButtonElement>("tools-listed-blacklist");
+  btn.disabled = true;
+  try {
+    const resp = await apiPost<{
+      added: number;
+      cleared: number;
+      listed: number;
+      republishing: boolean;
+      runUrl: string | null;
+    }>("/tools/blacklist", { domains });
+    const lines = [`已加入黑名单 ${resp.added} 个。`];
+    if (resp.cleared > 0) lines.push(`从后台队列移除 ${resp.cleared} 条。`);
+    if (resp.listed > 0) {
+      lines.push(
+        `其中 ${resp.listed} 个还在线上，已触发重建${
+          resp.runUrl ? `（${resp.runUrl}）` : ""
+        }，约 20 分钟后线上消失。`,
+      );
+    }
+    lines.push("采集侧以后直接跳过这些域名。");
+    window.alert(lines.join("\n"));
+    state.picked.clear();
+    await refreshAll();
+  } catch (e) {
+    window.alert(`加入黑名单失败：${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    btn.disabled = state.picked.size === 0;
+  }
+}
+
+async function delistDomains(domains: string[]): Promise<void> {
+  if (domains.length === 0) return;
+  if (
+    !window.confirm(
+      `将 ${domains.length} 个域名从线上榜单下掉。\n\n` +
+        `下榜不进黑名单：采集仍可能重新采到它，但发布侧会排除，需要你手动重新发布才会回到线上。\n` +
+        `站点重建约 20 分钟，跑完线上才算真正消失。\n\n确认？`,
+    )
+  ) {
+    return;
+  }
+
+  const btn = $<HTMLButtonElement>("tools-listed-delist");
+  btn.disabled = true;
+  try {
+    const resp = await apiPost<{
+      removed: number;
+      skipped: number;
+      republishing: boolean;
+      runUrl: string | null;
+    }>("/tools/delist", { domains });
+    const lines = [`已安排下榜 ${resp.removed} 个。`];
+    if (resp.skipped > 0) lines.push(`${resp.skipped} 个不在当前线上榜单里，已忽略。`);
+    lines.push(
+      resp.republishing
+        ? `已触发重建${resp.runUrl ? `（${resp.runUrl}）` : ""}，约 20 分钟后线上消失。`
+        : "重建没能触发，下次任意一次发布会同样排除它们。",
+    );
+    window.alert(lines.join("\n"));
+    state.picked.clear();
+    await refreshAll();
+  } catch (e) {
+    window.alert(`下榜失败：${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    btn.disabled = state.picked.size === 0;
   }
 }
 

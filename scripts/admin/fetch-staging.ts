@@ -46,7 +46,7 @@ import {
 import { probeAll, fetchSiteMeta } from "./probe";
 import { looksLikeAiProduct } from "../fetch/ai-relevance";
 import { translateInPlace } from "../fetch/translate";
-import { d1Configured } from "./d1-client";
+import { createD1Client, d1Configured } from "./d1-client";
 import { readListedTools } from "./hydrate-tools";
 import {
   listCandidates,
@@ -193,6 +193,33 @@ async function loadListedForDedupe(): Promise<AITool[]> {
         `回退本地 ${local.length} 条 —— 本地文件可能过期，本次重复条目会偏多`,
     );
     return local;
+  }
+}
+
+/**
+ * 后台拉黑的域名。
+ *
+ * 这是采集侧的第一优先级判断：黑名单里的域名连域名解析、探活、Apify 流量
+ * 都不做，直接跳过。它优先于「拒绝池可复活」—— 拒绝是「采过但不合格」，
+ * 黑名单是「根本不该采」。
+ *
+ * 读库失败降级为空集并告警：名单不该成为采集的单点故障，最坏情况是这轮
+ * 多采几个（publish 侧还有一道排除）。
+ */
+let BLACKLIST = new Set<string>();
+
+async function loadBlacklist(): Promise<Set<string>> {
+  if (!d1Configured()) return new Set();
+  try {
+    const { results } = await createD1Client().query<{ item_key: string }>(
+      "SELECT item_key FROM tool_exclusions WHERE board = 'tools' AND kind = 'blacklisted'",
+    );
+    const set = new Set(results.map((r) => r.item_key.toLowerCase()));
+    if (set.size > 0) console.log(`[staging] 黑名单 ${set.size} 个域名，采集直接跳过`);
+    return set;
+  } catch (e) {
+    console.warn(`[staging] 读取黑名单失败，本次不跳过：${String(e).slice(0, 160)}`);
+    return new Set();
   }
 }
 
@@ -835,7 +862,13 @@ async function reviveRejected(
      * 谈不上别的拒绝理由，重新买一次流量是唯一能推进的动作。
      * 重采后卡片会被写回去（still 分支也会写），所以不会每轮重复捞同一条。
      */
-    .filter((d) => d.status === "rejected" && (!d.card || isTrafficReject(d.judge, d.card)))
+    .filter(
+      (d) =>
+        // 黑名单优先：即便它在拒绝池里，也不再自动重查
+        !BLACKLIST.has(d.itemKey.toLowerCase()) &&
+        d.status === "rejected" &&
+        (!d.card || isTrafficReject(d.judge, d.card)),
+    )
     // 最久没查的优先：被反复重查过的自然排到队尾，形成轮转
     .sort((a, b) => a.updatedAt - b.updatedAt)
     .slice(0, limit);
@@ -910,6 +943,11 @@ async function reviveTargets(
   const skipped: string[] = [];
   const placeholder: string[] = [];
   for (const d of domains) {
+    // 黑名单优先于一切：后台已经判定「不是 AI 工具站」，勾选重查也不该放行
+    if (BLACKLIST.has(d)) {
+      skipped.push(`${d}（黑名单，不采集）`);
+      continue;
+    }
     const row = byKey.get(d);
     // 只认「当前确实在拒绝池里」的：中途被审核、被发布、被丢弃的都不该被这次覆盖
     if (!row || row.status !== "rejected") {
@@ -1141,6 +1179,12 @@ async function main(): Promise<void> {
   const pool = await listCandidates<StagingItem>("tools");
 
   /*
+   * 黑名单在这里加载：后面所有入口（指定网站、自动源、拒绝池重查）都要用。
+   * 空集也要赋回去 —— 上一轮（同进程复用）的名单不能残留。
+   */
+  BLACKLIST = await loadBlacklist();
+
+  /*
    * 拒绝池重查专用通道。
    *
    * `--revive` 一旦出现，整轮只做这一件事：不抓 PH/HN、不做 A1 粗筛、不翻译、不落新条目。
@@ -1230,6 +1274,11 @@ async function main(): Promise<void> {
     const blocked: string[] = [];
     const todo: string[] = [];
     for (const d of manualDomains) {
+      // 黑名单最先判断：名单里的站不管在线上还是池里，都不再采
+      if (BLACKLIST.has(d)) {
+        blocked.push(`${d}（黑名单，不采集）`);
+        continue;
+      }
       if (published.has(d)) {
         blocked.push(`${d}（已在线上榜单，刷新请用「重判」）`);
         continue;
@@ -1269,6 +1318,8 @@ async function main(): Promise<void> {
     ...pool
       .filter((d) => d.status !== "rejected" || manualDomains.length > 0)
       .map((d) => d.itemKey.toLowerCase()),
+    // 黑名单就算不在线上、不在池里，也一律当「见过」剔除
+    ...BLACKLIST,
   ]);
   const beforeFilter = fresh.length;
   fresh = fresh.filter((t) => !knownDomains.has(t.domain.toLowerCase()));

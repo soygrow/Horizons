@@ -42,6 +42,7 @@ import {
   settleEnriching,
 } from "../lib/board-items";
 import { readReport } from "../lib/reports";
+import { listExclusions, removeExclusion, saveExclusion } from "../lib/tool-exclusions";
 
 const tools = new Hono<{ Bindings: Env }>();
 
@@ -2000,6 +2001,269 @@ tools.post("/publish", async (c) => {
     .bind(id)
     .all<JobRow>();
   return c.json({ job: results?.[0] ?? null });
+});
+
+/* ---------------------------- 黑名单 / 下榜 ---------------------------- */
+
+interface ToolSnapshot {
+  itemKey: string;
+  name: string;
+  url: string;
+  description: string | null;
+  monthlyVisits: number | null;
+  snapshotMonth: string | null;
+  listed: boolean;
+}
+
+/**
+ * 拉黑/下榜时给名单留一份快照。
+ *
+ * 线上当前版本优先（后台看到的就是线上那份），不在榜上的才回落到候选池。
+ * 名单列表以后不再回查 board_listed —— 榜单会换版本，名单是长期的。
+ */
+async function loadToolSnapshots(env: Env, keys: string[]): Promise<Map<string, ToolSnapshot>> {
+  const out = new Map<string, ToolSnapshot>();
+  if (keys.length === 0) return out;
+
+  const pick = async (sql: string, params: string[], listed: boolean): Promise<void> => {
+    const { results } = await env.DB.prepare(sql)
+      .bind(...params)
+      .all<{
+        item_key: string;
+        name: string;
+        url: string | null;
+        descr: string | null;
+        visits: number | null;
+        snap: string | null;
+      }>();
+    for (const r of results ?? []) {
+      out.set(r.item_key.toLowerCase(), {
+        itemKey: r.item_key.toLowerCase(),
+        name: r.name || r.item_key,
+        url: r.url ?? `https://${r.item_key}`,
+        description: r.descr,
+        monthlyVisits: r.visits,
+        snapshotMonth: r.snap,
+        listed,
+      });
+    }
+  };
+
+  const cols = `item_key, name, url,
+              json_extract(card, '$.description') AS descr,
+              json_extract(card, '$.trafficMetrics.monthlyVisits') AS visits,
+              json_extract(card, '$.trafficMetrics.snapshotMonth') AS snap`;
+
+  const ver = await env.DB.prepare("SELECT val FROM app_config WHERE key = 'config.current_version'")
+    .first<{ val: string }>();
+  if (ver?.val) {
+    await pick(
+      `SELECT ${cols} FROM board_listed
+        WHERE version = ? AND board = 'tools' AND item_key IN (${keys.map(() => "?").join(",")})`,
+      [ver.val, ...keys],
+      true,
+    );
+  }
+
+  const rest = keys.filter((k) => !out.has(k));
+  if (rest.length > 0) {
+    await pick(
+      `SELECT ${cols} FROM board_items
+        WHERE board = 'tools' AND item_key IN (${rest.map(() => "?").join(",")})`,
+      rest,
+      false,
+    );
+  }
+  return out;
+}
+
+/** 从后台队列里清掉这些行：拉黑/下榜之后它们不该再出现在待审列表 */
+async function dropQueueRows(env: Env, keys: string[]): Promise<number> {
+  if (keys.length === 0) return 0;
+  const res = await env.DB.prepare(
+    `DELETE FROM board_items WHERE board = 'tools' AND item_key IN (${keys.map(() => "?").join(",")})`,
+  )
+    .bind(...keys)
+    .run();
+  return res.meta.changes ?? 0;
+}
+
+/**
+ * 名单变化后重建榜单。
+ *
+ * 不直接删 board_listed：它是版本快照，删了当前版本，下次发布从基线重建
+ * 又会写回来。正确做法是让 publish-tools 在合并时排除名单里的域名，
+ * 由它生成一个「少了这几条」的新版本并触发站点构建。
+ */
+async function republishAfterExclusion(c: Ctx, note: string, jobId: string): Promise<WorkflowRun | null> {
+  const cfg = ghConfig(c.env);
+  if (!cfg) return null;
+  try {
+    return await dispatchWorkflow(cfg, PUBLISH_WORKFLOW, {
+      note,
+      job_id: jobId,
+      domains: "",
+      drops: "0",
+      kind: "refresh",
+      patch: "1",
+    });
+  } catch (e) {
+    // 派发失败不影响名单本身：下次任意一次发布同样会把它排除掉
+    console.warn("[tools] 名单变更后触发重建失败：", e);
+    return null;
+  }
+}
+
+async function recordExclusionJob(
+  c: Ctx,
+  id: string,
+  action: string,
+  domains: string[],
+  run: WorkflowRun | null,
+): Promise<void> {
+  const now = Date.now();
+  await c.env.DB.prepare(
+    `INSERT INTO tool_jobs (id, kind, status, params, gh_run_id, run_url, created_at, updated_at)
+     VALUES (?, 'publish', ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      run ? mapStatus(run, "queued") : "queued",
+      JSON.stringify({ action, domains }),
+      run?.id ?? null,
+      run?.html_url ?? null,
+      now,
+      now,
+    )
+    .run();
+}
+
+/** 黑名单列表：后台「黑名单」页签，字段与列一一对应 */
+tools.get("/blacklist", async (c) => {
+  const rows = await listExclusions(c.env.DB, "tools", "blacklisted");
+  return c.json({
+    total: rows.length,
+    items: rows.map((r) => ({
+      itemKey: r.itemKey,
+      name: r.name ?? r.itemKey,
+      url: r.url ?? `https://${r.itemKey}`,
+      description: r.description,
+      monthlyVisits: r.monthlyVisits,
+      snapshotMonth: r.snapshotMonth,
+      note: r.note,
+      createdAt: r.createdAt,
+    })),
+  });
+});
+
+/**
+ * 加入黑名单。
+ *
+ * 采集侧优先于拒绝列表判断：这类域名以后连流量都不买。已经在队列里的行
+ * 一并清掉，后台不再显示；若它还在线上，顺手触发一次重建让它下线。
+ */
+tools.post("/blacklist", async (c) => {
+  let raw: unknown = [];
+  let note = "";
+  try {
+    const body = (await c.req.json()) as { domains?: unknown; note?: unknown };
+    raw = body?.domains;
+    if (typeof body?.note === "string") note = body.note.slice(0, 120);
+  } catch {
+    // 空 body 按无域名处理
+  }
+
+  const keys = normalizeDomainInput(raw);
+  if (keys.length === 0) return c.json({ error: "no_domain" }, 400);
+
+  const snaps = await loadToolSnapshots(c.env, keys);
+  const now = Date.now();
+  for (const k of keys) {
+    const s = snaps.get(k);
+    await saveExclusion(c.env.DB, {
+      itemKey: k,
+      kind: "blacklisted",
+      name: s?.name ?? k,
+      url: s?.url ?? `https://${k}`,
+      description: s?.description ?? null,
+      monthlyVisits: s?.monthlyVisits ?? null,
+      snapshotMonth: s?.snapshotMonth ?? null,
+      note: note || null,
+      createdAt: now,
+    });
+  }
+
+  const cleared = await dropQueueRows(c.env, keys);
+  const onList = keys.filter((k) => snaps.get(k)?.listed === true);
+  const id = crypto.randomUUID();
+  const run = onList.length > 0 ? await republishAfterExclusion(c, `加入黑名单 ${keys.length} 个`, id) : null;
+  await recordExclusionJob(c, id, "blacklist", keys, run).catch(() => undefined);
+
+  return c.json({
+    added: keys.length,
+    cleared,
+    listed: onList.length,
+    republishing: Boolean(run),
+    runUrl: run?.html_url ?? null,
+  });
+});
+
+/** 从线上榜单下掉：只影响发布，不拦采集（以后可能重新收录） */
+tools.post("/delist", async (c) => {
+  let raw: unknown = [];
+  let note = "";
+  try {
+    const body = (await c.req.json()) as { domains?: unknown; note?: unknown };
+    raw = body?.domains;
+    if (typeof body?.note === "string") note = body.note.slice(0, 120);
+  } catch {
+    // 空 body 按无域名处理
+  }
+
+  const keys = normalizeDomainInput(raw);
+  if (keys.length === 0) return c.json({ error: "no_domain" }, 400);
+
+  const snaps = await loadToolSnapshots(c.env, keys);
+  const onList = keys.filter((k) => snaps.get(k)?.listed === true);
+  if (onList.length === 0) {
+    return c.json({ error: "not_listed", detail: "这些域名不在当前线上榜单里" }, 409);
+  }
+
+  const now = Date.now();
+  for (const k of keys) {
+    const s = snaps.get(k);
+    await saveExclusion(c.env.DB, {
+      itemKey: k,
+      kind: "delisted",
+      name: s?.name ?? k,
+      url: s?.url ?? `https://${k}`,
+      description: s?.description ?? null,
+      monthlyVisits: s?.monthlyVisits ?? null,
+      snapshotMonth: s?.snapshotMonth ?? null,
+      note: note || null,
+      createdAt: now,
+    });
+  }
+
+  await dropQueueRows(c.env, keys);
+  const id = crypto.randomUUID();
+  const run = await republishAfterExclusion(c, `下榜 ${onList.length} 个`, id);
+  await recordExclusionJob(c, id, "delist", keys, run).catch(() => undefined);
+
+  return c.json({
+    removed: onList.length,
+    skipped: keys.length - onList.length,
+    republishing: Boolean(run),
+    runUrl: run?.html_url ?? null,
+  });
+});
+
+/** 释放：只解除黑名单，不自动重新采集/上榜 */
+tools.delete("/blacklist/:key", async (c) => {
+  const key = (c.req.param("key") ?? "").trim().toLowerCase();
+  if (!key) return c.json({ error: "no_domain" }, 400);
+  const removed = await removeExclusion(c.env.DB, "tools", key, "blacklisted");
+  return c.json({ removed, itemKey: key });
 });
 
 export { tools as adminTools };
