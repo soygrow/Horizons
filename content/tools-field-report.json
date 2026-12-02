@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-02T09:02:55.228Z",
-  "total": 30,
-  "itemsWithIssues": 8,
+  "generatedAt": "2026-12-02T11:10:47.263Z",
+  "total": 29,
+  "itemsWithIssues": 3,
   "dimensions": [
     {
       "key": "description",
@@ -9,9 +9,14 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 3,
+      "invalidSamples": [
+        {
+          "domain": "drift.io",
+          "reason": "简介过短（17 字）"
+        }
+      ]
     },
     {
       "key": "categories",
@@ -45,10 +50,12 @@
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
-      "missing": 1,
-      "missingRatio": 3,
+      "missing": 3,
+      "missingRatio": 10,
       "missingDomains": [
-        "uselink.app"
+        "uselink.app",
+        "design.com",
+        "dessn.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -57,9 +64,28 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 18,
+      "missingRatio": 62,
+      "missingDomains": [
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -67,11 +93,30 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 2,
-      "missingRatio": 7,
+      "missing": 21,
+      "missingRatio": 72,
       "missingDomains": [
         "uselink.app",
-        "onair.io"
+        "design.com",
+        "onair.io",
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -80,13 +125,29 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 4,
-      "missingRatio": 13,
+      "missing": 20,
+      "missingRatio": 69,
       "missingDomains": [
-        "uxia.com",
         "uselink.app",
-        "upsolve.com",
-        "onair.io"
+        "onair.io",
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -95,39 +156,38 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 30,
+      "missing": 29,
       "missingRatio": 100,
       "missingDomains": [
-        "vantage.com",
-        "valin.com",
-        "uxia.com",
-        "userology.co",
-        "valley.com",
         "uselink.app",
-        "upsolve.com",
-        "toolfinder.com",
-        "todai.com",
-        "tooljet.com",
-        "tines.com",
-        "tidy.com",
-        "timeless.com",
-        "thunai.ai",
-        "throxy.com",
-        "theysaid.io",
-        "tencent.ai",
-        "textkit.com",
-        "testsprite.com",
-        "tendor.ai",
-        "termiprotocol.com",
-        "tendem.ai",
-        "tellers.ai",
-        "telescope.co",
-        "aethermug.com",
+        "design.com",
+        "desert.com",
         "onair.io",
-        "affiliate.com",
-        "addness.com",
-        "adomate.com",
-        "heyvid.ai"
+        "agenda.com",
+        "deepnoodle.ai",
+        "deepnia.com",
+        "decode.com",
+        "agent37.com",
+        "brandjet.ai",
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "heyvid.ai",
+        "vellum.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -136,9 +196,28 @@
     {
       "key": "observations.competitors",
       "label": "竞品",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 18,
+      "missingRatio": 62,
+      "missingDomains": [
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -146,23 +225,32 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 14,
-      "missingRatio": 47,
+      "missing": 23,
+      "missingRatio": 79,
       "missingDomains": [
-        "vantage.com",
-        "valin.com",
-        "uxia.com",
-        "userology.co",
-        "todai.com",
-        "timeless.com",
-        "throxy.com",
-        "theysaid.io",
-        "tencent.ai",
-        "textkit.com",
-        "tendor.ai",
-        "telescope.co",
-        "aethermug.com",
-        "affiliate.com"
+        "design.com",
+        "desert.com",
+        "agenda.com",
+        "deepnoodle.ai",
+        "decode.com",
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -171,38 +259,33 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
-      "invalid": 8,
-      "invalidRatio": 27,
+      "missing": 18,
+      "missingRatio": 62,
+      "missingDomains": [
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
+      ],
+      "invalid": 2,
+      "invalidRatio": 7,
       "invalidSamples": [
         {
-          "domain": "valley.com",
-          "reason": "页面结构缺 H1"
-        },
-        {
           "domain": "uselink.app",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "todai.com",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "timeless.com",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "tencent.ai",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "textkit.com",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "aethermug.com",
           "reason": "页面结构缺 H1"
         },
         {
@@ -214,9 +297,28 @@
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 18,
+      "missingRatio": 62,
+      "missingDomains": [
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -224,9 +326,28 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 18,
+      "missingRatio": 62,
+      "missingDomains": [
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -234,9 +355,28 @@
     {
       "key": "aiInsight",
       "label": "AI 叙事",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 18,
+      "missingRatio": 62,
+      "missingDomains": [
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -244,9 +384,28 @@
     {
       "key": "performanceInsight",
       "label": "AI 判断",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 18,
+      "missingRatio": 62,
+      "missingDomains": [
+        "dessn.com",
+        "display.io",
+        "donely.com",
+        "doodle.com",
+        "dora.com",
+        "dori.ai",
+        "dottie.app",
+        "drawafish.com",
+        "draxlr.com",
+        "drift.io",
+        "driven.ai",
+        "drop.com",
+        "dropstone.io",
+        "duly.com",
+        "dune.com",
+        "jotform.co",
+        "wandesk.ai",
+        "vellum.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -254,82 +413,6 @@
   ],
   "entryIssues": [],
   "items": [
-    {
-      "domain": "vantage.com",
-      "name": "Vantage Labs",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 9444,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "valin.com",
-      "name": "valin.com",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 32149,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "uxia.com",
-      "name": "UXIA",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 1346,
-      "gapCount": 3,
-      "gaps": [
-        "geoDistribution",
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "userology.co",
-      "name": "Userology",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 14998,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "valley.com",
-      "name": "Valley",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 735818,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
     {
       "domain": "uselink.app",
       "name": "uselink",
@@ -358,132 +441,15 @@
       ]
     },
     {
-      "domain": "upsolve.com",
-      "name": "Upsolve AI",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 1482,
-      "gapCount": 2,
-      "gaps": [
-        "geoDistribution",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "toolfinder.com",
-      "name": "Tool Finder",
+      "domain": "design.com",
+      "name": "Design anything with AI",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 112335,
-      "gapCount": 1,
+      "monthlyVisits": 3970422,
+      "gapCount": 4,
       "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "todai.com",
-      "name": "Todai",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 4464,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "tooljet.com",
-      "name": "ToolJet",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 46637,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "tines.com",
-      "name": "Tines",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 273260,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "tidy.com",
-      "name": "TIDY",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 83234,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "timeless.com",
-      "name": "Timeless",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 2352,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "thunai.ai",
-      "name": "thunai.ai",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 13464,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "throxy.com",
-      "name": "throxy.com",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 42103,
-      "gapCount": 2,
-      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
         "keywords",
         "pricing"
       ],
@@ -491,11 +457,11 @@
       "issues": []
     },
     {
-      "domain": "theysaid.io",
-      "name": "theysaid.io",
+      "domain": "desert.com",
+      "name": "desert.com",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 36779,
+      "monthlyVisits": 4594,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -503,150 +469,10 @@
       ],
       "issueCount": 0,
       "issues": []
-    },
-    {
-      "domain": "tencent.ai",
-      "name": "Tencent Hy",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 679009,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "textkit.com",
-      "name": "Textkit Greek and Latin",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 128639,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "testsprite.com",
-      "name": "AI Testing Agent & Automation Platform",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 114205,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "tendor.ai",
-      "name": "Tendor",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 4683,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "termiprotocol.com",
-      "name": "termiprotocol.com",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 5410,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "tendem.ai",
-      "name": "AI + Human Agent to Get Any Task Done",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 23465,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "tellers.ai",
-      "name": "tellers.ai",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 44250,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "telescope.co",
-      "name": "Telescope",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 1914,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "aethermug.com",
-      "name": "Aether Mug",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 2599,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
     },
     {
       "domain": "onair.io",
-      "name": "AI agents can now call you",
+      "name": "OnAir",
       "tier": "watch",
       "stage": "enriched",
       "monthlyVisits": 0,
@@ -671,11 +497,11 @@
       ]
     },
     {
-      "domain": "affiliate.com",
-      "name": "Affiliate.com",
+      "domain": "agenda.com",
+      "name": "Agenda",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 32716,
+      "monthlyVisits": 23223,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -685,11 +511,25 @@
       "issues": []
     },
     {
-      "domain": "addness.com",
-      "name": "Addness",
+      "domain": "deepnoodle.ai",
+      "name": "Deep Noodle",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 22439,
+      "monthlyVisits": 3789,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "deepnia.com",
+      "name": "deepnia.com",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 3018,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -698,14 +538,439 @@
       "issues": []
     },
     {
-      "domain": "adomate.com",
-      "name": "Adomate",
-      "tier": "watch",
+      "domain": "decode.com",
+      "name": "deCODE genetics",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 4354,
+      "monthlyVisits": 12426,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agent37.com",
+      "name": "Cheapest Cloud Sandbox for AI Agents",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 180030,
       "gapCount": 1,
       "gaps": [
         "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "brandjet.ai",
+      "name": "Multi-Channel Cold Outreach Platform",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 13736,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "dessn.com",
+      "name": "Dessn",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 1425,
+      "gapCount": 12,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "display.io",
+      "name": "Display.io",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 2446,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "donely.com",
+      "name": "Donely Outdoor Equipment",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 1734,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "doodle.com",
+      "name": "Free online meeting scheduling tool",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 3517900,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "dora.com",
+      "name": "dora.com",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 3594,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "dori.ai",
+      "name": "Dori",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 4287,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "dottie.app",
+      "name": "Dottie",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 3257,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "drawafish.com",
+      "name": "DrawAFish.com",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 41161,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "draxlr.com",
+      "name": "draxlr.com",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 26675,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "drift.io",
+      "name": "Drift.io",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 32241,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（17 字）"
+        }
+      ]
+    },
+    {
+      "domain": "driven.ai",
+      "name": "AI Investment Agent for Stocks & Options",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 3476,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "drop.com",
+      "name": "Drop",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 128503,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "dropstone.io",
+      "name": "dropstone.io",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 2562,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "duly.com",
+      "name": "Duly Health and Care",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 1192628,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "dune.com",
+      "name": "The industry standard for onchain data",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 352197,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "jotform.co",
+      "name": "Jotform Claude App",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 15177,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "wandesk.ai",
+      "name": "Wandesk",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 2161,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
       ],
       "issueCount": 0,
       "issues": []
@@ -719,6 +984,29 @@
       "gapCount": 1,
       "gaps": [
         "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "vellum.ai",
+      "name": "Vellum",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 331901,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
       ],
       "issueCount": 0,
       "issues": []
