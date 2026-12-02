@@ -7,7 +7,7 @@ name: Daily Digest
 # GitHub 的机器上执行，后台 /admin → 每日情报 只负责触发与核对。
 #
 # 触发：
-#   - 定时：每天 23:30 UTC = 次日 07:30（UTC+8），对应页面上「每天 07:30 更新」
+#   - 定时：每天 21:00 UTC = 次日 05:00（UTC+8），对应「每天 05:00 更新」
 #   - 手动：后台按钮 / Actions 页，可选 mode 与日期
 #
 # mode:
@@ -35,8 +35,8 @@ run-name: 情报 ${{ inputs.mode || 'all' }} ${{ inputs.date || '今天' }}
 
 on:
   schedule:
-    # 23:30 UTC = 07:30 Asia/Shanghai（次日）。GitHub 的 cron 只有 UTC。
-    - cron: "30 23 * * *"
+    # 21:00 UTC = 次日 05:00 Asia/Shanghai。GitHub 的 cron 只有 UTC。
+    - cron: "0 21 * * *"
   workflow_dispatch:
     inputs:
       mode:
