@@ -307,3 +307,17 @@ export function signalText(item: DigestItem): string[] {
 export function digestCounts(d: Digest): number {
   return d.modules.reduce((n, m) => n + m.items.length, 0);
 }
+
+/**
+ * 期号：某年第几期，格式如「2026第001期」。
+ * 每年从第 1 期重新起算，不跨年累计。
+ */
+export function issueLabel(date: string): string {
+  const year = String(date).slice(0, 4);
+  const ofYear = digests
+    .filter((d) => d.date.slice(0, 4) === year)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const idx = ofYear.findIndex((d) => d.date === date);
+  if (idx < 0) return "—";
+  return `${year}第${String(idx + 1).padStart(3, "0")}期`;
+}

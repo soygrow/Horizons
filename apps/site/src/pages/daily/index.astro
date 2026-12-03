@@ -20,14 +20,13 @@ import {
   digestCounts,
   MODULE_META,
   formatDate,
+  issueLabel,
 } from "../../lib/digest";
 
 const latest = latestDigest;
 const latestCount = latest ? digestCounts(latest) : 0;
-/** 期号：总期数倒排，最新一期即第 N 期 */
-const issueNo = latest
-  ? String(digests.length - digests.findIndex((d) => d.date === latest.date)).padStart(3, "0")
-  : "—";
+/** 期号：某年第几期，如「2026第001期」，每年从第 1 期起算 */
+const issueNo = latest ? issueLabel(latest.date) : "—";
 
 const archive = digests.slice(1, 9);
 /** 首页右侧「每日情报」块：第一条固定取最新一期头条，另外两条从其余情报里随机取 */
@@ -143,7 +142,7 @@ const sources = [
                 <span class="text-xs font-semibold text-ink">每日情报</span>
               </div>
               <span class="text-[11px] text-ink-muted tabular-nums">
-                {latest ? `第 ${issueNo} 期 · ${formatDate(latest.date)}` : "待生成"}
+                {latest ? `${issueNo} · ${formatDate(latest.date)}` : "待生成"}
               </span>
             </div>
 
@@ -197,7 +196,7 @@ const sources = [
           <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">其他信息</h2>
           <p class="mt-1.5 text-sm text-ink-secondary">这一期是怎么拼出来的、数据从哪来、以及前面几期。</p>
         </div>
-        {latest && <span class="text-[11px] text-ink-muted tabular-nums">第 {issueNo} 期 · {formatDate(latest.date)}</span>}
+        {latest && <span class="text-[11px] text-ink-muted tabular-nums">{issueNo} · {formatDate(latest.date)}</span>}
       </div>
 
       <div class="mt-6 grid gap-4 lg:grid-cols-[1.12fr_0.88fr]">

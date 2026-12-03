@@ -13,6 +13,7 @@ import {
   digestCounts,
   MODULE_META,
   formatDate,
+  issueLabel,
   type Digest,
 } from "../../lib/digest";
 
@@ -25,8 +26,8 @@ const index = digests.findIndex((d) => d.date === digest.date);
 const newer = index > 0 ? digests[index - 1] : null;
 const older = index >= 0 && index < digests.length - 1 ? digests[index + 1] : null;
 const total = digestCounts(digest);
-/** 期号与首页同口径：总期数倒排 */
-const issueNo = index >= 0 ? String(digests.length - index).padStart(3, "0") : "—";
+/** 期号：与首页同口径，如「2026第001期」，每年从第 1 期起算 */
+const issueNo = issueLabel(digest.date);
 
 /** 全局序号，跨模块连续编号 */
 let counter = 0;
@@ -54,7 +55,7 @@ const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，�
     <header class="mt-8 border-b border-border pb-8">
       <p class="text-[11px] font-semibold tracking-[0.22em] text-primary">DAILY INTELLIGENCE</p>
       <h1 class="mt-2.5 text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
-        第 {issueNo} 期 · 每日情报
+        {issueNo} · 每日情报
       </h1>
     </header>
 
