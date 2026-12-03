@@ -1,0 +1,97 @@
+---
+/**
+ * 详情页走势图：收入信号 / 增速 共用。
+ *
+ * 与列表里的 Sparkline 不同，这里的点少而重要（通常 3 个），所以：
+ *   - 不做平滑：3 个点拉贝塞尔会把中段画出一个不存在的弧
+ *   - 标出每个点的数值与月份：读者不用悬停就能读数
+ *   - y 轴从 0 起（增速图允许负值，零线单独画虚线）
+ */
+interface Props {
+  points: { label: string; value: number; display: string }[];
+  /** 主色：收入信号用 primary，增速用 accent */
+  tone?: "primary" | "accent";
+  height?: number;
+  /** 图例文字，如「收入信号 · 美元/月」 */
+  caption?: string;
+  /** 渐变 id 后缀：同页多张图必须不同，否则共用第一个渐变 */
+  id: string;
+}
+
+const { points, tone = "primary", height = 180, caption, id } = Astro.props;
+const gradId = `rev-grad-${id}`;
+
+const W = 640;
+const PAD = { top: 26, right: 16, bottom: 26, left: 8 };
+const innerW = W - PAD.left - PAD.right;
+const innerH = height - PAD.top - PAD.bottom;
+
+const values = points.map((p) => p.value);
+const min = Math.min(0, ...values);
+const max = Math.max(0, ...values);
+// 全平时给一个固定跨度，避免除以 0
+const span = max - min || Math.max(1, Math.abs(max));
+const top = min === 0 ? max + span * 0.15 : max;
+const bottom = min < 0 ? min - span * 0.15 : 0;
+
+const x = (i: number) => PAD.left + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
+const y = (v: number) => PAD.top + (1 - (v - bottom) / (top - bottom)) * innerH;
+const zeroY = y(0);
+
+const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
+const area = `${line} L${x(points.length - 1).toFixed(1)},${zeroY.toFixed(1)} L${x(0).toFixed(1)},${zeroY.toFixed(1)} Z`;
+
+const stroke = tone === "accent" ? "text-accent" : "text-primary";
+const fill = tone === "accent" ? "text-accent" : "text-primary";
+---
+
+<div class="rounded-xl border border-border bg-surface p-4">
+  {caption && <p class="text-xs text-ink-muted">{caption}</p>}
+  <svg viewBox={`0 0 ${W} ${height}`} class={`mt-1 h-auto w-full ${stroke}`} role="img" aria-label={caption ?? "走势"}>
+    <defs>
+      <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="currentColor" stop-opacity="0.14" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+
+    {/* 零线：增速图里它是「不涨不跌」，收入图里是基线 */}
+    <line
+      x1={PAD.left}
+      y1={zeroY}
+      x2={W - PAD.right}
+      y2={zeroY}
+      stroke="currentColor"
+      stroke-width="1"
+      stroke-dasharray="3 4"
+      opacity="0.35"
+    />
+
+    <path d={area} fill={`url(#${gradId})`} />
+    <path d={line} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+
+    {points.map((p, i) => (
+      <>
+        <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="currentColor" />
+        <text
+          x={x(i)}
+          y={Math.max(12, y(p.value) - 10)}
+          text-anchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}
+          fill="currentColor"
+          class="text-ink text-[11px] tabular-nums"
+        >
+          {p.display}
+        </text>
+        <text
+          x={x(i)}
+          y={height - 8}
+          text-anchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}
+          fill="currentColor"
+          class="text-ink-muted text-[11px] tabular-nums"
+        >
+          {p.label}
+        </text>
+      </>
+    ))}
+  </svg>
+</div>

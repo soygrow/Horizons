@@ -174,6 +174,14 @@ async function main() {
       category: r.category,
       url: tool?.url ?? `https://${r.domain}`,
       description: tool?.description ?? "",
+      // 详情页首屏要和 AI 工具详情页同构：截图、细分赛道、标签都来自同一份工具数据
+      shots: {
+        desktop: tool?.screenshotDesktopUrl ?? null,
+        mobile: tool?.screenshotMobileUrl ?? null,
+      },
+      segmentLabel: tool?.segmentLabel ?? "",
+      featureTags: tool?.featureTags ?? [],
+      categoryTags: tool?.categoryTags ?? [],
 
       // 信号 = 估算月收入量级（USD/月，3 位有效数字），保留在 ri 字段里兼容历史批次
       signal: r.ri,
@@ -199,8 +207,8 @@ async function main() {
       visitsGrowth: tool?.trafficMetrics?.monthlyVisitsGrowth ?? null,
       channels: tool ? trafficOf(tool) : null,
 
-      // 走势：只给信号值，不给算法
-      history: r.history.map((h) => ({ asOf: h.asOf, signal: h.ri })),
+      // 走势：只给信号值与当期流量，不给算法
+      history: r.history.map((h) => ({ asOf: h.asOf, signal: h.ri, visits: h.visits })),
 
       coverage: r.coverage,
     };

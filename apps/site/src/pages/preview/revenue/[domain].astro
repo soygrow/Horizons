@@ -11,6 +11,7 @@ import {
   getDraftBatchId,
   getBatch,
   getSiteRows,
+  getCategoryPeers,
   type D1Like,
   type RevenueItem,
   type RevenueStats,
@@ -25,6 +26,7 @@ let batchId: string | null = null;
 let scale: RevenueItem | null = null;
 let growth: RevenueItem | null = null;
 let stats: RevenueStats = {};
+let category = "";
 
 if (db && domain) {
   batchId = wanted ?? (await getDraftBatchId(db));
@@ -34,6 +36,7 @@ if (db && domain) {
     const rows = await getSiteRows(db, batchId, domain);
     scale = rows.scale;
     growth = rows.growth;
+    category = (scale ?? growth)?.category ?? "";
   }
 }
 
@@ -44,6 +47,10 @@ if (!item) {
     headers: { "content-type": "text/plain; charset=utf-8" },
   });
 }
+
+const peers =
+  db && batchId && category ? await getCategoryPeers(db, batchId, category, item.domain, 6) : [];
+const batchQuery = batchId ? `?batch=${encodeURIComponent(batchId)}` : "";
 ---
 
 <Base title={`${item.card.name} · 收入榜预览`} description="收入榜预览" noindex={true}>
@@ -60,6 +67,9 @@ if (!item) {
     item={item}
     growth={growth}
     stats={stats}
-    basePath={`/preview/revenue${batchId ? `?batch=${encodeURIComponent(batchId)}` : ""}`}
+    peers={peers}
+    listHref={`/preview/revenue${batchQuery}`}
+    siteHref="/preview/revenue"
+    query={batchQuery}
   />
 </Base>

@@ -2,15 +2,19 @@
 /**
  * 收入榜详情视图。线上页与后台预览页共用。
  *
- * 和 AI 工具详情页（/tools/[domain]）的分工：
- *   那边回答「这是什么产品、值不值得做」；
- *   这边回答「它在收入维度排在哪、它怎么收钱、同行怎么收」。
+ * 结构和 AI 工具详情页（/tools/[domain]）刻意保持同构：
+ *   同一套 Hero（截图 + 名称 + 外链 + 标签 + 细分赛道）、
+ *   同一套分区标题（01 产品表现 / 02 流量情况 / 03 这门生意 / 04 竞品）。
  *
- * 所以这里**不解释信号怎么算**。信号是内部推导结果，对外只给结论与位置：
- * 多少分、第几名、超过多少站、和同类比高还是低。
+ * 差别只在「回答什么」：那边回答这是什么产品，这里回答它在收入维度处在哪、
+ * 怎么收钱、同行怎么收、谁在和它抢同一批人。
+ *
+ * 所以这里**不解释信号怎么算**。信号是内部推导结果，对外只给结论与位置。
  */
+import Badge from "../detail/Badge.astro";
+import SectionHeader from "../detail/SectionHeader.astro";
 import ToolIcon from "../ToolIcon.astro";
-import Sparkline from "../Sparkline.astro";
+import RevenueTrendChart from "./RevenueTrendChart.astro";
 import { categoryLabel } from "../../lib/labels";
 import { formatCount, formatNum } from "../../lib/format";
 import {
@@ -22,37 +26,71 @@ import {
   signalDelta,
   signalPercent,
   priceLabel,
-  sparkPoints,
 } from "../../lib/revenue-labels";
 import { categoryOf, type RevenueItem, type RevenueStats } from "../../lib/revenue-db";
 
 interface Props {
   item: RevenueItem;
-  /** 同时进增长榜时带上，用来补一行名次 */
+  /** 同时进增长榜时带上，用来补一个名次 */
   growth: RevenueItem | null;
   stats: RevenueStats;
-  /** 榜单基础路径：线上 /revenue，预览 /preview/revenue */
-  basePath: string;
+  /** 同分类的竞品（按收入降序，已排除自己） */
+  peers: RevenueItem[];
+  /** 回榜单的链接，含预览批次参数：/revenue 或 /preview/revenue?batch=… */
+  listHref: string;
+  /** 详情页前缀，不含 query：/revenue 或 /preview/revenue */
+  siteHref: string;
+  /** 需要带上的 query（预览批次）：空串或 ?batch=… */
+  query?: string;
 }
 
-const { item, growth, stats, basePath } = Astro.props;
+const { item, growth, stats, peers, listHref, siteHref, query = "" } = Astro.props;
 
 const c = item.card;
 const models = modelLabels(c.models ?? []);
 const payway = paywayLabel(c);
 const catStats = categoryOf(stats, item.category);
-// 信号是 0–1000 的绝对值，Sparkline 期待 0–100 的百分数 → 必须归一化
-const spark = sparkPoints(c.history);
+
+const shots = [
+  c.shots?.desktop ? { src: c.shots.desktop, caption: "桌面端" } : null,
+  c.shots?.mobile ? { src: c.shots.mobile, caption: "移动端" } : null,
+].filter((s): s is { src: string; caption: string } => s !== null);
+
+const segment = String(c.segmentLabel ?? "").trim();
+const featureTags = (c.featureTags ?? []).filter(Boolean).slice(0, 5);
+const categoryTags = (c.categoryTags ?? []).filter((t) => Boolean(t) && t !== segment).slice(0, 8);
+
+/** 历史点：只保留有信号的月份，按时间升序 */
+const history = (c.history ?? []).filter((h) => Number.isFinite(h.signal));
+const monthLabel = (asOf: string) => asOf.slice(2, 7).replace("-", "/");
+
+const signalPoints = history.map((h) => ({
+  label: monthLabel(h.asOf),
+  value: h.signal,
+  display: formatCount(h.signal),
+}));
+
+/** 增速曲线：相邻两月算一个环比点，标签落在后一个月 */
+const momPoints = history
+  .slice(1)
+  .map((h, i) => {
+    const prev = history[i];
+    if (!(prev.signal > 0)) return null;
+    const rate = (h.signal - prev.signal) / prev.signal;
+    return { label: monthLabel(h.asOf), value: rate, display: momLabel(rate) };
+  })
+  .filter((p): p is { label: string; value: number; display: string } => p !== null);
+
+const visitsPoints = history
+  .filter((h) => typeof h.visits === "number" && (h.visits as number) > 0)
+  .map((h) => ({
+    label: monthLabel(h.asOf),
+    value: h.visits as number,
+    display: formatCount(h.visits as number),
+  }));
+
 const channels = c.channels;
 const hasChannels = !!channels && channels.direct + channels.search + channels.referral + channels.social > 0;
-
-const paymentDist = catStats?.payment
-  ? Object.entries(catStats.payment)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-  : [];
-const paymentDistTotal = paymentDist.reduce((s, [, n]) => s + n, 0);
-
 const channelRows = channels
   ? [
       { label: "直接访问", v: channels.direct },
@@ -61,149 +99,222 @@ const channelRows = channels
       { label: "社交", v: channels.social },
     ]
   : [];
+
+const paymentDist = catStats?.payment
+  ? Object.entries(catStats.payment)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+  : [];
+const paymentDistTotal = paymentDist.reduce((s, [, n]) => s + n, 0);
+
+const NAV: [string, string][] = [
+  ["#performance", "产品表现"],
+  ["#traffic", "流量情况"],
+  ["#business", "这门生意"],
+  ["#competitors", "竞品"],
+];
+
+const growthTone = (v: number | null | undefined) => ((v ?? 0) > 0 ? "text-accent" : (v ?? 0) < 0 ? "text-danger" : "text-ink");
 ---
 
-<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-  <nav class="flex items-center gap-2 text-xs text-ink-muted" aria-label="面包屑">
-    <a href={basePath} class="transition hover:text-ink">收入信号榜</a>
-    <span aria-hidden="true">/</span>
-    <span class="text-ink-secondary">{categoryLabel(item.category)}</span>
-  </nav>
+{/* ---------------- Hero：与 AI 工具详情页同构 ---------------- */}
+<section class="border-b border-border bg-frost py-8 md:py-12">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6">
+    <nav class="mb-6 flex items-center gap-2 text-xs text-ink-muted" aria-label="面包屑">
+      <a href={listHref} class="transition hover:text-ink">收入信号榜</a>
+      <span aria-hidden="true">/</span>
+      <span class="text-ink-secondary">{categoryLabel(item.category)}</span>
+    </nav>
 
-  {/* ---------------- 头部：站 + 信号主数 ---------------- */}
-  <header class="mt-4 flex flex-col gap-6 border-b border-border pb-8 sm:flex-row sm:items-start sm:justify-between">
-    <div class="flex min-w-0 gap-3">
-      <ToolIcon domain={item.domain} name={c.name} size="lg" />
-      <div class="min-w-0">
-        <h1 class="truncate text-xl font-semibold tracking-tight text-ink sm:text-2xl">{c.name}</h1>
-        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+    <header class="flex flex-col-reverse gap-8 lg:flex-row lg:items-center lg:gap-14">
+      <div class="flex min-w-0 flex-1 flex-col gap-5">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
+          <span class="flex min-w-0 items-center gap-3">
+            <ToolIcon domain={item.domain} name={c.name} size="lg" />
+            <h1 class="max-w-full truncate text-3xl font-semibold text-ink">{c.name}</h1>
+          </span>
+          <a
+            href={c.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white transition hover:bg-primary-hover"
+          >
+            访问官网
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"></path>
+              <path d="M10 14 21 3"></path>
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            </svg>
+          </a>
+          <a
+            href={`/tools/${item.domain}`}
+            class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+          >
+            AI 工具详情
+          </a>
+        </div>
+
+        {segment && <p class="text-sm font-medium text-primary">{segment}</p>}
+
+        {c.description && <p class="max-w-2xl text-lg leading-relaxed text-ink-secondary">{c.description}</p>}
+
+        <div class="flex flex-wrap items-center gap-2">
+          {featureTags.map((tag) => <Badge>{tag}</Badge>)}
+          {categoryTags.map((tag) => <Badge>{tag}</Badge>)}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
           <span>{item.domain}</span>
           <span class="rounded-md border border-border px-1.5 py-0.5">{categoryLabel(item.category)}</span>
-          <a href={c.url} target="_blank" rel="noopener noreferrer nofollow" class="text-primary hover:underline">官网 ↗</a>
-          <a href={`/tools/${item.domain}`} class="text-ink-secondary hover:text-primary">AI 工具详情 →</a>
+          <span>{item.tier} 档</span>
+          {item.rank ? <span>规模第 {item.rank} 名</span> : null}
+          {growth?.rank ? <span>增长第 {growth.rank} 名</span> : null}
         </div>
-        {c.description && (
-          <p class="mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-ink-secondary">{c.description}</p>
-        )}
       </div>
-    </div>
 
-    <div class="shrink-0 rounded-xl border border-border bg-surface px-5 py-4 sm:w-64">
-      <p class="text-xs text-ink-muted">收入信号</p>
-      <div class="mt-1 flex items-end gap-3">
-        <span class="text-4xl font-semibold leading-none text-ink tabular-nums" title={`估算月收入 $${formatNum(item.signal)}`}>
-          {formatCount(item.signal)}
-        </span>
-        <span class="mb-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">{item.tier}</span>
-      </div>
-      <span class="mt-3 block h-1.5 overflow-hidden rounded-full bg-surface-2">
-        <span class="block h-full rounded-full bg-primary" style={`width:${signalPercent(item.signal)}%`}></span>
-      </span>
-      <p class="mt-3 text-xs leading-relaxed text-ink-muted">
-        {item.rank ? `规模第 ${item.rank} 名` : "未进入规模榜"}
-        {c.percentile ? ` · ${percentileLabel(c.percentile)}的站` : ""}
-      </p>
-    </div>
-  </header>
+      {
+        shots.length > 0 ? (
+          <div class="w-full shrink-0 lg:w-[420px] xl:w-[520px]">
+            <div class="flex items-stretch gap-3">
+              {shots.map((s, i) => (
+                <figure class="flex min-w-0 flex-col gap-2" style={`width: ${i === 0 ? "72%" : "28%"}`}>
+                  <div class="flex h-[180px] w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-2 sm:h-[220px] lg:h-[215px] xl:h-[248px]">
+                    <img
+                      src={s.src}
+                      alt={`${c.name} ${s.caption}截图`}
+                      class={`h-full w-full ${i === 0 ? "object-cover object-top" : "object-contain"}`}
+                      loading="lazy"
+                    />
+                  </div>
+                  <figcaption class="text-center text-xs text-ink-muted">{s.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div class="hidden aspect-[16/10] w-full shrink-0 items-center justify-center rounded-xl border border-dashed border-border text-sm text-ink-muted lg:flex lg:w-[420px] xl:w-[520px]">
+            暂无截图
+          </div>
+        )
+      }
+    </header>
+  </div>
+</section>
 
-  {/* ---------------- 榜单位置 ---------------- */}
-  <section class="mt-8">
-    <h2 class="text-sm font-semibold text-ink">榜单位置</h2>
-    <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+{/* 锚点导航：与 AI 工具详情页同一套交互 */}
+<nav class="sticky inset-x-0 top-16 z-30 border-b border-border bg-canvas/95 backdrop-blur">
+  <div class="mx-auto flex max-w-7xl px-4 sm:px-6">
+    <span class="hidden max-w-[12rem] shrink-0 truncate py-2.5 text-sm font-medium text-ink lg:block">{c.name}</span>
+    <span class="hidden h-4 w-px shrink-0 self-center bg-border lg:block"></span>
+    <ul class="flex min-w-0 items-center gap-1 overflow-x-auto">
+      {
+        NAV.map(([href, label]) => (
+          <li class="shrink-0">
+            <a
+              href={href}
+              class="block whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink"
+            >
+              {label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</nav>
+
+<div class="mx-auto flex max-w-7xl flex-col gap-16 px-4 py-12 sm:px-6">
+  {/* ---------------- 01 产品表现 ---------------- */}
+  <section id="performance" class="scroll-mt-28">
+    <SectionHeader
+      no="01"
+      title="产品表现"
+      desc="收入量级、所处档位，以及最近三个月的走向。信号用于横向比较相对大小，不代表真实收入。"
+    />
+
+    <div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <div class="rounded-xl border border-border bg-surface p-4">
         <p class="text-xs text-ink-muted">收入信号</p>
-        <p class="mt-1 text-lg font-semibold text-ink tabular-nums">{formatCount(item.signal)}</p>
+        <p class="mt-1 text-2xl font-semibold text-ink tabular-nums" title={`估算月收入 $${formatNum(item.signal)}`}>
+          {formatCount(item.signal)}
+        </p>
+        <p class="mt-1 text-xs text-ink-muted">{c.monetized ? "估算月收入" : "未检测到付费入口"}</p>
       </div>
       <div class="rounded-xl border border-border bg-surface p-4">
-        <p class="text-xs text-ink-muted">规模名次</p>
-        <p class="mt-1 text-lg font-semibold text-ink tabular-nums">{item.rank ? `第 ${item.rank}` : "—"}</p>
+        <p class="text-xs text-ink-muted">档位</p>
+        <p class="mt-1 text-2xl font-semibold text-ink tabular-nums">{item.tier}</p>
+        <p class="mt-1 text-xs text-ink-muted">{percentileLabel(c.percentile) || "—"}</p>
       </div>
       <div class="rounded-xl border border-border bg-surface p-4">
         <p class="text-xs text-ink-muted">增长信号</p>
-        <p
-          class:list={[
-            "mt-1 text-lg font-semibold tabular-nums",
-            (c.growthSignal ?? 0) > 0 ? "text-accent" : (c.growthSignal ?? 0) < 0 ? "text-danger" : "text-ink",
-          ]}
-        >
+        <p class:list={["mt-1 text-2xl font-semibold tabular-nums", growthTone(c.growthSignal)]}>
           {growthSignalLabel(c.growthSignal)}
         </p>
+        <p class="mt-1 text-xs text-ink-muted">{growth?.rank ? `增长榜第 ${growth.rank} 名` : "未进入增长榜"}</p>
       </div>
       <div class="rounded-xl border border-border bg-surface p-4">
         <p class="text-xs text-ink-muted">环比增速</p>
-        <p
-          class:list={[
-            "mt-1 text-lg font-semibold tabular-nums",
-            (c.mom ?? 0) > 0 ? "text-accent" : (c.mom ?? 0) < 0 ? "text-danger" : "text-ink",
-          ]}
-        >
-          {momLabel(c.mom)}
-        </p>
+        <p class:list={["mt-1 text-2xl font-semibold tabular-nums", growthTone(c.mom)]}>{momLabel(c.mom)}</p>
+        <p class="mt-1 text-xs text-ink-muted">{item.rank ? `规模第 ${item.rank} 名` : "未进入规模榜"}</p>
       </div>
     </div>
-    {growth && <p class="mt-2 text-xs text-ink-muted">同时位列增长榜第 {growth.rank} 名。</p>}
-  </section>
 
-  {/* ---------------- 变现结构 ---------------- */}
-  <section class="mt-10">
-    <h2 class="text-sm font-semibold text-ink">变现结构</h2>
-    <div class="mt-3 grid gap-4 sm:grid-cols-2">
-      <div class="rounded-xl border border-border bg-surface p-4">
-        <dl class="space-y-3 text-sm">
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="text-ink-muted">收费模式</dt>
-            <dd class="text-right text-ink">
-              {models.length > 0 ? models.join(" · ") : <span class="text-ink-muted">公开信息里没有付费入口</span>}
-            </dd>
-          </div>
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="text-ink-muted">收款方式</dt>
-            <dd class="text-right text-ink">{payway || <span class="text-ink-muted">未检测到</span>}</dd>
-          </div>
-          
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="text-ink-muted">套餐档数</dt>
-            <dd class="text-right text-ink">{c.priceTiers?.length ? `${c.priceTiers.length} 档` : "—"}</dd>
-          </div>
-        </dl>
-      </div>
-
-      {/* 套餐价格：官网公开定价原样展示。这是产品事实，不是收入估算 */}
-      <div class="rounded-xl border border-border bg-surface p-4">
-        <p class="text-xs text-ink-muted">官网套餐</p>
-        {c.priceTiers?.length ? (
-          <ul class="mt-2 space-y-2">
-            {c.priceTiers.slice(0, 5).map((t) => (
-              <li class="flex items-baseline justify-between gap-3 text-sm">
-                <span class="min-w-0 truncate text-ink-secondary">{t.plan || "默认档"}</span>
-                <span class="shrink-0 font-medium text-ink tabular-nums">{priceLabel(t.price)}</span>
-              </li>
-            ))}
-          </ul>
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <div>
+        <p class="mb-2 text-xs font-medium text-ink-muted">收入信号 · 近三个月（美元/月）</p>
+        {signalPoints.length >= 2 ? (
+          <RevenueTrendChart points={signalPoints} tone="primary" height={180} id="sig" />
         ) : (
-          <p class="mt-2 text-sm text-ink-muted">没有可展示的公开套餐。</p>
+          <div class="rounded-xl border border-dashed border-border p-6 text-sm text-ink-muted">历史数据不足，暂时画不出曲线。</div>
+        )}
+      </div>
+      <div>
+        <p class="mb-2 text-xs font-medium text-ink-muted">环比增速（对比上月）</p>
+        {momPoints.length >= 1 ? (
+          <RevenueTrendChart points={momPoints} tone="accent" height={180} id="mom" />
+        ) : (
+          <div class="rounded-xl border border-dashed border-border p-6 text-sm text-ink-muted">
+            需要相邻两个月的信号才能算环比。
+          </div>
         )}
       </div>
     </div>
+
+    {catStats && catStats.count > 2 && (
+      <div class="mt-4 rounded-xl border border-border bg-surface p-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-3 text-xs text-ink-muted">
+          <span>同赛道 · {categoryLabel(item.category)}</span>
+          <span>
+            本工具 <strong class="text-ink tabular-nums">{formatCount(item.signal)}</strong>
+            <span class="mx-2 text-border">|</span>
+            分类中位 <strong class="text-ink tabular-nums">{formatCount(catStats.median)}</strong>
+            <span class="mx-2 text-border">|</span>
+            分类最高 <strong class="text-ink tabular-nums">{formatCount(catStats.max)}</strong>
+          </span>
+        </div>
+        <div class="relative mt-3 h-2 rounded-full bg-surface-2">
+          <span
+            class="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-surface bg-primary"
+            style={`left:${signalPercent(item.signal, Math.max(1e5, catStats.max))}%`}
+          ></span>
+        </div>
+        <p class="mt-2 text-xs text-ink-muted">{signalDelta(item.signal, catStats.median)}，本分类共 {catStats.count} 个站进榜。</p>
+      </div>
+    )}
   </section>
 
-  {/* ---------------- 流量地基 ---------------- */}
-  <section class="mt-10">
-    <h2 class="text-sm font-semibold text-ink">流量地基</h2>
-    <p class="mt-1 text-xs text-ink-muted">以下两项是该站公开可查的流量事实，与信号分开看。</p>
-    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+  {/* ---------------- 02 流量情况 ---------------- */}
+  <section id="traffic" class="scroll-mt-28">
+    <SectionHeader no="02" title="流量情况" desc="月访问量与来源结构。流量是收入信号的上游，两者要分开看。" />
+
+    <div class="mt-6 grid gap-4 lg:grid-cols-3">
       <div class="rounded-xl border border-border bg-surface p-4">
         <p class="text-xs text-ink-muted">月访问量</p>
         <p class="mt-1 text-2xl font-semibold text-ink tabular-nums">
           {c.visits !== null && c.visits !== undefined ? formatNum(c.visits) : "—"}
         </p>
         {c.visitsGrowth !== null && c.visitsGrowth !== undefined && (
-          <p
-            class:list={[
-              "mt-1 text-xs tabular-nums",
-              c.visitsGrowth >= 0 ? "text-accent" : "text-rose-400",
-            ]}
-          >
+          <p class:list={["mt-1 text-xs tabular-nums", c.visitsGrowth >= 0 ? "text-accent" : "text-danger"]}>
             {c.visitsGrowth >= 0 ? "+" : ""}{c.visitsGrowth}% 环比
           </p>
         )}
@@ -212,7 +323,7 @@ const channelRows = channels
       <div class="rounded-xl border border-border bg-surface p-4">
         <p class="text-xs text-ink-muted">流量来源</p>
         {hasChannels ? (
-          <ul class="mt-2 space-y-1.5">
+          <ul class="mt-3 space-y-2">
             {channelRows.map((row) => (
               <li class="flex items-center gap-2 text-xs">
                 <span class="w-16 shrink-0 text-ink-muted">{row.label}</span>
@@ -227,71 +338,151 @@ const channelRows = channels
           <p class="mt-2 text-sm text-ink-muted">没有采集到流量结构。</p>
         )}
       </div>
+
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">流量与收入</p>
+        <dl class="mt-3 space-y-2 text-sm">
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">每次访问价值</dt>
+            <dd class="text-right text-ink tabular-nums">
+              {c.visits && c.visits > 0 ? `$${(item.signal / c.visits).toFixed(2)}` : "—"}
+            </dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">变现状态</dt>
+            <dd class="text-right text-ink">{c.monetized ? "有公开付费入口" : "未见付费入口"}</dd>
+          </div>
+        </dl>
+      </div>
     </div>
+
+    {visitsPoints.length >= 2 && (
+      <div class="mt-4">
+        <p class="mb-2 text-xs font-medium text-ink-muted">月访问量 · 近三个月</p>
+        <RevenueTrendChart points={visitsPoints} tone="primary" height={170} id="visits" />
+      </div>
+    )}
   </section>
 
-  {/* ---------------- 同赛道 ---------------- */}
-  {catStats && catStats.count > 2 && (
-    <section class="mt-10">
-      <h2 class="text-sm font-semibold text-ink">同赛道对比 · {categoryLabel(item.category)}</h2>
-      <div class="mt-3 rounded-xl border border-border bg-surface p-4">
-        <div class="flex items-baseline justify-between gap-4 text-xs text-ink-muted">
-          <span>本工具 <strong class="text-ink tabular-nums">{formatCount(item.signal)}</strong></span>
-          <span>分类中位 <strong class="text-ink tabular-nums">{formatCount(catStats.median)}</strong></span>
-          <span>分类最高 <strong class="text-ink tabular-nums">{formatCount(catStats.max)}</strong></span>
-        </div>
-        <div class="relative mt-3 h-2 rounded-full bg-surface-2">
-          <span
-            class="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-surface bg-primary"
-            style={`left:${signalPercent(item.signal, Math.max(1e5, catStats.max))}%`}
-          ></span>
-        </div>
-        <p class="mt-2 text-xs text-ink-muted">
-          {signalDelta(item.signal, catStats.median)}，本分类共 {catStats.count} 个站进榜。
-        </p>
+  {/* ---------------- 03 这门生意 ---------------- */}
+  <section id="business" class="scroll-mt-28">
+    <SectionHeader no="03" title="这门生意" desc="怎么收钱、收多少、同行的收款方式。套餐价格是官网原文，不做任何换算。" />
 
-        {paymentDist.length > 0 && paymentDistTotal > 0 && (
-          <div class="mt-4 border-t border-border pt-3">
-            <p class="text-xs text-ink-muted">同行收款方式</p>
-            <div class="mt-2 flex flex-wrap gap-2">
-              {paymentDist.map(([name, n]) => (
-                <span class="rounded-md border border-border px-2 py-1 text-[11px] text-ink-secondary">
-                  {name}
-                  <span class="ml-1 text-ink-muted tabular-nums">{Math.round((n / paymentDistTotal) * 100)}%</span>
-                </span>
-              ))}
-            </div>
+    <div class="mt-6 grid gap-4 lg:grid-cols-2">
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <dl class="space-y-3 text-sm">
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">收费模式</dt>
+            <dd class="text-right text-ink">
+              {models.length > 0 ? models.join(" · ") : <span class="text-ink-muted">公开信息里没有付费入口</span>}
+            </dd>
           </div>
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">收款方式</dt>
+            <dd class="text-right text-ink">{payway || <span class="text-ink-muted">未检测到</span>}</dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">结账方式</dt>
+            <dd class="text-right text-ink">
+              {c.checkout === "self-serve" ? "自助下单" : c.checkout === "sales-led" ? "销售对接" : "—"}
+            </dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-ink-muted">套餐档数</dt>
+            <dd class="text-right text-ink">{c.priceTiers?.length ? `${c.priceTiers.length} 档` : "—"}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">官网套餐</p>
+        {c.priceTiers?.length ? (
+          <ul class="mt-3 space-y-2">
+            {c.priceTiers.slice(0, 5).map((t) => (
+              <li class="flex items-baseline justify-between gap-3 text-sm">
+                <span class="min-w-0 truncate text-ink-secondary">{t.plan || "默认档"}</span>
+                <span class="shrink-0 font-medium text-ink tabular-nums">{priceLabel(t.price)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="mt-3 text-sm text-ink-muted">没有可展示的公开套餐。</p>
         )}
       </div>
-    </section>
-  )}
+    </div>
 
-  {/* ---------------- 信号走势 ---------------- */}
-  {spark && (
-    <section class="mt-10">
-      <h2 class="text-sm font-semibold text-ink">信号走势</h2>
-      <div class="mt-3 flex items-center gap-6 rounded-xl border border-border bg-surface p-4">
-        <Sparkline points={spark} width={120} height={36} strokeWidth={2} />
-        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted">
-          {(c.history ?? []).map((h) => (
-            <span>
-              {h.asOf.slice(0, 7)} <strong class="text-ink tabular-nums">{formatCount(h.signal)}</strong>
+    {paymentDist.length > 0 && paymentDistTotal > 0 && (
+      <div class="mt-4 rounded-xl border border-border bg-surface p-4">
+        <p class="text-xs text-ink-muted">同行收款方式 · {categoryLabel(item.category)}</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          {paymentDist.map(([name, n]) => (
+            <span class="rounded-md border border-border px-2 py-1 text-[11px] text-ink-secondary">
+              {name}
+              <span class="ml-1 text-ink-muted tabular-nums">{Math.round((n / paymentDistTotal) * 100)}%</span>
             </span>
           ))}
         </div>
       </div>
-    </section>
-  )}
+    )}
+  </section>
+
+  {/* ---------------- 04 竞品 ---------------- */}
+  <section id="competitors" class="scroll-mt-28">
+    <SectionHeader
+      no="04"
+      title="竞品"
+      desc={`同分类里收入最高的几个站，按收入信号降序。点进去可以继续看它自己的收入结构。`}
+    />
+
+    {peers.length > 0 ? (
+      <div class="mt-6 overflow-hidden rounded-xl border border-border bg-surface">
+        <div class="hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid md:grid-cols-[3rem_minmax(0,1fr)_7rem_6rem_4rem] md:px-5">
+          <span class="text-center">序号</span>
+          <span>工具</span>
+          <span class="text-center">收入信号</span>
+          <span class="text-center">增速</span>
+          <span class="text-center">档位</span>
+        </div>
+        <div class="divide-y divide-border">
+          {peers.map((p, i) => (
+            <a
+              href={`${siteHref}/${p.domain}${query}`}
+              class="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition hover:bg-surface-2 md:grid-cols-[3rem_minmax(0,1fr)_7rem_6rem_4rem] md:px-5"
+            >
+              <span class="text-center text-sm text-ink-muted tabular-nums">{i + 1}</span>
+              <span class="flex min-w-0 items-center gap-2.5">
+                <ToolIcon domain={p.domain} name={p.name} />
+                <span class="min-w-0">
+                  <span class="block truncate text-sm font-medium text-ink">{p.name}</span>
+                  <span class="block truncate text-xs text-ink-muted">{p.domain}</span>
+                </span>
+              </span>
+              <span class="text-right text-sm font-semibold text-ink tabular-nums md:text-center">
+                {formatCount(p.signal)}
+              </span>
+              <span class:list={["hidden text-sm tabular-nums md:block md:text-center", growthTone(p.card.mom)]}>
+                {momLabel(p.card.mom)}
+              </span>
+              <span class="hidden text-center text-xs text-ink-secondary md:block">{p.tier}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <p class="mt-6 rounded-xl border border-dashed border-border p-6 text-sm text-ink-muted">
+        这个分类里暂时没有可比的站。
+      </p>
+    )}
+  </section>
 
   {/* ---------------- 口径 ---------------- */}
-  <footer class="mt-10 border-t border-border pt-5 text-xs leading-relaxed text-ink-muted">
+  <footer class="border-t border-border pt-5 text-xs leading-relaxed text-ink-muted">
     <p>
       收入信号基于公开数据计算，用于横向比较收入的相对大小，不代表工具方的真实收入，也不构成任何财务结论。增长信号是本月收入信号减上月收入信号的差，增速是这个差值除以上月收入信号，都是环比口径。套餐与收款方式只来自工具官网的公开页面；多数站的收银台要登录、或点了付费档才加载，所以收款渠道显示「—」表示没有公开线索，不代表没有。
       {stats.source?.version ? `数据截至 ${stats.source.version.slice(0, 10)}。` : ""}
     </p>
     <p class="mt-2">
-      回到 <a href={basePath} class="text-primary hover:underline">收入信号榜</a> 查看完整排名。
+      回到 <a href={listHref} class="text-primary hover:underline">收入信号榜</a> 查看完整排名。
     </p>
   </footer>
 </div>

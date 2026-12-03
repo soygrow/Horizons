@@ -23,6 +23,8 @@ export interface RevenueChannel {
 export interface RevenueHistoryPoint {
   asOf: string;
   signal: number;
+  /** 当期月访问量：流量曲线用，老批次没有这个字段 */
+  visits?: number | null;
 }
 
 export interface RevenueCard {
@@ -31,6 +33,13 @@ export interface RevenueCard {
   category: string;
   url: string;
   description: string;
+
+  /** 详情页首屏截图：与 AI 工具详情页同一份采集产物 */
+  shots?: { desktop: string | null; mobile: string | null };
+  /** 细分赛道：AI 工具详情页 Hero 上那一行 */
+  segmentLabel?: string;
+  featureTags?: string[];
+  categoryTags?: string[];
 
   signal: number;
   tier: string;
@@ -233,6 +242,47 @@ export async function getSiteRows(
     if (r.board === BOARD_GROWTH) growth = item;
   }
   return { scale, growth };
+}
+
+/**
+ * 详情页「竞品」区：同分类里收入最高的几个站（排除自己）。
+ *
+ * 只在规模榜里取：增长榜缺小站，拿它当竞品池会把「同赛道谁在赚钱」
+ * 变成「同赛道谁在涨」，两件事读者要分开看。
+ */
+export async function getCategoryPeers(
+  db: D1Like,
+  batchId: string,
+  category: string,
+  domain: string,
+  limit = 6,
+): Promise<RevenueItem[]> {
+  const res = await db
+    .prepare(
+      `SELECT domain, name, category, rank, signal, tier, card
+         FROM revenue_items
+        WHERE batch_id = ? AND board = 'scale' AND category = ? AND domain != ?
+        ORDER BY signal DESC LIMIT ?`,
+    )
+    .bind(batchId, category, domain, limit)
+    .all<{ domain: string; name: string; category: string | null; rank: number; signal: number; tier: string; card: string }>()
+    .catch(() => ({ results: [] }));
+
+  const out: RevenueItem[] = [];
+  for (const r of res.results) {
+    const card = parseCard(r.card);
+    if (!card) continue;
+    out.push({
+      domain: r.domain,
+      name: r.name,
+      category: r.category ?? card.category ?? "Other",
+      rank: r.rank,
+      signal: r.signal,
+      tier: r.tier,
+      card,
+    });
+  }
+  return out;
 }
 
 /**

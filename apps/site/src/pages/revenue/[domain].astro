@@ -15,6 +15,7 @@ import {
   getLiveBatchId,
   getBatch,
   getSiteRows,
+  getCategoryPeers,
   type D1Like,
   type RevenueItem,
   type RevenueStats,
@@ -26,15 +27,18 @@ const db = (env as { DB?: D1Like }).DB;
 let scale: RevenueItem | null = null;
 let growth: RevenueItem | null = null;
 let stats: RevenueStats = {};
+let category = "";
+let batchId: string | null = null;
 
 if (db && domain) {
-  const batchId = await getLiveBatchId(db);
+  batchId = await getLiveBatchId(db);
   if (batchId) {
     const batch = await getBatch(db, batchId);
     stats = batch?.stats ?? {};
     const rows = await getSiteRows(db, batchId, domain);
     scale = rows.scale;
     growth = rows.growth;
+    category = (scale ?? growth)?.category ?? "";
   }
 }
 
@@ -47,10 +51,19 @@ if (!item) {
 }
 
 const c = item.card;
+const peers =
+  db && batchId && category ? await getCategoryPeers(db, batchId, category, item.domain, 6) : [];
 const title = `${c.name} 收入信号 ${formatCount(item.signal)} · 收入榜详情 - Horizons`;
 const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}（估算月收入），${item.tier} 分档，在 ${categoryLabel(item.category)} 分类中${percentileLabel(c.percentile) || "位居前列"}。查看变现方式、官网套餐与流量结构。`;
 ---
 
 <Base title={title} description={description} noindex={true}>
-  <RevenueDetailView item={item} growth={growth} stats={stats} basePath="/revenue" />
+  <RevenueDetailView
+    item={item}
+    growth={growth}
+    stats={stats}
+    peers={peers}
+    listHref="/revenue"
+    siteHref="/revenue"
+  />
 </Base>
