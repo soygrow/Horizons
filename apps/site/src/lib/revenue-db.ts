@@ -40,8 +40,10 @@ export interface RevenueCard {
   monetized: boolean;
   models: string[];
 
-  gi: number | null;
-  r3: number | null;
+  /** 增长信号：本月信号 − 上月信号（USD/月，可为负） */
+  growthSignal: number | null;
+  /** 环比增速：增长信号 / 上月信号（小数） */
+  mom: number | null;
   growthRank: number | null;
 
   /** 官网原文套餐（名称 + 价格字符串），不做任何换算 */

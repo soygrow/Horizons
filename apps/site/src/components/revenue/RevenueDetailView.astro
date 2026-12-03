@@ -17,7 +17,8 @@ import {
   modelLabels,
   paywayLabel,
   percentileLabel,
-  growthLabel,
+  growthSignalLabel,
+  momLabel,
   signalDelta,
   signalPercent,
   priceLabel,
@@ -119,11 +120,25 @@ const channelRows = channels
       </div>
       <div class="rounded-xl border border-border bg-surface p-4">
         <p class="text-xs text-ink-muted">增长信号</p>
-        <p class="mt-1 text-lg font-semibold text-ink tabular-nums">{c.gi ?? "—"}</p>
+        <p
+          class:list={[
+            "mt-1 text-lg font-semibold tabular-nums",
+            (c.growthSignal ?? 0) > 0 ? "text-accent" : (c.growthSignal ?? 0) < 0 ? "text-danger" : "text-ink",
+          ]}
+        >
+          {growthSignalLabel(c.growthSignal)}
+        </p>
       </div>
       <div class="rounded-xl border border-border bg-surface p-4">
-        <p class="text-xs text-ink-muted">3 月增速</p>
-        <p class="mt-1 text-lg font-semibold text-accent tabular-nums">{growthLabel(c.r3) || "—"}</p>
+        <p class="text-xs text-ink-muted">环比增速</p>
+        <p
+          class:list={[
+            "mt-1 text-lg font-semibold tabular-nums",
+            (c.mom ?? 0) > 0 ? "text-accent" : (c.mom ?? 0) < 0 ? "text-danger" : "text-ink",
+          ]}
+        >
+          {momLabel(c.mom)}
+        </p>
       </div>
     </div>
     {growth && <p class="mt-2 text-xs text-ink-muted">同时位列增长榜第 {growth.rank} 名。</p>}
@@ -272,7 +287,7 @@ const channelRows = channels
   {/* ---------------- 口径 ---------------- */}
   <footer class="mt-10 border-t border-border pt-5 text-xs leading-relaxed text-ink-muted">
     <p>
-      收入信号基于公开数据计算，用于横向比较收入的相对大小，不代表工具方的真实收入，也不构成任何财务结论。套餐与收款方式只来自工具官网的公开页面；多数站的收银台要登录、或点了付费档才加载，所以收款渠道显示「—」表示没有公开线索，不代表没有。
+      收入信号基于公开数据计算，用于横向比较收入的相对大小，不代表工具方的真实收入，也不构成任何财务结论。增长信号是本月收入信号减上月收入信号的差，增速是这个差值除以上月收入信号，都是环比口径。套餐与收款方式只来自工具官网的公开页面；多数站的收银台要登录、或点了付费档才加载，所以收款渠道显示「—」表示没有公开线索，不代表没有。
       {stats.source?.version ? `数据截至 ${stats.source.version.slice(0, 10)}。` : ""}
     </p>
     <p class="mt-2">

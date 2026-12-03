@@ -75,18 +75,19 @@ function compareRevenue(a: BoardRow, b: BoardRow): number {
 }
 
 /**
- * 增长排序：先 GI（展示值，保证「上边的数不小于下边」），GI 相同时用连续分数 gs 拆并列。
+ * 增长排序：环比增速降序 → 增长信号（增量）降序 → 收入降序。
  *
- * 只按 gs 排会出现「第 1 名 GI 924、第 2 名 933」的观感矛盾；
- * 只按 gi 排则会让 22 个顶到截断上限的工具（r3=2.32）在饱和区里随机排。
+ * 榜名是「增长」，所以主键用百分比而不是绝对增量：否则增长榜就是规模榜的
+ * 前几名重排一遍（月增 20 万的大站永远压住月增 3000 但翻了 3 倍的小站）。
+ * 增速是真实比值，不存在旧的截断/饱和问题，不需要再拿第二个分数拆并列。
  */
 function compareGrowth(a: BoardRow, b: BoardRow): number {
-  const ga = a.gi ?? Number.NEGATIVE_INFINITY;
-  const gb = b.gi ?? Number.NEGATIVE_INFINITY;
+  const ma = a.mom ?? Number.NEGATIVE_INFINITY;
+  const mb = b.mom ?? Number.NEGATIVE_INFINITY;
+  if (mb !== ma) return mb - ma;
+  const ga = a.growthSignal ?? Number.NEGATIVE_INFINITY;
+  const gb = b.growthSignal ?? Number.NEGATIVE_INFINITY;
   if (gb !== ga) return gb - ga;
-  const sa = a.gs ?? Number.NEGATIVE_INFINITY;
-  const sb = b.gs ?? Number.NEGATIVE_INFINITY;
-  if (sb !== sa) return sb - sa;
   return compareRevenue(a, b);
 }
 
@@ -170,8 +171,8 @@ export function buildRevenueBoard(
   assignRanks(scale, "rank", (r) => r.ri);
 
   const growth = rows.filter((r) => r.eligible.growth).sort(compareGrowth);
-  // GI 相同 = 展示上真实并列，共用名次；组内顺序由 gs 决定但不改变名次
-  assignRanks(growth, "growthRank", (r) => r.gi ?? Number.NEGATIVE_INFINITY);
+  // 增速相同 = 展示上真实并列（很少发生），共用名次
+  assignRanks(growth, "growthRank", (r) => r.mom ?? Number.NEGATIVE_INFINITY);
 
   rows.sort(compareRevenue);
 

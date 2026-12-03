@@ -175,7 +175,7 @@ async function main() {
       url: tool?.url ?? `https://${r.domain}`,
       description: tool?.description ?? "",
 
-      // 信号：0–1000，越大收入越大。不含任何美元收入字段
+      // 信号 = 估算月收入量级（USD/月，3 位有效数字），保留在 ri 字段里兼容历史批次
       signal: r.ri,
       tier: r.tier,
       tierRange: r.tierRange,
@@ -184,8 +184,8 @@ async function main() {
       monetized: r.monetized,
       models: modelsOf(r),
 
-      gi: r.gi,
-      r3: r.r3,
+      growthSignal: r.growthSignal,
+      mom: r.mom,
       growthRank: r.growthRank,
 
       // 变现事实（官网公开信息，可展示）。

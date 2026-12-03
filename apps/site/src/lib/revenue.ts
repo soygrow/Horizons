@@ -6,7 +6,7 @@
  */
 import type { AITool } from "@horizons/shared";
 
-export const REVENUE_MODEL_VERSION = "revenue-v2";
+export const REVENUE_MODEL_VERSION = "revenue-v3";
 
 /* ------------------------------- 信号标尺 ------------------------------- */
 
@@ -22,17 +22,16 @@ export const REVENUE_MODEL_VERSION = "revenue-v2";
  * （模型没有这个精度，$12,432 与 $12,400 是同一条曲线上的同一个结论）。
  */
 export const SIGNAL_DIGITS = 3;
-/** 增长指数仍压到 0–1000：它是纯相对量，没有量级含义 */
-export const INDEX_MIN = 0;
-export const INDEX_MAX = 1_000;
-export const GROWTH_MID = 500;
-/** 规模权重半饱和点（USD/月） */
-export const SCALE_HALF_SATURATION = 20_000;
-/** 小站增长的话语权下限 */
-export const SMALL_SITE_FLOOR = 0.35;
-export const GROWTH_TANH_SCALE = 0.9;
-/** 3 个月对数增长截断（≈ −70% ~ +230%） */
-export const GROWTH_CLIP = 1.2;
+/**
+ * 增长信号沿用收入信号的量纲：两者都是「美元/月的收入量级」。
+ *
+ * v1/v2 的增长信号是 0–1000 的指数（对数增长 × 规模权重 → tanh 压缩），
+ * 后果是顶部饱和：二十多个站同分 933，看不出差别，读者也没法把
+ * 「增长信号 934」翻译成任何具体含义。
+ *
+ * v3 起增长信号 = 本月收入信号 − 上月收入信号，即**环比增量**（USD/月，可为负），
+ * 与收入信号同量纲、同精度、无上下限。增速 = 增量 / 上月信号，是真实环比百分比。
+ */
 /** 单月超过该倍数视为采集断点 */
 export const BREAK_RATIO = 5;
 /**
@@ -406,79 +405,73 @@ export function revenueTier(signal: number): RevenueTier {
   return "T5";
 }
 
-/* ------------------------------- 稳健增长 ------------------------------- */
+/* ------------------------------- 环比增长 ------------------------------- */
 
 export interface GrowthSeriesPoint {
   date: string;
   total: number;
 }
 
-export interface RobustGrowth {
-  slope: number | null;
-  /** 3 个月对数增长（已截断） */
-  a: number | null;
+export interface GrowthHistory {
+  /** 与当前规模连续的月数（遇采集断点即止） */
   months: number;
   breaks: number;
-  points: GrowthSeriesPoint[];
 }
 
 /**
- * 稳健月均对数增长：先剔除采集断点，再在剩余连续段取 Theil–Sen 斜率中位数。
- * 首尾两点差会被单月异常拉爆（库内 8.5% 的工具存在 >5 倍单月跳变）。
+ * 连续月数：从最近一个月往回走，单月超过 BREAK_RATIO 倍就当作采集断点断开。
+ * 只用于可信度分级——跨过断点的「增长」是把采集事故当成了业务增长。
  */
-export function robustGrowth(tool: AITool): RobustGrowth {
+export function growthHistory(tool: AITool): GrowthHistory {
   const all = (tool.trend ?? [])
     .filter((p) => p.collected !== false && Number.isFinite(p.total) && p.total > 0)
     .sort((x, y) => x.date.localeCompare(y.date));
-  if (all.length < 2) return { slope: null, a: null, months: all.length, breaks: 0, points: all };
+  if (all.length < 2) return { months: all.length, breaks: 0 };
 
-  // 从最近一个月往回走，遇断点断开：只有与当前规模连续的那一段才代表现在的趋势
-  const segments: GrowthSeriesPoint[][] = [[all[all.length - 1]]];
+  let months = 1;
   let breaks = 0;
   for (let i = all.length - 2; i >= 0; i -= 1) {
     const ratio = all[i + 1].total / all[i].total;
     if (ratio > BREAK_RATIO || ratio < 1 / BREAK_RATIO) {
       breaks += 1;
-      segments.push([]);
-      continue;
+      break;
     }
-    segments[segments.length - 1].unshift(all[i]);
+    months += 1;
   }
-  const points = segments[0];
-  if (points.length < 2) return { slope: null, a: null, months: points.length, breaks, points };
+  return { months, breaks };
+}
 
-  const logs = points.map((p) => Math.log(p.total));
-  const slopes: number[] = [];
-  for (let i = 0; i < logs.length; i += 1) {
-    for (let j = i + 1; j < logs.length; j += 1) slopes.push((logs[j] - logs[i]) / (j - i));
-  }
-  const slope = median(slopes);
-  return { slope, a: clamp(3 * slope, -GROWTH_CLIP, GROWTH_CLIP), months: points.length, breaks, points };
+export interface MonthOverMonth {
+  /** 增长信号：本月信号 − 上月信号（USD/月，可为负） */
+  signal: number;
+  /** 环比增速：signal / 上月信号（小数） */
+  rate: number;
+}
+
+/** 「YYYY-MM」→ 连续月份序号，用于判断两个点是否相邻月 */
+function monthIndex(asOf: string): number {
+  return Number(asOf.slice(0, 4)) * 12 + Number(asOf.slice(5, 7)) - 1;
 }
 
 /**
- * 未压缩的增长分数：稳健对数增长 × 规模权重。
+ * 环比：最近两个**相邻月份**的收入信号之差。
  *
- * 入参必须是**未截断**的增长（3×slope），不是 `a`：库内 22 个工具（9.7%）
- * 的 3 个月增长顶到 GROWTH_CLIP，`a` 相同就等于在饱和区里随机排。
- * 展示用的 GI 仍然吃截断值，保证指数不越界。
+ * 三个不做的情况，宁可留空也不给一个假的增长：
+ *   1. 不足两个点；
+ *   2. 两点不是相邻月（中间缺月，差值不是「环比」）；
+ *   3. 上月信号 ≤ 0（比例无意义），或单月跳变超 BREAK_RATIO 倍（采集断档）。
+ *
+ * 不做截断，也不做规模加权：信号本身就是美元量级，差值天然带规模含义。
  */
-export function growthScore(a: number | null, revenue: number): number | null {
-  if (a === null || !Number.isFinite(a)) return null;
-  const scale = revenue > 0 ? revenue / (revenue + SCALE_HALF_SATURATION) : 0;
-  return a * (SMALL_SITE_FLOOR + (1 - SMALL_SITE_FLOOR) * scale);
-}
-
-/** 增长指数（展示用）：连续分数 → tanh 压缩到 0–1000 */
-export function growthIndex(a: number | null, revenue: number): number | null {
-  const weighted = growthScore(a, revenue);
-  if (weighted === null) return null;
-  return clamp(Math.round(GROWTH_MID + GROWTH_MID * Math.tanh(weighted / GROWTH_TANH_SCALE)), INDEX_MIN, INDEX_MAX);
-}
-
-export function growthRate(a: number | null): number | null {
-  if (a === null || !Number.isFinite(a)) return null;
-  return Math.exp(a) - 1;
+export function monthOverMonth(history: { asOf: string; signal: number }[]): MonthOverMonth | null {
+  const pts = (history ?? []).filter((h) => Number.isFinite(h.signal));
+  if (pts.length < 2) return null;
+  const prev = pts[pts.length - 2];
+  const cur = pts[pts.length - 1];
+  if (monthIndex(cur.asOf) - monthIndex(prev.asOf) !== 1) return null;
+  if (!(prev.signal > 0)) return null;
+  if (cur.signal / prev.signal > BREAK_RATIO || prev.signal / cur.signal > BREAK_RATIO) return null;
+  return { signal: cur.signal - prev.signal, rate: (cur.signal - prev.signal) / prev.signal };
 }
 
 /* ------------------------------- 收入模式 ------------------------------- */
@@ -545,11 +538,10 @@ export interface RevenueProfile {
   domain: string;
   version: string;
   ri: number;
-  gi: number | null;
-  /** 3 个月增长（−0.7 ~ +2.3） */
-  r3: number | null;
-  /** 连续增长分数（未 tanh 压缩），排序用；不进页面 */
-  gs: number | null;
+  /** 增长信号：本月信号 − 上月信号（USD/月，可为负）；无连续两月数据时 null */
+  growthSignal: number | null;
+  /** 环比增速：增长信号 / 上月信号（小数，如 0.152 表示 +15.2%） */
+  mom: number | null;
   tier: RevenueTier;
   tierRange: string;
   /** 内部量纲，不进页面 */
@@ -606,11 +598,7 @@ export function revenueProfile(tool: AITool, options: ProfileOptions = {}): Reve
     visits <= 0 || !options.range || (visits >= options.range.visitsMin && visits <= options.range.visitsMax)
       ? "confident"
       : "extrapolated";
-  const growth = robustGrowth(tool);
-  const gi = growth.months >= 3 ? growthIndex(growth.a, estimate.revenue) : null;
-  // 排序分数用未截断斜率：截断值在顶端会并列，GI 又取了整
-  const gs =
-    growth.months >= 3 && growth.slope !== null ? growthScore(3 * growth.slope, estimate.revenue) : null;
+  const growth = growthHistory(tool);
   const confidence = confidenceOf({
     hasVisits: visits > 0,
     priceParsed: estimate.inputs.priceSource === "parsed",
@@ -631,27 +619,29 @@ export function revenueProfile(tool: AITool, options: ProfileOptions = {}): Reve
       visits: p.total,
     }));
 
+  // 环比直接用展示用的历史信号算：页面上那三个点怎么变，增速就怎么算，
+  // 避免「曲线涨了但增速说跌」这种两套口径的自相矛盾
+  const mom = monthOverMonth(history.map((h) => ({ asOf: h.asOf, signal: h.ri })));
+
   const reasons: string[] = [];
   if (!estimate.inputs.paidPlan) reasons.push("no-paid-plan");
   if (options.excluded) reasons.push("not-ai-native");
+  if (mom === null) reasons.push("no-mom");
 
   // 库里每个工具都进规模榜：没有收入的排 0 分那一档，而不是被悄悄删掉。
   // 「没进榜」和「进榜但为 0」对读者是两种信息，前者像是漏采集。
   const scale = !options.excluded;
+  // 增长榜只要求「有可比的环比 + 规模过线 + 数据可信」，
+  // 不再要求 3 个月历史：环比只需要相邻两个月
   const growthEligible =
-    scale &&
-    estimate.revenue >= GROWTH_ENTRY_REVENUE &&
-    gi !== null &&
-    growth.months >= 3 &&
-    confidence.level !== "low";
+    scale && estimate.revenue >= GROWTH_ENTRY_REVENUE && mom !== null && confidence.level !== "low";
 
   return {
     domain: tool.domain,
     version: REVENUE_MODEL_VERSION,
     ri,
-    gi,
-    r3: growthRate(growth.a),
-    gs,
+    growthSignal: mom?.signal ?? null,
+    mom: mom?.rate ?? null,
     tier: revenueTier(ri),
     tierRange: TIER_META[revenueTier(ri)].range,
     revenue: estimate.revenue,

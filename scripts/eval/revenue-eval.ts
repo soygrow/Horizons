@@ -24,7 +24,6 @@ import {
   VOLUME_BETA,
   VOLUME_REF,
   buildCalibration,
-  GROWTH_CLIP,
   clamp,
   estimateRevenue,
   indexToRevenue,
@@ -399,11 +398,11 @@ const topN = (rowsIn: BoardRow[], n: number) => new Set(rowsIn.slice(0, n).map((
 const trafficRanked = [...rows].sort((a, b) => b.inputs.visits - a.inputs.visits);
 const overlap10 = [...topN(scaleBoard, 10)].filter((d) => topN(trafficRanked, 10).has(d)).length;
 
-// 增长顶端饱和：截断后 a 相同、GI 又取整，名次会退化成按收入排
-const growthClipped = board.growth.filter((r) => r.r3 !== null && r.r3 >= Math.exp(GROWTH_CLIP) - 1).length;
-const giGroups = new Map<number, number>();
-for (const r of board.growth) if (r.gi !== null) giGroups.set(r.gi, (giGroups.get(r.gi) ?? 0) + 1);
-const giMaxTie = Math.max(0, ...giGroups.values());
+// 增速是真实环比比值，不再截断；这里只看并列与缺失，确认榜单没被同一批站占满
+const momGroups = new Map<number, number>();
+for (const r of board.growth) if (r.mom !== null) momGroups.set(r.mom, (momGroups.get(r.mom) ?? 0) + 1);
+const momMaxTie = Math.max(0, ...momGroups.values());
+const momMissing = board.growth.filter((r) => r.mom === null).length;
 
 const distribution = {
   tiers: tierShare,
@@ -416,10 +415,9 @@ const distribution = {
     extrapolated: rows.filter((r) => r.coverage === "extrapolated").length,
   },
   minSignal: board.stats.ri.min,
-  // 增长榜顶端饱和：GI 相同但 gs 不同，排序必须靠 gs
-  growthClipped,
-  growthClippedShare: board.growth.length ? +(growthClipped / board.growth.length).toFixed(3) : 0,
-  giMaxTie,
+  // 环比口径：增速并列组说明分母重复，缺失数说明有多少站凑不出相邻两月
+  momMaxTie,
+  momMissing,
 };
 
 /* ------------------------------- 输出 ------------------------------- */
@@ -546,7 +544,7 @@ console.log(
   `  覆盖二态 内${distribution.coverage.confident} / 外推${distribution.coverage.extrapolated}（共 ${rows.length}）`,
 );
 console.log(`  与纯流量 Top10 重合 ${distribution.overlapWithTrafficTop10}/10 · 榜单 ${board.scale.length} 条`);
-console.log(`  增长截断 ${growthClipped}/${board.growth.length}（${pct(distribution.growthClippedShare)}）· GI 最大并列组 ${giMaxTie}（排序已改用未截断 gs）`);
+console.log(`  增速最大并列组 ${distribution.momMaxTie} · 缺环比 ${distribution.momMissing}/${board.growth.length}`);
 console.log(
   `  信号下限 ${board.stats.ri.min} · 数据源 ${source.origin}${source.version ? `@${source.version}` : ""}`,
 );

@@ -19,7 +19,8 @@ import { formatCount } from "../../lib/format";
 import {
   modelLabels,
   percentileLabel,
-  growthLabel,
+  growthSignalLabel,
+  momLabel,
   sparkPoints,
   historyChange,
   GRID_SCALE,
@@ -122,8 +123,23 @@ const desc = (c.description ?? "").trim();
     </>
   ) : (
     <>
-      <span class="text-center text-sm font-semibold text-ink tabular-nums">{c.gi ?? 0}</span>
-      <span class="text-center text-sm font-semibold text-accent tabular-nums">{growthLabel(c.r3) || "—"}</span>
+      {/* 增长信号是绝对增量：正增长绿、负增长红，0 用中性色，一眼看出方向 */}
+      <span
+        class:list={[
+          "text-center text-sm font-semibold tabular-nums",
+          (c.growthSignal ?? 0) > 0 ? "text-accent" : (c.growthSignal ?? 0) < 0 ? "text-danger" : "text-ink-muted",
+        ]}
+      >
+        {growthSignalLabel(c.growthSignal)}
+      </span>
+      <span
+        class:list={[
+          "text-center text-sm font-semibold tabular-nums",
+          (c.mom ?? 0) > 0 ? "text-accent" : (c.mom ?? 0) < 0 ? "text-danger" : "text-ink-muted",
+        ]}
+      >
+        {momLabel(c.mom)}
+      </span>
 
       <span class="text-center text-sm text-ink-secondary tabular-nums">
         {visits !== null ? formatCount(visits) : "—"}
@@ -151,10 +167,15 @@ const desc = (c.description ?? "").trim();
   </div>
   <div class="shrink-0 text-right">
     <div class="text-sm font-semibold text-ink tabular-nums">
-      {formatCount(board === "scale" ? item.signal : (c.gi ?? 0))}
+      {board === "scale" ? formatCount(item.signal) : growthSignalLabel(c.growthSignal)}
     </div>
-    <div class="text-[11px] text-accent tabular-nums">
-      {board === "scale" ? (change ?? "") : growthLabel(c.r3)}
+    <div
+      class:list={[
+        "text-[11px] tabular-nums",
+        board === "scale" ? "text-accent" : (c.mom ?? 0) < 0 ? "text-danger" : "text-accent",
+      ]}
+    >
+      {board === "scale" ? (change ?? "") : momLabel(c.mom)}
     </div>
   </div>
 </a>

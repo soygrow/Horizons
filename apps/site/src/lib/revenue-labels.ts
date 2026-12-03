@@ -1,4 +1,5 @@
 /** 收入榜文案映射：集中一处，列表和详情不会各写一套 */
+import { formatCount } from "./format";
 
 /**
  * 两个榜的列宽模板。表头和行必须用同一份，否则列会错位——
@@ -73,10 +74,28 @@ export function priceLabel(raw: string | null | undefined): string {
   );
 }
 
-/** 增速：2.32 → 2.3×；没有增速时给空 */
-export function growthLabel(r3: number | null | undefined): string {
-  if (r3 === null || r3 === undefined || !Number.isFinite(r3)) return "";
-  return `${r3.toFixed(1)}×`;
+/**
+ * 增长信号：本月信号 − 上月信号，和收入信号同量纲。
+ * 13_900 → `+13.9K`，−400 → `−400`，0 → `0`，缺数据 → `—`。
+ *
+ * 用真正的减号（U+2212）而不是连字符：两位数字并排时连字符太细，
+ * 扫一眼分不清是负号还是分隔符。
+ */
+export function growthSignalLabel(v: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  if (v === 0) return "0";
+  return `${v > 0 ? "+" : "−"}${formatCount(Math.abs(v))}`;
+}
+
+/**
+ * 环比增速：0.152 → `+15.2%`，−0.034 → `−3.4%`。
+ * 不再写成 `×`：那是倍数口径，读者会把 +232% 读成 2.3 倍。
+ */
+export function momLabel(rate: number | null | undefined): string {
+  if (rate === null || rate === undefined || !Number.isFinite(rate)) return "—";
+  const pct = rate * 100;
+  if (Math.abs(pct) < 0.05) return "持平";
+  return `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`;
 }
 
 /**
