@@ -907,6 +907,9 @@ trends.post("/refresh", async (c) => {
  *   - 不富化（一次 LLM 都不调，内容沿用旧版）、不上新词、不下架、不裁剪。
  *
  * 只更新曲线与分数，所以不需要人工审核，结果直接上线。
+ *
+ * 文案走另一条独立的自动流水线（rewrite-trends，周一/三/五 03:30 全量重写并发布），
+ * 与这里互不依赖：刷新指标不会碰 contentUpdatedAt，重写文案也不会重算曲线。
  */
 trends.post("/refresh-all", async (c) => {
   const cfg = ghConfig(c.env);

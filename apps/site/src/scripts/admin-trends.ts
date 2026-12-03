@@ -416,16 +416,26 @@ function renderOverview(data: Overview): void {
   $("trends-fetch-btn").removeAttribute("disabled");
   $("trends-refresh-all-btn").removeAttribute("disabled");
   /*
-   * 指标每天刷新，文案不变，所以这两个数字必须并排显示：
-   * 只有「线上条数」会让人误以为内容也是新的。
+   * 两个数字必须并排显示：只有「线上条数」会让人误以为内容也是新的。
+   *
+   * 文案由 rewrite-trends 每 2 天全量重写一次，所以这个数字不再用来催人工重写，
+   * 而是当健康信号看：自动重写正常的话它应该恒为 0（所有词都在 90 天内）。
+   * 大于 0 说明最近几轮没跑成，该去看「运行记录」而不是在这里手工点富化。
    */
-  const contentDue = data.content ? data.content.unknown + data.content.stale : 0;
+  const contentUnknown = data.content?.unknown ?? 0;
+  const contentStale = data.content?.stale ?? 0;
+  // 两种「不是新口径」的原因要分开说：口径未知是历史存量，超 90 天是自动重写掉队了
+  const contentNotes: string[] = [];
+  if (contentUnknown > 0) contentNotes.push(`口径未知 ${fmtNum(contentUnknown)} 条`);
+  if (contentStale > 0) contentNotes.push(`超 90 天未重写 ${fmtNum(contentStale)} 条`);
   $("trends-refresh-all-meta").textContent =
     data.board?.total == null
-      ? "榜单条数未知 · 每天 02:00 自动刷新"
+      ? "榜单条数未知 · 每天 02:00 自动刷新指标"
       : `线上 ${fmtNum(data.board.total)} 条`
-        + (contentDue > 0 ? ` · 文案待重写 ${fmtNum(contentDue)} 条` : " · 文案均为新口径")
-        + " · 每天 02:00 自动刷新";
+        + (contentNotes.length > 0
+          ? ` · 文案${contentNotes.join(" / ")}（自动重写疑似未成功）`
+          : " · 文案均为新口径")
+        + " · 每天 02:00 自动刷新指标";
   const s = data.staging;
   if (!s) {
     // 候选池为空不代表榜单为空：正式榜还在线上跑，用统计快照显示真实条数
@@ -1670,6 +1680,7 @@ function bind(): void {
     const ok = window.confirm(
       "将刷新整张榜单的曲线与分数。\n\n"
         + "只更新指标：不上新词、不改文案、不花 LLM；跑完直接上线，不用再点发布。\n"
+        + "文案由自动流水线负责（周一/三/五 03:30 全量重写并直接发布），这里不动它。\n"
         + "按当前规模约 30–60 分钟，期间不要重复提交。",
     );
     if (!ok) return;
