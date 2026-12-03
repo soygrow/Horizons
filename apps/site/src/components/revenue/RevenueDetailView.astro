@@ -167,9 +167,6 @@ const stats8 = [
     sub: launchedAt && tool?.launchedAtEstimated ? "首存档时间，可能更晚" : "站点首次被存档时间",
   },
 ];
-
-const growthTone = (v: number | null | undefined) =>
-  (v ?? 0) > 0 ? "text-accent" : (v ?? 0) < 0 ? "text-danger" : "text-ink";
 ---
 
 {/* 首屏直接复用工具详情页的 Hero：同一份截图、标签、细分赛道，交互也一致 */}
