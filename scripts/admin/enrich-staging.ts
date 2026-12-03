@@ -29,6 +29,7 @@ import {
 } from "./verdict";
 import { expireStaleEnriching, readWorkspace, syncCandidates, type ItemStatus } from "./board-items";
 import { hasApify } from "../fetch/sources/apify";
+import { llmLabel, probeLLM } from "../fetch/sources/llm";
 import { saveReport } from "./reports";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -355,6 +356,34 @@ async function main(): Promise<void> {
     return;
   }
 
+  /*
+   * 动库之前先探一次 LLM 端点。
+   *
+   * 顺序很重要：预检放在「标记富化中」和「跑第一条」之前，端点不通就整批退出，
+   * 一条网站的采集费都不花、队列状态也不动，后台看到的还是「待富化」，可以直接重跑。
+   * 反过来（先跑再看）就是 2026-12-03 那次：36 条全部采完字段、拿到 LLM 才失败，
+   * 采集费全打水漂，后台还显示成「富化失败」，得人工重新勾选。
+   */
+  if (!noLlm) {
+    const probe = await probeLLM();
+    if (!probe.ok) {
+      console.error(
+        `::error::[enrich-staging] LLM 端点不可达（${llmLabel()}）：${probe.detail}（${probe.ms}ms）`,
+      );
+      console.error(
+        "[enrich-staging] 已在开跑前中止：没有采集任何网站，也没有花掉字段采集的钱。\n" +
+          "  排查顺序：① 这个出口能不能访问该域名（ETIMEDOUT = TCP 连不上，key 与模型名无关）；\n" +
+          "            ② 端点是否只在大陆网络可达 —— CI 在境外时需要在 workflow 里配 TRENDS_PROXY；\n" +
+          "            ③ 换端点只能换「同一个 key 认可」的那种，公共 dashscope 端点不认套餐 key（401）。",
+      );
+      console.log(
+        JSON.stringify({ processed: 0, ok: 0, failed: 0, aborted: "llm_unreachable" }),
+      );
+      process.exit(1);
+    }
+    console.log(`[enrich-staging] LLM 预检通过（${llmLabel()}，${probe.ms}ms）`);
+  }
+
   // 从这里起开始动库：中途抛异常时 catch 要把这批「富化中」落定，见文件末尾
   inFlight.push(...picked.map((t) => t.domain));
 
@@ -371,11 +400,32 @@ async function main(): Promise<void> {
    * 而不是被 Actions 硬杀、条目全卡在 enriching。
    */
   let cursor = 0;
+
+  /**
+   * 连续失败熔断。
+   *
+   * 预检已经过了一枪，中途再连续失败基本只剩一种可能：出口到端点在运行期间
+   * 断了（限流封 IP、链路抖动）。这时候后面的站再跑也是「先花采集费、再在
+   * LLM 那一步失败」，所以停手，把没开跑的退回待富化。
+   * 单个站字段抓不到不算：成功一次就清零，偶发失败不会误熔断。
+   */
+  const BREAK_AFTER = (() => {
+    const n = Number(process.env.ENRICH_BREAK_AFTER ?? 3);
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 3;
+  })();
+  let consecutiveFail = 0;
+  let tripped = false;
+
   const workers = Array.from({ length: Math.min(concurrency, picked.length) }, async () => {
     for (;;) {
       const idx = cursor++;
       if (idx >= picked.length) return;
       const tool = picked[idx];
+
+      if (tripped) {
+        skipped.push(tool.domain);
+        continue;
+      }
 
       if (Date.now() >= deadline) {
         skipped.push(tool.domain);
@@ -391,17 +441,30 @@ async function main(): Promise<void> {
       const res = await runSite(tool.domain, args, concurrency > 1);
       if (res.code === 0) {
         ok++;
+        consecutiveFail = 0;
         console.log(`[enrich-staging] ✓ ${tool.domain}（已完成 ${ok}/${picked.length}）`);
       } else {
         failed.push(`${tool.domain}(${res.expired ? "timeout" : `exit ${res.code ?? "signal"}`})`);
+        consecutiveFail += 1;
+        if (consecutiveFail >= BREAK_AFTER && !tripped) {
+          tripped = true;
+          console.error(
+            `::error::[enrich-staging] 连续 ${consecutiveFail} 条失败，判定端点或网络已断（多为 LLM 不可达），` +
+              "停止开新站：剩下的不采集、不花钱，退回「已确认收录」下次重跑。" +
+              "把 ENRICH_BREAK_AFTER 设大可以放宽这个阈值。",
+          );
+        }
       }
     }
   });
   await Promise.all(workers);
 
   if (skipped.length) {
+    const why = tripped
+      ? `连续失败熔断（${consecutiveFail} 条）`
+      : `时间预算 ${budgetMinutes} 分钟已用尽`;
     console.warn(
-      `::warning::[enrich-staging] 时间预算 ${budgetMinutes} 分钟已用尽，${skipped.length} 条未开跑，已退回「已确认收录」：` +
+      `::warning::[enrich-staging] ${why}，${skipped.length} 条未开跑，已退回「已确认收录」：` +
         `${skipped.slice(0, 5).join("、")}${skipped.length > 5 ? " 等" : ""}。下次再点一次即可接着跑。`,
     );
   }

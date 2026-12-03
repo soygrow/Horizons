@@ -95,12 +95,69 @@ function retryable(e: unknown): boolean {
   if (!(e instanceof Error)) return false;
   // 偶发返回内容被截断，重试通常就能过
   if (e instanceof SyntaxError) return true;
-  const code = String((e as { cause?: { code?: string } }).cause?.code ?? "");
-  const text = `${e.message} ${code}`;
-  if (/UND_ERR|ECONNRESET|ETIMEDOUT|ENOTFOUND|EPIPE|socket hang up|fetch failed|timeout/i.test(text)) {
-    return true;
-  }
+  if (isNetworkError(e)) return true;
   return /请求失败 (429|5\d\d)/.test(e.message);
+}
+
+/**
+ * 连接层失败（DNS / TCP / TLS / 被中途掐断），与「请求已经到达服务端、
+ * 服务端给了 4xx/5xx」区分开。
+ *
+ * 差别很实际：4xx 是我们参数写错，重试一百次也一样；连接层失败则说明
+ * 这个出口到端点是「不通」，继续逐条跑就是把采集费一条条烧掉。
+ */
+export function isNetworkError(e: unknown): boolean {
+  if (!(e instanceof Error)) return false;
+  const code = String((e as { cause?: { code?: string } }).cause?.code ?? "");
+  return /UND_ERR|ECONNRESET|ETIMEDOUT|ENOTFOUND|ECONNREFUSED|EPIPE|socket hang up|fetch failed/i.test(
+    `${e.message} ${code}`,
+  );
+}
+
+export interface LlmProbe {
+  ok: boolean;
+  ms: number;
+  detail: string;
+}
+
+/**
+ * 端点连通性预检：批量富化开跑前打一枪。
+ *
+ * 为什么值得单跑一次：单站的字段采集要先花钱（Similarweb / Serp 约
+ * $0.004~0.02/站），LLM 在采集之后才调。端点整体不可达时，逐条跑的结果是
+ * 「每条都先烧掉采集费，再在最后一步失败」—— 2026-12-03 就是这样白烧了 36 条
+ * （日志里 36 条全是 ETIMEDOUT，采集费已经花完了）。
+ *
+ * 用 max_tokens=1 的真实补全请求，而不是 HEAD /models：套餐类端点（百炼
+ * token-plan 这类）往往只开通 chat 路由，探 /models 会 404，被误判成「端点坏了」。
+ * 不重试：预检的意义就是一次判定，重试三次只会让后台多等 3 分钟。
+ */
+export async function probeLLM(
+  timeoutMs = Number(process.env.LLM_PROBE_TIMEOUT_MS ?? 12_000),
+): Promise<LlmProbe> {
+  const key = llmKey();
+  if (!key) return { ok: false, ms: 0, detail: "未配置 LLM_API_KEY（或 DEEPSEEK_API_KEY）" };
+
+  const started = Date.now();
+  try {
+    const res = await proxyPostJSON(
+      llmEndpoint(),
+      JSON.stringify({
+        model: llmModel(),
+        messages: [{ role: "user", content: "ping" }],
+        max_tokens: 1,
+      }),
+      { headers: { Authorization: `Bearer ${key}` }, timeoutMs },
+    );
+    const body = (await res.text()).slice(0, 200);
+    return {
+      ok: res.ok,
+      ms: Date.now() - started,
+      detail: res.ok ? `HTTP ${res.status}` : `HTTP ${res.status}: ${body}`,
+    };
+  } catch (e) {
+    return { ok: false, ms: Date.now() - started, detail: errDetail(e) };
+  }
 }
 
 /** 响应里我们真正用到的字段（网关的 OpenAI 兼容体，字段名以实测为准） */

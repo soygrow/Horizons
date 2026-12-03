@@ -100,6 +100,12 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          # 出口代理：百炼 token-plan 端点（token-plan.cn-beijing.maas.aliyuncs.com）
+          # 从 Azure 出口直连会 ETIMEDOUT，且这个套餐 key 不认公共 dashscope 端点
+          # （401 Incorrect API key），所以只能靠一个能访问大陆的出口。
+          # 与 Trends 共用同一条隧道（scripts/fetch/proxy.ts）；不配则回退直连，
+          # 配错的代价也只是这条链路继续不通，不影响其他抓取。
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
           # 富化状态与字段体检报告写库（后台只读库）
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
