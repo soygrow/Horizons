@@ -189,15 +189,24 @@ const stats8 = [
       desc="收入信号有多大、涨得多快，以及在同赛道里的位置。信号是相对量级的指数，不代表真实营收。"
     />
 
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    {/* 8 个指标一行排开：大屏 8 列，平板 4 列，手机 2 列 */}
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
       {
         stats8.map((s) => (
-          <div class="flex flex-col gap-1 rounded-xl border border-border bg-surface p-4">
-            <span class="text-xs text-ink-muted">{s.label}</span>
-            <span class:list={["text-2xl font-semibold tabular-nums", s.tone ?? (s.value ? "text-ink" : "text-ink-muted")]}>
+          <div class="flex flex-col gap-0.5 rounded-lg border border-border bg-surface px-3 py-2.5">
+            <span class="truncate text-[11px] text-ink-muted" title={s.label}>
+              {s.label}
+            </span>
+            <span
+              class:list={[
+                "truncate text-lg font-semibold tabular-nums",
+                s.tone ?? (s.value ? "text-ink" : "text-ink-muted"),
+              ]}
+              title={String(s.value ?? "—")}
+            >
               {s.value ?? "—"}
             </span>
-            <span class="mt-auto truncate text-xs text-ink-muted" title={s.sub}>
+            <span class="mt-auto truncate text-[11px] text-ink-muted" title={s.sub}>
               {s.sub}
             </span>
           </div>
@@ -311,32 +320,37 @@ const stats8 = [
     <SectionHeader
       no="04"
       title="竞品"
-      desc="工具榜对这批站的竞品判定，配上各自的收入信号，方便横向看谁在同一条赛道上收得更多。"
+      desc="工具榜对这批站的竞品判定，配上各自的收入信号。信号为 0 表示它还没进入规模榜，不是没有收入。"
     />
 
     {
       competitors.length > 0 ? (
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {competitors.map((p) => {
+            /* 竞品未必都在规模榜里：不在榜上的当 0 展示，榜单里查不到就不给内部链接 */
             const inBoard = p.signal !== null && p.signal !== undefined;
             return (
               <a
                 href={inBoard ? `${siteHref}/${p.domain}${query}` : `https://${p.domain}`}
                 target={inBoard ? undefined : "_blank"}
                 rel={inBoard ? undefined : "noopener noreferrer nofollow"}
-                class="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3.5 transition hover:border-primary/40 hover:bg-surface-2"
+                class="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 transition hover:border-primary/40 hover:bg-surface-2"
               >
-                <ToolIcon domain={p.domain} name={p.name} />
+                <ToolIcon domain={p.domain} name={p.name} size="sm" />
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-sm font-medium text-ink">{p.name}</span>
+                  <span class="block truncate text-[13px] font-medium text-ink" title={p.name}>
+                    {p.name}
+                  </span>
                   {p.name !== p.domain && (
-                    <span class="block truncate text-xs text-ink-muted">{p.domain}</span>
+                    <span class="block truncate text-[11px] text-ink-muted" title={p.domain}>
+                      {p.domain}
+                    </span>
                   )}
                 </span>
                 <span class="shrink-0 text-right">
-                  <span class="block text-[11px] text-ink-muted">收入信号</span>
-                  <span class:list={["block text-sm font-semibold tabular-nums", inBoard ? "text-ink" : "text-ink-muted"]}>
-                    {inBoard ? formatCount(p.signal as number) : "未进榜"}
+                  <span class="block text-[10px] text-ink-muted">收入信号</span>
+                  <span class="block text-[13px] font-semibold text-ink tabular-nums">
+                    {formatCount(p.signal ?? 0)}
                   </span>
                 </span>
               </a>

@@ -6,7 +6,7 @@
 interface Props {
   domain: string;
   name: string;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
 }
 
 const { domain, name, size = "md" } = Astro.props;
@@ -26,8 +26,9 @@ function hash(str: string): number {
   return h;
 }
 
-const cls = size === "lg" ? "h-14 w-14 text-xl" : "h-10 w-10 text-base";
-const px = size === "lg" ? 56 : 40;
+const cls =
+  size === "lg" ? "h-14 w-14 text-xl" : size === "sm" ? "h-8 w-8 text-sm" : "h-10 w-10 text-base";
+const px = size === "lg" ? 56 : size === "sm" ? 32 : 40;
 const initial = (name || domain).charAt(0).toUpperCase();
 const color = palette[hash(domain) % palette.length];
 const iconId = `ico-${domain.replace(/[^a-z0-9]/gi, "")}`;
