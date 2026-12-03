@@ -59,8 +59,20 @@ const label = brand?.label ?? first ?? fallback.label;
 const markCls = brand?.cls ?? fallback.tone;
 const markText = brand?.mark ?? (first ? first.charAt(0).toUpperCase() : "");
 const isSemantic = !brand && !first;
+
+/**
+ * 什么都没看到时显示一个短横，而不是「未识别」。
+ *
+ * 这个字段的真实情况是：绝大多数站的收银台在登录后才出现，公开页面看不到，
+ * 所以「未识别」会落在 80% 的行上。写成短横，读者一眼就知道是「没有公开信息」，
+ * 而不是「产品不好用」——语义标签留给真的抓到证据的那两档。
+ */
+const isUnknown = !brand && !first && (checkout ?? "unknown") === "unknown";
 ---
 
+{isUnknown ? (
+  <span class="text-xs text-ink-muted/70" title="未在公开页面检测到收款入口">—</span>
+) : (
 <span
   class="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 py-0.5 pl-1 pr-2.5 text-[11px] text-ink-secondary"
   title={[...(payment ?? [])].join(" · ") || fallback.label}
@@ -92,3 +104,4 @@ const isSemantic = !brand && !first;
   </span>
   <span class="min-w-0 truncate">{label}</span>
 </span>
+)}

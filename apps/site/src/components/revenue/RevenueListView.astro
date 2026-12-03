@@ -41,8 +41,13 @@ const providers = [
   ...new Set(scale.flatMap((r) => (r.card.payment ?? []).filter((p): p is string => typeof p === "string"))),
 ].sort();
 
+// 服务商识别率单列一格：这个数天生不会高（收银台多在登录后），
+// 明写出来比让读者自己数「怎么只有几个 Stripe」更诚实
+const confirmed = scale.filter((r) => (r.card.payment ?? []).length > 0).length;
+
 const stats = [
   { label: "收录工具", value: `${scale.length}`, unit: "个站" },
+  { label: "已识别服务商", value: `${confirmed}`, unit: `/ ${scale.length} 站` },
   { label: "增长榜", value: `${growth.length}`, unit: "个站" },
   { label: "信号中位", value: median ? formatCount(median) : "—", unit: "" },
   { label: "数据截至", value: dataDay || "—", unit: "" },
@@ -58,7 +63,7 @@ const stats = [
     </div>
 
     {/* 统计条铺满整行：四格等分，宽屏下不会把内容挤在左边 */}
-    <div class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+    <div class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
       {stats.map((s) => (
         <div class="bg-surface px-4 py-3">
           <p class="text-xs text-ink-muted">{s.label}</p>
@@ -96,7 +101,10 @@ const stats = [
       </li>
       <li>· 没有公开付费入口、或没有可验证流量的工具，信号为 0，并排在榜尾。</li>
       <li>· 增长榜的「3 月增速」是信号在近三个月的变化倍数，不是收入的同比增速。</li>
-      <li>· 收费方式与收款渠道来自工具官网的公开信息，检测不到时标注为「未识别」。</li>
+      <li>
+        · 收款渠道只来自工具官网的公开页面。多数站的收银台要登录、或点了付费档才加载，
+        公开页面看不到，所以「—」表示没有公开线索，<span class="text-ink">不代表这家站没有收款渠道</span>。
+      </li>
     </ul>
   </section>
 </div>

@@ -152,12 +152,21 @@ async function main() {
     const pay = payments.get(r.domain);
     const tiers = tool ? priceTiers(tool) : [];
 
-    // 探针只能看到 HTML 里内联的脚本，SPA 站点多是进了应用才注入收银台，
-    // 所以「没抓到支付脚本」不等于没有自助购买。官网把每个套餐明码标价，
-    // 本身就是自助结账的事实证据——用它补一档，比一律标成「未识别」准确。
+    // 探针只能看到公开页面。SPA 站点多是进了应用才注入收银台，所以「没抓到支付脚本」
+    // 不等于没有自助购买；官网把套餐明码标价，本身就是自助结账的事实证据。
+    //
+    // 但推断要分级，不能一刀切：
+    //   ① 抓到支付 SDK      → 确证，一定是自助结账（否则不会加载 SDK）
+    //   ② 有收入 + 明码标价 → 合理推断
+    //   ③ 其余（零信号站）  → 留空。它们连可验证的收入都没有，
+    //      首页那句 "get started" 只是注册按钮，判成自助结账会把整列变成噪声。
     const probeCheckout = pay?.checkout ?? "unknown";
     const checkout =
-      probeCheckout === "unknown" && tiers.length > 0 ? "self-serve" : probeCheckout;
+      probeCheckout === "sales-led"
+        ? "sales-led"
+        : (pay?.providers.length ?? 0) > 0 || (r.ri > 0 && tiers.length > 0)
+          ? "self-serve"
+          : "unknown";
 
     return {
       domain: r.domain,
