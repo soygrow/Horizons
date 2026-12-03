@@ -884,12 +884,10 @@ tools.get("/staging", async (c) => {
 
   /** 按 status 归并计数；source 决定是否只算某个 kind */
   const byStatus: Record<string, number> = {};
-  let scopedTotal = 0;
   for (const [key, n] of byKindStatus) {
     const [kind, status] = key.split("|");
     if (source !== "all" && kind !== source) continue;
     byStatus[status] = (byStatus[status] ?? 0) + n;
-    scopedTotal += n;
   }
   const sumOf = (list: readonly string[]): number =>
     list.reduce((acc, s) => acc + (byStatus[s] ?? 0), 0);
@@ -921,7 +919,15 @@ tools.get("/staging", async (c) => {
   ];
 
   const statuses = TIER_STATUSES[tierFilter] ?? ALL_STATUSES;
-  const tierCounts: Record<string, number> = { all: scopedTotal };
+  /*
+   * 「全部」只算本列表真正会展示的状态。
+   *
+   * rejected / discarded 不在这个列表里（已拒绝在另一个抽屉里恢复），
+   * 把它们算进「全部」就会出现「全部（1527）、各档加起来只有 53」这种
+   * 对不上账的下拉 —— 用户第一反应是后台数据乱了。
+   */
+  const listedTotal = sumOf(ALL_STATUSES);
+  const tierCounts: Record<string, number> = { all: listedTotal };
   for (const [tier, list] of Object.entries(TIER_STATUSES)) tierCounts[tier] = sumOf(list);
 
   /*
@@ -992,7 +998,7 @@ tools.get("/staging", async (c) => {
   });
 
   // 该档位总数（含已发榜段）；当前页由两段拼接，不会超过它
-  const tierTotal = tierFilter === "all" ? scopedTotal : sumOf(statuses);
+  const tierTotal = tierFilter === "all" ? listedTotal : sumOf(statuses);
 
   return c.json({
     updatedAt,

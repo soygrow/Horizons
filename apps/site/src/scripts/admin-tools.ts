@@ -1390,7 +1390,11 @@ function renderStaging(data: StagingResp): void {
   syncTierOptions(data);
 
   const meta = $("tools-staging-meta");
-  if (!data.pending) {
+  /*
+   * 空队列看 total 而不是 pending：待确认 0 但「待富化 / 富化失败」有货时，
+   * 下拉里明明有 53 条，文案却写「队列为空」，比不显示更误导。
+   */
+  if (!data.total) {
     meta.textContent = "队列为空。抓取一次后，新工具会先进到这里等你审核。";
   } else {
     const last = data.lastRun

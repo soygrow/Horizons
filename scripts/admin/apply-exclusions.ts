@@ -8,6 +8,9 @@
  * 语义与后台一致（见 apps/api/src/lib/tool-exclusions.ts）：
  *   --delist     只从线上榜单移除；采集侧不拦，以后可能重新收录
  *   --blacklist  明确不是 AI 工具站；采集直接跳过，永不发布
+ *   --release    从名单里删掉（释放）。发布脚本读整张表不看 kind，
+ *                名单里留着就永远发不出去 —— 想让下榜的条目回来，
+ *                必须先释放，再手动加域名重新采集
  *
  * 三件事缺一不可，少一件就会出现「后台点了、线上没动」：
  *   1. 写 tool_exclusions —— 跨版本的长期决定，发布/采集都读它
@@ -25,6 +28,8 @@
  *   pnpm exec tsx scripts/admin/apply-exclusions.ts --delist=a.com --dry
  *   # 写库但不派发重建（下次任意一次发布同样会排除）
  *   pnpm exec tsx scripts/admin/apply-exclusions.ts --blacklist=a.com --no-dispatch
+ *   # 释放：从名单删除，之后重新采集的条目才能发布（单独执行）
+ *   pnpm exec tsx scripts/admin/apply-exclusions.ts --release=a.com
  */
 import { execFileSync } from "node:child_process";
 import "../fetch/config"; // 副作用导入：加载 .env.local（GITHUB_TOKEN）
@@ -80,10 +85,13 @@ const NOTE = argValue("note").trim() || null;
 
 const delist = splitList(argValue("delist"));
 const blacklist = splitList(argValue("blacklist"));
+/** 释放：把域名从名单里删掉，之后重新采集的条目才能正常发布 */
+const release = splitList(argValue("release"));
 
-if (delist.length === 0 && blacklist.length === 0) {
+if (delist.length === 0 && blacklist.length === 0 && release.length === 0) {
   console.error(
-    "用法：--delist=a.com,b.com  --blacklist=c.com [--note=说明] [--dry] [--no-dispatch]",
+    "用法：--delist=a.com,b.com  --blacklist=c.com  --release=d.com" +
+      " [--note=说明] [--dry] [--no-dispatch]",
   );
   process.exit(1);
 }
@@ -91,6 +99,11 @@ if (delist.length === 0 && blacklist.length === 0) {
 const overlap = delist.filter((d) => blacklist.includes(d));
 if (overlap.length > 0) {
   console.error(`同一个域名不能既下榜又拉黑：${overlap.join("、")}`);
+  process.exit(1);
+}
+
+if (release.length > 0 && (delist.length > 0 || blacklist.length > 0)) {
+  console.error("--release 要单独执行：先释放，再决定是否重新下榜/拉黑");
   process.exit(1);
 }
 
@@ -168,6 +181,41 @@ async function loadSnapshots(client: ReturnType<typeof createD1Client>, keys: st
     });
   }
 
+  /*
+   * 最后一档回落：名单里已经有的旧行。
+   *
+   * 「先下榜、过一阵再改成拉黑」是很正常的操作顺序，而这时候它已经不在
+   * 榜单也不在候选池里了。没有这一档，UPSERT 会把原本的名称/简介/流量
+   * 覆盖成域名占位符 —— 名单页从此显示「thordata.com」而不是「Thordata」。
+   */
+  const existing = await client.query<{
+    item_key: string;
+    name: string | null;
+    url: string | null;
+    description: string | null;
+    visits: number | null;
+    snap: string | null;
+  }>(
+    `SELECT item_key, name, url, description,
+            monthly_visits AS visits, snapshot_month AS snap
+       FROM tool_exclusions
+      WHERE board = ? AND item_key IN (${marks})`,
+    [BOARD, ...keys],
+  );
+  for (const r of existing.results) {
+    const key = r.item_key.toLowerCase();
+    if (out.has(key)) continue;
+    out.set(key, {
+      itemKey: key,
+      name: r.name || key,
+      url: r.url || `https://${key}`,
+      description: r.description,
+      monthlyVisits: r.visits,
+      snapshotMonth: r.snap,
+      listed: false,
+    });
+  }
+
   return out;
 }
 
@@ -189,6 +237,38 @@ const UPSERT = `INSERT INTO tool_exclusions
 async function main(): Promise<void> {
   const client = createD1Client();
   const now = Date.now();
+
+  /*
+   * 释放：只删名单行，不重新采集、不发布。
+   *
+   * 必须删掉才叫「释放」——发布脚本读的是整张 tool_exclusions，不看 kind，
+   * 名单里留着就永远发不出去，哪怕重新采到、重新富化也没用。
+   * 释放后想让它回来，按正常流程手动加域名重采即可。
+   */
+  if (release.length > 0) {
+    const hit = await client.query<{ item_key: string }>(
+      `SELECT item_key FROM tool_exclusions WHERE board = ? AND item_key IN (${release.map(() => "?").join(",")})`,
+      [BOARD, ...release],
+    );
+    const found = new Set(hit.results.map((r) => r.item_key.toLowerCase()));
+    const absent = release.filter((k) => !found.has(k));
+    console.log(
+      `[excl] 释放 ${found.size} 个${absent.length ? `（${absent.length} 个本来就不在名单里：${absent.join("、")}）` : ""}`,
+    );
+
+    if (DRY) {
+      console.log("[excl] --dry：未写库");
+      return;
+    }
+    if (found.size === 0) return;
+
+    const del = await client.query(
+      `DELETE FROM tool_exclusions WHERE board = ? AND item_key IN (${[...found].map(() => "?").join(",")})`,
+      [BOARD, ...found],
+    );
+    console.log(`[excl] 已从名单删除 ${del.changes} 条，重新采集后即可正常发布`);
+    return;
+  }
 
   const delistedKeys = delist;
   const blacklistedKeys = blacklist;
