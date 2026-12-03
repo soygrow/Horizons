@@ -288,7 +288,11 @@ export interface CompetitorSignal {
   signal: number | null;
 }
 
-/** 一次查完竞品的收入信号，供 04 竞品区渲染 */
+/**
+ * 一次查完竞品的名称与收入信号，供 04 竞品区渲染。
+ * 名称先从工具榜快照取（竞品大多是榜单外的站，收入榜里查不到 name），
+ * 信号再从规模榜取，两边都缺就退化成域名。
+ */
 export async function getCompetitorSignals(
   db: D1Like,
   batchId: string,
@@ -298,17 +302,35 @@ export async function getCompetitorSignals(
   const keys = [...new Set(domains.map((d) => d.toLowerCase()).filter(Boolean))];
   if (keys.length === 0) return out;
 
-  const res = await db
-    .prepare(
-      `SELECT domain, name, signal FROM revenue_items
-        WHERE batch_id = ? AND board = 'scale'
-          AND domain IN (${keys.map(() => "?").join(",")})`,
-    )
-    .bind(batchId, ...keys)
-    .all<{ domain: string; name: string; signal: number }>()
-    .catch(() => ({ results: [] }));
+  const marks = keys.map(() => "?").join(",");
 
-  for (const r of res.results) out.set(r.domain.toLowerCase(), { name: r.name, signal: r.signal });
+  const [named, signaled] = await Promise.all([
+    db
+      .prepare(
+        `SELECT item_key, name FROM board_listed
+          WHERE board = 'tools' AND item_key IN (${marks})
+            AND version = (SELECT MAX(version) FROM board_listed WHERE board = 'tools')`,
+      )
+      .bind(...keys)
+      .all<{ item_key: string; name: string }>()
+      .catch(() => ({ results: [] })),
+    db
+      .prepare(
+        `SELECT domain, name, signal FROM revenue_items
+          WHERE batch_id = ? AND board = 'scale' AND domain IN (${marks})`,
+      )
+      .bind(batchId, ...keys)
+      .all<{ domain: string; name: string; signal: number }>()
+      .catch(() => ({ results: [] })),
+  ]);
+
+  for (const r of named.results) {
+    out.set(r.item_key.toLowerCase(), { name: r.name || r.item_key, signal: null });
+  }
+  for (const r of signaled.results) {
+    const key = r.domain.toLowerCase();
+    out.set(key, { name: r.name || out.get(key)?.name || key, signal: r.signal });
+  }
   return out;
 }
 
