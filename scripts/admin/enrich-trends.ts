@@ -1,6 +1,6 @@
 import "../fetch/config"; // 副作用导入：加载 .env.local
 import type { AITrend } from "@horizons/shared";
-import { hasEnoughTrendData } from "@horizons/shared";
+import { auditTrendFields, hasEnoughTrendData } from "@horizons/shared";
 import { collectEvidence } from "../fetch/trends/discovery";
 import { enrichKeyword } from "../fetch/trends/enrich";
 import { fetchRelatedQueriesOnly } from "../fetch/trends/sources/google-trends";
@@ -25,26 +25,56 @@ import { arg, hasFlag, msgOf, parseSlugs } from "./cli";
  * 省钱要点：
  * - 证据取自采集时暂存的 pendingEvidence，不重新联网；
  *   只有暂存缺失（老候选池）才补一次 HN/GitHub，这两处免费但慢。
- * - 相关查询在批量采集时拿不到（批量接口不返回 RELATED_QUERIES），
- *   只有真正被选中的词才补一次，每次 2 个请求。
+ * - 相关查询优先用词条里已存的（批量采集拿不到，发布前富化时补过），
+ *   不足 3 条才去 Google 补，每次 2 个请求。
  * - 数据点不足 14 的词直接跳过：趋势分本就不可信，富化纯属浪费。
  */
+
+/**
+ * 逐词门禁只认这几项：模型这一轮没写出来，内容就确实比旧版差。
+ *
+ * 不含 editorNote（榜单词本来就没有准入批注）、也不含趋势曲线与趋势分解
+ * （数据不足的词在进循环前已按 hasEnoughTrendData 筛掉）。
+ */
+const CORE_FIELDS = new Set(["why", "opportunities", "actions", "evidence", "intentSummary", "intents"]);
+
+/** 坏词率超过这个比例就整批不发布：个别失败可接受，大面积失败说明上游不正常 */
+const MAX_BAD_RATE = 0.05;
 
 async function main(): Promise<void> {
   const dry = hasFlag("--dry");
   const force = hasFlag("--force");
+  /**
+   * --refresh-queries：强制重新抓相关查询。
+   *
+   * 长尾词的演变以季度计，日常复用词条里已存的就够；留这个开关给定期维护，
+   * 而不是让每轮重写都打一遍 Google。
+   */
+  const refreshQueries = hasFlag("--refresh-queries");
   const jobId = arg("--job-id") ?? "-";
   /**
    * --stale-days N：不碰候选池，直接从线上榜单挑「文案该重写」的词。
    *
    * 指标每天刷新而文案不动，正文里写死的涨跌幅迟早和页面上的实时数字打架。
-   * `N=0` 只挑从未按新口径写过的存量（`contentUpdatedAt` 为空），
-   * `N=90` 连三个月没重写的也带上。结果照旧写进候选池并附 previousSnapshot，
-   * 由人看过新旧对比再发布——无人值守地覆盖线上文案不该发生。
+   * `N=0` 等于全量：截止时间取「此刻」，所有 `contentUpdatedAt` 都早于它；
+   * `N=90` 则只挑三个月没重写过的。
+   *
+   * 结果写进候选池并附 previousSnapshot（上一版文案），供后台对比与回滚。
+   * 全量批次由 rewrite-trends.yml 跑完直接发布，逐词门禁与整批坏词率
+   * 在下面把关；人工触发时仍可只走候选池、审核后再发。
    */
   const staleArg = arg("--stale-days");
   const staleDays = staleArg === undefined ? null : Math.max(0, Number(staleArg) || 0);
-  const limit = Math.max(1, Number(arg("--limit") ?? 50));
+  /**
+   * `--limit all` = 全量。
+   *
+   * 文案重写要么整批替换、要么不动：只改几十个会让榜单长期停在
+   * 「一部分新口径、一部分旧口径」的割裂状态，读者看到的是两套文风。
+   */
+  const limitArg = arg("--limit");
+  const limit = limitArg === "all" ? Number.MAX_SAFE_INTEGER : Math.max(1, Number(limitArg ?? 50));
+  /** 并发路数：flash 单词 5–10 秒，串行 367 个要一个多小时，4 路压到 20–30 分钟 */
+  const concurrency = Math.max(1, Math.min(8, Number(arg("--concurrency") ?? 4)));
   const staging = loadStaging();
 
   if (staging.items.length === 0 && staleDays === null) {
@@ -97,23 +127,43 @@ async function main(): Promise<void> {
 
   const next = [...staging.items];
   const failed: { keyword: string; error: string }[] = [];
+  const rejected: { keyword: string; reason: string }[] = [];
   let ok = 0;
 
-  for (const [i, item] of targets.entries()) {
+  /*
+   * 并发跑而不是串行。
+   *
+   * 全量 367 个词串行要一个多小时，任何一次网络抖动都把后面全部顶住；
+   * JS 是单线程，`next[idx] = trend` 与 `cursor++` 之间没有 await，
+   * 多个 worker 各自写自己的下标，不会互相踩。
+   */
+  const runOne = async (item: AITrend, seq: number): Promise<void> => {
+    const label = `[${seq}/${targets.length}] ${item.keyword}`;
     const cached = staging.pendingEvidence?.[item.slug];
-    process.stdout.write(`[${i + 1}/${targets.length}] ${item.keyword} … `);
     if (dry) {
       const hasEvidence = Boolean(cached);
-      console.log(`跳过（dry-run，证据${hasEvidence ? "已暂存" : "需补拉"}）`);
-      continue;
+      // dry-run 也把长尾情况报出来：够用就不会再打 Google，能事先估算这一轮要发多少请求
+      const queries = cached?.relatedQueries?.length ? cached.relatedQueries : (item.relatedQueries ?? []);
+      const queryNote = queries.length >= 3 && !refreshQueries ? `长尾 ${queries.length} 条复用` : "长尾需补拉";
+      console.log(`${label} 跳过（dry-run，证据${hasEvidence ? "已暂存" : "需补拉"}，${queryNote}）`);
+      return;
     }
 
     try {
       // 证据优先用采集时暂存的：那一轮已经付过联网时间，这里不再重拉
       const evidence = cached?.evidence ?? (await collectEvidence(item.keyword));
 
-      // 相关查询补取：批量采集拿不到，只有人工挑中的词才值得多花 2 次请求
-      let relatedQueries = cached?.relatedQueries ?? [];
+      /*
+       * 相关查询优先用已有的：全量重写取的是榜单词，没有 pendingEvidence，
+       * 按旧逻辑每个词都会去 Google 补一次（explore + relatedsearches 两次请求），
+       * 367 个词就是 734 次，和凌晨指标刷新叠在同一条出口上，429 能把半小时拖成几小时。
+       * 榜单词条平均已存 8 条真实长尾，直接喂给模型，出稿反而更准。
+       */
+      let relatedQueries = cached?.relatedQueries?.length
+        ? cached.relatedQueries
+        : refreshQueries
+          ? []
+          : (item.relatedQueries ?? []);
       if (relatedQueries.length < 3) {
         const fresh = await fetchRelatedQueriesOnly(item.keyword, item.region);
         if (fresh.length > 0) relatedQueries = [...new Set([...relatedQueries, ...fresh])];
@@ -152,6 +202,23 @@ async function main(): Promise<void> {
         item,
       );
 
+      /*
+       * 逐词门禁：模型偶尔会整段漏写（机会点空、why 缺失），
+       * 这种「调用成功但内容更差」的稿子 enrichStatus 识别不出来，只能靠体检拦。
+       * 拦下来的词保留旧版、等下一轮再试，不阻塞其他词。
+       */
+      const core = auditTrendFields(trend).filter(
+        (i) => i.level === "empty" && i.fields.some((f) => CORE_FIELDS.has(f)),
+      );
+      if (core.length > 0) {
+        rejected.push({
+          keyword: item.keyword,
+          reason: core.map((i) => `${i.block}：${i.detail}`).join("；"),
+        });
+        console.log(`${label} 拒绝（${core[0].block}：${core[0].detail}），保留旧版`);
+        return;
+      }
+
       const idx = next.findIndex((t) => t.slug === item.slug);
       if (idx >= 0) next[idx] = trend;
       else next.push(trend);
@@ -160,7 +227,7 @@ async function main(): Promise<void> {
 
       ok++;
       console.log(
-        `ok（相关查询 ${relatedQueries.length} / 证据 ${enrich.evidence.length} / 机会 ${enrich.opportunities.length} / 行动 ${enrich.actions.length}）`,
+        `${label} ok（相关查询 ${relatedQueries.length} / 证据 ${enrich.evidence.length} / 机会 ${enrich.opportunities.length} / 行动 ${enrich.actions.length}）`,
       );
     } catch (e) {
       const msg = msgOf(e);
@@ -168,9 +235,21 @@ async function main(): Promise<void> {
       const idx = next.findIndex((t) => t.slug === item.slug);
       // 失败留痕：后台能看到「这个词点了富化但没成功」，可以重试
       if (idx >= 0) next[idx] = { ...item, enrichStatus: "failed" };
-      console.log(`失败：${msg.slice(0, 100)}`);
+      console.log(`${label} 失败：${msg.slice(0, 100)}`);
     }
-  }
+  };
+
+  let cursor = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, targets.length) }, async () => {
+      for (;;) {
+        const seq = cursor++;
+        const item = targets[seq];
+        if (!item) return;
+        await runOne(item, seq + 1);
+      }
+    }),
+  );
 
   if (!dry) {
     const { pendingEvidence, ...rest } = staging;
@@ -186,11 +265,22 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `[enrich] 完成：成功 ${ok}，失败 ${failed.length}，跳过 ${skipped.length}${dry ? "（dry-run 未写入）" : ""}`,
+    `[enrich] 完成：成功 ${ok}，拒绝 ${rejected.length}，失败 ${failed.length}，跳过 ${skipped.length}${dry ? "（dry-run 未写入）" : ""}`,
   );
-  if (failed.length > 0) {
-    for (const f of failed) console.warn(`  × ${f.keyword}：${f.error.slice(0, 120)}`);
-    // 有失败时退出码非 0，workflow 会标红，但已成功的词已经落盘
+  for (const r of rejected) console.warn(`  - ${r.keyword}：${r.reason.slice(0, 120)}`);
+  for (const f of failed) console.warn(`  × ${f.keyword}：${f.error.slice(0, 120)}`);
+
+  /*
+   * 整批门禁：个别词失败可以接受（保留旧版即可），
+   * 但坏掉的比例过高说明模型或上游这一轮不正常，整批都不该上线。
+   * 退出码非 0 会让 workflow 停在这里，后面的发布步骤不会执行——
+   * 全量重写要么整批换、要么一个字不动，不留半新半旧。
+   */
+  const badRate = (failed.length + rejected.length) / targets.length;
+  if (!dry && badRate > MAX_BAD_RATE) {
+    console.error(
+      `[enrich] 坏词率 ${(badRate * 100).toFixed(1)}% 超过 ${MAX_BAD_RATE * 100}%，本轮放弃发布`,
+    );
     process.exitCode = 1;
   }
 }

@@ -1,0 +1,175 @@
+name: Rewrite Trend Copy (auto)
+
+# 全量重写线上榜单的文案，跑完直接上线。
+#
+# 与另外两条的分工：
+#   fetch-trends    发现新词 → 候选池 → 人工审核（不定时）
+#   refresh-trends  每天凌晨只刷曲线/分数，不动文案，不花 LLM
+#   rewrite-trends  每 2 天左右把全部代表词的文案重写一遍，直接发布
+#
+# 为什么必须「全量」而不是分批：
+#   文案要么整批换、要么不动。只改几十个会让榜单长期停在
+#   「一部分新口径、一部分旧口径」的状态，读者在一屏里看到两套文风。
+#   所以这里 --limit all，且用坏词率门禁保证「整批可信才上线」。
+#
+# 为什么可以无人值守（与人工审核版相反的结论）：
+#   1. 口径已经改过——why 不再写涨跌幅，指标天天变也不会和正文打架；
+#   2. 逐词门禁：模型漏写核心字段（why/机会/行动/证据）的稿子直接拒绝，
+#      保留旧版，不参与发布；
+#   3. 整批门禁：坏词率超过 5% 就让 enrich 退出码非 0，后续发布步骤不执行，
+#      线上一个字不动；
+#   4. 每批重写都会给每个词留下 previousSnapshot（上一版文案），
+#      后台可对比、可回滚到上一批。
+#
+# 长尾词复用：enrich 优先用词条里已存的 relatedQueries（平均 8 条），
+# 不再每词打一次 Google Trends。否则 367 个词就是 734 次请求，
+# 和凌晨的指标刷新叠在同一条出口上，429 会把半小时的活拖成几小时。
+on:
+  schedule:
+    # UTC 19:30 = 北京 03:30。指标刷新 02:17 开跑、通常 03:00 前结束，
+    # 这时词条里已是当天最新曲线，写出来的文案才对得上页面。
+    # 周一/三/五：约每 2 天一次，避开周末的低关注时段。
+    - cron: "30 19 * * 1,3,5"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "本次最多重写多少个词（all = 全部代表词）"
+        required: false
+        default: "all"
+      stale_days:
+        description: "超过多少天未重写算旧文案（0 = 全量）"
+        required: false
+        default: "0"
+      concurrency:
+        description: "并发路数（1-8，默认 4）"
+        required: false
+        default: "4"
+      dry_run:
+        description: "只挑词不调用模型（true / false）"
+        required: false
+        default: "false"
+
+# 与采集/刷新/富化/发布共用同一个 group：都写 content/trends-staging.json，
+# 并行必然互相覆盖。排队等一会儿，好过丢一批已经花过 LLM 费用的结果。
+concurrency:
+  group: trends-staging
+  queue: max
+
+jobs:
+  rewrite:
+    runs-on: ubuntu-latest
+    # 367 个词按 4 路并发、单词 10–20 秒算约 20–30 分钟；
+    # 这个上限留给 429 长睡与个别词重试，不是正常耗时。
+    timeout-minutes: 240
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # 浅克隆不允许 rebase，push 被抢先时就没法自动重试
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # 榜单真源是 D1，content/trends.json 在 .gitignore 里、checkout 下来没有。
+      # 不还原就没有「哪些词该重写」的清单。
+      - name: 还原榜单基线
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm exec tsx scripts/admin/hydrate-trends.ts
+
+      # 坏词率超过 5% 时这一步退出码非 0，后面的发布与部署全部跳过。
+      - name: 全量重写文案
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          pnpm exec tsx scripts/admin/enrich-trends.ts \
+            --stale-days "${{ inputs.stale_days || 0 }}" \
+            --limit "${{ inputs.limit || 'all' }}" \
+            --concurrency "${{ inputs.concurrency || 4 }}" \
+            ${{ inputs.dry_run == 'true' && '--dry' || '' }}
+
+      # --refresh-only：只把「榜单已存在」的词并进去，不上新、不下架、不裁剪。
+      # 候选池里攒着的未审新词会被拦下（日志会写明拦了几个）。
+      - name: 发布新文案
+        if: inputs.dry_run != 'true'
+        id: publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          out=$(pnpm exec tsx scripts/admin/publish-trends.ts --refresh-only)
+          echo "$out"
+          summary=$(echo "$out" | tail -1)
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+          if node -e 'const s=JSON.parse(process.argv[1]);process.exit(s.incoming>0?0:1)' "$summary"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::本轮没有词被更新，跳过部署"
+          fi
+
+      - name: 写入步骤摘要
+        if: always()
+        env:
+          SUM: ${{ steps.publish.outputs.summary }}
+        run: |
+          {
+            echo "## 本次文案重写"
+            echo ""
+            echo '```json'
+            echo "${SUM:-（没有拿到摘要，看上面的日志）}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # 推送重试交给 push-content（人工推送或其它 workflow 仍可能抢先）。
+      - name: 提交候选池
+        if: steps.publish.outputs.changed == 'true'
+        uses: ./.github/actions/push-content
+        with:
+          paths: content/trends-staging.json
+          message: "chore(trends): 自动重写线上文案（${{ steps.publish.outputs.summary }}）"
+
+      # 构建读 R2 快照，不认 D1 的实时状态：不导出的话站点还是旧文案。
+      - name: 导出榜单快照
+        if: steps.publish.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm exec tsx scripts/admin/hydrate-trends.ts --upload-snapshot
+
+      # 用默认 GITHUB_TOKEN 提交时 push 不会触发其它 workflow，所以部署要显式 dispatch。
+      - name: 触发站点构建
+        if: steps.publish.outputs.changed == 'true'
+        env:
+          BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${BOT_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-site.yml/dispatches" \
+            -d '{"ref":"main"}' | head -c 400
+          echo
+          echo "::notice::已请求 Deploy Site（若未开始，请检查 ADMIN_BOT_TOKEN 权限）"
