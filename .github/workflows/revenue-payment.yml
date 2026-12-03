@@ -7,8 +7,9 @@ name: Revenue Payment Providers
 # detail JSON 里的 paymentDetected 是模型写的中文句子，
 # 里面「未检测到 Stripe」这种否定句也会命中关键词，不能直接用。
 #
-# 所以这里对官网首页与定价页做一次干净检测，结果写 tool_payments，
-# 重算时读它合并进榜单。抓取失败的站留空，页面上显示「—」。
+# 所以这里对官网首页与定价页做一次干净检测：先静态抓 HTML，没命中再起 headless
+# 跑一次渲染（采请求域名、window 全局、cookie、点价格卡后的跳转）。
+# 结果写 tool_payments，重算时合并进榜单；没拿到公开线索的站留空，页面上显示「—」。
 on:
   workflow_dispatch:
     inputs:
@@ -24,8 +25,9 @@ concurrency:
 jobs:
   detect:
     runs-on: ubuntu-latest
-    # 537 个站 × 2 个页面，并发 6；正常 8～15 分钟
-    timeout-minutes: 45
+    # 静态阶段 537 站，其中约 330 个有收入的站再跑渲染（每站最多两次导航 + 点一次价格卡）；
+    # 并发 6，正常 25～40 分钟
+    timeout-minutes: 90
 
     steps:
       - uses: actions/checkout@v5
@@ -41,6 +43,10 @@ jobs:
 
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
+
+      # 渲染阶段要用：静态 HTML 里没有 js.stripe.com，SDK 是运行时注入的
+      - name: 安装无头浏览器
+        run: pnpm exec playwright install chromium --with-deps
 
       - name: 检测收款服务商
         env:

@@ -368,11 +368,16 @@ async function main() {
       ` · 并发 ${concurrency}`,
   );
 
-  // 浏览器只在真正需要时才起：静态能命中的站不占用它
+  // 浏览器只在真正需要时才起：静态能命中的站不占用它。
+  // CI 上没装 chromium 时降级成纯静态，不能让整次采集挂掉。
   let browser: Browser | null = null;
   if (render) {
-    const { chromium } = await import("playwright");
-    browser = await chromium.launch({ headless: true });
+    try {
+      const { chromium } = await import("playwright");
+      browser = await chromium.launch({ headless: true });
+    } catch (e) {
+      console.warn(`[payment] 浏览器启动失败，本次降级为仅静态：${(e as Error).message.slice(0, 120)}`);
+    }
   }
 
   let done = 0;
