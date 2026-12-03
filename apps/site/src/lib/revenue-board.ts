@@ -152,7 +152,17 @@ export function buildRevenueBoard(
       profile.confidence = { ...profile.confidence, level: "low" };
     }
 
-    rows.push({ ...profile, rank: 0, growthRank: 0, percentile: 0, name: tool.name, category: cat });
+    // 分类保存前三个（逗号拼接）：κ 仍只按主分类查表，
+    // 多余的分类纯粹是给列表当标签用的——只留一个的话「最多显示 3 个」永远是空话
+    const cats = (tool.categories ?? []).filter(Boolean).slice(0, 3);
+    rows.push({
+      ...profile,
+      rank: 0,
+      growthRank: 0,
+      percentile: 0,
+      name: tool.name,
+      category: cats.length > 0 ? cats.join(",") : cat,
+    });
   }
 
   const estimateCount = rows.length;
