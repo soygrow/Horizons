@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-02T16:21:27.344Z",
-  "total": 17,
-  "itemsWithIssues": 2,
+  "generatedAt": "2026-12-03T03:50:13.131Z",
+  "total": 53,
+  "itemsWithIssues": 12,
   "dimensions": [
     {
       "key": "description",
@@ -29,15 +29,31 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 2,
-      "invalidRatio": 12,
+      "invalid": 6,
+      "invalidRatio": 11,
       "invalidSamples": [
         {
-          "domain": "second.com",
+          "domain": "prism.com",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "prava.co",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "onair.io",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "agentsky.co",
           "reason": "月访问量为 0 或负数"
         },
         {
           "domain": "wandesk.ai",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "second.com",
           "reason": "月访问量为 0 或负数"
         }
       ]
@@ -46,7 +62,7 @@
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
       "missing": 1,
-      "missingRatio": 6,
+      "missingRatio": 2,
       "missingDomains": [
         "second.com"
       ],
@@ -58,7 +74,7 @@
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
       "missing": 8,
-      "missingRatio": 47,
+      "missingRatio": 15,
       "missingDomains": [
         "simplai.ai",
         "simply.com",
@@ -76,9 +92,14 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 10,
-      "missingRatio": 59,
+      "missing": 14,
+      "missingRatio": 26,
       "missingDomains": [
+        "prism.com",
+        "prava.co",
+        "onair.io",
+        "agentsky.co",
+        "wandesk.ai",
         "second.com",
         "simplai.ai",
         "simply.com",
@@ -87,7 +108,6 @@
         "skydive.com",
         "skyvern.com",
         "slashspace.ai",
-        "wandesk.ai",
         "wellows.com"
       ],
       "invalid": 0,
@@ -97,9 +117,14 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 10,
-      "missingRatio": 59,
+      "missing": 14,
+      "missingRatio": 26,
       "missingDomains": [
+        "prism.com",
+        "prava.co",
+        "onair.io",
+        "agentsky.co",
+        "wandesk.ai",
         "second.com",
         "simplai.ai",
         "simply.com",
@@ -108,7 +133,6 @@
         "skydive.com",
         "skyvern.com",
         "slashspace.ai",
-        "wandesk.ai",
         "wellows.com"
       ],
       "invalid": 0,
@@ -118,26 +142,59 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 17,
+      "missing": 53,
       "missingRatio": 100,
       "missingDomains": [
-        "seedream.ai",
-        "seedance20.com",
-        "sendbird.com",
+        "voce.com",
+        "virlo.ai",
+        "ukochanapiosenka.pl",
+        "usecutai.com",
+        "stampdy.com",
+        "sonicsoulworks.com",
+        "sondo.ai",
+        "settledin.app",
+        "qoder.com",
+        "pylar.ai",
+        "puzzle.io",
+        "pushary.com",
+        "prompt.io",
+        "producta.com",
+        "protaige.com",
+        "prism.com",
+        "promptgolf.app",
+        "priorlabs.ai",
+        "pricedropclub.com",
+        "prelulu.ai",
+        "powabase.ai",
+        "popcraft.ai",
+        "planillaplus.com",
+        "prava.co",
+        "papaya.com",
+        "lu-labs.ai",
+        "landbase.com",
+        "onair.io",
+        "neuroflowacademy.com",
+        "drawdy.io",
+        "atelier.co",
+        "gwork.io",
+        "apmix.ai",
+        "agentscli.com",
+        "agentpulse.ai",
+        "agentsky.co",
+        "typewise.app",
+        "quaso.ai",
+        "aident.ai",
+        "wandesk.ai",
         "scrumball.com",
         "second.com",
-        "aident.ai",
-        "quaso.ai",
+        "seedance20.com",
+        "seedream.ai",
+        "sendbird.com",
         "simplai.ai",
         "simply.com",
         "simular.ai",
         "sitely.app",
-        "skydive.com",
-        "skyvern.com",
-        "slashspace.ai",
-        "typewise.app",
-        "wandesk.ai",
-        "wellows.com"
+        "skydive.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -147,7 +204,7 @@
       "key": "observations.competitors",
       "label": "竞品",
       "missing": 8,
-      "missingRatio": 47,
+      "missingRatio": 15,
       "missingDomains": [
         "simplai.ai",
         "simply.com",
@@ -165,9 +222,22 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 11,
-      "missingRatio": 65,
+      "missing": 23,
+      "missingRatio": 43,
       "missingDomains": [
+        "sonicsoulworks.com",
+        "sondo.ai",
+        "prompt.io",
+        "producta.com",
+        "promptgolf.app",
+        "priorlabs.ai",
+        "planillaplus.com",
+        "prava.co",
+        "papaya.com",
+        "atelier.co",
+        "agentscli.com",
+        "agentsky.co",
+        "wandesk.ai",
         "scrumball.com",
         "second.com",
         "simplai.ai",
@@ -177,7 +247,6 @@
         "skydive.com",
         "skyvern.com",
         "slashspace.ai",
-        "wandesk.ai",
         "wellows.com"
       ],
       "invalid": 0,
@@ -188,7 +257,7 @@
       "key": "pageStructure",
       "label": "页面结构",
       "missing": 9,
-      "missingRatio": 53,
+      "missingRatio": 17,
       "missingDomains": [
         "second.com",
         "simplai.ai",
@@ -200,9 +269,33 @@
         "slashspace.ai",
         "wellows.com"
       ],
-      "invalid": 1,
-      "invalidRatio": 6,
+      "invalid": 7,
+      "invalidRatio": 13,
       "invalidSamples": [
+        {
+          "domain": "sonicsoulworks.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "pricedropclub.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "planillaplus.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "onair.io",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "neuroflowacademy.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "drawdy.io",
+          "reason": "页面结构缺 H1"
+        },
         {
           "domain": "wandesk.ai",
           "reason": "页面结构缺 H1"
@@ -213,7 +306,7 @@
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
       "missing": 9,
-      "missingRatio": 53,
+      "missingRatio": 17,
       "missingDomains": [
         "second.com",
         "simplai.ai",
@@ -233,7 +326,7 @@
       "key": "siteAudit",
       "label": "站点体检",
       "missing": 9,
-      "missingRatio": 53,
+      "missingRatio": 17,
       "missingDomains": [
         "second.com",
         "simplai.ai",
@@ -253,7 +346,7 @@
       "key": "aiInsight",
       "label": "AI 叙事",
       "missing": 8,
-      "missingRatio": 47,
+      "missingRatio": 15,
       "missingDomains": [
         "simplai.ai",
         "simply.com",
@@ -272,7 +365,7 @@
       "key": "performanceInsight",
       "label": "AI 判断",
       "missing": 8,
-      "missingRatio": 47,
+      "missingRatio": 15,
       "missingDomains": [
         "simplai.ai",
         "simply.com",
@@ -283,19 +376,24 @@
         "slashspace.ai",
         "wellows.com"
       ],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 2,
+      "invalidSamples": [
+        {
+          "domain": "pylar.ai",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "seedream.ai",
-      "name": "Seedream AI Image Generator",
-      "tier": "core",
+      "domain": "voce.com",
+      "name": "VOCE",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 2527,
+      "monthlyVisits": 5183,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -304,11 +402,11 @@
       "issues": []
     },
     {
-      "domain": "seedance20.com",
-      "name": "seedance20.com",
+      "domain": "virlo.ai",
+      "name": "TikTok Social Listening & Analytics Tool",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 15736,
+      "monthlyVisits": 121769,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -317,23 +415,603 @@
       "issues": []
     },
     {
-      "domain": "sendbird.com",
-      "name": "sendbird.com",
+      "domain": "ukochanapiosenka.pl",
+      "name": "The Tale Tune",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 203550,
+      "monthlyVisits": 33942,
       "gapCount": 1,
       "gaps": [
         "keywords"
       ],
       "issueCount": 0,
       "issues": []
+    },
+    {
+      "domain": "usecutai.com",
+      "name": "CutAI: AI Video Editor for iPhone",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 57416,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "stampdy.com",
+      "name": "Stampdy",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 82887,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "sonicsoulworks.com",
+      "name": "Sonic SoulWorks",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 50630,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "sondo.ai",
+      "name": "Sondo",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 151353,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "settledin.app",
+      "name": "Australian immigration research platform",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 18740,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "qoder.com",
+      "name": "Qoder",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 5145040,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "pylar.ai",
+      "name": "Governed Data Access for AI Agents",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1014,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "puzzle.io",
+      "name": "puzzle.io",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 54216,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "pushary.com",
+      "name": "Approve Your AI Agents From Your Phone",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 19925,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "prompt.io",
+      "name": "Prompt.io",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 32110,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "producta.com",
+      "name": "Producta Vignobles",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1158,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "protaige.com",
+      "name": "AI Marketing Platform Built for Autonomy",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 3335,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "prism.com",
+      "name": "P R I S M",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
+    },
+    {
+      "domain": "promptgolf.app",
+      "name": "Prompt Golf",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1410,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "priorlabs.ai",
+      "name": "Prior Labs",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 126784,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "pricedropclub.com",
+      "name": "Pricedropclub",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 280967,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "prelulu.ai",
+      "name": "Prelulu",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 41768,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "powabase.ai",
+      "name": "Powabase",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1527,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "popcraft.ai",
+      "name": "Popcraft",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 25723,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "planillaplus.com",
+      "name": "PlanillaPlus",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 102547,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "prava.co",
+      "name": "Prava",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
+    },
+    {
+      "domain": "papaya.com",
+      "name": "Papaya",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1238651,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "lu-labs.ai",
+      "name": "Lu Labs",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 106022,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "landbase.com",
+      "name": "Landbase",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 76178,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "onair.io",
+      "name": "AI agents can now call you",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 2,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "neuroflowacademy.com",
+      "name": "NeuroFlow Academy",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 28428,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "drawdy.io",
+      "name": "Drawdy",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 10353,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "atelier.co",
+      "name": "Atelier Social MCP",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4983,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gwork.io",
+      "name": "GWork",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4892,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "apmix.ai",
+      "name": "Apmix",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 185190,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agentscli.com",
+      "name": "agents.cli",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1348,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agentpulse.ai",
+      "name": "agentpulse.ai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 10152,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agentsky.co",
+      "name": "Agentsky",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
+    },
+    {
+      "domain": "typewise.app",
+      "name": "AI Customer Experience Platform",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 14745,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "quaso.ai",
+      "name": "Quaso",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2617,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "aident.ai",
+      "name": "Aident Loadout",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 53956,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "wandesk.ai",
+      "name": "Wandesk",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 2,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
     },
     {
       "domain": "scrumball.com",
       "name": "scrumball.com",
       "tier": "core",
-      "stage": "enriched",
+      "stage": "approved",
       "monthlyVisits": 42579,
       "gapCount": 2,
       "gaps": [
@@ -347,7 +1025,7 @@
       "domain": "second.com",
       "name": "second.com",
       "tier": "watch",
-      "stage": "enriched",
+      "stage": "approved",
       "monthlyVisits": 0,
       "gapCount": 8,
       "gaps": [
@@ -370,11 +1048,11 @@
       ]
     },
     {
-      "domain": "aident.ai",
-      "name": "Aident Loadout",
+      "domain": "seedance20.com",
+      "name": "seedance20.com",
       "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 53956,
+      "stage": "approved",
+      "monthlyVisits": 15736,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -383,11 +1061,24 @@
       "issues": []
     },
     {
-      "domain": "quaso.ai",
-      "name": "Quaso",
+      "domain": "seedream.ai",
+      "name": "Seedream AI Image Generator",
       "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 2617,
+      "stage": "approved",
+      "monthlyVisits": 2527,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "sendbird.com",
+      "name": "sendbird.com",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 203550,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -399,7 +1090,7 @@
       "domain": "simplai.ai",
       "name": "SimplAI",
       "tier": "watch",
-      "stage": "enriched",
+      "stage": "approved",
       "monthlyVisits": 7624,
       "gapCount": 11,
       "gaps": [
@@ -555,46 +1246,6 @@
       ],
       "issueCount": 0,
       "issues": []
-    },
-    {
-      "domain": "typewise.app",
-      "name": "AI Customer Experience Platform",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 14745,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "wandesk.ai",
-      "name": "Wandesk",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 0,
-      "gapCount": 4,
-      "gaps": [
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 2,
-      "issues": [
-        {
-          "key": "trafficMetrics.monthlyVisits",
-          "label": "月访问量",
-          "reason": "月访问量为 0 或负数"
-        },
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
     },
     {
       "domain": "wellows.com",
