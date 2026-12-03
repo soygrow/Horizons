@@ -12,13 +12,14 @@
 import ToolIcon from "../ToolIcon.astro";
 import Sparkline from "../Sparkline.astro";
 import { categoryLabel } from "../../lib/labels";
-import { formatNum } from "../../lib/format";
+import { formatCount, formatNum } from "../../lib/format";
 import {
   modelLabels,
   paywayLabel,
   percentileLabel,
   growthLabel,
   signalDelta,
+  signalPercent,
   priceLabel,
   sparkPoints,
 } from "../../lib/revenue-labels";
@@ -89,11 +90,13 @@ const channelRows = channels
     <div class="shrink-0 rounded-xl border border-border bg-surface px-5 py-4 sm:w-64">
       <p class="text-xs text-ink-muted">收入信号</p>
       <div class="mt-1 flex items-end gap-3">
-        <span class="text-4xl font-semibold leading-none text-ink tabular-nums">{item.signal}</span>
+        <span class="text-4xl font-semibold leading-none text-ink tabular-nums" title={`估算月收入 $${formatNum(item.signal)}`}>
+          {formatCount(item.signal)}
+        </span>
         <span class="mb-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">{item.tier}</span>
       </div>
       <span class="mt-3 block h-1.5 overflow-hidden rounded-full bg-surface-2">
-        <span class="block h-full rounded-full bg-primary" style={`width:${Math.max(1.5, item.signal / 10)}%`}></span>
+        <span class="block h-full rounded-full bg-primary" style={`width:${signalPercent(item.signal)}%`}></span>
       </span>
       <p class="mt-3 text-xs leading-relaxed text-ink-muted">
         {item.rank ? `规模第 ${item.rank} 名` : "未进入规模榜"}
@@ -108,7 +111,7 @@ const channelRows = channels
     <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div class="rounded-xl border border-border bg-surface p-4">
         <p class="text-xs text-ink-muted">收入信号</p>
-        <p class="mt-1 text-lg font-semibold text-ink tabular-nums">{item.signal}</p>
+        <p class="mt-1 text-lg font-semibold text-ink tabular-nums">{formatCount(item.signal)}</p>
       </div>
       <div class="rounded-xl border border-border bg-surface p-4">
         <p class="text-xs text-ink-muted">规模名次</p>
@@ -218,14 +221,14 @@ const channelRows = channels
       <h2 class="text-sm font-semibold text-ink">同赛道对比 · {categoryLabel(item.category)}</h2>
       <div class="mt-3 rounded-xl border border-border bg-surface p-4">
         <div class="flex items-baseline justify-between gap-4 text-xs text-ink-muted">
-          <span>本工具 <strong class="text-ink tabular-nums">{item.signal}</strong></span>
-          <span>分类中位 <strong class="text-ink tabular-nums">{catStats.median}</strong></span>
-          <span>分类最高 <strong class="text-ink tabular-nums">{catStats.max}</strong></span>
+          <span>本工具 <strong class="text-ink tabular-nums">{formatCount(item.signal)}</strong></span>
+          <span>分类中位 <strong class="text-ink tabular-nums">{formatCount(catStats.median)}</strong></span>
+          <span>分类最高 <strong class="text-ink tabular-nums">{formatCount(catStats.max)}</strong></span>
         </div>
         <div class="relative mt-3 h-2 rounded-full bg-surface-2">
           <span
             class="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-surface bg-primary"
-            style={`left:${Math.min(100, Math.max(0, (item.signal / Math.max(1, catStats.max)) * 100))}%`}
+            style={`left:${signalPercent(item.signal, Math.max(1e5, catStats.max))}%`}
           ></span>
         </div>
         <p class="mt-2 text-xs text-ink-muted">
@@ -258,7 +261,7 @@ const channelRows = channels
         <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted">
           {(c.history ?? []).map((h) => (
             <span>
-              {h.asOf.slice(0, 7)} <strong class="text-ink tabular-nums">{h.signal}</strong>
+              {h.asOf.slice(0, 7)} <strong class="text-ink tabular-nums">{formatCount(h.signal)}</strong>
             </span>
           ))}
         </div>
@@ -269,7 +272,7 @@ const channelRows = channels
   {/* ---------------- 口径 ---------------- */}
   <footer class="mt-10 border-t border-border pt-5 text-xs leading-relaxed text-ink-muted">
     <p>
-      收入信号是 0–1000 的相对值，反映收入大小，不代表真实收入金额。套餐与收款方式来自工具官网公开信息。
+      收入信号是模型按公开信息推算的月收入量级（美元，保留 3 位有效数字），用于横向比较规模，不等于工具方披露的营收。套餐与收款方式来自工具官网公开信息。
       {stats.source?.version ? `数据截至 ${stats.source.version.slice(0, 10)}。` : ""}
     </p>
     <p class="mt-2">

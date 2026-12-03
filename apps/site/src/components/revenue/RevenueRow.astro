@@ -33,9 +33,11 @@ interface Props {
   basePath: string;
   /** 预览时带上的批次参数（含问号），保证点进详情仍是同一批次 */
   query?: string;
+  /** 全榜最大信号：信号条按它满格，否则每行都顶满 */
+  signalMax?: number;
 }
 
-const { item, board, basePath, query = "" } = Astro.props;
+const { item, board, basePath, query = "", signalMax = 0 } = Astro.props;
 const c = item.card;
 const models = modelLabels(c.models ?? []);
 const spark = sparkPoints(c.history);
@@ -72,8 +74,9 @@ const cats = (item.category ?? "Other").split(",");
     </div>
   </div>
 
+  {/* 最多三个分类：多出来的进详情页，行内不再堆成一堵墙 */}
   <div class="flex min-w-0 flex-wrap gap-1">
-    {cats.slice(0, 1).map((cat) => (
+    {cats.slice(0, 3).map((cat) => (
       <span class="whitespace-nowrap rounded-md border border-border px-1.5 py-0.5 text-[11px] text-ink-secondary">
         {categoryLabel(cat)}
       </span>
@@ -82,7 +85,7 @@ const cats = (item.category ?? "Other").split(",");
 
   {board === "scale" ? (
     <>
-      <SignalBar value={item.signal} />
+      <SignalBar value={item.signal} max={signalMax} />
       <span class="text-center text-xs font-medium text-ink-secondary">{item.tier}</span>
       <span class="text-center text-xs text-ink-secondary tabular-nums">{percentileLabel(c.percentile)}</span>
       <span class="text-center text-sm text-ink-secondary tabular-nums">
@@ -106,8 +109,8 @@ const cats = (item.category ?? "Other").split(",");
     </>
   ) : (
     <>
-      <SignalBar value={item.signal} />
-      <SignalBar value={c.gi ?? 0} />
+      <SignalBar value={item.signal} max={signalMax} />
+      <SignalBar value={c.gi ?? 0} max={1000} />
       <span class="text-center text-sm font-semibold text-accent tabular-nums">{growthLabel(c.r3)}</span>
       <span class="text-center text-xs text-ink-muted tabular-nums">
         第 {c.rank ?? "—"}
@@ -146,7 +149,7 @@ const cats = (item.category ?? "Other").split(",");
   </div>
   <div class="shrink-0">
     {board === "scale" ? (
-      <SignalBar value={item.signal} compact />
+      <SignalBar value={item.signal} max={signalMax} compact />
     ) : (
       <div class="text-right">
         <div class="text-sm font-semibold text-ink tabular-nums">{c.gi ?? 0}</div>

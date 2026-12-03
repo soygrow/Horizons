@@ -9,10 +9,10 @@
  * 表格永远填满内容区。
  */
 export const GRID_SCALE =
-  "md:grid md:grid-cols-[2.75rem_minmax(8rem,1.6fr)_6.25rem_minmax(7.5rem,1fr)_3rem_5.25rem_5rem_6.25rem_minmax(7rem,1fr)_4.5rem]";
+  "md:grid md:grid-cols-[2.5rem_minmax(7rem,1.5fr)_minmax(7.5rem,0.9fr)_minmax(6.5rem,0.8fr)_2.5rem_4.75rem_4.5rem_5.5rem_minmax(6.5rem,1fr)_4rem]";
 /** 增长榜没有「走势」列，比规模榜少一列 */
 export const GRID_GROWTH =
-  "md:grid md:grid-cols-[2.75rem_minmax(8rem,1.6fr)_6.25rem_minmax(7.5rem,1fr)_minmax(7.5rem,1fr)_5.25rem_4.5rem_minmax(7rem,1fr)_5rem]";
+  "md:grid md:grid-cols-[2.5rem_minmax(7rem,1.5fr)_minmax(7.5rem,0.9fr)_minmax(6.5rem,0.8fr)_minmax(6.5rem,0.8fr)_4.75rem_4rem_minmax(6.5rem,1fr)_4.5rem]";
 
 const MODEL_LABELS: Record<string, string> = {
   subscription: "订阅",
@@ -101,7 +101,19 @@ export function sparkPoints(history: { signal: number }[] | null | undefined): n
 
 /** 信号差值的文案：详情页对比同类中位用 */
 export function signalDelta(signal: number, base: number): string {
-  const d = signal - base;
-  if (d === 0) return "与中位持平";
-  return d > 0 ? `高于中位 ${d}` : `低于中位 ${Math.abs(d)}`;
+  if (!(base > 0) || !(signal > 0)) return "暂无可比数据";
+  const ratio = signal / base;
+  if (ratio > 1.05) return `高于中位 ${Math.round((ratio - 1) * 100)}%`;
+  if (ratio < 0.95) return `低于中位 ${Math.round((1 - ratio) * 100)}%`;
+  return "与中位持平";
+}
+
+/**
+ * 信号在条上的位置（0–100）。信号跨 4 个数量级，线性比例会让除了头部
+ * 之外的所有站都贴在 0 附近，所以用 log。ceiling 是满格对应的信号值。
+ */
+export function signalPercent(signal: number, ceiling = 1e8): number {
+  if (!(signal > 0)) return 0;
+  const pct = (Math.log10(1 + signal) / Math.log10(1 + ceiling)) * 100;
+  return Math.max(signal > 0 ? 3 : 0, Math.min(100, pct));
 }

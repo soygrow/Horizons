@@ -1,32 +1,37 @@
 ---
 /**
- * 收款方式徽章：一个圆角标 + 品牌/语义图标。
+ * 收款方式徽章：灰底胶囊 + 左侧品牌方块 + 平台名。
  *
- * 为什么不直接拉 logo 图片：这批站九成没检测出服务商，绝大部分行显示的是
- * 「自助结账 / 销售成单 / 未识别」这三种语义状态。给 6 个服务商拉 PNG 却让
- * 五百行显示纯文字，反而更乱。所以用「字母块 + 品牌色」统一表达服务商，
- * 用线性图标表达语义状态，一行里视觉密度是一致的。
+ * 服务商（Stripe / Paddle / Creem…）用各自的品牌色方块 + 首字母，
+ * 因为真实 logo 是商标，不能内联；字母块能在 16px 里保住识别度，
+ * 而整整一列的品牌色会立刻把表格变成调色盘。
  *
- * 品牌色只用在 14px 的方块上：整列扫下去能一眼分辨，又不会把表格弄成调色盘。
+ * 没检测到服务商时退回语义标签（自助结账 / 销售成单 / 未识别），
+ * 用线性图标表达，视觉密度与品牌块保持一致。
  */
 interface Props {
   payment?: string[] | null;
   checkout?: string | null;
+  /** 最多显示几个平台，多出来的折叠成 +n */
+  max?: number;
 }
 
-const { payment, checkout } = Astro.props;
+const { payment, checkout, max = 1 } = Astro.props;
 
 interface Brand {
   label: string;
   mark: string;
+  /** 方块配色。白底品牌要自带 ring，否则在灰底胶囊上看不出边界 */
   cls: string;
 }
 
-/** key 为小写去空格的服务商名，值里的 cls 必须是完整字面量，Tailwind 才扫得到 */
+/** key 为小写去空格的服务商名；cls 必须是完整字面量，Tailwind 才扫得到 */
 const BRANDS: Record<string, Brand> = {
   stripe: { label: "Stripe", mark: "S", cls: "bg-[#635BFF] text-white" },
   paddle: { label: "Paddle", mark: "P", cls: "bg-[#FDDD35] text-[#0B0B0B]" },
   lemonsqueezy: { label: "Lemon Squeezy", mark: "L", cls: "bg-[#FFC233] text-[#0B0B0B]" },
+  creem: { label: "Creem", mark: "V", cls: "bg-white text-[#0B0B0B] ring-1 ring-black/10" },
+  polar: { label: "Polar", mark: "P", cls: "bg-[#0062FF] text-white" },
   gumroad: { label: "Gumroad", mark: "G", cls: "bg-[#FF90E8] text-[#0B0B0B]" },
   paypal: { label: "PayPal", mark: "P", cls: "bg-[#003087] text-white" },
   square: { label: "Square", mark: "S", cls: "bg-[#0B0B0B] text-white" },
@@ -43,23 +48,29 @@ const CHECKOUT_FALLBACK: Record<string, { label: string; tone: string }> = {
   unknown: { label: "未识别", tone: "bg-surface-2 text-ink-muted" },
 };
 
-const providers = (payment ?? []).filter((p): p is string => typeof p === "string" && p.trim() !== "");
-const primary = providers[0];
-const brand = primary ? BRANDS[primary.toLowerCase().replace(/\s+/g, "")] : undefined;
-const rest = providers.length - (primary ? 1 : 0);
+const providers = (payment ?? [])
+  .filter((p): p is string => typeof p === "string" && p.trim() !== "")
+  .slice(0, Math.max(1, max));
+const first = providers[0];
+const brand = first ? BRANDS[first.toLowerCase().replace(/\s+/g, "")] : undefined;
 const fallback = CHECKOUT_FALLBACK[checkout ?? "unknown"] ?? CHECKOUT_FALLBACK.unknown;
 
-const label = brand?.label ?? primary ?? fallback.label;
+const label = brand?.label ?? first ?? fallback.label;
 const markCls = brand?.cls ?? fallback.tone;
-const markText = brand?.mark ?? (primary ? primary.charAt(0).toUpperCase() : "");
-const isSemantic = !brand && !primary;
+const markText = brand?.mark ?? (first ? first.charAt(0).toUpperCase() : "");
+const isSemantic = !brand && !first;
 ---
 
 <span
-  class="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] text-ink-secondary"
-  title={providers.join(" · ") || fallback.label}
+  class="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 py-0.5 pl-1 pr-2.5 text-[11px] text-ink-secondary"
+  title={[...(payment ?? [])].join(" · ") || fallback.label}
 >
-  <span class:list={["flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] text-[9px] font-bold leading-none", markCls]}>
+  <span
+    class:list={[
+      "flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] text-[10px] font-bold leading-none",
+      markCls,
+    ]}
+  >
     {isSemantic ? (
       checkout === "sales-led" ? (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-2.5 w-2.5" aria-hidden="true">
@@ -80,5 +91,4 @@ const isSemantic = !brand && !primary;
     )}
   </span>
   <span class="min-w-0 truncate">{label}</span>
-  {rest > 0 && <span class="text-ink-muted">+{rest}</span>}
 </span>

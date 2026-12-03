@@ -6,14 +6,23 @@
  */
 import type { AITool } from "@horizons/shared";
 
-export const REVENUE_MODEL_VERSION = "revenue-v1";
+export const REVENUE_MODEL_VERSION = "revenue-v2";
 
-/* ------------------------------- 指数标尺 ------------------------------- */
+/* ------------------------------- 信号标尺 ------------------------------- */
 
-/** $1,000/月 = 0 分 */
-export const INDEX_FLOOR_REVENUE = 1_000;
-/** 每 10 倍收入 +200 分 */
-export const INDEX_POINTS_PER_DECADE = 200;
+/**
+ * v1 用 200·log10(R/$1000) 压成 0–1000 的指数，两个后果都不好：
+ *
+ *   1. 上下都封死。低于 $1k/月 的站和零收入一样都是 0 分；而 $10M/月 的站
+ *      也只有 800 分，读者看不出「头部差了 100 倍」这件事。
+ *   2. 指数是个无单位的评分，跟收入量级没有直觉对应，只能靠脚注解释。
+ *
+ * v2 直接让信号 = 估算月收入（USD/月），只做 3 位有效数字取整：
+ * 既保持单调（收入大 → 信号大）、无上下限，又不会假装精确到个位
+ * （模型没有这个精度，$12,432 与 $12,400 是同一条曲线上的同一个结论）。
+ */
+export const SIGNAL_DIGITS = 3;
+/** 增长指数仍压到 0–1000：它是纯相对量，没有量级含义 */
 export const INDEX_MIN = 0;
 export const INDEX_MAX = 1_000;
 export const GROWTH_MID = 500;
@@ -26,9 +35,14 @@ export const GROWTH_TANH_SCALE = 0.9;
 export const GROWTH_CLIP = 1.2;
 /** 单月超过该倍数视为采集断点 */
 export const BREAK_RATIO = 5;
-/** 增长榜规模准入（≈ $5.6k/月） */
-export const GROWTH_ENTRY_INDEX = 150;
-export const SCALE_ENTRY_REVENUE = 1_000;
+/**
+ * 增长榜规模准入：估算月收入 ≥ $5,000。
+ *
+ * 直接比收入而不是比信号：v2 的信号就是收入的取整，两者等价，
+ * 但写收入能让人一眼看出这条线卡在哪。低于这条线时，单月流量的正常抖动
+ * 就能造出 ±300% 的「增长」，那不是增长，是采样噪声。
+ */
+export const GROWTH_ENTRY_REVENUE = 5_000;
 export const HISTORY_MONTHS = 3;
 
 /**
@@ -346,38 +360,49 @@ export function estimateRevenue(
 
 /* ------------------------------- 收入指数 ------------------------------- */
 
-/** 收入 → 0~1000 指数（绝对标尺：每 10 倍 +200 分） */
-export function revenueIndex(revenue: number): number {
-  if (!(revenue > 0)) return INDEX_MIN;
-  return clamp(Math.round(INDEX_POINTS_PER_DECADE * Math.log10(revenue / INDEX_FLOOR_REVENUE)), INDEX_MIN, INDEX_MAX);
+/**
+ * 估算月收入 → 收入信号。
+ *
+ * 信号就是收入本身，只取 3 位有效数字：$12,432 → 12,400，
+ * $1,243,882 → 1,240,000，0 → 0。不取对数、不封顶：
+ * 收入差 10 倍，信号就差 10 倍，读者不需要在脑子里做对换。
+ */
+export function revenueSignal(revenue: number): number {
+  if (!(revenue > 0) || !Number.isFinite(revenue)) return 0;
+  const exp = Math.floor(Math.log10(revenue));
+  const step = 10 ** Math.max(0, exp - (SIGNAL_DIGITS - 1));
+  return Math.round(revenue / step) * step;
 }
 
-/** 指数 → 收入量级（USD/月），仅用于梯队文案 */
-export function indexToRevenue(index: number): number {
-  return INDEX_FLOOR_REVENUE * 10 ** (index / INDEX_POINTS_PER_DECADE);
+/** v1 的指数口径，评估脚本仍在引用；新代码一律用 revenueSignal */
+export const revenueIndex = revenueSignal;
+
+/** 信号 → 收入量级（USD/月）。v2 下信号即收入，保留给旧调用 */
+export function indexToRevenue(signal: number): number {
+  return signal;
 }
 
 export type RevenueTier = "T1" | "T2" | "T3" | "T4" | "T5";
 
 /**
- * 梯队是**信号区间**，不是收入区间。
+ * 梯队边界按数量级切，正好每档差 10 倍。
  *
- * RI 只是「越大收入越大」的单调信号；一旦在展示层写成「$100k–1M/月」，
- * 读者就会按美元理解，信号就变成了假数据。这里只给分档边界。
+ * 边界值是模型估算的收入量级，不是企业披露的营收：展开展示时
+ * 必须带「估算」二字，否则读者会当成财报数字引用。
  */
 export const TIER_META: Record<RevenueTier, { min: number; range: string }> = {
-  T1: { min: 800, range: "信号 ≥800" },
-  T2: { min: 600, range: "信号 600–799" },
-  T3: { min: 400, range: "信号 400–599" },
-  T4: { min: 200, range: "信号 200–399" },
-  T5: { min: 0, range: "信号 <200" },
+  T1: { min: 1_000_000, range: "估算 ≥ $100 万/月" },
+  T2: { min: 100_000, range: "估算 $10 万–100 万/月" },
+  T3: { min: 10_000, range: "估算 $1 万–10 万/月" },
+  T4: { min: 1_000, range: "估算 $1 千–1 万/月" },
+  T5: { min: 1, range: "估算 < $1 千/月" },
 };
 
-export function revenueTier(index: number): RevenueTier {
-  if (index >= 800) return "T1";
-  if (index >= 600) return "T2";
-  if (index >= 400) return "T3";
-  if (index >= 200) return "T4";
+export function revenueTier(signal: number): RevenueTier {
+  if (signal >= 1_000_000) return "T1";
+  if (signal >= 100_000) return "T2";
+  if (signal >= 10_000) return "T3";
+  if (signal >= 1_000) return "T4";
   return "T5";
 }
 
@@ -556,11 +581,14 @@ export interface ProfileOptions {
 }
 
 /**
- * 单个工具的收入画像。不做排序或归一化：指数只由本工具自身与全局常量决定。
+ * 单个工具的收入画像。不做排序或归一化：信号只由本工具自身与全局常量决定。
+ *
+ * 库里每个工具都要有一个信号，包括没流量、没付费入口的——它们就是 0。
+ * 「这个站是 0」和「这个站没被收录」在读者眼里是两件事，前者本身是结论。
  */
 export function revenueProfile(tool: AITool, options: ProfileOptions = {}): RevenueProfile | null {
+  if (!tool.domain) return null;
   const visits = tool.trafficMetrics?.monthlyVisits ?? tool.metrics?.monthlyVisits ?? 0;
-  if (!(visits > 0)) return null;
 
   const cat = tool.categories?.[0] ?? "Other";
   const kappa = options.kappa ?? 1;
@@ -569,13 +597,13 @@ export function revenueProfile(tool: AITool, options: ProfileOptions = {}): Reve
 
   // 没有付费入口（订阅/额度包/企业版都没有）= 公开信息里看不到变现路径。
   // 这时收入趋近 0，信号就该是 0——而不是拿品类先验价顶上去给一个中间值。
-  // 「信号 0」本身就是结论：这个站没有可从公开信息推断的收入。
   const monetized = estimate.inputs.paidPlan;
-  const ri = monetized ? revenueIndex(estimate.revenue) : 0;
+  const ri = monetized ? revenueSignal(estimate.revenue) : 0;
 
-  // 二态判定：区间外是外推。外推不拦进榜——信号只要单调可比就成立
+  // 二态判定：区间外是外推。外推不拦进榜——信号只要单调可比就成立。
+  // 没有流量的站不做外推判定：0 就是 0，这是观测结果，不是推断。
   const coverage: CoverageLevel =
-    !options.range || (visits >= options.range.visitsMin && visits <= options.range.visitsMax)
+    visits <= 0 || !options.range || (visits >= options.range.visitsMin && visits <= options.range.visitsMax)
       ? "confident"
       : "extrapolated";
   const growth = robustGrowth(tool);
@@ -584,7 +612,7 @@ export function revenueProfile(tool: AITool, options: ProfileOptions = {}): Reve
   const gs =
     growth.months >= 3 && growth.slope !== null ? growthScore(3 * growth.slope, estimate.revenue) : null;
   const confidence = confidenceOf({
-    hasVisits: true,
+    hasVisits: visits > 0,
     priceParsed: estimate.inputs.priceSource === "parsed",
     geoCoverage: estimate.inputs.geoCoverage,
     hasPaidPlan: estimate.inputs.paidPlan,
@@ -592,14 +620,14 @@ export function revenueProfile(tool: AITool, options: ProfileOptions = {}): Reve
     breaks: growth.breaks,
   });
 
-  // 历史指数：定价与地域按当期口径固定 → 曲线由流量驱动（ΔRI = 200·log10(V 环比)）
+  // 历史信号：定价与地域按当期口径固定 → 曲线由流量驱动
   const history: RevenueHistoryPoint[] = (tool.trend ?? [])
     .filter((p) => p.collected !== false && Number.isFinite(p.total) && p.total > 0)
     .sort((x, y) => x.date.localeCompare(y.date))
     .slice(-HISTORY_MONTHS)
     .map((p) => ({
       asOf: p.date,
-      ri: monetized ? revenueIndex(estimateRevenue(tool, p.total, kappa, cat, level).revenue) : 0,
+      ri: monetized ? revenueSignal(estimateRevenue(tool, p.total, kappa, cat, level).revenue) : 0,
       visits: p.total,
     }));
 
@@ -607,10 +635,15 @@ export function revenueProfile(tool: AITool, options: ProfileOptions = {}): Reve
   if (!estimate.inputs.paidPlan) reasons.push("no-paid-plan");
   if (options.excluded) reasons.push("not-ai-native");
 
-  // 每个有流量的站都能进榜：信号的意义是比较大小，不是报准美元
-  const scale = !options.excluded && estimate.inputs.paidPlan && estimate.revenue >= SCALE_ENTRY_REVENUE;
+  // 库里每个工具都进规模榜：没有收入的排 0 分那一档，而不是被悄悄删掉。
+  // 「没进榜」和「进榜但为 0」对读者是两种信息，前者像是漏采集。
+  const scale = !options.excluded;
   const growthEligible =
-    scale && gi !== null && ri >= GROWTH_ENTRY_INDEX && growth.months >= 3 && confidence.level !== "low";
+    scale &&
+    estimate.revenue >= GROWTH_ENTRY_REVENUE &&
+    gi !== null &&
+    growth.months >= 3 &&
+    confidence.level !== "low";
 
   return {
     domain: tool.domain,

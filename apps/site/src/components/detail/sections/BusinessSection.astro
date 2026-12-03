@@ -58,9 +58,9 @@ const gp = tool.growthPlaybook;
               </div>
               <div class="rounded-xl bg-surface-2 px-4 py-3">
                 {/*
-                  这里原本渲染 monthlyRevenueSignal（美元估算的月收入），
-                  裸数字既没有单位、又会被误读成真实营收。收入信号统一放到
-                  收入信号榜（0–1000 的相对刻度），本页只留收款方式这一事实。
+                  这里不渲染收入数字：同一份估算在不同页面上口径不一致时，
+                  读者会把最像「营收」的那个当真。收入信号统一放到收入信号榜，
+                  本页只留收款方式这一事实。
                 */}
                 <span class="text-xs text-ink-muted">{t.payment}</span>
                 {mb.paymentDetected?.length ? (

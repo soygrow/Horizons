@@ -19,6 +19,9 @@ interface Props {
 
 const { scale, growth, basePath, query = "" } = Astro.props;
 
+// 信号条按全榜最大者满格：不然一千万的站和一百万的站看起来都是「顶满」
+const signalMax = Math.max(...scale.map((r) => r.signal), 1);
+
 const scaleHead = ["#", "工具", "分类", "收入信号", "分档", "百分位", "月访问", "收费模式", "收款方式", "走势"];
 const growthHead = ["#", "工具", "分类", "当前信号", "增长信号", "3 月增速", "规模名次", "收款方式", "月访问"];
 // 表头对齐规则必须与行完全一致：只有「工具」「分类」左对齐，其余居中
@@ -61,7 +64,7 @@ const headAlign = (i: number) => (i === 1 || i === 2 ? "text-left" : "text-cente
       {scale.length === 0 ? (
         <p class="px-5 py-16 text-center text-sm text-ink-muted">这一期还没有可展示的站。</p>
       ) : (
-        scale.map((item) => <RevenueRow item={item} board="scale" basePath={basePath} query={query} />)
+        scale.map((item) => <RevenueRow item={item} board="scale" basePath={basePath} query={query} signalMax={signalMax} />)
       )}
     </div>
   </section>
@@ -78,7 +81,7 @@ const headAlign = (i: number) => (i === 1 || i === 2 ? "text-left" : "text-cente
       {growth.length === 0 ? (
         <p class="px-5 py-16 text-center text-sm text-ink-muted">这一期还没有可展示的站。</p>
       ) : (
-        growth.map((item) => <RevenueRow item={item} board="growth" basePath={basePath} query={query} />)
+        growth.map((item) => <RevenueRow item={item} board="growth" basePath={basePath} query={query} signalMax={signalMax} />)
       )}
     </div>
   </section>

@@ -272,12 +272,13 @@ const invariants: { name: string; pass: boolean; detail: string }[] = [];
     const base: AITool = { ...t, pricing: [{ plan: "Pro", price: "US$20/mo", desc: "pro" }] };
     const doubled: AITool = { ...t, pricing: [{ plan: "Pro", price: "US$40/mo", desc: "pro" }] };
     const v = visitsOf(t);
-    const delta = revenueIndex(unitRevenue(doubled, v) * calib.level) - revenueIndex(unitRevenue(base, v) * calib.level);
-    const expected = 200 * Math.log10(2 ** MONETIZATION_DAMPING);
-    pass = Math.abs(delta - expected) <= 1;
-    detail = `${t.domain} ΔRI=${delta}（理论 ${expected.toFixed(0)}）`;
+    // v2 信号即收入，所以「价格翻倍」应让信号放大 2^damping 倍，而不是加固定分
+    const ratio = (unitRevenue(doubled, v) * calib.level) / (unitRevenue(base, v) * calib.level);
+    const expected = 2 ** MONETIZATION_DAMPING;
+    pass = Math.abs(ratio - expected) / expected < 0.02;
+    detail = `${t.domain} 收入比 ${ratio.toFixed(3)}（理论 ${expected.toFixed(3)}）`;
   }
-  invariants.push({ name: `价格翻倍 → ΔRI ≈ ${(200 * Math.log10(2 ** MONETIZATION_DAMPING)).toFixed(0)}`, pass, detail });
+  invariants.push({ name: `价格翻倍 → 信号放大 ${(2 ** MONETIZATION_DAMPING).toFixed(2)} 倍`, pass, detail });
 }
 
 // 4. 缺失防护
@@ -291,17 +292,20 @@ const invariants: { name: string; pass: boolean; detail: string }[] = [];
     tags: [],
   } as AITool;
   const p = revenueProfile(bare, { level: calib.level });
-  const pass = !!p && Number.isFinite(p.ri) && p.ri >= 0 && p.ri <= 1000;
+  // v2 没有上限，只要求有限且非负
+  const pass = !!p && Number.isFinite(p.ri) && p.ri >= 0;
   invariants.push({ name: "缺定价/地域/趋势时无 NaN", pass, detail: `ri=${p?.ri} monetized=${p?.monetized}` });
 }
 
 // 5/6. 准入
 {
   const meta = profiles.get("meta.ai");
+  // v2 起全部收录：没付费入口的站信号为 0、排在榜尾，而不是被移出榜单——
+// 「没收录」和「收录了但收入为 0」对读者是两种截然不同的信息
   invariants.push({
-    name: "无付费入口不进规模榜",
-    pass: !meta || (!meta.eligible.scale && meta.eligible.reasons.includes("no-paid-plan")),
-    detail: `meta.ai ri=${meta?.ri} eligible=${meta?.eligible.scale}`,
+    name: "无付费入口 → 信号 0 且仍在规模榜",
+    pass: !meta || (meta.monetized === false && meta.ri === 0 && meta.eligible.scale),
+    detail: `meta.ai ri=${meta?.ri} monetized=${meta?.monetized} eligible=${meta?.eligible.scale}`,
   });
   const z = profiles.get("zapier.com");
   invariants.push({ name: "非 AI 原生站不进规模榜", pass: !z || !z.eligible.scale, detail: `zapier eligible=${z?.eligible.scale}` });

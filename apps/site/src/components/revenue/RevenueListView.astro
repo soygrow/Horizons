@@ -8,6 +8,7 @@
  */
 import RevenueFilterBar from "./RevenueFilterBar.astro";
 import RevenueBoard from "./RevenueBoard.astro";
+import { formatCount } from "../../lib/format";
 import type { RevenueItem } from "../../lib/revenue-db";
 
 interface Props {
@@ -41,9 +42,9 @@ const providers = [
 ].sort();
 
 const stats = [
-  { label: "规模榜", value: `${scale.length}`, unit: "个站" },
+  { label: "收录工具", value: `${scale.length}`, unit: "个站" },
   { label: "增长榜", value: `${growth.length}`, unit: "个站" },
-  { label: "信号中位", value: median ? `${median}` : "—", unit: "" },
+  { label: "信号中位", value: median ? formatCount(median) : "—", unit: "" },
   { label: "数据截至", value: dataDay || "—", unit: "" },
 ];
 ---
@@ -53,7 +54,7 @@ const stats = [
     {/* 标题与一句话口径同一行：原来那段两行说明在宽屏上右半边全空，像没写完 */}
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
-      <p class="text-sm text-ink-secondary">0–1000 的相对信号，数值越大代表收入越大</p>
+      <p class="text-sm text-ink-secondary">按公开信息推算的月收入量级，收入越大，信号越大</p>
     </div>
 
     {/* 统计条铺满整行：四格等分，宽屏下不会把内容挤在左边 */}
@@ -90,10 +91,10 @@ const stats = [
     <h2 class="text-sm font-semibold text-ink">关于「收入信号」</h2>
     <ul class="mt-3 space-y-2 text-sm leading-relaxed text-ink-secondary">
       <li>
-        · 信号是一个 <span class="text-ink">0–1000 的相对值</span>，只表示收入大小的先后顺序，不代表真实收入金额，
-        也不构成对任何工具实际收入的估算。
+        · 信号是 <span class="text-ink">模型推算的月收入量级</span>（单位：美元/月，保留 3 位有效数字）。
+        它由流量、定价、付费方式等公开信息推算，不等于工具方披露的营收，也不构成任何财务结论。
       </li>
-      <li>· 它由站点公开可验证的信息推算得出；没有公开付费入口的站，信号为 0。</li>
+      <li>· 没有公开付费入口、或没有可验证流量的工具，信号为 0，并排在榜尾。</li>
       <li>· 增长榜的「3 月增速」是信号在近三个月的变化倍数，不是收入的同比增速。</li>
       <li>· 收费方式与收款渠道来自工具官网的公开信息，检测不到时标注为「未识别」。</li>
     </ul>
