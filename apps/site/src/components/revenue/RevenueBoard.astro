@@ -2,15 +2,17 @@
 /**
  * 收入榜单栏：两榜共用同一套列，靠 board 决定排序与排名列的含义。
  *
- * 与 AI 工具榜不同，收入榜的榜首往往不是最出名的工具，而是定价最硬的
- * （$99/月、强制年付）。所以把价格与信号并排放在最前，让「为什么它第一」
- * 一眼可读，而不是让人去猜。
+ * 表头必须和行用同一份列宽模板（GRID_SCALE / GRID_GROWTH），
+ * 否则桌面端会从第二列开始逐列错位——这是之前表头看起来「对不上」的原因。
  *
  * 分页在服务端完成：这里只收到当前这一页的行，翻页是真实的 GET 链接。
- * 行数由 total 提供，用于「共 N 个站」的说明。
+ * 页码器与「显示 N 项，共 M 项 / P 页」的写法直接复用 AI 工具榜的组件，
+ * 两个榜单的翻页体验保持一致。
  */
 import RevenueRow from "./RevenueRow.astro";
-import { pageWindow, withParams } from "../../lib/revenue-query";
+import Pagination from "../Pagination.astro";
+import { withParams } from "../../lib/revenue-query";
+import { GRID_SCALE, GRID_GROWTH } from "../../lib/revenue-labels";
 import type { Board } from "../../lib/revenue-query";
 import type { RevenueItem } from "../../lib/revenue-db";
 
@@ -28,33 +30,16 @@ interface Props {
   growthHref: string;
 }
 
-const {
-  items,
-  board,
-  total,
-  page,
-  pageCount,
-  signalMax,
-  basePath,
-  query = "",
-  scaleHref,
-  growthHref,
-} = Astro.props;
+const { items, board, total, page, pageCount, signalMax, basePath, query = "", scaleHref, growthHref } =
+  Astro.props;
 
 const isGrowth = board === "growth";
-const pages = pageWindow(page, pageCount);
 const params = Astro.url.searchParams;
-const prevHref = withParams(basePath, params, { page: page - 1 <= 1 ? null : page - 1 });
-const nextHref = withParams(basePath, params, { page: page + 1 });
 ---
 
 <div class="mt-6">
   {/* 两榜切换：同一份数据、同一套读数口径，只是排序不同 */}
-  <div
-    role="tablist"
-    aria-label="收入榜视图"
-    class="inline-flex rounded-lg border border-border bg-surface p-1"
-  >
+  <div role="tablist" aria-label="收入榜视图" class="inline-flex rounded-lg border border-border bg-surface p-1">
     <a
       href={scaleHref}
       role="tab"
@@ -79,18 +64,41 @@ const nextHref = withParams(basePath, params, { page: page + 1 });
     </a>
   </div>
 
-  {/* 表格：桌面是 grid，移动端每行退化成两块信息区 */}
-  <div class="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
-    {/* 桌面列头。移动端不显示，因为移动端每行自带字段标签 */}
+  {/* 计数文案与 AI 工具榜同格式，读者不用为两个榜单学两套写法 */}
+  <p class="mt-4 text-sm text-ink-muted" id="list-meta">
+    显示 {items.length} 项，共 {total} 项 / {pageCount} 页
+  </p>
+
+  <div class="mt-3 overflow-hidden rounded-xl border border-border bg-surface">
+    {/* 桌面列头：列数、列宽、留白都与行完全一致；移动端每行自带字段，不需要表头 */}
     <div
-      class="hidden grid-cols-[3rem_minmax(0,1fr)_6rem_5rem_7rem_6.5rem] items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid"
+      class:list={[
+        "hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid md:px-5",
+        isGrowth ? GRID_GROWTH : GRID_SCALE,
+      ]}
     >
-      <span class="text-right">{isGrowth ? "增速" : "名次"}</span>
+      <span class="text-center">名次</span>
       <span>工具</span>
-      <span class="text-right">价格</span>
-      <span class="text-right">月访问</span>
-      <span class="text-right">收款渠道</span>
-      <span class="text-right">{isGrowth ? "信号 · 月增速" : "信号 · 月收入"}</span>
+      <span>分类</span>
+      <span>收入信号</span>
+      {isGrowth ? (
+        <>
+          <span>增长信号</span>
+          <span class="text-center">3 月增速</span>
+          <span class="text-center">规模名次</span>
+          <span class="text-center">收款渠道</span>
+          <span class="text-center">月访问</span>
+        </>
+      ) : (
+        <>
+          <span class="text-center">档位</span>
+          <span class="text-center">百分位</span>
+          <span class="text-center">月访问</span>
+          <span class="text-center">付费方式</span>
+          <span class="text-center">收款渠道</span>
+          <span class="text-center">走势</span>
+        </>
+      )}
     </div>
 
     {items.length === 0 ? (
@@ -103,71 +111,19 @@ const nextHref = withParams(basePath, params, { page: page + 1 });
       </div>
     ) : (
       <div class="divide-y divide-border">
-        {items.map((item, i) => (
-          <RevenueRow
-            item={item}
-            board={board}
-            basePath={basePath}
-            query={query}
-            signalMax={signalMax}
-          />
+        {items.map((item) => (
+          <RevenueRow item={item} board={board} basePath={basePath} query={query} signalMax={signalMax} />
         ))}
       </div>
     )}
   </div>
 
-  {/* 分页：真实链接，翻页是一次 GET，链接可分享、可被收录 */}
-  {pageCount > 1 && (
-    <nav class="mt-5 flex items-center justify-between gap-3" aria-label="分页">
-      <p class="text-xs text-ink-muted">
-        第 {page} / {pageCount} 页，共 {total} 个站
-      </p>
-      <div class="flex items-center gap-1">
-        <a
-          href={prevHref}
-          rel="prev"
-          aria-disabled={page <= 1 ? "true" : "false"}
-          class:list={[
-            "rounded-md border border-border px-3 py-1.5 text-xs transition",
-            page <= 1
-              ? "pointer-events-none opacity-40"
-              : "text-ink-secondary hover:border-primary/40 hover:text-ink",
-          ]}
-        >
-          上一页
-        </a>
-        {pages.map((p) =>
-          p === "…" ? (
-            <span class="px-1.5 text-xs text-ink-muted">…</span>
-          ) : (
-            <a
-              href={withParams(basePath, params, { page: p === 1 ? null : p })}
-              aria-current={p === page ? "page" : undefined}
-              class:list={[
-                "min-w-8 rounded-md border px-2 py-1.5 text-center text-xs tabular-nums transition",
-                p === page
-                  ? "border-ink bg-ink text-surface"
-                  : "border-border text-ink-secondary hover:border-primary/40 hover:text-ink",
-              ]}
-            >
-              {p}
-            </a>
-          ),
-        )}
-        <a
-          href={nextHref}
-          rel="next"
-          aria-disabled={page >= pageCount ? "true" : "false"}
-          class:list={[
-            "rounded-md border border-border px-3 py-1.5 text-xs transition",
-            page >= pageCount
-              ? "pointer-events-none opacity-40"
-              : "text-ink-secondary hover:border-primary/40 hover:text-ink",
-          ]}
-        >
-          下一页
-        </a>
-      </div>
-    </nav>
-  )}
+  {/* 翻页：真实链接，参数全带上；页码器与 AI 工具榜同一个组件 */}
+  <div class="mt-6">
+    <Pagination
+      page={page}
+      totalPages={pageCount}
+      buildHref={(p) => withParams(basePath, params, { page: p === 1 ? null : p })}
+    />
+  </div>
 </div>

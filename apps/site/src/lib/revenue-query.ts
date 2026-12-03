@@ -6,15 +6,15 @@
  * 单次 SSR 要输出 4.6MB HTML、近 2000 个行节点。Cloudflare Worker
  * 直接撞资源上限（Error 1102），浏览器解析也会卡。
  *
- * 分页后每页只渲染 50 行（约 150KB），筛选和翻页都变成一次 GET，
+ * 分页后每页只渲染 20 行（约 60KB），筛选和翻页都变成一次 GET，
  * 顺带让每个筛选组合都有可索引的 URL。
  *
  * 筛选口径必须与原来的客户端脚本一致，否则老链接会查出不一样的结果。
  */
 import type { RevenueItem } from "./revenue-db";
 
-/** 每页行数：50 行约 150KB HTML，桌面一屏约 12 行，翻页不至于太碎 */
-export const PAGE_SIZE = 50;
+/** 每页行数：与 AI 工具榜一致取 20 行，两个榜单的翻页节奏相同 */
+export const PAGE_SIZE = 20;
 
 export type Board = "scale" | "growth";
 
@@ -115,12 +115,3 @@ export function withParams(
   return qs ? `${base}?${qs}` : base;
 }
 
-/** 分页器窗口：页码多时收成 1 … 4 5 6 … N */
-export function pageWindow(page: number, pageCount: number): (number | "…")[] {
-  const out: (number | "…")[] = [];
-  for (let p = 1; p <= pageCount; p++) {
-    if (p === 1 || p === pageCount || Math.abs(p - page) <= 1) out.push(p);
-    else if (out[out.length - 1] !== "…") out.push("…");
-  }
-  return out;
-}
