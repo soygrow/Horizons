@@ -5,11 +5,19 @@ import { getDict } from "../../lib/i18n";
 
 interface Props {
   tool: Record<string, any>;
-  markdown: string;
+  /** 工具页传「复制数据」用的 Markdown；收入页没有，留空即隐藏该按钮 */
+  markdown?: string;
+  /** 锚点导航：默认工具页的 6 个分区，收入页传自己的 4 个 */
+  nav?: [string, string][];
+  /** 首屏 h1：默认 domain（工具页口径）；收入页传产品名 */
+  heading?: string;
+  /** 是否显示收藏 / 复制数据：收入页的数据源不同，这两个按钮会误导 */
+  actions?: boolean;
 }
 
 const dict = getDict("zh");
-const { tool, markdown } = Astro.props;
+const { tool, markdown = "", nav, heading, actions = true } = Astro.props;
+const pageHeading = heading ?? tool.domain;
 
 const heroShots = [
   tool.screenshotDesktopUrl ? { src: tool.screenshotDesktopUrl, caption: dict.hero.desktop } : null,
@@ -33,7 +41,7 @@ const categoryTags: string[] = (tool.categoryTags ?? [])
 const categoryShown = categoryTags.slice(0, CATEGORY_SHOWN);
 const categoryRest = categoryTags.slice(CATEGORY_SHOWN);
 
-const NAV: [string, string][] = [
+const DEFAULT_NAV: [string, string][] = [
   ["#performance", dict.anchorNav.performance],
   ["#opportunity", dict.anchorNav.opportunity],
   ["#traffic", dict.anchorNav.traffic],
@@ -41,6 +49,7 @@ const NAV: [string, string][] = [
   ["#playbook", dict.anchorNav.playbook],
   ["#ideas", dict.anchorNav.ideas],
 ];
+const NAV = nav ?? DEFAULT_NAV;
 ---
 
 <section class="border-b border-border bg-frost py-8 md:py-12">
@@ -48,7 +57,7 @@ const NAV: [string, string][] = [
     <header class="flex flex-col-reverse gap-8 lg:flex-row lg:items-center lg:gap-14">
       <div class="flex min-w-0 flex-1 flex-col gap-6">
         <div class="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
-          <h1 class="max-w-full truncate text-3xl font-semibold text-ink">{tool.domain}</h1>
+          <h1 class="max-w-full truncate text-3xl font-semibold text-ink">{pageHeading}</h1>
           <a
             href={tool.url}
             target="_blank"
@@ -72,6 +81,7 @@ const NAV: [string, string][] = [
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
             </svg>
           </a>
+          {actions && (
           <button
             type="button"
             data-fav={tool.domain}
@@ -79,6 +89,8 @@ const NAV: [string, string][] = [
           >
             收藏
           </button>
+          )}
+          {actions && markdown && (
           <button
             type="button"
             data-copy-markdown={markdown}
@@ -86,6 +98,8 @@ const NAV: [string, string][] = [
           >
             复制数据
           </button>
+          )}
+          <slot name="actions" />
         </div>
 
         {/* 细分赛道（segmentLabel）：一直有数据、此前没有任何渲染位 */}
@@ -174,7 +188,7 @@ const NAV: [string, string][] = [
 <nav class="sticky inset-x-0 top-16 z-30 border-b border-border bg-canvas/95 backdrop-blur">
   <div class="mx-auto flex max-w-7xl px-4 sm:px-6">
     <span class="hidden max-w-[12rem] shrink-0 truncate py-2.5 text-sm font-medium text-ink lg:block">
-      {tool.domain}
+      {pageHeading}
     </span>
     <span class="hidden h-4 w-px shrink-0 self-center bg-border lg:block"></span>
     <ul class="flex min-w-0 items-center gap-1 overflow-x-auto">

@@ -16,6 +16,7 @@ import {
   getBatch,
   getSiteRows,
   getCategoryPeers,
+  getToolHero,
   type D1Like,
   type RevenueItem,
   type RevenueStats,
@@ -53,6 +54,8 @@ if (!item) {
 const c = item.card;
 const peers =
   db && batchId && category ? await getCategoryPeers(db, batchId, category, item.domain, 6) : [];
+// 首屏截图/标签来自工具榜快照，不依赖收入批次是否已发布
+const hero = db ? await getToolHero(db, item.domain) : null;
 const title = `${c.name} 收入信号 ${formatCount(item.signal)} · 收入榜详情 - Horizons`;
 const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}（估算月收入），${item.tier} 分档，在 ${categoryLabel(item.category)} 分类中${percentileLabel(c.percentile) || "位居前列"}。查看变现方式、官网套餐与流量结构。`;
 ---
@@ -63,6 +66,7 @@ const description = `${c.name}（${item.domain}）的收入信号为 ${formatCou
     growth={growth}
     stats={stats}
     peers={peers}
+    hero={hero}
     listHref="/revenue"
     siteHref="/revenue"
   />

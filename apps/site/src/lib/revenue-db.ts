@@ -95,6 +95,25 @@ export interface RevenueStats {
   byCategory?: Record<string, { count: number; median: number; max: number; payment: Record<string, number> }>;
 }
 
+/**
+ * 工具详情的首屏数据。
+ *
+ * 收入榜的卡片里虽然也存了截图和标签，但那是重算快照——批次一旧、或者还没发布，
+ * 首屏就空了。工具榜的 board_listed 才是这些东西的唯一真源，
+ * 直接从那里读，收入页和 /tools/[domain] 展示的必然是同一张图、同一组标签。
+ */
+export interface ToolHeroData {
+  domain: string;
+  name: string;
+  url: string;
+  description: string;
+  segmentLabel: string;
+  featureTags: string[];
+  categoryTags: string[];
+  screenshotDesktopUrl: string | null;
+  screenshotMobileUrl: string | null;
+}
+
 /** 只用到的那几个 D1 方法，不引 workers-types 的全局声明 */
 export interface D1Like {
   prepare(sql: string): {
@@ -242,6 +261,60 @@ export async function getSiteRows(
     if (r.board === BOARD_GROWTH) growth = item;
   }
   return { scale, growth };
+}
+
+/** 把 json_extract 出来的数组字段还原成 string[]（坏数据一律当空） */
+function parseList(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function getToolHero(db: D1Like, domain: string): Promise<ToolHeroData | null> {
+  const key = domain.toLowerCase();
+  const row = await db
+    .prepare(
+      `SELECT name, url,
+              json_extract(card, '$.description')          AS description,
+              json_extract(card, '$.segmentLabel')         AS segment_label,
+              json_extract(card, '$.featureTags')          AS feature_tags,
+              json_extract(card, '$.categoryTags')         AS category_tags,
+              json_extract(card, '$.screenshotDesktopUrl') AS desktop,
+              json_extract(card, '$.screenshotMobileUrl')  AS mobile
+         FROM board_listed
+        WHERE board = 'tools' AND item_key = ?
+          AND version = (SELECT MAX(version) FROM board_listed WHERE board = 'tools')
+        LIMIT 1`,
+    )
+    .bind(key)
+    .first<{
+      name: string;
+      url: string | null;
+      description: string | null;
+      segment_label: string | null;
+      feature_tags: string | null;
+      category_tags: string | null;
+      desktop: string | null;
+      mobile: string | null;
+    }>()
+    .catch(() => null);
+  if (!row) return null;
+
+  return {
+    domain: key,
+    name: row.name,
+    url: row.url ?? `https://${key}`,
+    description: row.description ?? "",
+    segmentLabel: String(row.segment_label ?? "").trim(),
+    featureTags: parseList(row.feature_tags),
+    categoryTags: parseList(row.category_tags),
+    screenshotDesktopUrl: row.desktop || null,
+    screenshotMobileUrl: row.mobile || null,
+  };
 }
 
 /**

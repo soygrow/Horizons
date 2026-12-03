@@ -12,6 +12,7 @@ import {
   getBatch,
   getSiteRows,
   getCategoryPeers,
+  getToolHero,
   type D1Like,
   type RevenueItem,
   type RevenueStats,
@@ -50,6 +51,8 @@ if (!item) {
 
 const peers =
   db && batchId && category ? await getCategoryPeers(db, batchId, category, item.domain, 6) : [];
+// 首屏截图/标签来自工具榜快照，不依赖收入批次是否已发布
+const hero = db ? await getToolHero(db, item.domain) : null;
 const batchQuery = batchId ? `?batch=${encodeURIComponent(batchId)}` : "";
 ---
 
@@ -68,6 +71,7 @@ const batchQuery = batchId ? `?batch=${encodeURIComponent(batchId)}` : "";
     growth={growth}
     stats={stats}
     peers={peers}
+    hero={hero}
     listHref={`/preview/revenue${batchQuery}`}
     siteHref="/preview/revenue"
     query={batchQuery}

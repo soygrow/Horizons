@@ -11,8 +11,8 @@
  *
  * 所以这里**不解释信号怎么算**。信号是内部推导结果，对外只给结论与位置。
  */
-import Badge from "../detail/Badge.astro";
 import SectionHeader from "../detail/SectionHeader.astro";
+import ToolHero from "../detail/ToolHero.astro";
 import ToolIcon from "../ToolIcon.astro";
 import RevenueTrendChart from "./RevenueTrendChart.astro";
 import { categoryLabel } from "../../lib/labels";
@@ -27,7 +27,7 @@ import {
   signalPercent,
   priceLabel,
 } from "../../lib/revenue-labels";
-import { categoryOf, type RevenueItem, type RevenueStats } from "../../lib/revenue-db";
+import { categoryOf, type RevenueItem, type RevenueStats, type ToolHeroData } from "../../lib/revenue-db";
 
 interface Props {
   item: RevenueItem;
@@ -42,23 +42,39 @@ interface Props {
   siteHref: string;
   /** 需要带上的 query（预览批次）：空串或 ?batch=… */
   query?: string;
+  /** 首屏的截图/标签/描述：取自工具榜快照，与 /tools/[domain] 同一真源 */
+  hero: ToolHeroData | null;
 }
 
-const { item, growth, stats, peers, listHref, siteHref, query = "" } = Astro.props;
+const { item, growth, stats, peers, listHref, siteHref, query = "", hero } = Astro.props;
 
 const c = item.card;
 const models = modelLabels(c.models ?? []);
 const payway = paywayLabel(c);
 const catStats = categoryOf(stats, item.category);
 
-const shots = [
-  c.shots?.desktop ? { src: c.shots.desktop, caption: "桌面端" } : null,
-  c.shots?.mobile ? { src: c.shots.mobile, caption: "移动端" } : null,
-].filter((s): s is { src: string; caption: string } => s !== null);
+/**
+ * 首屏数据优先取工具榜快照（hero），取不到才退回收入卡片里那份副本。
+ * 两份字段名不同，这里统一成 ToolHero 认的形状。
+ */
+const heroTool = hero ?? {
+  domain: item.domain,
+  name: c.name,
+  url: c.url,
+  description: c.description,
+  segmentLabel: String(c.segmentLabel ?? "").trim(),
+  featureTags: (c.featureTags ?? []).filter(Boolean),
+  categoryTags: (c.categoryTags ?? []).filter(Boolean),
+  screenshotDesktopUrl: c.shots?.desktop ?? null,
+  screenshotMobileUrl: c.shots?.mobile ?? null,
+};
 
-const segment = String(c.segmentLabel ?? "").trim();
-const featureTags = (c.featureTags ?? []).filter(Boolean).slice(0, 5);
-const categoryTags = (c.categoryTags ?? []).filter((t) => Boolean(t) && t !== segment).slice(0, 8);
+const NAV: [string, string][] = [
+  ["#performance", "产品表现"],
+  ["#traffic", "流量情况"],
+  ["#business", "这门生意"],
+  ["#competitors", "竞品"],
+];
 
 /** 历史点：只保留有信号的月份，按时间升序 */
 const history = (c.history ?? []).filter((h) => Number.isFinite(h.signal));
@@ -107,121 +123,19 @@ const paymentDist = catStats?.payment
   : [];
 const paymentDistTotal = paymentDist.reduce((s, [, n]) => s + n, 0);
 
-const NAV: [string, string][] = [
-  ["#performance", "产品表现"],
-  ["#traffic", "流量情况"],
-  ["#business", "这门生意"],
-  ["#competitors", "竞品"],
-];
-
 const growthTone = (v: number | null | undefined) => ((v ?? 0) > 0 ? "text-accent" : (v ?? 0) < 0 ? "text-danger" : "text-ink");
 ---
 
-{/* ---------------- Hero：与 AI 工具详情页同构 ---------------- */}
-<section class="border-b border-border bg-frost py-8 md:py-12">
-  <div class="mx-auto max-w-7xl px-4 sm:px-6">
-    <nav class="mb-6 flex items-center gap-2 text-xs text-ink-muted" aria-label="面包屑">
-      <a href={listHref} class="transition hover:text-ink">收入信号榜</a>
-      <span aria-hidden="true">/</span>
-      <span class="text-ink-secondary">{categoryLabel(item.category)}</span>
-    </nav>
-
-    <header class="flex flex-col-reverse gap-8 lg:flex-row lg:items-center lg:gap-14">
-      <div class="flex min-w-0 flex-1 flex-col gap-5">
-        <div class="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
-          <span class="flex min-w-0 items-center gap-3">
-            <ToolIcon domain={item.domain} name={c.name} size="lg" />
-            <h1 class="max-w-full truncate text-3xl font-semibold text-ink">{c.name}</h1>
-          </span>
-          <a
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white transition hover:bg-primary-hover"
-          >
-            访问官网
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M15 3h6v6"></path>
-              <path d="M10 14 21 3"></path>
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-            </svg>
-          </a>
-          <a
-            href={`/tools/${item.domain}`}
-            class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
-          >
-            AI 工具详情
-          </a>
-        </div>
-
-        {segment && <p class="text-sm font-medium text-primary">{segment}</p>}
-
-        {c.description && <p class="max-w-2xl text-lg leading-relaxed text-ink-secondary">{c.description}</p>}
-
-        <div class="flex flex-wrap items-center gap-2">
-          {featureTags.map((tag) => <Badge>{tag}</Badge>)}
-          {categoryTags.map((tag) => <Badge>{tag}</Badge>)}
-        </div>
-
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
-          <span>{item.domain}</span>
-          <span class="rounded-md border border-border px-1.5 py-0.5">{categoryLabel(item.category)}</span>
-          <span>{item.tier} 档</span>
-          {item.rank ? <span>规模第 {item.rank} 名</span> : null}
-          {growth?.rank ? <span>增长第 {growth.rank} 名</span> : null}
-        </div>
-      </div>
-
-      {
-        shots.length > 0 ? (
-          <div class="w-full shrink-0 lg:w-[420px] xl:w-[520px]">
-            <div class="flex items-stretch gap-3">
-              {shots.map((s, i) => (
-                <figure class="flex min-w-0 flex-col gap-2" style={`width: ${i === 0 ? "72%" : "28%"}`}>
-                  <div class="flex h-[180px] w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-2 sm:h-[220px] lg:h-[215px] xl:h-[248px]">
-                    <img
-                      src={s.src}
-                      alt={`${c.name} ${s.caption}截图`}
-                      class={`h-full w-full ${i === 0 ? "object-cover object-top" : "object-contain"}`}
-                      loading="lazy"
-                    />
-                  </div>
-                  <figcaption class="text-center text-xs text-ink-muted">{s.caption}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div class="hidden aspect-[16/10] w-full shrink-0 items-center justify-center rounded-xl border border-dashed border-border text-sm text-ink-muted lg:flex lg:w-[420px] xl:w-[520px]">
-            暂无截图
-          </div>
-        )
-      }
-    </header>
-  </div>
-</section>
-
-{/* 锚点导航：与 AI 工具详情页同一套交互 */}
-<nav class="sticky inset-x-0 top-16 z-30 border-b border-border bg-canvas/95 backdrop-blur">
-  <div class="mx-auto flex max-w-7xl px-4 sm:px-6">
-    <span class="hidden max-w-[12rem] shrink-0 truncate py-2.5 text-sm font-medium text-ink lg:block">{c.name}</span>
-    <span class="hidden h-4 w-px shrink-0 self-center bg-border lg:block"></span>
-    <ul class="flex min-w-0 items-center gap-1 overflow-x-auto">
-      {
-        NAV.map(([href, label]) => (
-          <li class="shrink-0">
-            <a
-              href={href}
-              class="block whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink"
-            >
-              {label}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </div>
-</nav>
+{/* 首屏直接复用工具详情页的 Hero：同一份截图、标签、细分赛道，交互也一致 */}
+<ToolHero tool={heroTool} nav={NAV} actions={false}>
+  <a
+    slot="actions"
+    href={`/tools/${item.domain}`}
+    class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+  >
+    AI 工具详情
+  </a>
+</ToolHero>
 
 <div class="mx-auto flex max-w-7xl flex-col gap-16 px-4 py-12 sm:px-6">
   {/* ---------------- 01 产品表现 ---------------- */}
@@ -486,3 +400,8 @@ const growthTone = (v: number | null | undefined) => ((v ?? 0) > 0 ? "text-accen
     </p>
   </footer>
 </div>
+
+<script>
+  import { initToolDetail } from "../../scripts/detail";
+  initToolDetail();
+</script>
