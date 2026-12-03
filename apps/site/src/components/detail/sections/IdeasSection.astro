@@ -62,13 +62,14 @@ const cardSpacing = twoCol
     competitors.length ? (
       <div class="rounded-2xl border border-border bg-surface p-6">
         <h3 class="text-base font-semibold text-ink">{dict.observations.competitors}</h3>
-        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* 竞品是短域名，三列会把每个方块拉得很宽；大屏固定 5 个一行更紧凑 */}
+        <div class="mt-4 grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
           {competitors.map((c) => (
             <a
               href={`https://${c}`}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              class="flex items-center gap-2.5 rounded-xl border border-border bg-surface-2 px-4 py-3 transition hover:border-primary/40 hover:bg-surface"
+              class="flex items-center gap-2 rounded-xl border border-border bg-surface-2 px-3.5 py-2.5 transition hover:border-primary/40 hover:bg-surface"
             >
               <Favicon domain={c} />
               <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink">{c}</span>
