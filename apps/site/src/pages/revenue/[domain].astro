@@ -15,8 +15,8 @@ import {
   getLiveBatchId,
   getBatch,
   getSiteRows,
-  getCategoryPeers,
-  getToolHero,
+  getToolCard,
+  getCompetitorSignals,
   type D1Like,
   type RevenueItem,
   type RevenueStats,
@@ -28,7 +28,6 @@ const db = (env as { DB?: D1Like }).DB;
 let scale: RevenueItem | null = null;
 let growth: RevenueItem | null = null;
 let stats: RevenueStats = {};
-let category = "";
 let batchId: string | null = null;
 
 if (db && domain) {
@@ -39,7 +38,6 @@ if (db && domain) {
     const rows = await getSiteRows(db, batchId, domain);
     scale = rows.scale;
     growth = rows.growth;
-    category = (scale ?? growth)?.category ?? "";
   }
 }
 
@@ -52,12 +50,23 @@ if (!item) {
 }
 
 const c = item.card;
-const peers =
-  db && batchId && category ? await getCategoryPeers(db, batchId, category, item.domain, 6) : [];
-// 首屏截图/标签来自工具榜快照，不依赖收入批次是否已发布
-const hero = db ? await getToolHero(db, item.domain) : null;
+// 整张工具卡：首屏截图/标签、02 流量、03 这门生意都直接用它，与 AI 工具详情页同源
+const tool = db ? await getToolCard(db, item.domain) : null;
+// 竞品沿用工具榜的判定（observations.competitors），只补各自的收入信号
+const competitorDomains: string[] = ((tool?.observations?.competitors ?? []) as string[])
+  .map((d) => String(d ?? "").trim().toLowerCase())
+  .filter(Boolean)
+  .slice(0, 9);
+const competitorSignals =
+  db && batchId && competitorDomains.length
+    ? await getCompetitorSignals(db, batchId, competitorDomains)
+    : new Map();
+const competitors = competitorDomains.map((d) => {
+  const hit = competitorSignals.get(d);
+  return { domain: d, name: hit?.name ?? d, signal: hit?.signal ?? null };
+});
 const title = `${c.name} 收入信号 ${formatCount(item.signal)} · 收入榜详情 - Horizons`;
-const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}（估算月收入），${item.tier} 分档，在 ${categoryLabel(item.category)} 分类中${percentileLabel(c.percentile) || "位居前列"}。查看变现方式、官网套餐与流量结构。`;
+const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}，${item.tier} 分档，在 ${categoryLabel(item.category)} 分类中${percentileLabel(c.percentile) || "位居前列"}。查看增长信号、流量结构与变现方式。`;
 ---
 
 <Base title={title} description={description} noindex={true}>
@@ -65,8 +74,8 @@ const description = `${c.name}（${item.domain}）的收入信号为 ${formatCou
     item={item}
     growth={growth}
     stats={stats}
-    peers={peers}
-    hero={hero}
+    tool={tool}
+    competitors={competitors}
     listHref="/revenue"
     siteHref="/revenue"
   />

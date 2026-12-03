@@ -7,20 +7,24 @@ import { getDict } from "../../../lib/i18n";
 
 interface Props {
   tool: Record<string, any>;
+  /** 分区编号 / 标题 / 说明：默认取 AI 工具详情页的文案，收入页传自己的序号 */
+  no?: string;
+  title?: string;
+  desc?: string;
 }
 
 const dict = getDict("zh");
 const t = dict.opportunity;
-const { tool } = Astro.props;
+const { tool, no, title, desc } = Astro.props;
 const mb = tool.monetizationBlueprint;
 const gp = tool.growthPlaybook;
 ---
 
 <section id="business" class="flex scroll-mt-36 flex-col gap-10">
   <SectionHeader
-    no={dict.sections.business.no}
-    title={dict.sections.business.title}
-    desc={dict.sections.business.desc}
+    no={no ?? dict.sections.business.no}
+    title={title ?? dict.sections.business.title}
+    desc={desc ?? dict.sections.business.desc}
   />
   {/* 标签卡：变现 / SEO / 成熟度等定性标签。原本挂在 Hero，占了首屏 300px 且与下方板块重复 */}
   {

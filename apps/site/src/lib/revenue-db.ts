@@ -95,25 +95,6 @@ export interface RevenueStats {
   byCategory?: Record<string, { count: number; median: number; max: number; payment: Record<string, number> }>;
 }
 
-/**
- * 工具详情的首屏数据。
- *
- * 收入榜的卡片里虽然也存了截图和标签，但那是重算快照——批次一旧、或者还没发布，
- * 首屏就空了。工具榜的 board_listed 才是这些东西的唯一真源，
- * 直接从那里读，收入页和 /tools/[domain] 展示的必然是同一张图、同一组标签。
- */
-export interface ToolHeroData {
-  domain: string;
-  name: string;
-  url: string;
-  description: string;
-  segmentLabel: string;
-  featureTags: string[];
-  categoryTags: string[];
-  screenshotDesktopUrl: string | null;
-  screenshotMobileUrl: string | null;
-}
-
 /** 只用到的那几个 D1 方法，不引 workers-types 的全局声明 */
 export interface D1Like {
   prepare(sql: string): {
@@ -274,94 +255,63 @@ function parseList(raw: string | null): string[] {
   }
 }
 
-export async function getToolHero(db: D1Like, domain: string): Promise<ToolHeroData | null> {
+/**
+ * 工具详情用的整张卡（board_listed 最新 tools 版）。
+ *
+ * 收入页的「流量情况」「这门生意」两个分区直接复用 AI 工具详情页的组件，
+ * 需要完整的 AITool 结构，所以这里不做字段裁剪。一行 20KB 左右，
+ * 比把 400 多个站的详情打进 worker 便宜得多，也不会因为收入批次旧而缺字段。
+ */
+export async function getToolCard(db: D1Like, domain: string): Promise<Record<string, any> | null> {
   const key = domain.toLowerCase();
   const row = await db
     .prepare(
-      `SELECT name, url,
-              json_extract(card, '$.description')          AS description,
-              json_extract(card, '$.segmentLabel')         AS segment_label,
-              json_extract(card, '$.featureTags')          AS feature_tags,
-              json_extract(card, '$.categoryTags')         AS category_tags,
-              json_extract(card, '$.screenshotDesktopUrl') AS desktop,
-              json_extract(card, '$.screenshotMobileUrl')  AS mobile
-         FROM board_listed
+      `SELECT card FROM board_listed
         WHERE board = 'tools' AND item_key = ?
           AND version = (SELECT MAX(version) FROM board_listed WHERE board = 'tools')
         LIMIT 1`,
     )
     .bind(key)
-    .first<{
-      name: string;
-      url: string | null;
-      description: string | null;
-      segment_label: string | null;
-      feature_tags: string | null;
-      category_tags: string | null;
-      desktop: string | null;
-      mobile: string | null;
-    }>()
+    .first<{ card: string | null }>()
     .catch(() => null);
-  if (!row) return null;
-
-  return {
-    domain: key,
-    name: row.name,
-    url: row.url ?? `https://${key}`,
-    description: row.description ?? "",
-    segmentLabel: String(row.segment_label ?? "").trim(),
-    featureTags: parseList(row.feature_tags),
-    categoryTags: parseList(row.category_tags),
-    screenshotDesktopUrl: row.desktop || null,
-    screenshotMobileUrl: row.mobile || null,
-  };
+  if (!row?.card) return null;
+  try {
+    return JSON.parse(row.card) as Record<string, any>;
+  } catch {
+    return null;
+  }
 }
 
-/**
- * 详情页「竞品」区：同分类里收入最高的几个站（排除自己）。
- *
- * 只在规模榜里取：增长榜缺小站，拿它当竞品池会把「同赛道谁在赚钱」
- * 变成「同赛道谁在涨」，两件事读者要分开看。
- */
-export async function getCategoryPeers(
+export interface CompetitorSignal {
+  name: string;
+  /** 不在规模榜里时为 null（竞品来自工具榜的 observations，未必都收了钱） */
+  signal: number | null;
+}
+
+/** 一次查完竞品的收入信号，供 04 竞品区渲染 */
+export async function getCompetitorSignals(
   db: D1Like,
   batchId: string,
-  category: string,
-  domain: string,
-  limit = 6,
-): Promise<RevenueItem[]> {
+  domains: string[],
+): Promise<Map<string, CompetitorSignal>> {
+  const out = new Map<string, CompetitorSignal>();
+  const keys = [...new Set(domains.map((d) => d.toLowerCase()).filter(Boolean))];
+  if (keys.length === 0) return out;
+
   const res = await db
     .prepare(
-      `SELECT domain, name, category, rank, signal, tier, card
-         FROM revenue_items
-        WHERE batch_id = ? AND board = 'scale' AND category = ? AND domain != ?
-        ORDER BY signal DESC LIMIT ?`,
+      `SELECT domain, name, signal FROM revenue_items
+        WHERE batch_id = ? AND board = 'scale'
+          AND domain IN (${keys.map(() => "?").join(",")})`,
     )
-    .bind(batchId, category, domain, limit)
-    .all<{ domain: string; name: string; category: string | null; rank: number; signal: number; tier: string; card: string }>()
+    .bind(batchId, ...keys)
+    .all<{ domain: string; name: string; signal: number }>()
     .catch(() => ({ results: [] }));
 
-  const out: RevenueItem[] = [];
-  for (const r of res.results) {
-    const card = parseCard(r.card);
-    if (!card) continue;
-    out.push({
-      domain: r.domain,
-      name: r.name,
-      category: r.category ?? card.category ?? "Other",
-      rank: r.rank,
-      signal: r.signal,
-      tier: r.tier,
-      card,
-    });
-  }
+  for (const r of res.results) out.set(r.domain.toLowerCase(), { name: r.name, signal: r.signal });
   return out;
 }
 
-/**
- * 详情页要「同赛道」：分类内条数、中位、最高，以及同行收款方式分布。
- * 这些在重算时算好存在批次 stats 里，避免页面每次聚合 300 行。
- */
 export function categoryOf(stats: RevenueStats, category: string) {
   return stats.byCategory?.[category] ?? null;
 }

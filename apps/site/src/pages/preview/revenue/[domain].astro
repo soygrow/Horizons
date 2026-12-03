@@ -11,8 +11,8 @@ import {
   getDraftBatchId,
   getBatch,
   getSiteRows,
-  getCategoryPeers,
-  getToolHero,
+  getToolCard,
+  getCompetitorSignals,
   type D1Like,
   type RevenueItem,
   type RevenueStats,
@@ -27,7 +27,6 @@ let batchId: string | null = null;
 let scale: RevenueItem | null = null;
 let growth: RevenueItem | null = null;
 let stats: RevenueStats = {};
-let category = "";
 
 if (db && domain) {
   batchId = wanted ?? (await getDraftBatchId(db));
@@ -37,7 +36,6 @@ if (db && domain) {
     const rows = await getSiteRows(db, batchId, domain);
     scale = rows.scale;
     growth = rows.growth;
-    category = (scale ?? growth)?.category ?? "";
   }
 }
 
@@ -49,10 +47,21 @@ if (!item) {
   });
 }
 
-const peers =
-  db && batchId && category ? await getCategoryPeers(db, batchId, category, item.domain, 6) : [];
-// 首屏截图/标签来自工具榜快照，不依赖收入批次是否已发布
-const hero = db ? await getToolHero(db, item.domain) : null;
+// 整张工具卡：首屏截图/标签、02 流量、03 这门生意都直接用它，与 AI 工具详情页同源
+const tool = db ? await getToolCard(db, item.domain) : null;
+// 竞品沿用工具榜的判定（observations.competitors），只补各自的收入信号
+const competitorDomains: string[] = ((tool?.observations?.competitors ?? []) as string[])
+  .map((d) => String(d ?? "").trim().toLowerCase())
+  .filter(Boolean)
+  .slice(0, 9);
+const competitorSignals =
+  db && batchId && competitorDomains.length
+    ? await getCompetitorSignals(db, batchId, competitorDomains)
+    : new Map();
+const competitors = competitorDomains.map((d) => {
+  const hit = competitorSignals.get(d);
+  return { domain: d, name: hit?.name ?? d, signal: hit?.signal ?? null };
+});
 const batchQuery = batchId ? `?batch=${encodeURIComponent(batchId)}` : "";
 ---
 
@@ -70,8 +79,8 @@ const batchQuery = batchId ? `?batch=${encodeURIComponent(batchId)}` : "";
     item={item}
     growth={growth}
     stats={stats}
-    peers={peers}
-    hero={hero}
+    tool={tool}
+    competitors={competitors}
     listHref={`/preview/revenue${batchQuery}`}
     siteHref="/preview/revenue"
     query={batchQuery}
