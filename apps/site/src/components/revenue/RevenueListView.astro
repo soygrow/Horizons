@@ -39,21 +39,34 @@ const tiers = [...new Set(scale.map((r) => r.tier))].sort();
 const providers = [
   ...new Set(scale.flatMap((r) => (r.card.payment ?? []).filter((p): p is string => typeof p === "string"))),
 ].sort();
+
+const stats = [
+  { label: "规模榜", value: `${scale.length}`, unit: "个站" },
+  { label: "增长榜", value: `${growth.length}`, unit: "个站" },
+  { label: "信号中位", value: median ? `${median}` : "—", unit: "" },
+  { label: "数据截至", value: dataDay || "—", unit: "" },
+];
 ---
 
 <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
   <header>
-    <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 工具收入信号榜</h1>
-    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-      用 <span class="font-medium text-ink">0–1000 的收入信号</span>比较工具站的收入体量与增长速度。
-      信号反映收入的相对大小——数值越大，代表收入越大，仅此而已。
-    </p>
+    {/* 标题与一句话口径同一行：原来那段两行说明在宽屏上右半边全空，像没写完 */}
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
+      <p class="text-sm text-ink-secondary">0–1000 的相对信号，数值越大代表收入越大</p>
+    </div>
 
-    <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border py-3 text-xs text-ink-muted">
-      <span>规模榜 <strong class="text-ink">{scale.length}</strong> 个站</span>
-      <span>增长榜 <strong class="text-ink">{growth.length}</strong> 个站</span>
-      <span>信号中位 <strong class="text-ink">{median || "—"}</strong></span>
-      {dataDay && <span>数据截至 <strong class="text-ink">{dataDay}</strong></span>}
+    {/* 统计条铺满整行：四格等分，宽屏下不会把内容挤在左边 */}
+    <div class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+      {stats.map((s) => (
+        <div class="bg-surface px-4 py-3">
+          <p class="text-xs text-ink-muted">{s.label}</p>
+          <p class="mt-1 flex items-baseline gap-1">
+            <span class="text-lg font-semibold tabular-nums text-ink">{s.value}</span>
+            {s.unit && <span class="text-xs text-ink-muted">{s.unit}</span>}
+          </p>
+        </div>
+      ))}
     </div>
   </header>
 
@@ -67,7 +80,7 @@ const providers = [
     </div>
   ) : (
     <>
-      <RevenueFilterBar categories={categories} tiers={tiers} providers={providers} />
+      <RevenueFilterBar categories={categories} tiers={tiers} providers={providers} basePath={basePath} />
       <RevenueBoard scale={scale} growth={growth} basePath={basePath} query={query} />
     </>
   )}

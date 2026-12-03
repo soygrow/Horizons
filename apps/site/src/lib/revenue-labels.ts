@@ -3,12 +3,16 @@
 /**
  * 两个榜的列宽模板。表头和行必须用同一份，否则列会错位——
  * 这种错位在 md 以下看不出来，只有桌面端才暴露，最容易漏测。
+ *
+ * 工具、信号、收款三列用 fr 而不是固定 rem：固定宽加起来撑不满容器，
+ * 多出来的空间全堆在右侧，整张表看起来往左偏。用 fr 让这三列吸收剩余宽度，
+ * 表格永远填满内容区。
  */
 export const GRID_SCALE =
-  "md:grid md:grid-cols-[2rem_10.5rem_5rem_7.5rem_2.5rem_4.75rem_4rem_6.5rem_6rem_3.5rem]";
+  "md:grid md:grid-cols-[2.75rem_minmax(8rem,1.6fr)_6.25rem_minmax(7.5rem,1fr)_3rem_5.25rem_5rem_6.25rem_minmax(7rem,1fr)_4.5rem]";
 /** 增长榜没有「走势」列，比规模榜少一列 */
 export const GRID_GROWTH =
-  "md:grid md:grid-cols-[2rem_10.5rem_5rem_7.5rem_7.5rem_4.75rem_4rem_6.5rem_4rem]";
+  "md:grid md:grid-cols-[2.75rem_minmax(8rem,1.6fr)_6.25rem_minmax(7.5rem,1fr)_minmax(7.5rem,1fr)_5.25rem_4.5rem_minmax(7rem,1fr)_5rem]";
 
 const MODEL_LABELS: Record<string, string> = {
   subscription: "订阅",
@@ -73,6 +77,26 @@ export function priceLabel(raw: string | null | undefined): string {
 export function growthLabel(r3: number | null | undefined): string {
   if (r3 === null || r3 === undefined || !Number.isFinite(r3)) return "";
   return `${r3.toFixed(1)}×`;
+}
+
+/**
+ * 走势图坐标：把信号序列归一化到 0–100。
+ *
+ * Sparkline 的 y 轴按 p/100 计算，即它期待「百分数」；收入信号是 0–1000 的绝对值，
+ * 直接传进去会全部落到画布上方之外，只剩底部面积填充——看起来就是一个绿色块。
+ * 这里按序列自身的 min–max 拉伸，形态优先于绝对值（这一列只表达趋势形状）。
+ *
+ * 少于 2 个点时返回 null，让 Sparkline 画「待积累」的虚线。
+ */
+export function sparkPoints(history: { signal: number }[] | null | undefined): number[] | null {
+  const vals = (history ?? []).map((h) => h.signal).filter((v) => Number.isFinite(v));
+  if (vals.length < 2) return null;
+  const min = Math.min(...vals);
+  const span = Math.max(...vals) - min;
+  // 全程持平时画中线，别为了除零造出一条贴顶的线
+  if (span < 1e-6) return vals.map(() => 50);
+  // 压到 12–100：顶部留出末点圆点的空间，底部不贴边
+  return vals.map((v) => 12 + ((v - min) / span) * 88);
 }
 
 /** 信号差值的文案：详情页对比同类中位用 */

@@ -22,11 +22,15 @@ interface State {
   page: number;
 }
 
+/** 搜索框直接复用站内 SearchInput，它的输入用 data-search 标记，这里两种都认 */
+const SEARCH_SELECTOR = '[data-filter="q"], [data-search]';
+
 function readState(root: HTMLElement): State {
   const get = (k: string) => (root.querySelector<HTMLSelectElement | HTMLInputElement>(`[data-filter="${k}"]`)?.value ?? "").trim();
+  const q = root.querySelector<HTMLInputElement>(SEARCH_SELECTOR)?.value ?? "";
   return {
     tab: (root.dataset.activeTab as State["tab"]) ?? "scale",
-    q: get("q").toLowerCase(),
+    q: q.trim().toLowerCase(),
     cat: get("cat"),
     tier: get("tier"),
     models: get("models"),
@@ -155,7 +159,7 @@ export function initRevenueBoard() {
   });
 
   reset?.addEventListener("click", () => {
-    root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-filter]").forEach((el) => {
+    root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-filter], [data-search]").forEach((el) => {
       el.value = "";
     });
     state = { ...readState(root!), tab: state.tab, page: 1 };

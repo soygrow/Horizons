@@ -1,0 +1,84 @@
+---
+/**
+ * 收款方式徽章：一个圆角标 + 品牌/语义图标。
+ *
+ * 为什么不直接拉 logo 图片：这批站九成没检测出服务商，绝大部分行显示的是
+ * 「自助结账 / 销售成单 / 未识别」这三种语义状态。给 6 个服务商拉 PNG 却让
+ * 五百行显示纯文字，反而更乱。所以用「字母块 + 品牌色」统一表达服务商，
+ * 用线性图标表达语义状态，一行里视觉密度是一致的。
+ *
+ * 品牌色只用在 14px 的方块上：整列扫下去能一眼分辨，又不会把表格弄成调色盘。
+ */
+interface Props {
+  payment?: string[] | null;
+  checkout?: string | null;
+}
+
+const { payment, checkout } = Astro.props;
+
+interface Brand {
+  label: string;
+  mark: string;
+  cls: string;
+}
+
+/** key 为小写去空格的服务商名，值里的 cls 必须是完整字面量，Tailwind 才扫得到 */
+const BRANDS: Record<string, Brand> = {
+  stripe: { label: "Stripe", mark: "S", cls: "bg-[#635BFF] text-white" },
+  paddle: { label: "Paddle", mark: "P", cls: "bg-[#FDDD35] text-[#0B0B0B]" },
+  lemonsqueezy: { label: "Lemon Squeezy", mark: "L", cls: "bg-[#FFC233] text-[#0B0B0B]" },
+  gumroad: { label: "Gumroad", mark: "G", cls: "bg-[#FF90E8] text-[#0B0B0B]" },
+  paypal: { label: "PayPal", mark: "P", cls: "bg-[#003087] text-white" },
+  square: { label: "Square", mark: "S", cls: "bg-[#0B0B0B] text-white" },
+  chargebee: { label: "Chargebee", mark: "C", cls: "bg-[#FF7846] text-white" },
+  braintree: { label: "Braintree", mark: "B", cls: "bg-[#0B0B0B] text-white" },
+  recurly: { label: "Recurly", mark: "R", cls: "bg-[#0E7C66] text-white" },
+  fastspring: { label: "FastSpring", mark: "F", cls: "bg-[#0A2540] text-white" },
+  appsumo: { label: "AppSumo", mark: "A", cls: "bg-[#1F1F1F] text-white" },
+};
+
+const CHECKOUT_FALLBACK: Record<string, { label: string; tone: string }> = {
+  "self-serve": { label: "自助结账", tone: "bg-primary/10 text-primary" },
+  "sales-led": { label: "销售成单", tone: "bg-accent/10 text-accent" },
+  unknown: { label: "未识别", tone: "bg-surface-2 text-ink-muted" },
+};
+
+const providers = (payment ?? []).filter((p): p is string => typeof p === "string" && p.trim() !== "");
+const primary = providers[0];
+const brand = primary ? BRANDS[primary.toLowerCase().replace(/\s+/g, "")] : undefined;
+const rest = providers.length - (primary ? 1 : 0);
+const fallback = CHECKOUT_FALLBACK[checkout ?? "unknown"] ?? CHECKOUT_FALLBACK.unknown;
+
+const label = brand?.label ?? primary ?? fallback.label;
+const markCls = brand?.cls ?? fallback.tone;
+const markText = brand?.mark ?? (primary ? primary.charAt(0).toUpperCase() : "");
+const isSemantic = !brand && !primary;
+---
+
+<span
+  class="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] text-ink-secondary"
+  title={providers.join(" · ") || fallback.label}
+>
+  <span class:list={["flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] text-[9px] font-bold leading-none", markCls]}>
+    {isSemantic ? (
+      checkout === "sales-led" ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-2.5 w-2.5" aria-hidden="true">
+          <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.6A8.4 8.4 0 1 1 21 11.5Z" />
+        </svg>
+      ) : checkout === "self-serve" ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-2.5 w-2.5" aria-hidden="true">
+          <rect x="2" y="5" width="20" height="14" rx="3" />
+          <path d="M2 10h20" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="h-2.5 w-2.5" aria-hidden="true">
+          <path d="M5 12h14" />
+        </svg>
+      )
+    ) : (
+      markText
+    )}
+  </span>
+  <span class="min-w-0 truncate">{label}</span>
+  {rest > 0 && <span class="text-ink-muted">+{rest}</span>}
+</span>

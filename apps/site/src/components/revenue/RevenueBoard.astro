@@ -21,6 +21,8 @@ const { scale, growth, basePath, query = "" } = Astro.props;
 
 const scaleHead = ["#", "工具", "分类", "收入信号", "分档", "百分位", "月访问", "收费模式", "收款方式", "走势"];
 const growthHead = ["#", "工具", "分类", "当前信号", "增长信号", "3 月增速", "规模名次", "收款方式", "月访问"];
+// 表头对齐规则必须与行完全一致：只有「工具」「分类」左对齐，其余居中
+const headAlign = (i: number) => (i === 1 || i === 2 ? "text-left" : "text-center");
 ---
 
 <div data-revenue-board class="mt-6">
@@ -33,7 +35,7 @@ const growthHead = ["#", "工具", "分类", "当前信号", "增长信号", "3 
       data-tab="scale"
       class="relative -mb-px border-b-2 border-primary px-4 py-2.5 text-sm font-semibold text-ink"
     >
-      收入规模榜
+      规模榜
     </button>
     <button
       type="button"
@@ -42,7 +44,7 @@ const growthHead = ["#", "工具", "分类", "当前信号", "增长信号", "3 
       data-tab="growth"
       class="relative -mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-ink-muted transition hover:text-ink"
     >
-      收入增长榜
+      增长榜
     </button>
     <span class="ml-auto hidden text-xs text-ink-muted sm:block" data-total-hint></span>
   </div>
@@ -52,7 +54,7 @@ const growthHead = ["#", "工具", "分类", "当前信号", "增长信号", "3 
     <div class="overflow-hidden rounded-xl border border-border bg-surface">
       <div class:list={["hidden items-center gap-3 border-b border-border bg-surface-2/60 px-4 py-2.5 text-xs font-medium text-ink-muted md:px-5", GRID_SCALE]}>
         {scaleHead.map((h, i) => (
-          <span class:list={[i === 0 ? "text-center" : i === 1 ? "text-left" : i === 2 ? "text-left" : "text-center"]}>{h}</span>
+          <span class:list={[headAlign(i)]}>{h}</span>
         ))}
       </div>
 
@@ -69,7 +71,7 @@ const growthHead = ["#", "工具", "分类", "当前信号", "增长信号", "3 
     <div class="overflow-hidden rounded-xl border border-border bg-surface">
       <div class:list={["hidden items-center gap-3 border-b border-border bg-surface-2/60 px-4 py-2.5 text-xs font-medium text-ink-muted md:px-5", GRID_GROWTH]}>
         {growthHead.map((h, i) => (
-          <span class:list={[i === 0 || i > 1 ? "text-center" : "text-left"]}>{h}</span>
+          <span class:list={[headAlign(i)]}>{h}</span>
         ))}
       </div>
 

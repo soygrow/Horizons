@@ -20,6 +20,7 @@ import {
   growthLabel,
   signalDelta,
   priceLabel,
+  sparkPoints,
 } from "../../lib/revenue-labels";
 import { categoryOf, type RevenueItem, type RevenueStats } from "../../lib/revenue-db";
 
@@ -38,7 +39,8 @@ const c = item.card;
 const models = modelLabels(c.models ?? []);
 const payway = paywayLabel(c);
 const catStats = categoryOf(stats, item.category);
-const spark = (c.history ?? []).map((h) => h.signal);
+// 信号是 0–1000 的绝对值，Sparkline 期待 0–100 的百分数 → 必须归一化
+const spark = sparkPoints(c.history);
 const channels = c.channels;
 const hasChannels = !!channels && channels.direct + channels.search + channels.referral + channels.social > 0;
 
@@ -248,7 +250,7 @@ const channelRows = channels
   )}
 
   {/* ---------------- 信号走势 ---------------- */}
-  {spark.length >= 2 && (
+  {spark && (
     <section class="mt-10">
       <h2 class="text-sm font-semibold text-ink">信号走势</h2>
       <div class="mt-3 flex items-center gap-6 rounded-xl border border-border bg-surface p-4">
