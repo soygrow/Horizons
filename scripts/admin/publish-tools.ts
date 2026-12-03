@@ -216,21 +216,39 @@ async function loadCurrentTools(): Promise<AITool[]> {
 }
 
 /**
- * 黑名单 / 下榜名单（board='tools'）。
+ * 黑名单 / 下榜名单（board='tools'），两种 kind 语义不同，必须分开用。
+ *
+ *   下榜（delisted）—— 只是「这一版不要它」。人工重新采集 → 富化 → 发布这条路
+ *                      必须保持通畅，否则下榜就成了无法回滚的删除。
+ *   黑名单（blacklisted）—— 根本不该出现在这个站里。采集侧直接跳过（省探活 /
+ *                      翻译 / Apify 流量钱），发布侧也不给复活机会。
  *
  * 表可能还没迁移（老环境），读失败就降级为空名单并告警 —— 不能因为一份
  * 辅助名单把整个发布卡死，最坏情况是这轮漏排除、下轮补上。
  */
-async function loadExclusions(): Promise<Set<string>> {
-  if (!d1Configured()) return new Set();
+interface Exclusions {
+  /** 基线继承时要剔除的：黑名单 + 下榜，两者都不能从上一版被写回来 */
+  inherited: Set<string>;
+  /** 队列消费时要剔除的：只有黑名单 */
+  blacklisted: Set<string>;
+}
+
+async function loadExclusions(): Promise<Exclusions> {
+  const empty: Exclusions = { inherited: new Set(), blacklisted: new Set() };
+  if (!d1Configured()) return empty;
   try {
-    const { results } = await createD1Client().query<{ item_key: string }>(
-      "SELECT item_key FROM tool_exclusions WHERE board = 'tools'",
+    const { results } = await createD1Client().query<{ item_key: string; kind: string }>(
+      "SELECT item_key, kind FROM tool_exclusions WHERE board = 'tools'",
     );
-    return new Set(results.map((r) => r.item_key.toLowerCase()));
+    for (const r of results) {
+      const key = r.item_key.toLowerCase();
+      empty.inherited.add(key);
+      if (r.kind === "blacklisted") empty.blacklisted.add(key);
+    }
+    return empty;
   } catch (e) {
     console.warn(`[publish] 读取黑名单/下榜名单失败，本轮不排除：${String(e).slice(0, 160)}`);
-    return new Set();
+    return empty;
   }
 }
 
@@ -245,12 +263,15 @@ async function main(): Promise<void> {
   const kindFilter = parseKind();
 
   /*
-   * 黑名单 / 下榜名单：发布侧一律排除。
+   * 基线继承：黑名单 + 下榜都要剔除。
    *
    * 只删 board_listed 的当前版本没用 —— 这里是从基线重建，名单里的条目
    * 会被原样写回来。所以排除要发生在「读基线之后、写新版本之前」。
+   *
+   * 注意这一步只作用于「继承上一版」，队列里的条目走下面 blacklisted 那一套：
+   * 重新采集进来的下榜域名本来就该作为新条目发布出去。
    */
-  const excluded = await loadExclusions();
+  const { inherited: excluded, blacklisted } = await loadExclusions();
   const allTools = await loadCurrentTools();
   const excludedOnList = new Set(
     allTools.map((t) => t.domain.toLowerCase()).filter((d) => excluded.has(d)),
@@ -320,8 +341,14 @@ async function main(): Promise<void> {
 
   for (const item of staging.items) {
     if (!item?.domain) continue;
-    // 名单优先于拒绝名单：拉黑的域名连「复活」的机会都不给
-    if (excluded.has(item.domain.toLowerCase())) continue;
+    /*
+     * 只有黑名单在这里拦住。
+     *
+     * 下榜（delisted）的域名如果被人工重新采集进来，就该正常发出去 —— 下榜的
+     * 定义是「这一版不要」，不是「永久封禁」。用并集拦在这里会让「重新采集」
+     * 变成一个没有出口的动作：采了、富化了、发布时静默跳过，人只会以为发布坏了。
+     */
+    if (blacklisted.has(item.domain.toLowerCase())) continue;
     if (rejected.has(item.domain)) {
       rejectedHit.push(item.domain);
       if (item.stage === "publishing") stuck.push(item.domain);
@@ -481,8 +508,9 @@ async function main(): Promise<void> {
    * 全部这样卡住了。
    */
   for (const d of duplicates) handled.add(d.toLowerCase());
+  // 只清黑名单：下榜但没发出去的条目要继续留在队列里等下一轮，删了等于丢数据
   const remaining = staging.items.filter(
-    (i) => !handled.has(i.domain.toLowerCase()) && !excluded.has(i.domain.toLowerCase()),
+    (i) => !handled.has(i.domain.toLowerCase()) && !blacklisted.has(i.domain.toLowerCase()),
   );
 
   // 先标「已发榜」再重建队列，顺序不能反：clearCandidates 只删非 published 的行。
@@ -508,7 +536,7 @@ async function main(): Promise<void> {
         card: i,
       })),
       ...staging.rejected
-        .filter((d) => !excluded.has(d.toLowerCase()))
+        .filter((d) => !blacklisted.has(d.toLowerCase()))
         .map((d) => ({
           itemKey: d.toLowerCase(),
           name: d,

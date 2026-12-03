@@ -8,9 +8,8 @@
  * 语义与后台一致（见 apps/api/src/lib/tool-exclusions.ts）：
  *   --delist     只从线上榜单移除；采集侧不拦，以后可能重新收录
  *   --blacklist  明确不是 AI 工具站；采集直接跳过，永不发布
- *   --release    从名单里删掉（释放）。发布脚本读整张表不看 kind，
- *                名单里留着就永远发不出去 —— 想让下榜的条目回来，
- *                必须先释放，再手动加域名重新采集
+ *   --release    从名单里删掉（释放）。黑名单两侧都拦（采集不采、发布不发），
+ *                想恢复必须先释放；下榜只是「这一版不要」，重新采集后照常能发
  *
  * 三件事缺一不可，少一件就会出现「后台点了、线上没动」：
  *   1. 写 tool_exclusions —— 跨版本的长期决定，发布/采集都读它
@@ -241,9 +240,10 @@ async function main(): Promise<void> {
   /*
    * 释放：只删名单行，不重新采集、不发布。
    *
-   * 必须删掉才叫「释放」——发布脚本读的是整张 tool_exclusions，不看 kind，
-   * 名单里留着就永远发不出去，哪怕重新采到、重新富化也没用。
-   * 释放后想让它回来，按正常流程手动加域名重采即可。
+   * 黑名单是真封禁：采集侧直接跳过（省探活/翻译/流量钱），发布侧也不放行，
+   * 名字留在表里就永远回不来 —— 想恢复只能先删这一行。
+   * 下榜只是「这一版不要」，人工重新采集后照常能发布，不删也行；这里对两种
+   * kind 都生效，用来彻底清掉名单记录。
    */
   if (release.length > 0) {
     const hit = await client.query<{ item_key: string }>(
@@ -266,7 +266,9 @@ async function main(): Promise<void> {
       `DELETE FROM tool_exclusions WHERE board = ? AND item_key IN (${[...found].map(() => "?").join(",")})`,
       [BOARD, ...found],
     );
-    console.log(`[excl] 已从名单删除 ${del.changes} 条，重新采集后即可正常发布`);
+    console.log(
+      `[excl] 已从名单删除 ${del.changes} 条：重新采集即可正常走富化与发布`,
+    );
     return;
   }
 
