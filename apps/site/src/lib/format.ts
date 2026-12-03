@@ -89,11 +89,12 @@ export function momCapHint(value?: number | null): string | undefined {
   return `上月基数偏小，实际环比 +${value.toLocaleString("en-US")}%`;
 }
 
-/** 数字缩写：5503 → 5.5K */
+/** 数字缩写：5503 → 5.5K，1000000 → 1M（整数不带 .0） */
 export function formatCount(value?: number | null): string {
   if (value === null || value === undefined) return "";
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  const trim = (n: number) => n.toFixed(1).replace(/\.0$/, "");
+  if (value >= 1_000_000) return `${trim(value / 1_000_000)}M`;
+  if (value >= 1_000) return `${trim(value / 1_000)}K`;
   return String(value);
 }
 

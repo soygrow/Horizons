@@ -87,7 +87,9 @@ const cats = (item.category ?? "Other").split(",");
     <>
       <SignalBar value={item.signal} max={signalMax} />
       <span class="text-center text-xs font-medium text-ink-secondary">{item.tier}</span>
-      <span class="text-center text-xs text-ink-secondary tabular-nums">{percentileLabel(c.percentile)}</span>
+      <span class="text-center text-xs text-ink-secondary tabular-nums">
+        {item.signal > 0 ? percentileLabel(c.percentile) : "—"}
+      </span>
       <span class="text-center text-sm text-ink-secondary tabular-nums">
         {visits !== null ? formatCount(visits) : "—"}
       </span>
