@@ -8,6 +8,7 @@
  */
 import { withParams } from "../../lib/revenue-query";
 import type { RevenueQuery } from "../../lib/revenue-query";
+import { categoryLabel } from "../../lib/labels";
 
 interface Props {
   categories: string[];
@@ -116,7 +117,7 @@ const sel =
     </a>
     {categories.map((c) => (
       <a href={catHref(c)} class:list={[pill, state.cat === c ? pillOn : pillOff]} aria-current={state.cat === c ? "true" : undefined}>
-        {c}
+        {categoryLabel(c)}
       </a>
     ))}
   </div>
