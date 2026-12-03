@@ -134,6 +134,14 @@ interface Args {
    * 跳过发现与准入判定，也不看 refreshAfter —— 用户点「更新」就是现在要。
    */
   slugs: string[];
+  /**
+   * 全量刷新：把榜单里所有代表词按「最久没更新」排进队列，一次性刷完。
+   *
+   * 与 --slugs 的区别只在取词来源（这里是榜单全量，那边是手工勾选）；
+   * 相同点是都不发现新词、都不走准入判定，所以不会顺手把未审的词带进候选池。
+   * 配合 --no-enrich 就是纯指标刷新：不花一次 LLM 调用。
+   */
+  refreshAll: boolean;
   /** 只体检出口：逐个打一遍 explore + 接口，报出哪个能用，不采集 */
   probe: boolean;
 }
@@ -164,6 +172,7 @@ function parseArgs(): Args {
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter((s) => /^[a-z0-9-]+$/.test(s)),
+    refreshAll: process.argv.includes("--refresh-all"),
     probe: process.argv.includes("--probe"),
   };
 }
@@ -419,7 +428,34 @@ async function main(): Promise<void> {
   // 会话命中落盘时整轮都不碰 explore 页（那才是 429 的入口），值得在日志里留证
   console.log(`[trends] 会话：${cookieSummary()}`);
 
-  const forced = args.slugs;
+  /*
+   * 取词来源三选一：
+   *   1. --slugs      后台勾选的几个词
+   *   2. --refresh-all 榜单全量（凌晨窗口用这条，跑完当天就全是新数据）
+   *   3. 都没有        正常发现新词
+   *
+   * 全量刷新按 lastSeenAt 升序：窗口被 429 打断只跑了一半时，重跑会先补最旧的，
+   * 不会反复刷同一批新词、把最旧的一直留在后面。
+   * 别名（variantOf）不单独采——它的曲线跟随代表词，单采一次是白花请求。
+   */
+  const forced =
+    args.slugs.length > 0
+      ? args.slugs
+      : args.refreshAll
+        ? dataset.keywords
+            .filter((t) => !t.variantOf)
+            .slice()
+            .sort((a, b) => String(a.lastSeenAt ?? "").localeCompare(String(b.lastSeenAt ?? "")))
+            .map((t) => t.slug)
+        : [];
+
+  if (args.refreshAll) {
+    console.log(
+      `[trends] 全量刷新模式：榜单 ${forced.length} 个代表词按最久未更新排序，`
+        + `本次处理 ${Math.min(forced.length, args.limit)} 个（不发现新词、不判定）`,
+    );
+  }
+
   // 定向重采不碰发现链路：省掉 RSS/GitHub 的网络与限流风险，也不会顺手收进新词
   const discovered: TrendCandidate[] = forced.length > 0
     ? []
@@ -473,6 +509,8 @@ async function main(): Promise<void> {
     verdicts: { ...(prevStaging.verdicts ?? {}), ...policy.verdicts },
   };
   const gate = new Map<string, ValueVerdict>();
+  /** 判定失败的词（normalizedKey）：本轮不放行，免得直接进采集白烧 Trends 配额 */
+  const unjudged = new Set<string>();
   const judgedNow: Array<{ keyword: string; verdict: ValueVerdict }> = [];
   const toJudge: string[] = [];
 
@@ -489,11 +527,17 @@ async function main(): Promise<void> {
     } else {
       try {
         const judged = await judgeKeywords(toJudge, policy);
-        for (const [k, v] of judged) {
+        for (const [k, v] of judged.verdicts) {
           gate.set(k, v);
           judgedNow.push({ keyword: k, verdict: v });
         }
-        console.log(`[policy] 价值判定 ${judged.size}/${toJudge.length} 个词`);
+        for (const k of judged.failed) unjudged.add(normalizeKey(k));
+        console.log(
+          `[policy] 价值判定 ${judged.verdicts.size}/${toJudge.length} 个词` +
+            (judged.failed.length
+              ? `，${judged.failed.length} 个未判出（本轮不放行，下轮重判）`
+              : ""),
+        );
       } catch (e) {
         console.warn(
           `[policy] 价值判定失败，本轮退回规则过滤：${e instanceof Error ? e.message : e}`,
@@ -518,6 +562,7 @@ async function main(): Promise<void> {
   });
 
   const passed: TrendCandidate[] = [];
+  let unjudgedSkipped = 0;
   for (const c of ordered) {
     if (existingIndex.has(c.normalizedKey)) {
       passed.push(c);
@@ -525,7 +570,12 @@ async function main(): Promise<void> {
     }
     const v = gate.get(c.normalizedKey);
     if (!v) {
-      // 没有判定（LLM 不可用）：交给规则层，避免整轮卡死
+      // 判过但失败：不放行，否则绕过价值准入直接烧 Trends 配额
+      if (unjudged.has(c.normalizedKey)) {
+        unjudgedSkipped++;
+        continue;
+      }
+      // 完全没有判定（LLM 不可用）：交给规则层，避免整轮卡死
       passed.push(c);
       continue;
     }
@@ -534,6 +584,9 @@ async function main(): Promise<void> {
   }
   if (valueRejected > 0) {
     console.log(`[policy] 价值准入拒掉 ${valueRejected} 个：没有可落地的创业切口`);
+  }
+  if (unjudgedSkipped > 0) {
+    console.log(`[policy] ${unjudgedSkipped} 个词判定失败未放行，下次采集重判`);
   }
 
   const forcedPlan = forced.length > 0 ? planForcedBatch(forced, dataset.keywords, args.limit) : null;

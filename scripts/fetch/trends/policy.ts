@@ -9,6 +9,15 @@ const TTL_DAYS = 30;
 /** 一次送几个词给模型 */
 const BATCH = 10;
 /**
+ * 单批判定的输出预算。
+ *
+ * 思考模型的 reasoning token 也从 max_tokens 里扣：10 个词每批要输出约 900–1200 tokens，
+ * 而模型判断「有没有创业切口」时会先想 1500–2500 —— 原来给 2400，思考一长就把正文挤没了
+ * （表现是 finish_reason=length 写一半，或思考吃光预算后返回空内容）。
+ * 6000 给思考留余量，仍远低于模型上限；真失败的批次由 JudgeOutcome.failed 兜住。
+ */
+const JUDGE_MAX_TOKENS = 6000;
+/**
  * 低于这个分不收：分数表示「创业切口强度」。
  * 定在 40 而不是 60——拥挤但真实的赛道（ai coding agent、ai resume builder）
  * 需求是确定的，只是差异空间小；把这类词挡在门外等于放弃整个主流需求面。
@@ -124,29 +133,40 @@ interface RawItem {
   ideaAngle?: string;
 }
 
-/**
- * 批量判定候选词的创业价值。LLM 故障时抛错，由调用方决定回退策略
- * （不能静默全收或全拒，否则等于换了套随机规则）。
- */
-export async function judgeKeywords(
-  keywords: string[],
-  policy: EntryPolicy,
-): Promise<Map<string, ValueVerdict>> {
-  const out = new Map<string, ValueVerdict>();
-  const now = new Date().toISOString();
+export interface JudgeOutcome {
+  verdicts: Map<string, ValueVerdict>;
+  /**
+   * 重试后仍没判出来的词。**本轮不能当「LLM 不可用」放行**——那会让它们直接
+   * 进入采集、白烧 Trends 配额；留着下一轮重判（判定结果有缓存，已判的不会重花钱）。
+   */
+  failed: string[];
+}
 
-  for (let i = 0; i < keywords.length; i += BATCH) {
-    const chunk = keywords.slice(i, i + BATCH);
+/**
+ * 判一批词。思考模型在整批上容易「想过头」：reasoning 被 max_tokens 掐断时，
+ * 正文一个字都出不来（日志里 `思考 2400 tokens / 思考内容 10156 字` 就是这个），
+ * 而思考量和批里词数正相关。所以整批失败就拆半重来，拆到单个词仍失败才记 failed。
+ */
+async function judgeChunk(
+  chunk: readonly string[],
+  policy: EntryPolicy,
+  now: string,
+  out: Map<string, ValueVerdict>,
+  failed: string[],
+): Promise<void> {
+  try {
     const res = await chatJSON<{ items?: RawItem[] }>(
       JUDGE_SYSTEM,
       JSON.stringify({ accept: policy.accept, reject: policy.reject, keywords: chunk }),
-      2400,
+      JUDGE_MAX_TOKENS,
       0.1,
     );
 
+    const covered = new Set<string>();
     for (const item of res.items ?? []) {
       const key = (item.keyword ?? "").trim().toLowerCase();
       if (!key) continue;
+      covered.add(key);
       const verdict: ValueVerdict["verdict"] = item.verdict === "accept" ? "accept" : "reject";
       out.set(key, {
         verdict,
@@ -158,10 +178,52 @@ export async function judgeKeywords(
       });
     }
 
+    // 模型偶尔漏词（批里长尾多时）：漏掉的记进 failed，不要默认放行
+    for (const k of chunk) {
+      if (!covered.has(k.trim().toLowerCase())) failed.push(k);
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (chunk.length > 1) {
+      const mid = Math.ceil(chunk.length / 2);
+      console.warn(
+        `[policy] ${chunk.length} 个词整批失败，拆成 ${mid}+${chunk.length - mid} 重试：${msg}`,
+      );
+      await judgeChunk(chunk.slice(0, mid), policy, now, out, failed);
+      await judgeChunk(chunk.slice(mid), policy, now, out, failed);
+      return;
+    }
+    const only = chunk[0]!;
+    failed.push(only);
+    console.warn(`[policy] 判定失败，本轮跳过「${only}」：${msg}`);
+  }
+}
+
+/**
+ * 批量判定候选词的创业价值。
+ *
+ * 单批失败不再炸掉整轮：1742 个候选是 175 批，一批三次（chatJSON 内部重试 2 次）
+ * 都拿不到完整输出就整轮回退，前面 174 批的钱和时间全废。现在拆半重试，只丢真正
+ * 判不出来的单词。只有**一个词都没判出来**时才抛错，由调用方退回规则过滤。
+ */
+export async function judgeKeywords(
+  keywords: string[],
+  policy: EntryPolicy,
+): Promise<JudgeOutcome> {
+  const out = new Map<string, ValueVerdict>();
+  const failed: string[] = [];
+  const now = new Date().toISOString();
+
+  for (let i = 0; i < keywords.length; i += BATCH) {
+    await judgeChunk(keywords.slice(i, i + BATCH), policy, now, out, failed);
     if (i + BATCH < keywords.length) await new Promise((r) => setTimeout(r, 600));
   }
 
-  return out;
+  if (out.size === 0 && keywords.length > 0) {
+    throw new Error(`全部批次失败（${keywords.length} 个词）：LLM 不可用或输出预算不足`);
+  }
+
+  return { verdicts: out, failed };
 }
 
 const AUDIT_SYSTEM = `你在维护一份趋势榜单的准入原则，读者是独立开发者。

@@ -29,8 +29,8 @@ import {
 
 interface Job {
   id: string;
-  /** fetch 拉取 / refresh 更新选中 / enrich 富化 / publish 发布 / revert 回滚 */
-  kind: "fetch" | "refresh" | "enrich" | "publish" | "revert";
+  /** fetch 拉取 / refresh 更新选中 / refresh-all 全量刷新 / enrich 富化 / publish 发布 / revert 回滚 */
+  kind: "fetch" | "refresh" | "refresh-all" | "enrich" | "publish" | "revert";
   status: string;
   params: string;
   run_url: string | null;
@@ -403,11 +403,17 @@ function renderOverview(data: Overview): void {
       $(id).textContent = "—";
     }
     $("trends-fetch-btn").setAttribute("disabled", "true");
+    $("trends-refresh-all-btn").setAttribute("disabled", "true");
     for (const t of PUBLISH_TARGETS) $(t.btn).setAttribute("disabled", "true");
     return;
   }
 
   $("trends-fetch-btn").removeAttribute("disabled");
+  $("trends-refresh-all-btn").removeAttribute("disabled");
+  $("trends-refresh-all-meta").textContent =
+    data.board?.total == null
+      ? "榜单条数未知 · 每天 02:00 自动刷新"
+      : `线上 ${fmtNum(data.board.total)} 条 · 每天 02:00 自动刷新`;
   const s = data.staging;
   if (!s) {
     // 候选池为空不代表榜单为空：正式榜还在线上跑，用统计快照显示真实条数
@@ -885,6 +891,7 @@ async function runListedRefresh(slugs: string[]): Promise<void> {
 const JOB_KINDS: Record<string, string> = {
   fetch: "拉取",
   refresh: "更新",
+  "refresh-all": "刷新全榜",
   enrich: "富化",
   publish: "发布",
   revert: "回滚",
@@ -902,6 +909,10 @@ function jobDesc(job: Job): string {
       case "refresh": {
         const n = slugs ?? num(p.count);
         return n === null ? "更新选中的词" : `更新 ${n} 个词`;
+      }
+      case "refresh-all": {
+        const n = num(p.count);
+        return n === null ? "刷新整张榜单" : `刷新全榜 ${n} 个词`;
       }
       case "enrich": {
         const n = num(p.count) ?? slugs;
@@ -1634,6 +1645,35 @@ function bind(): void {
     } catch (e) {
       btn.disabled = false;
       btn.textContent = "拉取新词";
+      window.alert(`提交失败：${e instanceof Error ? e.message : String(e)}`);
+    }
+  });
+
+  /*
+   * 全量刷新：不给批、不轮询等待，一次派发就够——workflow 自己会在 180 分钟窗口里
+   * 跑完整张榜，进度看下面的「运行记录」。
+   */
+  $("trends-refresh-all-btn").addEventListener("click", async () => {
+    const btn = $("trends-refresh-all-btn") as HTMLButtonElement;
+    const ok = window.confirm(
+      "将刷新整张榜单的曲线与分数。\n\n"
+        + "只更新指标：不上新词、不改文案、不花 LLM；跑完直接上线，不用再点发布。\n"
+        + "按当前规模约 30–60 分钟，期间不要重复提交。",
+    );
+    if (!ok) return;
+    btn.disabled = true;
+    btn.textContent = "提交中…";
+    try {
+      const resp = await apiPost<{ count?: number }>("/trends/refresh-all", {});
+      btn.textContent = resp.count ? `已提交 ${resp.count} 个` : "已提交";
+      void loadJobs();
+      window.setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = "更新全部数据";
+      }, 5000);
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = "更新全部数据";
       window.alert(`提交失败：${e instanceof Error ? e.message : String(e)}`);
     }
   });

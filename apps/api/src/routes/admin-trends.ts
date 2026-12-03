@@ -48,6 +48,8 @@ const FETCH_WORKFLOW = "fetch-trends.yml";
 const ENRICH_WORKFLOW = "enrich-trends.yml";
 const REVERT_WORKFLOW = "revert-trends.yml";
 const PUBLISH_WORKFLOW = "publish-trends.yml";
+/** 全量刷新在榜词指标的流水线：凌晨定时跑的就是它，后台按钮也派发它 */
+const REFRESH_ALL_WORKFLOW = "refresh-trends.yml";
 
 interface StagingFile {
   updatedAt: string;
@@ -854,6 +856,62 @@ trends.post("/refresh", async (c) => {
     });
     await updateJobRun(c.env, jobId, run);
     return c.json({ ok: true, run, jobId, count: todo.length, skipped });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    await failJob(c.env, jobId, msg);
+    return c.json({ error: "dispatch_failed", detail: msg }, 502);
+  }
+});
+
+/**
+ * 全量刷新线上榜单：后台「更新全部数据」按钮的落点。
+ *
+ * 与 /refresh 的区别（那个只刷勾选的几十个词，且会顺带富化）：
+ *   - 刷整张榜，不受 40 个上限约束；
+ *   - 不富化（一次 LLM 都不调，内容沿用旧版）、不上新词、不下架、不裁剪。
+ *
+ * 只更新曲线与分数，所以不需要人工审核，结果直接上线。
+ */
+trends.post("/refresh-all", async (c) => {
+  const cfg = ghConfig(c.env);
+  if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
+
+  const version = await currentVersion(c.env.DB);
+  if (!version) return c.json({ error: "no_current_version", detail: "线上还没有趋势榜" }, 409);
+
+  // 别名不单独采（曲线跟随代表词），所以只数代表词
+  const row = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM board_listed"
+      + " WHERE version = ? AND board = 'trends' AND json_extract(card,'$.variantOf') IS NULL",
+  )
+    .bind(version)
+    .first<{ n: number }>();
+  const reps = Number(row?.n ?? 0);
+  if (reps === 0) return c.json({ error: "empty_board", detail: "当前榜单没有可刷新的词" }, 409);
+
+  // 两个进程同时刷同一张榜会互相覆盖 staging，而且白烧一遍 Trends 配额
+  const running = await findRunningJob(c.env, "refresh-all");
+  if (running) {
+    return c.json(
+      {
+        error: "already_refreshing",
+        detail: "上一轮全量刷新还没结束，等它跑完再试",
+        runUrl: running.run_url ?? null,
+      },
+      409,
+    );
+  }
+
+  const jobId = await insertJob(c.env, "refresh-all", { count: reps }, null, null);
+  try {
+    const run = await dispatchWorkflow(cfg, REFRESH_ALL_WORKFLOW, {
+      // 留一点冗余：调度期间榜单可能又多了几个词，不够就会被截断
+      limit: String(reps + 100),
+      geo: "US",
+      job_id: jobId,
+    });
+    await updateJobRun(c.env, jobId, run);
+    return c.json({ ok: true, run, jobId, count: reps });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await failJob(c.env, jobId, msg);

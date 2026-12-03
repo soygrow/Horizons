@@ -11,6 +11,9 @@ name: Fetch Trends (staging)
 #                      runner 是 Azure 美国机房，不配代理大概率 429。
 #                      格式与本地一致："host:port" 或 "direct,host:port"。
 on:
+  # 刻意不定时：发现新词是需要人判断的事（采进来就得审、要富化、要发布），
+  # 无人值守地往候选池堆词只会让审核队列越积越长。
+  # 线上榜单的日常更新走 refresh-trends.yml 的凌晨定时——那条只刷指标，不上新词。
   workflow_dispatch:
     inputs:
       budget:
@@ -115,21 +118,32 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
         run: |
+          # 定时触发时 inputs 全是空值，这里踩过两个坑：
+          #   1) `${{ inputs.patient && '--patient' || '' }}` —— '--patient' 为真没问题，
+          #      但反过来写 `x && '' || '--patient'` 会因为 '' 是假值永远落到 || 分支。
+          #   2) `inputs.patient == false` —— GHA 是宽松比较，会先转成数字，
+          #      schedule 时 null 和 false 都变成 0，判定成立，正好和预期相反。
+          # 所以用 shell 变量，按「不是手动触发，或手动触发时没取消」给 --patient。
+          PATIENT="--patient"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.patient }}" = "false" ]; then
+            PATIENT=""
+          fi
           if [ -n "${{ inputs.slugs }}" ]; then
             # 定向重采：不传 --no-enrich，曲线和内容一起刷新
             pnpm exec tsx scripts/fetch/trends/run.ts \
               --staging \
               --slugs "${{ inputs.slugs }}" \
-              --limit "${{ inputs.budget }}" \
-              --geo "${{ inputs.geo }}" \
-              ${{ inputs.patient && '--patient' || '' }}
+              --limit "${{ inputs.budget || 80 }}" \
+              --geo "${{ inputs.geo || 'US' }}" \
+              $PATIENT
           else
             pnpm exec tsx scripts/fetch/trends/run.ts \
               --staging \
               --no-enrich \
-              --limit "${{ inputs.budget }}" \
-              --geo "${{ inputs.geo }}" \
-              ${{ inputs.patient && '--patient' || '' }}
+              --limit "${{ inputs.budget || 80 }}" \
+              --geo "${{ inputs.geo || 'US' }}" \
+              --new-ratio 0.25 \
+              $PATIENT
           fi
 
       - name: 统计候选数

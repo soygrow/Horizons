@@ -163,7 +163,10 @@ export async function enrichKeyword(params: {
       : null,
   };
 
-  const raw = await chatJSON<RawEnrichment>(SYSTEM, JSON.stringify(payload), 4000);
+  // 8000 而不是 4000：思考模型的 reasoning 也从 max_tokens 里扣。
+  // 一个词的成稿字段本身约 800–1200 token，思考常常先花掉 2000+，
+  // 4000 会出现「思考写完、正文被掐」（finish_reason=length），白花一次调用。
+  const raw = await chatJSON<RawEnrichment>(SYSTEM, JSON.stringify(payload), 8000);
 
   const category = CATEGORIES.includes(raw.category as TrendCategory)
     ? (raw.category as TrendCategory)

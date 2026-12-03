@@ -1452,6 +1452,28 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
               </div>
             </article>
 
+            <!-- 全量刷新：只刷已在榜词的曲线与分数，结果直接上线，不进候选池。
+                 与上面的「拉取新词」是两条完全不同的链路，别合并成一张卡片。 -->
+            <article class="rounded-2xl border border-border bg-surface">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+                <div class="min-w-0">
+                  <h2 class="text-sm font-semibold">刷新线上榜单</h2>
+                  <p id="trends-refresh-all-meta" class="mt-1 text-xs text-ink-muted">—</p>
+                </div>
+                <button
+                  id="trends-refresh-all-btn"
+                  type="button"
+                  class="rounded-lg border border-border px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  更新全部数据
+                </button>
+              </div>
+              <p class="px-4 py-3 text-[11px] leading-relaxed text-ink-muted">
+                只更新已在榜词的曲线与分数：不上新词、不改文案、不花 LLM，跑完直接上线（不用再点发布）。
+                每天 02:00 自动跑一次；这里手动触发会立即排队。全榜按 5 词一批采集，1000 个词约 30–60 分钟。
+              </p>
+            </article>
+
 
             <article class="rounded-2xl border border-border bg-surface">
               <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">

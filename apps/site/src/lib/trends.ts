@@ -66,17 +66,47 @@ export function trendsByStatus(status: TrendStatus, limit?: number): AITrend[] {
   return limit ? list.slice(0, limit) : list;
 }
 
-/** 同类别优先，其次按趋势分 */
+/**
+ * 沿 variantOf 走到真正的代表词。
+ *
+ * 库里存在链式别名（如 ai-homework-helper-free → ai-homework-helper → ai-homework-help），
+ * 只跳一层会停在中间那个“自己也是别名”的词上；环状数据视为无根。
+ */
+function rootTrend(t: AITrend): AITrend | undefined {
+  const seen = new Set<string>();
+  let cur: AITrend | undefined = t;
+  while (cur?.variantOf) {
+    if (seen.has(cur.slug)) return undefined;
+    seen.add(cur.slug);
+    const next: string = cur.variantOf;
+    cur = trendKeywords.find((x) => x.slug === next);
+  }
+  return cur;
+}
+
+/**
+ * 同类别优先，其次按趋势分。**只在代表词之间推荐**。
+ *
+ * 别名不进推荐：否则同一需求的几种说法会互相推荐，正好是 variantOf 要合并掉的噪音。
+ * 别名页把它的代表词排在第一位 —— 长尾入口最终还是要回到那个唯一占名次的词。
+ */
 export function getRelatedTrends(t: AITrend, limit = 4): AITrend[] {
-  return [...trendKeywords]
-    .filter((x) => x.slug !== t.slug)
+  const root = rootTrend(t);
+  const rep = root && root.slug !== t.slug ? root : undefined;
+  // 别名页先放代表词；代表词页只排除自己
+  const picked = new Set<string>([t.slug]);
+  if (rep) picked.add(rep.slug);
+
+  const rest = trendKeywords
+    .filter((x) => !x.variantOf && !picked.has(x.slug))
     .sort((a, b) => {
       const ca = a.category === t.category ? 1 : 0;
       const cb = b.category === t.category ? 1 : 0;
       if (ca !== cb) return cb - ca;
       return trendScore(b) - trendScore(a);
-    })
-    .slice(0, limit);
+    });
+
+  return [...(rep ? [rep] : []), ...rest].slice(0, limit);
 }
 
 /** 首次发现距今多少天（以数据集快照时间为基准，避免构建期漂移） */

@@ -163,6 +163,15 @@ async function loadBaseline(): Promise<AITrend[]> {
 
 async function main(): Promise<void> {
   const dry = process.argv.includes("--dry");
+  /**
+   * 只刷新已在榜的词：凌晨自动更新走这个模式。
+   *
+   * 与默认发布的区别有三处，都是为了「无人值守时不许动弹榜单结构」：
+   *   1. 候选池里的新词一律不进榜（哪怕已富化）——新词必须人工审；
+   *   2. 不裁剪超限词——条数没变，裁剪只会让尾部名次无谓抖动；
+   *   3. 被拒词不下架——审核结论属于人工动作，不该被一次定时刷新带出来。
+   */
+  const refreshOnly = process.argv.includes("--refresh-only");
   const dataset = loadDataset();
   // policy / mode / region 是采集侧配置，仍从本地文件读；keywords 走 D1
   const board: typeof dataset = { ...dataset, keywords: await loadBaseline() };
@@ -183,7 +192,8 @@ async function main(): Promise<void> {
     }
   }
 
-  const removed = board.keywords.filter((t) => rejectedSlugs.has(t.slug));
+  // 自动刷新不执行下架：removed 只在人工发布时才算
+  const removed = refreshOnly ? [] : board.keywords.filter((t) => rejectedSlugs.has(t.slug));
   // 未富化的候选不能进榜：内容字段是占位，发上去就是空详情页
   const enriched = staging.items.filter(
     (t) => !rejected.has(t.keyword.toLowerCase()) && !t.enrichStatus,
@@ -191,10 +201,18 @@ async function main(): Promise<void> {
   const skipped = staging.items.filter(
     (t) => !rejected.has(t.keyword.toLowerCase()) && Boolean(t.enrichStatus),
   ).length;
+  // refresh-only 只认榜单里已有的词：候选池里那批没人审过的新词一律丢弃
+  const boardKeys = new Set(board.keywords.map((t) => t.keyword.toLowerCase()));
+  const accepted = refreshOnly
+    ? enriched.filter((t) => boardKeys.has(t.keyword.toLowerCase()))
+    : enriched;
+  const freshDropped = enriched.length - accepted.length;
   // 旧内容快照只在候选池里有意义，不进榜单文件
-  const incoming = enriched.map(stripSnapshot);
+  const incoming = accepted.map(stripSnapshot);
 
-  const merged: AITrend[] = board.keywords.filter((t) => !rejectedSlugs.has(t.slug));
+  const merged: AITrend[] = refreshOnly
+    ? [...board.keywords]
+    : board.keywords.filter((t) => !rejectedSlugs.has(t.slug));
   for (const t of incoming) {
     const key = t.keyword.toLowerCase();
     const idx = merged.findIndex((x) => x.keyword.toLowerCase() === key);
@@ -207,18 +225,25 @@ async function main(): Promise<void> {
         firstSeenAt: prev.firstSeenAt,
         ...(prev.variantOf ? { variantOf: prev.variantOf } : {}),
       };
-    } else {
+    } else if (!refreshOnly) {
       merged.push(t);
     }
   }
 
   // 先按排位规则压到上限，再算位次差异：否则预览说 1100 条、实际写进去 1000 条
-  const { kept, dropped } = trimBoard(merged, toRankRow);
+  // refresh-only 不裁剪：条数与刷新前完全相同，裁剪只会制造尾部进出
+  const { kept, dropped } = refreshOnly
+    ? { kept: merged, dropped: [] as AITrend[] }
+    : trimBoard(merged, toRankRow);
   const report = diffTrendRanks(board.keywords, kept);
 
   console.log(
     `[publish] 候选 ${incoming.length} 个${skipped ? `（跳过 ${skipped} 个未富化）` : ""}，下架 ${removed.length} 个，榜单 ${report.boardBefore} → ${report.boardAfter} 条`,
   );
+  if (refreshOnly && freshDropped > 0) {
+    // 这句是自动通道的安全凭证：日志里能看到「有 N 个已富化候选被拦下」，即新词没被偷偷发布
+    console.log(`[publish] refresh-only：${freshDropped} 个候选不在榜，已拦下（新词仍需人工发布）`);
+  }
   if (dropped.length) {
     const aliases = dropped.filter((t) => t.variantOf).length;
     console.log(
@@ -235,6 +260,34 @@ async function main(): Promise<void> {
   print("名次上升", report.ups.filter((c) => c.significant), 15);
   print("名次下降", report.downs.filter((c) => c.significant), 15);
   print("出榜", report.exited, 15);
+
+  /*
+   * 自动通道空跑就别写库：syncBoardToD1 每次都会追加一个版本，
+   * 没有变化的版本会同时弄脏「当前版本指针」和后台的回滚列表，
+   * 还会白白触发一次站点重建。
+   */
+  if (refreshOnly && incoming.length === 0 && !dry) {
+    console.log("[publish] refresh-only：本轮没有可更新的在榜词，跳过写入");
+    console.log(
+      JSON.stringify({
+        incoming: 0,
+        removed: 0,
+        boardBefore: report.boardBefore,
+        boardAfter: report.boardAfter,
+        entered: 0,
+        exited: 0,
+        up: 0,
+        down: 0,
+        significant: 0,
+        shifted: 0,
+        trimmed: 0,
+        top: [],
+        dry: false,
+        noop: true,
+      }),
+    );
+    return;
+  }
 
   if (dry) {
     console.log("\n[publish] dry-run，未写入");
@@ -258,12 +311,17 @@ async function main(): Promise<void> {
 
     /* 本地文件只是构建缓存（已 gitignore），内容和库里这一版逐条一致 */
     saveDataset({ ...board, keywords: kept, updatedAt: new Date().toISOString() });
-    // 候选池清空、拒绝名单保留：下次采集直接跳过被否的词
+    // 候选池清空、拒绝名单保留：下次采集直接跳过被否的词。
+    // refresh-only 时只摘掉本轮已发布的在榜词——池子里还没审的新候选必须留下，
+    // 否则一次凌晨自动刷新就会把人工正在看的候选全冲掉。
     const publishedAt = new Date().toISOString();
+    const leftover = refreshOnly
+      ? staging.items.filter((t) => !boardKeys.has(t.keyword.toLowerCase()))
+      : [];
     const nextStaging = saveStaging({
       updatedAt: publishedAt,
       runAt: staging.runAt,
-      items: [],
+      items: leftover,
       rejected: staging.rejected,
       /* 基线换成发布后的榜：下次采集比对的「发布前名次」就是现在这份 */
       board: {
