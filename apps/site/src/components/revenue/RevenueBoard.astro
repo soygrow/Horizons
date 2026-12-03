@@ -22,16 +22,13 @@ interface Props {
   total: number;
   page: number;
   pageCount: number;
-  /** 信号条满格对应的数值，取全量最大值，翻页时列宽保持一致 */
-  signalMax: number;
   basePath: string;
   query?: string;
   scaleHref: string;
   growthHref: string;
 }
 
-const { items, board, total, page, pageCount, signalMax, basePath, query = "", scaleHref, growthHref } =
-  Astro.props;
+const { items, board, total, page, pageCount, basePath, query = "", scaleHref, growthHref } = Astro.props;
 
 const isGrowth = board === "growth";
 const params = Astro.url.searchParams;
@@ -69,53 +66,56 @@ const params = Astro.url.searchParams;
     显示 {items.length} 项，共 {total} 项 / {pageCount} 页
   </p>
 
-  <div class="mt-3 overflow-hidden rounded-xl border border-border bg-surface">
-    {/* 桌面列头：列数、列宽、留白都与行完全一致；移动端每行自带字段，不需要表头 */}
-    <div
-      class:list={[
-        "hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid md:px-5",
-        isGrowth ? GRID_GROWTH : GRID_SCALE,
-      ]}
-    >
-      <span class="text-center">名次</span>
-      <span>工具</span>
-      <span>分类</span>
-      <span>收入信号</span>
-      {isGrowth ? (
-        <>
-          <span>增长信号</span>
-          <span class="text-center">3 月增速</span>
-          <span class="text-center">规模名次</span>
-          <span class="text-center">收款渠道</span>
-          <span class="text-center">月访问</span>
-        </>
+  {/* 列变多之后 1280 以下会挤，给表格一个最小宽度并允许横向滚动（与 AI 工具榜同做法） */}
+  <div class="mt-3 overflow-x-auto rounded-xl border border-border bg-surface">
+    <div class="md:min-w-[1120px]">
+      {/* 桌面列头：列数、列宽、留白都与行完全一致；移动端每行自带字段，不需要表头 */}
+      <div
+        class:list={[
+          "hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid md:px-5",
+          isGrowth ? GRID_GROWTH : GRID_SCALE,
+        ]}
+      >
+        <span class="text-center">序号</span>
+        <span>工具</span>
+        <span>描述</span>
+        <span>标签</span>
+        <span class="text-center">收入信号</span>
+        {isGrowth ? (
+          <>
+            <span class="text-center">增长信号</span>
+            <span class="text-center">增速</span>
+            <span class="text-center">月访问量</span>
+            <span class="text-center">规模榜名次</span>
+            <span class="text-center">收款渠道</span>
+          </>
+        ) : (
+          <>
+            <span class="whitespace-nowrap text-center">近 3 个月收入信号</span>
+            <span class="text-center">档位</span>
+            <span class="text-center">月访问量</span>
+            <span class="text-center">付费方式</span>
+            <span class="text-center">收款渠道</span>
+          </>
+        )}
+      </div>
+
+      {items.length === 0 ? (
+        <div class="px-6 py-20 text-center">
+          <p class="text-sm font-medium text-ink">没有符合条件的站</p>
+          <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
+            放宽一下筛选条件，或者
+            <a href={basePath + query} class="text-primary underline underline-offset-2">清空筛选</a>。
+          </p>
+        </div>
       ) : (
-        <>
-          <span class="text-center">档位</span>
-          <span class="text-center">百分位</span>
-          <span class="text-center">月访问</span>
-          <span class="text-center">付费方式</span>
-          <span class="text-center">收款渠道</span>
-          <span class="text-center">走势</span>
-        </>
+        <div class="divide-y divide-border">
+          {items.map((item) => (
+            <RevenueRow item={item} board={board} basePath={basePath} query={query} />
+          ))}
+        </div>
       )}
     </div>
-
-    {items.length === 0 ? (
-      <div class="px-6 py-20 text-center">
-        <p class="text-sm font-medium text-ink">没有符合条件的站</p>
-        <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
-          放宽一下筛选条件，或者
-          <a href={basePath + query} class="text-primary underline underline-offset-2">清空筛选</a>。
-        </p>
-      </div>
-    ) : (
-      <div class="divide-y divide-border">
-        {items.map((item) => (
-          <RevenueRow item={item} board={board} basePath={basePath} query={query} signalMax={signalMax} />
-        ))}
-      </div>
-    )}
   </div>
 
   {/* 翻页：真实链接，参数全带上；页码器与 AI 工具榜同一个组件 */}

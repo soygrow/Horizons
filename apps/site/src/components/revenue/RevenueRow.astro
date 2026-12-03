@@ -1,18 +1,18 @@
 ---
 /**
- * 榜单一行。规模和增长两个榜共用，靠 board 切换「信号 / 增速」这几列，
- * 免得两套行组件字段慢慢漂移。
+ * 榜单一行。规模和增长两个榜共用，靠 board 切换列，免得两套行组件字段慢慢漂移。
  *
  * 筛选已下沉到服务端（lib/revenue-query.ts），行内不再挂 data-*：
- * 每页 50 行、每行渲染两份，属性会白白撑大 HTML。
+ * 每页 20 行、每行渲染两份，属性会白白撑大 HTML。
  *
- * 对齐规则（表头必须一致）：名次与所有数值列居中，工具与分类左对齐。
- * 数值列居中是为了让「384 / T4 / 超过 8.5%」这些位数不同的值纵向对齐，
- * 左对齐时小数点参差不齐，扫一列会比读一行还累。
+ * 对齐规则（表头必须一致）：序号与所有数值列居中，工具、描述、标签左对齐。
+ * 数值列居中是为了让「13.9M / T1 / 4.5M」这些位数不同的值纵向对齐。
+ *
+ * 收入信号不再配进度条：信号跨 4 个数量级，行与行之间条长几乎一样，
+ * 除了头部几名全是满格，看着像装饰而不是信息。数字本身就够读。
  */
 import Sparkline from "../Sparkline.astro";
 import ToolIcon from "../ToolIcon.astro";
-import SignalBar from "./SignalBar.astro";
 import PayBadge from "./PayBadge.astro";
 import { categoryLabel } from "../../lib/labels";
 import { formatCount } from "../../lib/format";
@@ -21,6 +21,7 @@ import {
   percentileLabel,
   growthLabel,
   sparkPoints,
+  historyChange,
   GRID_SCALE,
   GRID_GROWTH,
 } from "../../lib/revenue-labels";
@@ -33,41 +34,41 @@ interface Props {
   basePath: string;
   /** 预览时带上的批次参数（含问号），保证点进详情仍是同一批次 */
   query?: string;
-  /** 全榜最大信号：信号条按它满格，否则每行都顶满 */
-  signalMax?: number;
 }
 
-const { item, board, basePath, query = "", signalMax = 0 } = Astro.props;
+const { item, board, basePath, query = "" } = Astro.props;
 const c = item.card;
 const models = modelLabels(c.models ?? []);
 const spark = sparkPoints(c.history);
+const change = historyChange(c.history);
 const visits = c.visits ?? null;
-const cats = (item.category ?? "Other").split(",");
+const cats = (item.category ?? "Other").split(",").filter(Boolean);
+// 描述与 AI 工具榜同源（tools.description），没有收录的站留空，不编文案
+const desc = (c.description ?? "").trim();
 ---
 
-{/* 桌面：完整 10 列 */}
+{/* 桌面：规模榜 10 列 / 增长榜 10 列 */}
 <a
   href={`${basePath}/${item.domain}${query}`}
   class:list={[
-    "revenue-row group hidden items-center gap-3 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/50 md:px-5",
+    "revenue-row group hidden items-center gap-3 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/50 md:grid md:px-5",
     board === "scale" ? GRID_SCALE : GRID_GROWTH,
   ]}
-  data-name={`${c.name} ${item.domain}`.toLowerCase()}
 >
-  <span class="text-center text-sm font-medium text-ink-muted tabular-nums">
-    {String(item.rank).padStart(2, "0")}
-  </span>
+  <span class="text-center text-sm text-ink-muted tabular-nums">{item.rank}</span>
 
   <div class="flex min-w-0 items-center gap-2.5">
     <ToolIcon domain={item.domain} name={c.name} />
     <div class="min-w-0">
-      <h3 class="break-words text-sm font-semibold leading-snug text-ink group-hover:text-primary">{c.name}</h3>
+      <h3 class="truncate text-sm font-semibold leading-snug text-ink group-hover:text-primary">{c.name}</h3>
       <p class="mt-0.5 truncate text-xs text-ink-muted">{item.domain}</p>
     </div>
   </div>
 
-  {/* 最多三个分类：多出来的进详情页，行内不再堆成一堵墙 */}
-  <div class="flex min-w-0 flex-wrap gap-1">
+  <p class="line-clamp-2 text-sm leading-snug text-ink-secondary">{desc || "—"}</p>
+
+  {/* 标签竖着排：横排会把列撑宽，竖排还能和右侧三行数字对齐 */}
+  <div class="flex min-w-0 flex-col items-start gap-1">
     {cats.slice(0, 3).map((cat) => (
       <span class="whitespace-nowrap rounded-md border border-border px-1.5 py-0.5 text-[11px] text-ink-secondary">
         {categoryLabel(cat)}
@@ -75,16 +76,36 @@ const cats = (item.category ?? "Other").split(",");
     ))}
   </div>
 
+  <span class="text-center text-sm font-semibold text-ink tabular-nums">{formatCount(item.signal)}</span>
+
   {board === "scale" ? (
     <>
-      <SignalBar value={item.signal} max={signalMax} />
-      <span class="text-center text-xs font-medium text-ink-secondary">{item.tier}</span>
-      <span class="text-center text-xs text-ink-secondary tabular-nums">
-        {item.signal > 0 ? percentileLabel(c.percentile) : "—"}
-      </span>
+      <div class="flex flex-col items-center gap-1">
+        <Sparkline points={spark} width={56} height={18} />
+        {change && (
+          <span
+            class:list={[
+              "text-[11px] tabular-nums",
+              change.startsWith("+") ? "text-accent" : "text-ink-muted",
+            ]}
+          >
+            {change}
+          </span>
+        )}
+      </div>
+
+      {/* 档位与百分位合并成一列：百分位是档位的补充说明，单独占一列太浪费 */}
+      <div class="flex flex-col items-center gap-0.5">
+        <span class="text-sm font-medium text-ink-secondary">{item.tier}</span>
+        <span class="whitespace-nowrap text-[11px] text-ink-muted tabular-nums">
+          {item.signal > 0 ? percentileLabel(c.percentile) : "—"}
+        </span>
+      </div>
+
       <span class="text-center text-sm text-ink-secondary tabular-nums">
         {visits !== null ? formatCount(visits) : "—"}
       </span>
+
       <div class="flex min-w-0 flex-wrap justify-center gap-1">
         {models.length > 0
           ? models.slice(0, 2).map((m) => (
@@ -94,53 +115,46 @@ const cats = (item.category ?? "Other").split(",");
             ))
           : <span class="whitespace-nowrap text-[11px] text-ink-muted">无付费入口</span>}
       </div>
+
       <div class="flex min-w-0 justify-center">
         <PayBadge payment={c.payment} checkout={c.checkout} />
-      </div>
-      <div class="flex justify-center">
-        <Sparkline points={spark} width={52} height={20} />
       </div>
     </>
   ) : (
     <>
-      <SignalBar value={item.signal} max={signalMax} />
-      <SignalBar value={c.gi ?? 0} max={1000} />
-      <span class="text-center text-sm font-semibold text-accent tabular-nums">{growthLabel(c.r3)}</span>
-      <span class="text-center text-xs text-ink-muted tabular-nums">
-        第 {c.rank ?? "—"}
-      </span>
-      <div class="flex min-w-0 justify-center">
-        <PayBadge payment={c.payment} checkout={c.checkout} />
-      </div>
+      <span class="text-center text-sm font-semibold text-ink tabular-nums">{c.gi ?? 0}</span>
+      <span class="text-center text-sm font-semibold text-accent tabular-nums">{growthLabel(c.r3) || "—"}</span>
+
       <span class="text-center text-sm text-ink-secondary tabular-nums">
         {visits !== null ? formatCount(visits) : "—"}
       </span>
+
+      <span class="text-center text-sm text-ink-secondary tabular-nums">{c.rank ?? "—"}</span>
+
+      <div class="flex min-w-0 justify-center">
+        <PayBadge payment={c.payment} checkout={c.checkout} />
+      </div>
     </>
   )}
 </a>
 
-{/* 移动端：只留「名次 / 工具 / 信号」，其余信息进详情页 */}
+{/* 移动端：只留「序号 / 工具 / 信号」，其余信息进详情页 */}
 <a
   href={`${basePath}/${item.domain}${query}`}
   class="revenue-row flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 md:hidden"
-  data-name={`${c.name} ${item.domain}`.toLowerCase()}
 >
-  <span class="w-6 shrink-0 text-center text-xs font-medium text-ink-muted tabular-nums">
-    {String(item.rank).padStart(2, "0")}
-  </span>
+  <span class="w-6 shrink-0 text-center text-xs text-ink-muted tabular-nums">{item.rank}</span>
   <ToolIcon domain={item.domain} name={c.name} />
   <div class="min-w-0 flex-1">
     <h3 class="truncate text-sm font-semibold text-ink">{c.name}</h3>
     <p class="truncate text-xs text-ink-muted">{item.domain}</p>
   </div>
-  <div class="shrink-0">
-    {board === "scale" ? (
-      <SignalBar value={item.signal} max={signalMax} compact />
-    ) : (
-      <div class="text-right">
-        <div class="text-sm font-semibold text-ink tabular-nums">{c.gi ?? 0}</div>
-        <div class="text-[11px] text-accent tabular-nums">{growthLabel(c.r3)}</div>
-      </div>
-    )}
+  <div class="shrink-0 text-right">
+    <div class="text-sm font-semibold text-ink tabular-nums">
+      {formatCount(board === "scale" ? item.signal : (c.gi ?? 0))}
+    </div>
+    <div class="text-[11px] text-accent tabular-nums">
+      {board === "scale" ? (change ?? "") : growthLabel(c.r3)}
+    </div>
   </div>
 </a>

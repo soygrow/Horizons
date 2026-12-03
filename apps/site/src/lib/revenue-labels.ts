@@ -4,15 +4,14 @@
  * 两个榜的列宽模板。表头和行必须用同一份，否则列会错位——
  * 这种错位在 md 以下看不出来，只有桌面端才暴露，最容易漏测。
  *
- * 工具、信号、收款三列用 fr 而不是固定 rem：固定宽加起来撑不满容器，
- * 多出来的空间全堆在右侧，整张表看起来往左偏。用 fr 让这三列吸收剩余宽度，
- * 表格永远填满内容区。
+ * 描述列用 fr 吸收剩余宽度：收得多时描述就宽一点，收得少时其他列不被挤压。
+ * 列顺序与 RevenueBoard 的表头、RevenueRow 的行内容严格一一对应。
  */
 export const GRID_SCALE =
-  "md:grid md:grid-cols-[2.5rem_minmax(7rem,1.5fr)_minmax(7.5rem,0.9fr)_minmax(6.5rem,0.8fr)_2.5rem_4.75rem_4.5rem_5.5rem_minmax(6.5rem,1fr)_4rem]";
-/** 增长榜没有「走势」列，比规模榜少一列 */
+  "md:grid md:grid-cols-[2.25rem_9.5rem_minmax(9rem,1fr)_6.5rem_4.5rem_7rem_5.5rem_4.5rem_5rem_5.5rem]";
+/** 增长榜比规模榜多「增长信号」「增速」两列，少「近 3 个月信号」「档位」「付费方式」三列 */
 export const GRID_GROWTH =
-  "md:grid md:grid-cols-[2.5rem_minmax(7rem,1.5fr)_minmax(7.5rem,0.9fr)_minmax(6.5rem,0.8fr)_minmax(6.5rem,0.8fr)_4.75rem_4rem_minmax(6.5rem,1fr)_4.5rem]";
+  "md:grid md:grid-cols-[2.25rem_9.5rem_minmax(9rem,1fr)_6.5rem_4.5rem_4.5rem_4rem_4.5rem_5.5rem_6rem]";
 
 const MODEL_LABELS: Record<string, string> = {
   subscription: "订阅",
@@ -98,6 +97,23 @@ export function sparkPoints(history: { signal: number }[] | null | undefined): n
   if (span < 1e-6) return vals.map(() => 50);
   // 压到 12–100：顶部留出末点圆点的空间，底部不贴边
   return vals.map((v) => 12 + ((v - min) / span) * 88);
+}
+
+/**
+ * 近 3 个月信号的变化：首末两点的倍数差，输出「+15% / −8%」。
+ *
+ * 曲线本身只表达形状（见 sparkPoints），三行三点拉满后每条线都长得差不多，
+ * 所以旁边补一个数，让「涨了多少」可读。点数不足两个时返回 null。
+ */
+export function historyChange(history: { signal: number }[] | null | undefined): string | null {
+  const vals = (history ?? []).map((h) => h.signal).filter((v) => Number.isFinite(v));
+  if (vals.length < 2) return null;
+  const first = vals[0];
+  const last = vals[vals.length - 1];
+  if (!(first > 0)) return null;
+  const pct = (last / first - 1) * 100;
+  if (Math.abs(pct) < 0.5) return "持平";
+  return `${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(0)}%`;
 }
 
 /** 信号差值的文案：详情页对比同类中位用 */

@@ -32,9 +32,7 @@ const state = readQuery(params);
 const rows = state.board === "scale" ? scale : growth;
 const { items, total, page, pageCount } = paginate(rows, state);
 
-// 信号条满格按当前榜的全量最大值算：两榜量级差一个数量级，
-// 混用同一个基准会让增长榜的条全部短得看不见
-const signalMax = rows.length ? Math.max(...rows.map((r) => r.signal)) : 1;
+
 
 // 筛选项从实际数据里取，不写死：分类会变，写死就会出现点了没结果的空选项
 const all = scale.concat(growth);
@@ -93,7 +91,6 @@ const growthHref = withParams(basePath, params, { board: "growth", page: null })
         total={total}
         page={page}
         pageCount={pageCount}
-        signalMax={signalMax}
         basePath={basePath}
         query={query}
         scaleHref={scaleHref}
