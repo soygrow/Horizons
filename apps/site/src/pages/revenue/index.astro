@@ -14,26 +14,20 @@ export const prerender = false;
 import Base from "../../layouts/Base.astro";
 import RevenueListView from "../../components/revenue/RevenueListView.astro";
 import { env } from "cloudflare:workers";
-import { getLiveBatchId, getBatch, getBoardRows, type D1Like, type RevenueItem } from "../../lib/revenue-db";
+import { getLiveBatchId, getBoardRows, type D1Like, type RevenueItem } from "../../lib/revenue-db";
 
 const db = (env as { DB?: D1Like }).DB;
 
 let scale: RevenueItem[] = [];
 let growth: RevenueItem[] = [];
-let median = 0;
-let dataDay = "";
 
 if (db) {
   const batchId = await getLiveBatchId(db);
   if (batchId) {
-    const batch = await getBatch(db, batchId);
     [scale, growth] = await Promise.all([
       getBoardRows(db, batchId, "scale"),
       getBoardRows(db, batchId, "growth"),
     ]);
-    median = batch?.stats.ri?.p50 ?? 0;
-    // 统计里的 source.version 是数据版本（抓取时间），比发布时刻更能说明「这期数据到哪天」
-    dataDay = (batch?.stats.source?.version ?? "").slice(0, 10);
   }
 }
 
@@ -43,5 +37,5 @@ const description =
 ---
 
 <Base title={title} description={description}>
-  <RevenueListView scale={scale} growth={growth} median={median} dataDay={dataDay} basePath="/revenue" />
+  <RevenueListView scale={scale} growth={growth} basePath="/revenue" />
 </Base>

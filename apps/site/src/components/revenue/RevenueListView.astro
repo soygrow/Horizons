@@ -7,20 +7,17 @@
  * 两份各自维护的模板迟早会漂移，预览就失去意义了。
  *
  * 筛选与分页在服务端完成（见 lib/revenue-query.ts）：组件拿到的是全量行，
- * 但只把当前这一页交给 RevenueBoard 渲染。全量行仍用于统计条与筛选项，
- * 那些是纯计算，不产生 DOM。
+ * 但只把当前这一页交给 RevenueBoard 渲染。全量行仍用于生成筛选项，
+ * 那是纯计算，不产生 DOM。
  */
 import RevenueFilterBar from "./RevenueFilterBar.astro";
 import RevenueBoard from "./RevenueBoard.astro";
-import { formatCount } from "../../lib/format";
 import { readQuery, paginate, withParams } from "../../lib/revenue-query";
 import type { RevenueItem } from "../../lib/revenue-db";
 
 interface Props {
   scale: RevenueItem[];
   growth: RevenueItem[];
-  median: number;
-  dataDay: string;
   basePath: string;
   /** 预览态的批次参数（含问号），线上页留空 */
   query?: string;
@@ -28,7 +25,7 @@ interface Props {
   preview?: boolean;
 }
 
-const { scale, growth, median, dataDay, basePath, query = "", preview = false } = Astro.props;
+const { scale, growth, basePath, query = "", preview = false } = Astro.props;
 
 const params = Astro.url.searchParams;
 const state = readQuery(params);
@@ -54,43 +51,18 @@ const providers = [
   ...new Set(scale.flatMap((r) => (r.card.payment ?? []).filter((p): p is string => typeof p === "string"))),
 ].sort();
 
-// 服务商识别率单列一格：这个数天生不会高（收银台多在登录后），
-// 明写出来比让读者自己数「怎么只有几个 Stripe」更诚实
-const confirmed = scale.filter((r) => (r.card.payment ?? []).length > 0).length;
-
-const stats = [
-  { label: "收录工具", value: `${scale.length}`, unit: "个站" },
-  { label: "已识别服务商", value: `${confirmed}`, unit: `/ ${scale.length} 站` },
-  { label: "增长榜", value: `${growth.length}`, unit: "个站" },
-  { label: "信号中位", value: median ? formatCount(median) : "—", unit: "" },
-  { label: "数据截至", value: dataDay || "—", unit: "" },
-];
-
 // 切榜保留当前筛选，翻页则回第一页
 const scaleHref = withParams(basePath, params, { board: null, page: null });
 const growthHref = withParams(basePath, params, { board: "growth", page: null });
 ---
 
 <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+  {/* 标题一行、口径说明一行：与 AI 工具榜同构，说明文字不再和标题挤在一条基线上 */}
   <header>
-    {/* 标题与一句话口径同一行：原来那段两行说明在宽屏上右半边全空，像没写完 */}
-    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
-      <p class="text-sm text-ink-secondary">按公开信息推算的月收入量级，收入越大，信号越大</p>
-    </div>
-
-    {/* 统计条铺满整行：五格等分，宽屏下不会把内容挤在左边 */}
-    <div class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
-      {stats.map((s, i) => (
-        <div class:list={["bg-surface px-4 py-3", i === stats.length - 1 && "max-sm:col-span-2"]}>
-          <p class="text-xs text-ink-muted">{s.label}</p>
-          <p class="mt-1 flex items-baseline gap-1">
-            <span class="text-lg font-semibold tabular-nums text-ink">{s.value}</span>
-            {s.unit && <span class="text-xs text-ink-muted">{s.unit}</span>}
-          </p>
-        </div>
-      ))}
-    </div>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
+    <p class="mt-2 max-w-2xl text-sm text-ink-secondary">
+      按公开信息推算的月收入量级，收入越大，信号越大
+    </p>
   </header>
 
   {scale.length === 0 && growth.length === 0 ? (

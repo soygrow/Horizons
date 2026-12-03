@@ -2,9 +2,9 @@
 /**
  * 收入榜筛选条：纯 GET 表单，无 JS 也能用。
  *
- * 筛选从客户端 display 切换改成服务端查询后，这里变成一个真正的 form：
- * 下拉一改就提交，URL 带上条件，结果可分享、可被收录、也能直接翻页。
- * 代价是每次筛选刷新一次页面，但对一个榜来说这比「筛选完发现分页错位」更可靠。
+ * 排版与 AI 工具榜对齐：搜索框单独一行、分类做胶囊、其余条件用「标签在上、下拉在下」的网格。
+ * 但这里走服务端查询——下拉一改就提交，URL 带上条件，结果可分享、可翻页；
+ * 分类胶囊是链接而非按钮，点了直接带新参数刷新，和下拉共用同一套 query 解析。
  */
 import { withParams } from "../../lib/revenue-query";
 import type { RevenueQuery } from "../../lib/revenue-query";
@@ -25,6 +25,8 @@ const { categories, tiers, providers, basePath, state, query = "" } = Astro.prop
 const KEEP = new Set(["q", "cat", "tier", "models", "pay", "visits", "page"]);
 const hidden = [...Astro.url.searchParams].filter(([k]) => !KEEP.has(k));
 
+const catHref = (c: string) => withParams(basePath, Astro.url.searchParams, { cat: c || null, page: null });
+
 const resetHref = withParams(basePath, Astro.url.searchParams, {
   q: null,
   cat: null,
@@ -35,7 +37,10 @@ const resetHref = withParams(basePath, Astro.url.searchParams, {
   page: null,
 });
 
+const dirty = Boolean(state.q || state.cat || state.tier || state.models || state.pay || state.visits);
+
 const opts = {
+  tier: [["", "全部档位"], ...tiers.map((t) => [t, t] as const)],
   models: [
     ["", "全部付费方式"],
     ["subscription", "订阅"],
@@ -59,95 +64,95 @@ const opts = {
 } as Record<string, readonly (readonly [string, string])[]>;
 
 const current: Record<string, string> = {
+  tier: state.tier,
   models: state.models,
   pay: state.pay,
   visits: state.visits ? String(state.visits) : "",
 };
 
+const pill = "rounded-full px-3 py-1.5 text-sm transition";
+const pillOn = "bg-primary text-white";
+const pillOff = "border border-border bg-surface text-ink-secondary hover:text-ink";
+const field = "flex flex-col gap-1 text-xs text-ink-muted";
 const sel =
-  "h-9 appearance-none rounded-md border border-border bg-surface pl-3 pr-8 text-xs text-ink-secondary transition hover:border-ink/25 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/10";
-const field = "relative inline-flex items-center";
+  "h-9 rounded-lg border border-border bg-surface px-2.5 text-sm text-ink-secondary transition focus:border-primary focus:outline-none";
 ---
 
-<form
-  method="get"
-  action={basePath}
-  class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-2"
->
+<form method="get" action={basePath} class="mt-6 space-y-4">
   {hidden.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
 
-  <div class="relative min-w-0 flex-1 basis-52">
-    <input
-      type="search"
-      name="q"
-      value={state.q}
-      placeholder="搜索工具名或域名"
-      aria-label="搜索工具"
-      class="h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-border focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10"
-    />
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="group relative w-full max-w-md">
+      <svg
+        class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition group-focus-within:text-primary"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          fill-rule="evenodd"
+          d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
+          clip-rule="evenodd"></path>
+      </svg>
+      <input
+        type="search"
+        name="q"
+        value={state.q}
+        placeholder="搜索工具名或域名"
+        aria-label="搜索工具"
+        autocomplete="off"
+        class="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-4 text-sm text-ink transition placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+      />
+    </div>
+
+    {dirty ? (
+      <a href={resetHref} class="ml-auto text-xs text-ink-muted transition hover:text-ink">重置筛选</a>
+    ) : null}
   </div>
 
-  <div class={field}>
-    <select name="cat" aria-label="分类" class={sel} onchange="this.form.submit()">
-      <option value="">全部分类</option>
-      {categories.map((c) => <option value={c} selected={state.cat === c}>{c}</option>)}
-    </select>
-    <svg class="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-    </svg>
-  </div>
-
-  <div class={field}>
-    <select name="tier" aria-label="信号档位" class={sel} onchange="this.form.submit()">
-      <option value="">全部档位</option>
-      {tiers.map((t) => <option value={t} selected={state.tier === t}>{t}</option>)}
-    </select>
-    <svg class="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-    </svg>
-  </div>
-
-  <div class={field}>
-    <select name="models" aria-label="付费方式" class={sel} onchange="this.form.submit()">
-      {opts.models.map(([v, label]) => <option value={v} selected={current.models === v}>{label}</option>)}
-    </select>
-    <svg class="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-    </svg>
-  </div>
-
-  <div class={field}>
-    <select name="pay" aria-label="收款方式" class={sel} onchange="this.form.submit()">
-      {opts.pay.map(([v, label]) => <option value={v} selected={current.pay === v}>{label}</option>)}
-    </select>
-    <svg class="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-    </svg>
-  </div>
-
-  <div class={field}>
-    <select name="visits" aria-label="月访问" class={sel} onchange="this.form.submit()">
-      {opts.visits.map(([v, label]) => <option value={v} selected={current.visits === v}>{label}</option>)}
-    </select>
-    <svg class="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-ink-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-    </svg>
-  </div>
-
-  {/* 无 JS 时下拉不会自动提交，保留一个显式按钮兜底 */}
-  <button
-    type="submit"
-    class="h-9 rounded-md bg-ink px-3 text-xs font-medium text-surface transition hover:bg-ink/90"
-  >
-    筛选
-  </button>
-
-  {state.q || state.cat || state.tier || state.models || state.pay || state.visits ? (
-    <a
-      href={resetHref}
-      class="h-9 inline-flex items-center rounded-md px-2 text-xs text-ink-muted transition hover:text-ink"
-    >
-      重置
+  <div class="flex flex-wrap gap-2">
+    <a href={catHref("")} class:list={[pill, state.cat ? pillOff : pillOn]} aria-current={state.cat ? undefined : "true"}>
+      全部
     </a>
-  ) : null}
+    {categories.map((c) => (
+      <a href={catHref(c)} class:list={[pill, state.cat === c ? pillOn : pillOff]} aria-current={state.cat === c ? "true" : undefined}>
+        {c}
+      </a>
+    ))}
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <label class={field}>
+      <span class="font-medium">信号档位</span>
+      <select name="tier" onchange="this.form.submit()" class={sel}>
+        {opts.tier.map(([v, label]) => <option value={v} selected={current.tier === v}>{label}</option>)}
+      </select>
+    </label>
+
+    <label class={field}>
+      <span class="font-medium">付费方式</span>
+      <select name="models" onchange="this.form.submit()" class={sel}>
+        {opts.models.map(([v, label]) => <option value={v} selected={current.models === v}>{label}</option>)}
+      </select>
+    </label>
+
+    <label class={field}>
+      <span class="font-medium">收款方式</span>
+      <select name="pay" onchange="this.form.submit()" class={sel}>
+        {opts.pay.map(([v, label]) => <option value={v} selected={current.pay === v}>{label}</option>)}
+      </select>
+    </label>
+
+    <label class={field}>
+      <span class="font-medium">月访问量</span>
+      <select name="visits" onchange="this.form.submit()" class={sel}>
+        {opts.visits.map(([v, label]) => <option value={v} selected={current.visits === v}>{label}</option>)}
+      </select>
+    </label>
+  </div>
+
+  {/* 无 JS 时下拉不会自动提交，给一个显式按钮兜底；有 JS 时不占版面 */}
+  <noscript>
+    <button type="submit" class="h-9 rounded-lg bg-ink px-3 text-xs font-medium text-surface">筛选</button>
+  </noscript>
 </form>

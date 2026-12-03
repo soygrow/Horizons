@@ -30,8 +30,6 @@ let status = "";
 let createdAt = 0;
 let scale: RevenueItem[] = [];
 let growth: RevenueItem[] = [];
-let median = 0;
-let dataDay = "";
 
 if (db) {
   batchId = wanted ?? (await getDraftBatchId(db));
@@ -39,8 +37,6 @@ if (db) {
     const batch = await getBatch(db, batchId);
     status = batch?.status ?? "";
     createdAt = batch?.createdAt ?? 0;
-    median = batch?.stats.ri?.p50 ?? 0;
-    dataDay = (batch?.stats.source?.version ?? "").slice(0, 10);
     [scale, growth] = await Promise.all([
       getBoardRows(db, batchId, "scale"),
       getBoardRows(db, batchId, "growth"),
@@ -73,8 +69,6 @@ const stamp = createdAt ? new Date(createdAt).toISOString().slice(0, 16).replace
     <RevenueListView
       scale={scale}
       growth={growth}
-      median={median}
-      dataDay={dataDay}
       basePath="/preview/revenue"
       query={`?batch=${encodeURIComponent(batchId)}`}
       preview
