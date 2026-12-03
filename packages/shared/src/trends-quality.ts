@@ -29,6 +29,60 @@ function blank(v: string | undefined | null): boolean {
   return !v || v.trim().length === 0;
 }
 
+/**
+ * 会随每次采集变动、因此**不该写进正文**的趋势数值。
+ *
+ * 曲线和分数每天由页面按最新序列实时渲染，正文里的「近 7 天涨了 340%」
+ * 第二天就会和旁边的实时数字自相矛盾。这里把它们改写成定性说法，
+ * 句子的主语和其余部分原样保留。
+ *
+ * 只匹配「涨跌百分比」与「N 倍」：GitHub 星数、HN 分数、讨论条数这类
+ * 客观事实不在其中，它们是稳定的，该留就留。
+ */
+const DOWN_VERBS = new Set(["回落", "下降", "下滑", "下跌"]);
+
+const FIGURE_PATTERNS: readonly RegExp[] = [
+  /(?:近|过去|最近)\s*\d+\s*(?:天|日|周|个月|月)(?:内)?[^，。；、]{0,10}?(?:上涨|增长|提升|上升|走高|攀升|飙升|回落|下降|下滑|下跌)\s*[\d.]+\s*(?:%|个百分点)/,
+  /(?:上涨|增长|提升|上升|走高|攀升|飙升|回落|下降|下滑|下跌)\s*[\d.]+\s*(?:%|个百分点)/,
+  /[\d.]+\s*倍/,
+];
+
+/** 正文里是否还有易变的趋势数值（体检用，不改写） */
+export function hasTrendFigures(text?: string | null): boolean {
+  if (!text) return false;
+  return FIGURE_PATTERNS.some((re) => re.test(text));
+}
+
+/** 把趋势数值改写成定性表达；没有数值时原样返回 */
+export function stripTrendFigures(text?: string | null): string {
+  if (!text) return "";
+  let out = text;
+
+  // 带时间窗的涨跌：「近 7 天热度上涨 340%」→「近期持续走高」
+  out = out.replace(
+    /(?:近|过去|最近)\s*\d+\s*(?:天|日|周|个月|月)(?:内)?[^，。；、]{0,10}?(上涨|增长|提升|上升|走高|攀升|飙升|回落|下降|下滑|下跌)\s*[\d.]+\s*(?:%|个百分点)/g,
+    (_m, verb: string) => (DOWN_VERBS.has(verb) ? "近期有所回落" : "近期持续走高"),
+  );
+  // 不带时间窗的涨跌：「增长 45%」→「明显走高」
+  out = out.replace(
+    /(上涨|增长|提升|上升|走高|攀升|飙升|回落|下降|下滑|下跌|高出|低了)\s*[\d.]+\s*(?:%|个百分点)/g,
+    (_m, verb: string) => (DOWN_VERBS.has(verb) ? "有所回落" : "明显走高"),
+  );
+  // 倍数：「峰值达到基线的 4.2 倍」→「峰值数倍于基线」
+  out = out.replace(
+    /(?:达到|是|为)?\s*基线的?\s*[\d.]+\s*倍/,
+    "数倍于基线",
+  );
+  out = out.replace(/[\d.]+\s*倍/g, "数倍");
+
+  // 改写可能留下「，。」「的 。」这类残渣
+  return out
+    .replace(/[，,、]\s*[，,、]/g, "，")
+    .replace(/(的|了)\s*(?=[，。；])/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 export function auditTrendFields(t: AITrend): FieldIssue[] {
   const out: FieldIssue[] = [];
   const add = (block: string, fields: string[], level: IssueLevel, detail: string): void => {
@@ -48,6 +102,8 @@ export function auditTrendFields(t: AITrend): FieldIssue[] {
   if (!why) add("为什么升温", ["why"], "empty", "没有填写");
   else if (why.includes(WHY_PLACEHOLDER)) add("为什么升温", ["why"], "fallback", "是模板兜底句");
   else if (why.length < MIN_WHY_CHARS) add("为什么升温", ["why"], "suspect", `仅 ${why.length} 字`);
+  // 指标天天刷新而文案不动，写死的涨跌幅过几天必然与页面上的实时数字打架
+  else if (hasTrendFigures(why)) add("为什么升温", ["why"], "suspect", "正文写了会过期的趋势数值");
 
   if (blank(t.intentSummary)) add("搜索意图", ["intentSummary"], "empty", "没有填写");
   if (!t.intents?.length) add("搜索意图", ["intents"], "empty", "没有意图分组");

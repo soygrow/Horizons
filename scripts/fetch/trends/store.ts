@@ -385,6 +385,12 @@ export function buildEnrichedTrend(
   );
   // 富化完成即视为可发布：去掉分段标记
   delete trend.enrichStatus;
+  /*
+   * 只有走到这里才算「文案重新写过」。
+   * 指标刷新走 buildPendingTrend，路径上不碰这个字段——这正是它与 updatedAt 的分工：
+   * updatedAt 每天都变，contentUpdatedAt 只在真的花钱重写时变。
+   */
+  trend.contentUpdatedAt = base.now.toISOString();
   // 刷新在榜词时留一份旧内容：新版本可能更差，后台要能对比、能回滚
   if (existing) trend.previousSnapshot = snapshotOf(existing);
   return trend;
@@ -395,7 +401,10 @@ export function buildEnrichedTrend(
  */
 export function snapshotOf(t: AITrend): TrendContentSnapshot {
   return {
-    at: t.updatedAt,
+    // 快照描述的是「这一版文案」，所以时间取文案时间而非数据时间
+    at: t.contentUpdatedAt ?? t.updatedAt,
+    // 回滚要把文案口径日期一起还原，否则回滚后的词会被当成「刚重写过」
+    contentUpdatedAt: t.contentUpdatedAt ?? null,
     normalizedName: t.normalizedName,
     category: t.category,
     why: t.why,

@@ -23,6 +23,7 @@ import {
   opportunityScore,
   opportunityTypeMeta,
   seriesPoints,
+  stripTrendFigures,
   systemVerdict,
   trendCategoryLabels,
   trendMetrics,
@@ -88,7 +89,7 @@ const confidenceNote =
         </h1>
         <p class="mt-1 font-mono text-sm text-ink-muted">{trend.keyword}</p>
 
-        <p class="mt-4 max-w-3xl text-sm leading-relaxed text-ink-secondary">{trend.why}</p>
+        <p class="mt-4 max-w-3xl text-sm leading-relaxed text-ink-secondary">{stripTrendFigures(trend.why)}</p>
 
         <div class="mt-4 flex flex-wrap items-center gap-3 text-xs">
           <span class={`rounded-full border px-2.5 py-1 font-medium ${verdict.cls}`}>

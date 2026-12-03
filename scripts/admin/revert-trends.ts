@@ -29,6 +29,9 @@ function revertOne(item: AITrend): AITrend {
     intents: snap.intents,
     opportunities: snap.opportunities,
     actions: snap.actions,
+    // 文案回到旧版，口径日期也得跟着回去：否则这个词会被当成「刚重写过」，
+    // 永远排不进下一轮的旧文案重写队列
+    contentUpdatedAt: snap.contentUpdatedAt ?? null,
   };
   // 旧版没有的可选项要显式清掉，否则会残留新版内容
   if (snap.intentSummary) next.intentSummary = snap.intentSummary;

@@ -152,6 +152,11 @@ interface Overview {
   board?: BoardStat | null;
   /** 榜单代表词上限 */
   boardLimit?: number;
+  /**
+   * 文案口径分布。unknown = 引入 contentUpdatedAt 之前的存量（口径未知），
+   * stale = 超过 90 天没重写。两者不重叠，待重写数就是相加。
+   */
+  content?: { total: number; unknown: number; stale: number } | null;
   empty?: boolean;
   error?: string;
 }
@@ -410,10 +415,17 @@ function renderOverview(data: Overview): void {
 
   $("trends-fetch-btn").removeAttribute("disabled");
   $("trends-refresh-all-btn").removeAttribute("disabled");
+  /*
+   * 指标每天刷新，文案不变，所以这两个数字必须并排显示：
+   * 只有「线上条数」会让人误以为内容也是新的。
+   */
+  const contentDue = data.content ? data.content.unknown + data.content.stale : 0;
   $("trends-refresh-all-meta").textContent =
     data.board?.total == null
       ? "榜单条数未知 · 每天 02:00 自动刷新"
-      : `线上 ${fmtNum(data.board.total)} 条 · 每天 02:00 自动刷新`;
+      : `线上 ${fmtNum(data.board.total)} 条`
+        + (contentDue > 0 ? ` · 文案待重写 ${fmtNum(contentDue)} 条` : " · 文案均为新口径")
+        + " · 每天 02:00 自动刷新";
   const s = data.staging;
   if (!s) {
     // 候选池为空不代表榜单为空：正式榜还在线上跑，用统计快照显示真实条数

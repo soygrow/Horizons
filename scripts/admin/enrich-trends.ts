@@ -6,6 +6,7 @@ import { enrichKeyword } from "../fetch/trends/enrich";
 import { fetchRelatedQueriesOnly } from "../fetch/trends/sources/google-trends";
 import {
   buildEnrichedTrend,
+  loadDataset,
   loadStaging,
   saveStaging,
   syncStagingToD1,
@@ -33,20 +34,46 @@ async function main(): Promise<void> {
   const dry = hasFlag("--dry");
   const force = hasFlag("--force");
   const jobId = arg("--job-id") ?? "-";
+  /**
+   * --stale-days N：不碰候选池，直接从线上榜单挑「文案该重写」的词。
+   *
+   * 指标每天刷新而文案不动，正文里写死的涨跌幅迟早和页面上的实时数字打架。
+   * `N=0` 只挑从未按新口径写过的存量（`contentUpdatedAt` 为空），
+   * `N=90` 连三个月没重写的也带上。结果照旧写进候选池并附 previousSnapshot，
+   * 由人看过新旧对比再发布——无人值守地覆盖线上文案不该发生。
+   */
+  const staleArg = arg("--stale-days");
+  const staleDays = staleArg === undefined ? null : Math.max(0, Number(staleArg) || 0);
+  const limit = Math.max(1, Number(arg("--limit") ?? 50));
   const staging = loadStaging();
 
-  if (staging.items.length === 0) {
+  if (staging.items.length === 0 && staleDays === null) {
     console.log("[enrich] 候选池为空，无需富化");
     return;
   }
 
   const wanted = parseSlugs();
-  const picked = staging.items.filter((t) => {
-    // 后台显式勾选的词一律执行：在榜词刷新内容时它没有 enrichStatus
-    if (wanted.size > 0) return wanted.has(t.slug);
-    // 否则只补未富化的；--force 才重刷已有内容的词
-    return force || Boolean(t.enrichStatus);
-  });
+  let picked: AITrend[];
+  if (staleDays !== null) {
+    const cutoff = new Date(Date.now() - staleDays * 86400000).toISOString();
+    // 缺字段的存量排最前：连「哪版口径写的」都不知道，拖越久越难追
+    const candidates = loadDataset()
+      .keywords.filter((t) => !t.variantOf)
+      .filter((t) => !t.contentUpdatedAt || t.contentUpdatedAt < cutoff)
+      .sort((a, b) => String(a.contentUpdatedAt ?? "").localeCompare(String(b.contentUpdatedAt ?? "")));
+    picked = candidates.slice(0, limit);
+    console.log(
+      `[enrich] 旧文案重写：符合条件 ${candidates.length} 个，本次处理 ${picked.length} 个（阈值 ${staleDays} 天，单次上限 ${limit}）`,
+    );
+    if (picked.length === 0) return;
+  } else {
+    picked = staging.items.filter((t) => {
+      // 后台显式勾选的词一律执行：在榜词刷新内容时它没有 enrichStatus
+      if (wanted.size > 0) return wanted.has(t.slug);
+      // 否则只补未富化的；--force 才重刷已有内容的词
+      return force || Boolean(t.enrichStatus);
+    });
+  }
 
   const skipped: { keyword: string; reason: string }[] = [];
   const targets: AITrend[] = [];
@@ -59,7 +86,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `[enrich] job=${jobId} 候选 ${staging.items.length} 个，待富化 ${targets.length} 个，跳过 ${skipped.length} 个${dry ? "（dry-run）" : ""}`,
+    `[enrich] job=${jobId} ${staleDays !== null ? `来源 榜单旧文案（阈值 ${staleDays} 天）` : `候选 ${staging.items.length} 个`}，待富化 ${targets.length} 个，跳过 ${skipped.length} 个${dry ? "（dry-run）" : ""}`,
   );
   for (const s of skipped) console.warn(`  · 跳过 ${s.keyword}：${s.reason}`);
 

@@ -419,6 +419,39 @@ function buildView(file: StagingFile): {
 /* ---------------------------------- 路由 ---------------------------------- */
 
 /** 概览：候选数、上次采集/发布结果、最近任务 */
+/**
+ * 文案口径分布：正文档是什么时候写的、有多少已经该重写。
+ *
+ * `contentUpdatedAt` 是引入之前就有的存量数据一律为空——那不是「文案是今天写的」，
+ * 而是「口径未知」，所以单独计 unknown，并在后台提示待重写。
+ *
+ * 用一次聚合查询而不是把 card 全取回来：榜单 1000 条、每条 card 20KB，
+ * 拉回来再解析等于把整张榜读进内存，这里只看两个日期字段。
+ */
+async function readContentAge(
+  db: D1Database,
+): Promise<{ total: number; unknown: number; stale: number }> {
+  const version = await currentVersion(db);
+  if (!version) return { total: 0, unknown: 0, stale: 0 };
+  const cutoff = new Date(Date.now() - 90 * 86400000).toISOString();
+  // 别名不占名次，文案跟随代表词，不单独计
+  const row = await db
+    .prepare(
+      "SELECT COUNT(*) AS total,"
+        + " COALESCE(SUM(CASE WHEN json_extract(card,'$.contentUpdatedAt') IS NULL THEN 1 ELSE 0 END), 0) AS unknown,"
+        + " COALESCE(SUM(CASE WHEN json_extract(card,'$.contentUpdatedAt') < ? THEN 1 ELSE 0 END), 0) AS stale"
+        + " FROM board_listed"
+        + " WHERE version = ? AND board = 'trends' AND json_extract(card,'$.variantOf') IS NULL",
+    )
+    .bind(cutoff, version)
+    .first<{ total: number; unknown: number; stale: number }>();
+  return {
+    total: Number(row?.total ?? 0),
+    unknown: Number(row?.unknown ?? 0),
+    stale: Number(row?.stale ?? 0),
+  };
+}
+
 trends.get("/overview", async (c) => {
   // configured 只表示「能派发流水线」，数据本身不需要 GitHub 凭据
   const configured = Boolean(ghConfig(c.env));
@@ -426,14 +459,16 @@ trends.get("/overview", async (c) => {
   const jobs = await listJobs(c.env, 5);
 
   try {
-    const [file, boardStats] = await Promise.all([
+    const [file, boardStats, content] = await Promise.all([
       loadStaging(c.env),
       // 在榜数字查库；失败只影响这一个数字，不能拖垮整页
       readBoardStats(c.env.DB).catch(() => ({}) as BoardStats),
+      // 文案口径同理：查不到就让前端按「未知」显示，不要因此整页报错
+      readContentAge(c.env.DB).catch(() => ({ total: 0, unknown: 0, stale: 0 })),
     ]);
     const board = boardStats.trends ?? null;
     if (!file) {
-      return c.json({ configured, missing, staging: null, jobs, empty: true, board });
+      return c.json({ configured, missing, staging: null, jobs, empty: true, board, content });
     }
     const { candidates, report, stats, quality, baseline } = buildView(file);
     /*
@@ -458,6 +493,7 @@ trends.get("/overview", async (c) => {
       missing,
       jobs,
       board,
+      content,
       boardLimit: MAX_BOARD_SIZE,
       staging: {
         updatedAt: file.updatedAt,

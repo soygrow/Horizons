@@ -1,6 +1,7 @@
 ---
 /** 首页趋势词榜行：显示榜单真实名次 + 状态 / 增长 / 为什么值得关注 */
 import Sparkline from "./Sparkline.astro";
+import { stripTrendFigures } from "../lib/trends-meta";
 import type { TrendRow } from "../lib/types";
 
 interface Props {
@@ -38,7 +39,7 @@ const { trend, rank } = Astro.props;
         {trend.catLabel}
       </span>
     </div>
-    <p class="mt-0.5 line-clamp-1 text-xs leading-snug text-ink-secondary">{trend.why}</p>
+    <p class="mt-0.5 line-clamp-1 text-xs leading-snug text-ink-secondary">{stripTrendFigures(trend.why)}</p>
   </div>
 
   <div class="hidden shrink-0 lg:block">

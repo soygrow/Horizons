@@ -13,6 +13,7 @@ import type {
   TrendSeries,
   TrendSourceRef,
 } from "@horizons/shared";
+import { stripTrendFigures } from "@horizons/shared";
 import type { KeywordEvidence } from "./discovery";
 import { chatJSON } from "../sources/llm";
 import { seriesMetrics } from "./score";
@@ -57,7 +58,11 @@ const SYSTEM = `你是 AI 趋势榜单的资深分析师，服务对象是想找
 
 - normalizedName: 标准名称（模型/产品/能力的正式写法，可含英文）
 - category: 从 ${CATEGORIES.join(" / ")} 中选一个；不是 AI 相关就选 broadtech
-- why: 90–120 字中文，一句完整的话说明「为什么升温」，必须引用给定数据（增长率、峰值倍数、证据标题），不要空话。
+- why: 90–120 字中文，一句完整的话说明「为什么升温」，不要空话。
+  可以引用的是**不会随采集刷新而变的事实**：证据标题、发布时间、HN 分数、GitHub 星数、讨论条数。
+  **禁止写涨跌幅、峰值倍数、当前相对热度数值**（如「近 7 天上涨 340%」「峰值是基线的 4.2 倍」）：
+  曲线和分数由页面按最新序列实时渲染，写死的数字下次刷新就会和旁边的实时数字打架。
+  要表达升温就用定性说法：「连续多日高于基线」「还在爬升」「提到的人明显变多」「已回落到基线附近」。
   这是详情页标题下的主文案，必须能独立读懂：结尾要有落点，禁止写到一半就停；
   也禁止为了凑字数堆砌，读者是准备动手的创业者，一句废话都会扣分
 - 若给定 editorNote：whoPays 是真正付钱的人，entryAngle 是能开工的切入口。
@@ -86,7 +91,10 @@ const SYSTEM = `你是 AI 趋势榜单的资深分析师，服务对象是想找
    要写就写来源和事实本身，例如「HN 讨论获 865 分」「GitHub 仓库 2.8 万星」。
 5. 禁止出现「editorNote」「entryAngle」「trendsRelatedQueries」这类内部字段名，读者不认识。
 6. 描述里的每个数字都要读者能核对：不要写「意图占比 45%」这种没有数据来源的比例。
-7. 只输出 JSON。`;
+7. 正文（why、opportunities.why、actions.reason）一律不写涨跌幅、峰值倍数、相对热度数值：
+   这些指标每次都重算，写进正文等于给页面埋一个过几天就会自相矛盾的数字。
+   改用定性表达（持续走高 / 回落至基线附近 / 仍在上行）。
+8. 只输出 JSON。`;
 
 interface RawEnrichment {
   normalizedName?: string;
@@ -244,7 +252,11 @@ export async function enrichKeyword(params: {
     category,
     // 上限放到 200：原先 80 会把模型写了一半的句子切出「…」，492 个词里 178 个中招。
     // 页面是整段展示的，宁可长一点也不能让读者看到半句话
-    why: str(raw.why, 200) || `${keyword} 的搜索兴趣在近 7 天高于历史基线。`,
+    /*
+     * prompt 已禁止写趋势数值，但模型仍会漏（尤其长句里附带一句「涨了 40%」）。
+     * 写入时再剥一层：数据本身就干净，页面不必为历史数据兜底。
+     */
+    why: stripTrendFigures(str(raw.why, 200)) || `${keyword} 的搜索兴趣在近 7 天高于历史基线。`,
     intentSummary: str(raw.intentSummary, 60),
     ...(params.editor
       ? {

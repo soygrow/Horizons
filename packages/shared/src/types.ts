@@ -671,8 +671,9 @@ export type TrendContentSnapshot = Pick<
   | "competitors"
   | "opportunities"
   | "actions"
+  | "contentUpdatedAt"
 > & {
-  /** 上一版内容的快照时间（取旧词条的 updatedAt） */
+  /** 上一版内容的快照时间（取旧词条的 contentUpdatedAt，缺省时退回 updatedAt） */
   at: string;
 };
 
@@ -690,6 +691,16 @@ export interface AITrend {
   firstSeenAt: string; // 首次发现，后续更新不覆盖
   lastSeenAt: string; // 最近一次成功采集
   updatedAt: string; // 数据快照时间
+  /**
+   * 内容（why / evidence / opportunities…）最后一次由 LLM 写定的时间。
+   *
+   * 必须与 `updatedAt` 分开：指标每天刷新，`updatedAt` 跟着变，而文案不变；
+   * 只有这一个字段能回答「这句话是哪天写的」，也因此是「按 90 天重写旧文案」
+   * 唯一可用的挑选依据。
+   *
+   * 缺省表示口径未知（引入该字段之前的存量数据），一律视为待重写。
+   */
+  contentUpdatedAt?: string | null;
   series: TrendSeries;
   trendParts: TrendScoreParts;
   oppParts: OpportunityScoreParts;

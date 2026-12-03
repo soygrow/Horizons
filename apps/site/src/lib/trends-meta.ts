@@ -16,6 +16,12 @@ import type {
 } from "@horizons/shared";
 import { OPP_WEIGHT_MAP, OVERALL_WEIGHT_MAP, TREND_WEIGHT_MAP } from "@horizons/shared";
 
+/*
+ * 正文口径清洗从共享包转出：采集写入时已经剥过一层，这里再兜一次底，
+ * 让本次改动之前写进库里的历史文案也不再显示会过期的涨跌幅。
+ */
+export { hasTrendFigures, stripTrendFigures } from "@horizons/shared";
+
 /* ------------------------------- 展示字典 ------------------------------- */
 
 export const trendCategoryLabels: Record<TrendCategory, string> = {
