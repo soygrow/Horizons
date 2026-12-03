@@ -5,10 +5,15 @@
  *
  * 抽出来的原因很实际：预览必须「长什么样就是什么样」，
  * 两份各自维护的模板迟早会漂移，预览就失去意义了。
+ *
+ * 筛选与分页在服务端完成（见 lib/revenue-query.ts）：组件拿到的是全量行，
+ * 但只把当前这一页交给 RevenueBoard 渲染。全量行仍用于统计条与筛选项，
+ * 那些是纯计算，不产生 DOM。
  */
 import RevenueFilterBar from "./RevenueFilterBar.astro";
 import RevenueBoard from "./RevenueBoard.astro";
 import { formatCount } from "../../lib/format";
+import { readQuery, paginate, withParams } from "../../lib/revenue-query";
 import type { RevenueItem } from "../../lib/revenue-db";
 
 interface Props {
@@ -25,10 +30,18 @@ interface Props {
 
 const { scale, growth, median, dataDay, basePath, query = "", preview = false } = Astro.props;
 
+const params = Astro.url.searchParams;
+const state = readQuery(params);
+const rows = state.board === "scale" ? scale : growth;
+const { items, total, page, pageCount } = paginate(rows, state);
+
+// 信号条满格按当前榜的全量最大值算：两榜量级差一个数量级，
+// 混用同一个基准会让增长榜的条全部短得看不见
+const signalMax = rows.length ? Math.max(...rows.map((r) => r.signal)) : 1;
+
 // 筛选项从实际数据里取，不写死：分类会变，写死就会出现点了没结果的空选项
 const all = scale.concat(growth);
-// category 是逗号拼接的多分类（AI Chat,Productivity），筛选项要拆成单个才算得准；
-// 行上的 data-cat 也是按同样粒度拆开的，两边必须一致。
+// category 是逗号拼接的多分类（AI Chat,Productivity），筛选项要拆成单个才算得准
 const categories = [
   ...new Set(
     all.flatMap((r) => (r.category ?? "").split(","))
@@ -52,6 +65,10 @@ const stats = [
   { label: "信号中位", value: median ? formatCount(median) : "—", unit: "" },
   { label: "数据截至", value: dataDay || "—", unit: "" },
 ];
+
+// 切榜保留当前筛选，翻页则回第一页
+const scaleHref = withParams(basePath, params, { board: null, page: null });
+const growthHref = withParams(basePath, params, { board: "growth", page: null });
 ---
 
 <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
@@ -62,10 +79,10 @@ const stats = [
       <p class="text-sm text-ink-secondary">按公开信息推算的月收入量级，收入越大，信号越大</p>
     </div>
 
-    {/* 统计条铺满整行：四格等分，宽屏下不会把内容挤在左边 */}
+    {/* 统计条铺满整行：五格等分，宽屏下不会把内容挤在左边 */}
     <div class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
-      {stats.map((s) => (
-        <div class="bg-surface px-4 py-3">
+      {stats.map((s, i) => (
+        <div class:list={["bg-surface px-4 py-3", i === stats.length - 1 && "max-sm:col-span-2"]}>
           <p class="text-xs text-ink-muted">{s.label}</p>
           <p class="mt-1 flex items-baseline gap-1">
             <span class="text-lg font-semibold tabular-nums text-ink">{s.value}</span>
@@ -86,8 +103,26 @@ const stats = [
     </div>
   ) : (
     <>
-      <RevenueFilterBar categories={categories} tiers={tiers} providers={providers} basePath={basePath} />
-      <RevenueBoard scale={scale} growth={growth} basePath={basePath} query={query} />
+      <RevenueFilterBar
+        categories={categories}
+        tiers={tiers}
+        providers={providers}
+        basePath={basePath}
+        state={state}
+        query={query}
+      />
+      <RevenueBoard
+        items={items}
+        board={state.board}
+        total={total}
+        page={page}
+        pageCount={pageCount}
+        signalMax={signalMax}
+        basePath={basePath}
+        query={query}
+        scaleHref={scaleHref}
+        growthHref={growthHref}
+      />
     </>
   )}
 
@@ -108,8 +143,3 @@ const stats = [
     </ul>
   </section>
 </div>
-
-<script>
-  import { initRevenueBoard } from "../../scripts/revenue-filter";
-  initRevenueBoard();
-</script>

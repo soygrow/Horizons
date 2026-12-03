@@ -3,8 +3,8 @@
  * 榜单一行。规模和增长两个榜共用，靠 board 切换「信号 / 增速」这几列，
  * 免得两套行组件字段慢慢漂移。
  *
- * 数据属性（data-*）是给客户端筛选用的：330 行全量渲染后只做显示/隐藏，
- * 不重新渲染，翻页和筛选都在毫秒级。
+ * 筛选已下沉到服务端（lib/revenue-query.ts），行内不再挂 data-*：
+ * 每页 50 行、每行渲染两份，属性会白白撑大 HTML。
  *
  * 对齐规则（表头必须一致）：名次与所有数值列居中，工具与分类左对齐。
  * 数值列居中是为了让「384 / T4 / 超过 8.5%」这些位数不同的值纵向对齐，
@@ -52,15 +52,7 @@ const cats = (item.category ?? "Other").split(",");
     "revenue-row group hidden items-center gap-3 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/50 md:px-5",
     board === "scale" ? GRID_SCALE : GRID_GROWTH,
   ]}
-  data-domain={item.domain}
   data-name={`${c.name} ${item.domain}`.toLowerCase()}
-  data-cat={cats.join("|")}
-  data-tier={item.tier}
-  data-models={(c.models ?? []).join("|")}
-  data-pay={(c.payment ?? []).join("|") || c.checkout || ""}
-  data-visits={visits ?? 0}
-  data-signal={item.signal}
-  data-r3={c.r3 ?? 0}
 >
   <span class="text-center text-sm font-medium text-ink-muted tabular-nums">
     {String(item.rank).padStart(2, "0")}
@@ -131,15 +123,7 @@ const cats = (item.category ?? "Other").split(",");
 <a
   href={`${basePath}/${item.domain}${query}`}
   class="revenue-row flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 md:hidden"
-  data-domain={item.domain}
   data-name={`${c.name} ${item.domain}`.toLowerCase()}
-  data-cat={cats.join("|")}
-  data-tier={item.tier}
-  data-models={(c.models ?? []).join("|")}
-  data-pay={(c.payment ?? []).join("|") || c.checkout || ""}
-  data-visits={visits ?? 0}
-  data-signal={item.signal}
-  data-r3={c.r3 ?? 0}
 >
   <span class="w-6 shrink-0 text-center text-xs font-medium text-ink-muted tabular-nums">
     {String(item.rank).padStart(2, "0")}

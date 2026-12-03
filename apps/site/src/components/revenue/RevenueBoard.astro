@@ -1,96 +1,173 @@
 ---
 /**
- * 收入榜主体：两个 tab（规模 / 增长）+ 表头 + 全量行 + 分页壳。
+ * 收入榜单栏：两榜共用同一套列，靠 board 决定排序与排名列的含义。
  *
- * 全部行一次性渲染，筛选与分页交给客户端只做显示/隐藏：
- * 330 行的 HTML 不重渲染，切换 tab 和筛选都是即时的，
- * 也不需要为每个筛选组合准备 URL —— 这是长尾榜，筛选组合比页数多得多。
+ * 与 AI 工具榜不同，收入榜的榜首往往不是最出名的工具，而是定价最硬的
+ * （$99/月、强制年付）。所以把价格与信号并排放在最前，让「为什么它第一」
+ * 一眼可读，而不是让人去猜。
+ *
+ * 分页在服务端完成：这里只收到当前这一页的行，翻页是真实的 GET 链接。
+ * 行数由 total 提供，用于「共 N 个站」的说明。
  */
 import RevenueRow from "./RevenueRow.astro";
-import { GRID_SCALE, GRID_GROWTH } from "../../lib/revenue-labels";
+import { pageWindow, withParams } from "../../lib/revenue-query";
+import type { Board } from "../../lib/revenue-query";
 import type { RevenueItem } from "../../lib/revenue-db";
 
 interface Props {
-  scale: RevenueItem[];
-  growth: RevenueItem[];
+  items: RevenueItem[];
+  board: Board;
+  total: number;
+  page: number;
+  pageCount: number;
+  /** 信号条满格对应的数值，取全量最大值，翻页时列宽保持一致 */
+  signalMax: number;
   basePath: string;
   query?: string;
+  scaleHref: string;
+  growthHref: string;
 }
 
-const { scale, growth, basePath, query = "" } = Astro.props;
+const {
+  items,
+  board,
+  total,
+  page,
+  pageCount,
+  signalMax,
+  basePath,
+  query = "",
+  scaleHref,
+  growthHref,
+} = Astro.props;
 
-// 信号条按全榜最大者满格：不然一千万的站和一百万的站看起来都是「顶满」
-const signalMax = Math.max(...scale.map((r) => r.signal), 1);
-
-const scaleHead = ["#", "工具", "分类", "收入信号", "分档", "百分位", "月访问", "收费模式", "收款方式", "走势"];
-const growthHead = ["#", "工具", "分类", "当前信号", "增长信号", "3 月增速", "规模名次", "收款方式", "月访问"];
-// 表头对齐规则必须与行完全一致：只有「工具」「分类」左对齐，其余居中
-const headAlign = (i: number) => (i === 1 || i === 2 ? "text-left" : "text-center");
+const isGrowth = board === "growth";
+const pages = pageWindow(page, pageCount);
+const params = Astro.url.searchParams;
+const prevHref = withParams(basePath, params, { page: page - 1 <= 1 ? null : page - 1 });
+const nextHref = withParams(basePath, params, { page: page + 1 });
 ---
 
-<div data-revenue-board class="mt-6">
-  {/* tab：默认规模榜，growth 面板首屏隐藏，避免两榜同时进 DOM 首屏可视区 */}
-  <div class="flex items-center gap-1 border-b border-border" role="tablist" aria-label="收入榜类型">
-    <button
-      type="button"
+<div class="mt-6">
+  {/* 两榜切换：同一份数据、同一套读数口径，只是排序不同 */}
+  <div
+    role="tablist"
+    aria-label="收入榜视图"
+    class="inline-flex rounded-lg border border-border bg-surface p-1"
+  >
+    <a
+      href={scaleHref}
       role="tab"
-      aria-selected="true"
-      data-tab="scale"
-      class="relative -mb-px border-b-2 border-primary px-4 py-2.5 text-sm font-semibold text-ink"
+      aria-selected={!isGrowth ? "true" : "false"}
+      class:list={[
+        "rounded-md px-3 py-1.5 text-sm transition",
+        !isGrowth ? "bg-ink text-surface" : "text-ink-secondary hover:text-ink",
+      ]}
     >
       规模榜
-    </button>
-    <button
-      type="button"
+    </a>
+    <a
+      href={growthHref}
       role="tab"
-      aria-selected="false"
-      data-tab="growth"
-      class="relative -mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-ink-muted transition hover:text-ink"
+      aria-selected={isGrowth ? "true" : "false"}
+      class:list={[
+        "rounded-md px-3 py-1.5 text-sm transition",
+        isGrowth ? "bg-ink text-surface" : "text-ink-secondary hover:text-ink",
+      ]}
     >
       增长榜
-    </button>
-    <span class="ml-auto hidden text-xs text-ink-muted sm:block" data-total-hint></span>
+    </a>
   </div>
 
-  {/* ---------------- 规模榜 ---------------- */}
-  <section data-panel="scale" class="mt-4">
-    <div class="overflow-hidden rounded-xl border border-border bg-surface">
-      <div class:list={["hidden items-center gap-3 border-b border-border bg-surface-2/60 px-4 py-2.5 text-xs font-medium text-ink-muted md:px-5", GRID_SCALE]}>
-        {scaleHead.map((h, i) => (
-          <span class:list={[headAlign(i)]}>{h}</span>
+  {/* 表格：桌面是 grid，移动端每行退化成两块信息区 */}
+  <div class="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
+    {/* 桌面列头。移动端不显示，因为移动端每行自带字段标签 */}
+    <div
+      class="hidden grid-cols-[3rem_minmax(0,1fr)_6rem_5rem_7rem_6.5rem] items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid"
+    >
+      <span class="text-right">{isGrowth ? "增速" : "名次"}</span>
+      <span>工具</span>
+      <span class="text-right">价格</span>
+      <span class="text-right">月访问</span>
+      <span class="text-right">收款渠道</span>
+      <span class="text-right">{isGrowth ? "信号 · 月增速" : "信号 · 月收入"}</span>
+    </div>
+
+    {items.length === 0 ? (
+      <div class="px-6 py-20 text-center">
+        <p class="text-sm font-medium text-ink">没有符合条件的站</p>
+        <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
+          放宽一下筛选条件，或者
+          <a href={basePath + query} class="text-primary underline underline-offset-2">清空筛选</a>。
+        </p>
+      </div>
+    ) : (
+      <div class="divide-y divide-border">
+        {items.map((item, i) => (
+          <RevenueRow
+            item={item}
+            board={board}
+            basePath={basePath}
+            query={query}
+            signalMax={signalMax}
+          />
         ))}
       </div>
+    )}
+  </div>
 
-      {scale.length === 0 ? (
-        <p class="px-5 py-16 text-center text-sm text-ink-muted">这一期还没有可展示的站。</p>
-      ) : (
-        scale.map((item) => <RevenueRow item={item} board="scale" basePath={basePath} query={query} signalMax={signalMax} />)
-      )}
-    </div>
-  </section>
-
-  {/* ---------------- 增长榜 ---------------- */}
-  <section data-panel="growth" class="mt-4 hidden">
-    <div class="overflow-hidden rounded-xl border border-border bg-surface">
-      <div class:list={["hidden items-center gap-3 border-b border-border bg-surface-2/60 px-4 py-2.5 text-xs font-medium text-ink-muted md:px-5", GRID_GROWTH]}>
-        {growthHead.map((h, i) => (
-          <span class:list={[headAlign(i)]}>{h}</span>
-        ))}
+  {/* 分页：真实链接，翻页是一次 GET，链接可分享、可被收录 */}
+  {pageCount > 1 && (
+    <nav class="mt-5 flex items-center justify-between gap-3" aria-label="分页">
+      <p class="text-xs text-ink-muted">
+        第 {page} / {pageCount} 页，共 {total} 个站
+      </p>
+      <div class="flex items-center gap-1">
+        <a
+          href={prevHref}
+          rel="prev"
+          aria-disabled={page <= 1 ? "true" : "false"}
+          class:list={[
+            "rounded-md border border-border px-3 py-1.5 text-xs transition",
+            page <= 1
+              ? "pointer-events-none opacity-40"
+              : "text-ink-secondary hover:border-primary/40 hover:text-ink",
+          ]}
+        >
+          上一页
+        </a>
+        {pages.map((p) =>
+          p === "…" ? (
+            <span class="px-1.5 text-xs text-ink-muted">…</span>
+          ) : (
+            <a
+              href={withParams(basePath, params, { page: p === 1 ? null : p })}
+              aria-current={p === page ? "page" : undefined}
+              class:list={[
+                "min-w-8 rounded-md border px-2 py-1.5 text-center text-xs tabular-nums transition",
+                p === page
+                  ? "border-ink bg-ink text-surface"
+                  : "border-border text-ink-secondary hover:border-primary/40 hover:text-ink",
+              ]}
+            >
+              {p}
+            </a>
+          ),
+        )}
+        <a
+          href={nextHref}
+          rel="next"
+          aria-disabled={page >= pageCount ? "true" : "false"}
+          class:list={[
+            "rounded-md border border-border px-3 py-1.5 text-xs transition",
+            page >= pageCount
+              ? "pointer-events-none opacity-40"
+              : "text-ink-secondary hover:border-primary/40 hover:text-ink",
+          ]}
+        >
+          下一页
+        </a>
       </div>
-
-      {growth.length === 0 ? (
-        <p class="px-5 py-16 text-center text-sm text-ink-muted">这一期还没有可展示的站。</p>
-      ) : (
-        growth.map((item) => <RevenueRow item={item} board="growth" basePath={basePath} query={query} signalMax={signalMax} />)
-      )}
-    </div>
-  </section>
-
-  {/* 筛选后无结果：空状态必须明确，否则像页面坏了 */}
-  <p data-empty hidden class="px-5 py-16 text-center text-sm text-ink-muted">
-    没有符合条件的站，试试放宽筛选。
-  </p>
-
-  {/* 分页：只渲染按钮壳，数字由脚本填 */}
-  <nav data-pager class="mt-6 flex items-center justify-center gap-1" aria-label="分页"></nav>
+    </nav>
+  )}
 </div>
