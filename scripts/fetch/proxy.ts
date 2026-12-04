@@ -40,6 +40,22 @@ export function exitList(): Exit[] {
       continue;
     }
 
+    /*
+     * host:port:user:pass —— Webshare 面板就是按这个格式给的列表。
+     * 直接粘贴过来要能用，否则每次换 IP 都得手工改写成 URL，
+     * 而 `new URL("http://1.2.3.4:6014:user:pass")` 是解析失败（端口后面还有冒号），
+     * 失败了只会静默回退直连，看起来像「代理没生效」。
+     */
+    const four = /^([\w.-]+):(\d+):([^:@\s]+):([^:@\s]+)$/.exec(text);
+    if (four) {
+      const [, host, port, user, pass] = four;
+      const key = `http://${host}:${port}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(new URL(`http://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}:${port}`));
+      continue;
+    }
+
     try {
       const u = new URL(text.includes("://") ? text : `http://${text}`);
       if (!u.hostname) continue;
