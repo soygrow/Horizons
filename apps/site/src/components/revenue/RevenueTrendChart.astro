@@ -21,8 +21,13 @@ interface Props {
 const { points, tone = "primary", height = 180, caption, id } = Astro.props;
 const gradId = `rev-grad-${id}`;
 
-const W = 640;
-const PAD = { top: 26, right: 16, bottom: 26, left: 8 };
+/*
+ * viewBox 宽度按卡片实际内容宽度取值（大屏三列卡约 350px）。
+ * 以前写 640，SVG 被等比压缩到 0.55 倍，11px 的数值和月份渲染出来只有 6px 左右，
+ * 和页面其它文字完全不是一个量级；这里让缩放系数接近 1，字号、点、线才都是设计尺寸。
+ */
+const W = 360;
+const PAD = { top: 28, right: 14, bottom: 26, left: 14 };
 const innerW = W - PAD.left - PAD.right;
 const innerH = height - PAD.top - PAD.bottom;
 
@@ -75,10 +80,11 @@ const fill = tone === "accent" ? "text-accent" : "text-primary";
         <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="currentColor" />
         <text
           x={x(i)}
-          y={Math.max(12, y(p.value) - 10)}
+          y={Math.max(14, y(p.value) - 10)}
           text-anchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}
           fill="currentColor"
-          class="text-ink text-[11px] tabular-nums"
+          font-size="12"
+          class="text-ink tabular-nums"
         >
           {p.display}
         </text>
@@ -87,7 +93,8 @@ const fill = tone === "accent" ? "text-accent" : "text-primary";
           y={height - 8}
           text-anchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}
           fill="currentColor"
-          class="text-ink-muted text-[11px] tabular-nums"
+          font-size="12"
+          class="text-ink-muted tabular-nums"
         >
           {p.label}
         </text>
