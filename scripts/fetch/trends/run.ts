@@ -819,14 +819,23 @@ async function main(): Promise<void> {
   /** 每个出口各试 2 遍还是 429：那就不是姿势问题，是整条链路被挡了 */
   const LIMIT_TRIP = exitsTotal * 2;
   /** 单出口换不了 IP：长睡两轮（10 + 20 分钟）正好覆盖一次典型封禁窗口 */
-  const PATIENT_ROUNDS = multiExit ? 10 : 2;
-  const PATIENT_BASE_WAIT = (multiExit ? 4 : 10) * 60_000;
-  const PATIENT_MAX_WAIT = (multiExit ? 20 : 30) * 60_000;
+  const PATIENT_ROUNDS = multiExit ? 4 : 2;
+  /*
+   * 4/8/12 分钟的等待被实测证伪了：等完再试依然 429，恢复窗口是小时级。
+   * 所以轮次从 10 降到 4、起点抬到 10 分钟——70 分钟后带着已采到的部分收工，
+   * 剩下的词留在库里下次接着刷。比把 180 分钟的窗口全耗在一次不可能成功的
+   * 等待上要好：超时被杀的话，连已完成的部分都可能来不及发布。
+   */
+  const PATIENT_BASE_WAIT = 10 * 60_000;
+  const PATIENT_MAX_WAIT = 20 * 60_000;
   let patientRounds = 0;
   let stoppedByLimit = false;
   const events: { t: number; limited: boolean }[] = [];
 
+  /** 连续被限流的次数：成功一次就清零，退避按它做指数增长 */
+  let limitStreak = 0;
   const note = (limited: boolean): void => {
+    if (!limited) limitStreak = 0;
     const nowMs = Date.now();
     events.push({ t: nowMs, limited });
     while (events.length > 0 && nowMs - events[0].t > WINDOW_MS) events.shift();
@@ -853,18 +862,26 @@ async function main(): Promise<void> {
   };
 
   /**
-   * 429 后的短休：换到新出口就 3–7 秒立刻验；单出口 10–20 秒探一次，
-   * 真正的长睡交给 patience 轮次，避免两处等待叠成半小时。
+   * 429 后的等待：30s → 60s → 2min → 4min → 8min。
+   *
+   * 原来的 3–7 秒是为「换 IP 后立刻验证」设计的。现在确认限流绑在会话上、
+   * 换 IP 无用，那个量级就只剩一个作用：让熔断在 30 秒内攒够 6 次失败、
+   * 把队列原样推给 patience 轮次，白烧半分钟还多撞六次。
    */
-  const rateLimitWait = (rotated: boolean): number =>
-    rotated
-      ? 3000 + Math.floor(Math.random() * 4000)
-      : 10_000 + Math.floor(Math.random() * 10_000);
+  const rateLimitWait = (): number => {
+    limitStreak++;
+    return Math.min(8 * 60_000, 30_000 * 2 ** (limitStreak - 1));
+  };
 
   const queue = [...batch];
+  /**
+   * 长尾弱词暂存。它们和批内大词放一起会被压成 0–2，而原本的处理是
+   * 逐条单字重取（3 次请求/词）——一批 5 个长尾词就从 2 次请求涨到 17 次，
+   * 这正是「跑到第 40 个词就把配额烧光」的元凶。攒起来主循环后统一组批，
+   * 同量级互比，组内最大值归一化到 100，2 次请求换 5 个词。
+   */
+  const weakPool: (typeof batch)[number][] = [];
   const attempts = new Map<string, number>();
-  /** 空序列只重试一次：Google 限流时会返回空 timeline 而不是 429，重试一次能救回来一半 */
-  const emptyRetried = new Set<string>();
 
   /**
    * 限流时 Google 返回空 timeline 而非 429，于是「这个词没量」和「我们被限流了」
@@ -947,45 +964,16 @@ async function main(): Promise<void> {
           continue;
         }
 
-        // 值域太窄（批内峰值 < 10）或被组内大词压成 0：单词重取一份高精度曲线
+        /*
+         * 值域太窄（批内峰值 < 10）或被组内大词压成 0 的长尾词，不再原地
+         * 单字重取：那是 3 次请求换 1 个词，一批 5 个长尾词就从 2 次涨到 17 次，
+         * 正是配额在 40 个词后耗尽的直接原因。
+         *
+         * 改成攒着，主循环跑完后按同量级重新 5 个一组。组内最大值归一化到
+         * 100，纯小词组不存在「被大词压成 0」，2 次请求就能换 5 个词。
+         */
         if (weak.includes(item.keyword) || missing.includes(item.keyword)) {
-          try {
-            const single = await fetchInterest(item.keyword, args.geo, !args.noRelated);
-            note(false);
-            await processTrend(item, single.series, single.relatedQueries);
-          } catch (e) {
-            if (e instanceof RateLimitError) {
-              note(true);
-              requeueOrDrop(item);
-            } else if (/^空序列/.test(msgOf(e)) && !emptyRetried.has(item.keyword)) {
-              // 空序列一半是限流期的软拒绝而不是真的没量：
-              // 实测 ai excel plugin 批量空、单独请求峰值 100。隔几秒再单独问一次
-              emptyRetried.add(item.keyword);
-              await sleep(3000);
-              try {
-                const again = await fetchInterest(item.keyword, args.geo, !args.noRelated);
-                note(false);
-                await processTrend(item, again.series, again.relatedQueries);
-              } catch (e2) {
-                if (e2 instanceof RateLimitError || (await throttled())) {
-                  note(true);
-                  requeueOrDrop(item);
-                } else {
-                  failed++;
-                  recordSkip(item.keyword, msgOf(e2));
-                  console.warn(`${item.keyword} → 跳过：${msgOf(e2)}`);
-                }
-              }
-            } else if (await throttled()) {
-              // 参照词也没数据 → 我们在被限流，这个词既不判死也不写跳过表
-              note(true);
-              requeueOrDrop(item);
-            } else {
-              failed++;
-              recordSkip(item.keyword, msgOf(e));
-              console.warn(`${item.keyword} → 跳过：${msgOf(e)}`);
-            }
-          }
+          weakPool.push(item);
           continue;
         }
 
@@ -1035,11 +1023,11 @@ async function main(): Promise<void> {
         for (const item of chunk) requeueOrDrop(item);
         // 换到新出口就短等立刻验证；单出口只能等，长睡交给 patience 轮次
         const rotated = rotatedNow();
-        const wait = rateLimitWait(rotated);
+        const wait = rateLimitWait();
         console.warn(
-          rotated
-            ? `[trends] 批量 429 → 已换到出口 ${exitLabel()}，${Math.round(wait / 1000)}s 后重试（${chunk.length} 词回队列）`
-            : `[trends] 批量 429（${chunk.length} 词回队列，10 分钟内第 ${limitedCount()} 次），等 ${Math.round(wait / 1000)}s`,
+          `[trends] 批量 429（${chunk.length} 词回队列，连续第 ${limitStreak} 次，`
+            + `10 分钟内共 ${limitedCount()} 次），等 ${Math.round(wait / 1000)}s`
+            + (rotated ? `；出口已变为 ${exitLabel()}` : ""),
         );
         await sleep(wait);
       } else {
@@ -1072,6 +1060,56 @@ async function main(): Promise<void> {
         }
         await sleep(randomDelay());
       }
+    }
+  }
+
+  /*
+   * 弱词回捞：主循环里被同组大词压成 0–2 的长尾词，攒到这里统一重采。
+   * 同量级互比，组内最大值归一化到 100，不会再被压成 0；
+   * 成本 2 次请求/5 词，而原来的单字重取是 3 次请求/词。
+   */
+  if (weakPool.length > 0 && !stoppedByLimit) {
+    console.log(
+      `[trends] 弱词回捞：${weakPool.length} 个长尾词按同量级重新组批（2 请求/5 词）`,
+    );
+    for (let i = 0; i < weakPool.length; i += COMPARE_LIMIT) {
+      const group = weakPool.slice(i, i + COMPARE_LIMIT);
+      try {
+        const { series } = await fetchInterestBatch(
+          group.map((c) => c.keyword),
+          args.geo,
+        );
+        note(false);
+        for (const item of group) {
+          const hit = series.get(item.keyword);
+          if (!hit) {
+            failed++;
+            recordSkip(item.keyword, "搜索量不足");
+            continue;
+          }
+          try {
+            await processTrend(item, hit, []);
+          } catch (e) {
+            failed++;
+            console.warn(`${item.keyword} → 富化失败：${msgOf(e)}`);
+          }
+        }
+      } catch (e) {
+        const msg = msgOf(e);
+        const limited = e instanceof RateLimitError || /^空序列/.test(msg);
+        if (limited) note(true);
+        for (const item of group) {
+          if (limited) {
+            // 不写跳过表：这些词是有量的，只是这一轮没轮到（下轮还会进队列）
+            console.warn(`${item.keyword} → 弱词回捞被限流，留到下次`);
+          } else {
+            failed++;
+            recordSkip(item.keyword, msg);
+          }
+        }
+        if (limited) await sleep(rateLimitWait());
+      }
+      if (i + COMPARE_LIMIT < weakPool.length) await sleep(randomDelay());
     }
   }
 

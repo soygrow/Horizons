@@ -244,11 +244,16 @@ export async function trendsGet(
        * 429 只说明「这次太快」，该做的是退避或换出口，绝不能丢会话。
        */
       if (res.status === 429) {
-        const from = exitLabel();
-        if (rotateProxy()) {
-          throw new RateLimitError(`429 @ ${from}，已切换出口到 ${exitLabel()}`);
-        }
-        throw new RateLimitError(`429 @ ${from}`);
+        /*
+         * 不再换出口。依据是实测：10 个不同 IP 共用同一个 cookie，被限流后
+         * 逐个试过去**全部** 429；而同一个 cookie 单独请求任一出口都是 200。
+         * 说明配额绑在会话上，换 IP 不解决问题，只会把「确认一次」放大成
+         * 「确认十次」，每次还白等 3–7 秒；而且同一会话在 30 秒内连跳十个
+         * 数据中心 IP，本身就是比限流更明显的机器特征。
+         *
+         * 退避交给上层 rateLimitWait（指数增长）。
+         */
+        throw new RateLimitError(`429 @ ${exitLabel()}`);
       }
       if (res.status >= 500) {
         lastError = new Error(`Trends ${pathname} ${res.status}`);
