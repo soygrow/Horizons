@@ -33,6 +33,7 @@ import {
   getOrganicVisits,
   getOrganicShare,
   getLaunchedAt,
+  getLaunchPrecision,
   derivePricingModel,
   repoScore,
   repoIntro,
@@ -135,6 +136,8 @@ function toToolRow(t: (typeof tools)[number], rank: number): ToolRow {
    */
   const globalRank = t.ranks?.global;
   const grank = typeof globalRank === "number" && Number.isFinite(globalRank) ? globalRank : null;
+  // 上线时间统一走 getLaunchedAt（内含流量上界校验），别直接用 t.launchedAt
+  const launchedValue = getLaunchedAt(t);
   const row: Omit<ToolRow, "h"> = {
     rank,
     tier: tierOf(t) === "watch" ? "watch" : "core",
@@ -159,7 +162,9 @@ function toToolRow(t: (typeof tools)[number], rank: number): ToolRow {
     heat: heatOf(t) ?? t.heatScore ?? 0,
     growth: computeGrowth(t),
     spark: trafficSparklinePoints(t)?.map((v) => Math.round(v * 100)) ?? null,
-    launchedAt: getLaunchedAt(t) ?? null,
+    launchedAt: launchedValue ?? null,
+    // 按月推出来的值（2026-09）在列表里就显示 2026-09，不要补成 09-01
+    launchPrecision: launchedValue ? getLaunchPrecision(t, launchedValue) : undefined,
     launchedEstimated: t.launchedAt ? t.launchedAtEstimated === true : undefined,
     pricing: derivePricingModel(t) ?? null,
     verified: t.verified,

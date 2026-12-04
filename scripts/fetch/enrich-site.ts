@@ -486,7 +486,14 @@ async function main(): Promise<void> {
     if (ph) {
       phUpvotes = ph.votes;
       phComments = ph.comments;
-      if (ph.createdAt) tool.launchedAt = ph.createdAt;
+      /*
+       * 不拿 PH 发布时间覆盖上线时间。
+       *
+       * 这是「产品帖发布日」，可能比真实上线晚几个月（先上线、后发帖），
+       * 而且这里是无条件覆盖 —— 连带把富化阶段多来源推算的结果一起盖掉，
+       * 就会出现「流量图里有 9 月、上线时间写 11 月」。上线时间统一由
+       * field-collect 的 launch 组推算（apply-fields 落库）。
+       */
       console.log(`[enrich-site] PH：votes=${ph.votes} comments=${ph.comments}`);
     }
   } catch {

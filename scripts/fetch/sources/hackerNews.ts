@@ -299,7 +299,7 @@ export async function fetchHackerNewsTools(
         phComments: null,
         hnPoints: points,
         githubStars: null,
-        launchedAt: hit.created_at,
+        // Show HN 的发布时间只是「被 HN 看见」，不是上线时间：不写 launchedAt
         firstSeenAt: now,
         collectedAt: now,
         verified: "pending",

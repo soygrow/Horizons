@@ -27,6 +27,11 @@ export interface ToolRow {
   growth: number | null;
   spark: number[] | null;
   launchedAt: string | null;
+  /**
+   * 展示精度：month 表示只有月份（"2026-09"），由流量月或注册月推出来，
+   * 没有具体某一天。列表里就别补成 2026-09-01。
+   */
+  launchPrecision?: "day" | "month";
   /** 上线时间为推断值时（域名历史早于当前产品 / 仅能取到域名注册）为 true，前端加 * */
   launchedEstimated?: boolean;
   pricing: PricingModel | null;

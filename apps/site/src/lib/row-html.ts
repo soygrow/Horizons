@@ -72,14 +72,23 @@ export function iconHtml(domain: string, name: string, size: "md" | "lg" = "md")
   const px = size === "lg" ? 56 : 40;
   const initial = esc((name || domain).charAt(0).toUpperCase());
   const color = ICON_PALETTE[hash(domain) % ICON_PALETTE.length];
-  const id = `ico-${domain.replace(/[^a-z0-9]/gi, "")}`;
   return (
-    `<span class="relative inline-flex shrink-0">` +
-    `<img id="${id}" src="https://icons.duckduckgo.com/ip3/${esc(domain)}.ico" alt="${esc(name)} icon" ` +
+    `<span class="relative inline-flex ${cls} shrink-0">` +
+    /*
+     * 首字母方块是垫在最底下的，不是「图片失败后才出现」的备选。
+     *
+     * 原来的写法把兜底交给 onerror，问题有三个：lazy 图片还没加载时是空白格、
+     * DuckDuckGo 在大陆不可达时连接要挂几十秒才触发 error、浏览器缓存了失败
+     * 状态时 onerror 可能直接不执行 —— 读者看到的就是「有的站没有 logo」。
+     *
+     * 现在首字母永远在，图片只负责盖在上面（加载成功才淡入），
+     * 因此任何网络状况下都不会出现没有任何内容的方框。
+     */
+    `<span class="${cls} flex items-center justify-center rounded-xl font-semibold ${color}">${initial}</span>` +
+    `<img src="/api/icon/${esc(domain)}" alt="${esc(name)} icon" ` +
     `width="${px}" height="${px}" loading="lazy" decoding="async" ` +
-    `class="${cls} shrink-0 rounded-xl border border-border bg-surface object-contain p-1" ` +
-    `onerror="this.style.display='none';var f=document.getElementById('${id}-fb');if(f)f.style.display='flex';">` +
-    `<span id="${id}-fb" style="display:none" class="${cls} shrink-0 items-center justify-center rounded-xl font-semibold ${color}">${initial}</span>` +
+    `class="absolute inset-0 ${cls} rounded-xl border border-border bg-surface object-contain p-1 opacity-0 transition-opacity duration-200" ` +
+    `onload="this.style.opacity='1'" onerror="this.remove()">` +
     `</span>`
   );
 }
@@ -149,16 +158,28 @@ export function toolRowHtml(t: ToolRow): string {
   // 这一格是 SimilarWeb 全球排名（越小越强）；只给数字，靠列标题与 title 说明口径
   const rankTitle = t.grank === null ? ` title="未采集到全球排名"` : ` title="SimilarWeb 全球排名"`;
   const rankText = t.grank === null ? "—" : formatCount(t.grank);
-  // 首快照早于 2017 视为域名前史，不当上线时间展示
+  /*
+   * 上线时间口径：产品可访问的时间，不是域名注册，也不是首次被存档/被发现。
+   * 早于 2017 的值视为域名前史（停放页、旧项目），不当作上线时间展示。
+   *
+   * 按月推出来的值（"2026-09"）在列表里就显示 2026-09：补成 09-01 会让读者
+   * 以为那天上线，而证据只能支撑到「那个月」。
+   */
   const launchKnown = isLaunchPlausible(t.launchedAt);
   const launchTitle = !t.launchedAt
     ? ` title="未采集到上线时间"`
     : !launchKnown
       ? ` title="该域名在更早年份已有存档（多为停放页或其他项目），无法确定产品上线时间"`
-      : t.launchedEstimated
-        ? ` title="该域名早期已有其他站点存档，此处为最早存档时间，产品实际上线可能更晚"`
-        : "";
-  const launchText = launchKnown ? formatDateShort(t.launchedAt) : "—";
+      : t.launchPrecision === "month"
+        ? ` title="按最早有流量/注册的月份推定，只精确到月，不是官方公布的上线日期"`
+        : t.launchedEstimated
+          ? ` title="上线时间由现有数据推定，不是官方公布日期"`
+          : "";
+  const launchText = !launchKnown
+    ? "—"
+    : t.launchPrecision === "month"
+      ? (t.launchedAt ?? "").slice(0, 7)
+      : formatDateShort(t.launchedAt);
 
   return (
     `<a href="/tools/${esc(t.domain)}" target="_blank" rel="noopener noreferrer" ` +

@@ -398,7 +398,16 @@ export function applyFields(
   const launchedAt = str("launch_date");
   const confidence = str("launch_confidence");
   if (launchedAt) {
-    if (tool.launchedAt) skipped.push("launchedAt");
+    /*
+     * 旧值的可信度决定了要不要覆盖。
+     *
+     * 有 launchedAtBasis 的值 = 已经过推算或清洗（流量月 / 注册月 / 可用快照），
+     * 不能拿这一轮的结果覆盖；没有 basis 的是历史遗留 —— PH 发帖日、GitHub 建仓、
+     * 采集当天，全都是「第一次被看见」的时间，比真实上线晚，正是「9 月有流量、
+     * 页面写 11 月上线」的源头，必须让多来源推算覆盖掉。
+     */
+    const keepExisting = !!tool.launchedAt && !!tool.launchedAtBasis;
+    if (keepExisting) skipped.push("launchedAt");
     else {
       tool.launchedAt = launchedAt.slice(0, 10);
       mark("launchedAt", "多来源推算");

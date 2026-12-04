@@ -28,6 +28,25 @@ export function formatDate(value?: string | null): string {
   return toYMD(value) ?? "—";
 }
 
+/**
+ * 上线时间展示。
+ *
+ * 按流量月 / 注册月推出来的值只有月份粒度（"2026-09"），渲染成 2026-09-01
+ * 或 09-30 都是在编造具体某天。这类值统一输出「2026 年 9 月」，把精度如实
+ * 摆在页面上 —— 读者能看出这是「那个月」，不是某一天。
+ */
+export function formatLaunchDate(
+  value?: string | null,
+  precision: "day" | "month" = "day",
+): string {
+  if (!value) return "—";
+  if (precision === "month") {
+    const m = /^(\d{4})-(\d{2})/.exec(value);
+    if (m) return `${m[1]} 年 ${Number(m[2])} 月`;
+  }
+  return formatDate(value);
+}
+
 /** 兼容旧调用，行为与 formatDate 完全一致 */
 export function formatDateZh(value?: string | null): string {
   return formatDate(value);

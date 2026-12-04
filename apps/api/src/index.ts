@@ -10,6 +10,7 @@ import { track } from "./routes/track";
 import { admin } from "./routes/admin";
 import { publicBoards } from "./routes/boards";
 import { fcPublic } from "./routes/fc";
+import { icon } from "./routes/icon";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -23,6 +24,8 @@ app.route("/api/admin", admin);
 app.route("/api/boards", publicBoards);
 // 新采集结果页的只读接口：id 是随机 UUID，不需要后台登录态（理由见 routes/fc.ts）
 app.route("/api/fc", fcPublic);
+// 站点图标代理：读者侧只请求本站，避免第三方图标服务在大陆不可达
+app.route("/api/icon", icon);
 // 顺序无关：/doing/counts 与 /:slug/doing 不会互相吞掉（前者无 :slug 段）
 app.route("/api/opportunity", opportunity);
 app.route("/api/favorites", favorites);

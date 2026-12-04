@@ -85,7 +85,7 @@ export async function fetchGithubTools(limit: number): Promise<AITool[]> {
         description: truncate(repo.description ?? "", 300),
         categories: mapCategories(repo.topics ?? []),
         topicSlugs: repo.topics ?? [],
-        launchedAt: repo.created_at,
+        // 建仓时间不是上线时间：很多产品官网先上线、仓库后建，也有从别处 fork 的
         heatScore: heatFromStars(repo.stargazers_count ?? 0),
         githubStars: repo.stargazers_count ?? 0,
         phUpvotes: null,

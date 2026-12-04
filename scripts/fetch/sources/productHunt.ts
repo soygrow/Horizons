@@ -574,7 +574,14 @@ export async function fetchProductHuntTools(
         phUpvotes: node.votesCount,
         phComments: node.commentsCount,
         githubStars: null,
-        launchedAt: node.createdAt,
+        /*
+         * 不写 launchedAt。
+         *
+         * PH 的 createdAt 是「这个产品帖发布的时间」，不等于产品上线 —— 很多
+         * 产品先上线几个月才来 PH 发帖，也有转手/改名后重新发帖的。历史上
+         * 把它当上线时间写进去，出现了「9 月已有流量、页面写 11 月上线」。
+         * 首次发现的时间交给 firstSeenAt，上线时间由富化阶段的多来源推算决定。
+         */
         firstSeenAt: now,
         collectedAt: now,
         verified: "pending",

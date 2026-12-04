@@ -428,8 +428,26 @@ export interface AITool {
   trancoRank?: number | null;     // 全球排名（Tranco，免费替代）
 
   // 时间
-  launchedAt?: string;            // 上线时间
+  /**
+   * 产品上线时间。
+   *
+   * 注意口径：这是「产品可访问」的时间，不是域名被注册、也不是我们第一次
+   * 看见它的时间。历史数据里混进过 PH post createdAt / GitHub 建仓 / Wayback
+   * 首快照，三者都只是「被看见」，比真实上线晚，会出现「9 月已有流量、
+   * 页面却写 10 月上线」这种自相矛盾。修正由 scripts/admin/fix-launch-dates.ts
+   * 统一做，展示侧 getLaunchedAt 还会再兜一层流量上界。
+   */
+  launchedAt?: string;
   launchedAtEstimated?: boolean;  // 是否推断值
+  /** 推测依据：流量月 / 域名注册 / 存档快照，供详情页说明口径 */
+  launchedAtBasis?: "wayback" | "registered" | "traffic";
+  /**
+   * 展示精度。按月推出来的值（如 "2026-09"）没有具体某天，
+   * 别在页面上渲染成 9 月 1 日。
+   */
+  launchPrecision?: "day" | "month";
+  /** 修正说明，详情页 footer 与后台审计用 */
+  launchNote?: string;
   firstSeenAt: string;
   collectedAt: string;
 

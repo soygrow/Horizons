@@ -70,7 +70,13 @@ export const zh = {
     domainWeight: "域名权重",
     /** 01 第 6 格：DFS 域名权重下线后换成所属国家 */
     country: "所属国家",
-    /** 详情页展示用：产品上线时间（Wayback 首快照） */
+    /**
+     * 详情页展示用：产品上线时间。
+     *
+     * 不是 Wayback 首快照 —— 那是「第一次被存档」，通常晚于真实上线，会造成
+     * 「9 月已有流量、页面写 10 月上线」的矛盾。口径见 lib/tool-fields 的
+     * getLaunchedAt：流量月 / 注册月 / 首个可用快照，取时间线自洽的区间。
+     */
     launchedAt: "上线时间",
     registeredAt: "域名注册",
     snapshot: "数据快照：{period}",

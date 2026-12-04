@@ -1,6 +1,7 @@
 ---
 /** 详情页 Hero + sticky 锚点导航 */
 import Badge from "./Badge.astro";
+import ToolIcon from "../ToolIcon.astro";
 import { getDict } from "../../lib/i18n";
 
 interface Props {
@@ -57,6 +58,8 @@ const NAV = nav ?? DEFAULT_NAV;
     <header class="flex flex-col-reverse gap-8 lg:flex-row lg:items-center lg:gap-14">
       <div class="flex min-w-0 flex-1 flex-col gap-6">
         <div class="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
+          {/* 详情页也要有站点图标，否则一眼看过去只有文字域名 */}
+          <ToolIcon domain={tool.domain} name={tool.name ?? tool.domain} size="md" />
           <h1 class="max-w-full truncate text-3xl font-semibold text-ink">{pageHeading}</h1>
           <a
             href={tool.url}

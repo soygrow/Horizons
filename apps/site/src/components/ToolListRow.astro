@@ -75,7 +75,16 @@ const { tool } = Astro.props;
     {tool.grank !== null ? formatCount(tool.grank) : "—"}
   </div>
 
-  <div class="whitespace-nowrap text-center text-sm text-ink-secondary tabular-nums">
-    {formatDateShort(tool.launchedAt)}
+  <div
+    class="whitespace-nowrap text-center text-sm text-ink-secondary tabular-nums"
+    title={tool.launchPrecision === "month"
+      ? "按最早有流量/注册的月份推定，只精确到月"
+      : tool.launchedEstimated
+        ? "上线时间由现有数据推定，不是官方公布日期"
+        : undefined}
+  >
+    {tool.launchPrecision === "month"
+      ? (tool.launchedAt ?? "").slice(0, 7)
+      : formatDateShort(tool.launchedAt)}
   </div>
 </a>

@@ -221,13 +221,27 @@ export function trendFromMetrics(
 }
 
 /**
- * 上线时间：launchedAt（Wayback 首快照）优先，回退域名注册时间。
- * 注册时间不可信（如 .ai 2017-12 注册局迁移日）时不回退，避免把迁移日当成上线时间。
+ * 上线时间。
+ *
+ * 口径是「产品可访问的时间」，不是域名注册、也不是第一次被我们看见的时间。
+ * 数据侧已经由 fix-launch-dates.ts 统一清洗过，这里再兜一层流量上界：
+ * 只要某个月确实采到了访问量，站点在那个月结束前一定已经上线，所以任何
+ * 晚于该月的 launchedAt 都是错的（典型是 Wayback 首快照滞后）。
+ *
+ * 兜底同样发生在构建产物里，因此历史数据不清洗也不会把矛盾渲染到页面上。
  */
 export function getLaunchedAt(tool: AITool): string | undefined {
-  if (tool.launchedAt) return tool.launchedAt;
-  if (tool.metrics?.registeredAtSuspect) return undefined;
-  return tool.metrics?.registeredAt;
+  const firstTraffic = (tool.trend ?? []).find((p) => p.collected && p.total > 0)?.date.slice(0, 7);
+  const value = tool.launchedAt ?? (tool.metrics?.registeredAtSuspect ? undefined : tool.metrics?.registeredAt);
+  if (!value) return firstTraffic;
+  if (firstTraffic && value.slice(0, 7) > firstTraffic) return firstTraffic;
+  return value;
+}
+
+/** 上线时间的展示精度：按流量月/注册月推出来的值只有月份 */
+export function getLaunchPrecision(tool: AITool, value?: string): "day" | "month" {
+  if (tool.launchPrecision) return tool.launchPrecision;
+  return value && /^\d{4}-\d{2}$/.test(value) ? "month" : "day";
 }
 
 /** 分类中文名（当前仅中文页面使用，英文页面后续补齐） */
