@@ -180,17 +180,20 @@ jobs:
           message: "chore(trends): 自动刷新在榜词指标（${{ steps.publish.outputs.summary }}）"
 
       # 构建读 R2 快照，不认 D1 的实时状态：不导出的话站点还是旧数据。
+      # always()：这一步只读 D1，和产物能不能推上仓库无关。2026-12-04 那次
+      # 推送失败让这里被跳过——库里已是新数据，站点却还是旧的，白跑一轮。
       - name: 导出榜单快照
-        if: steps.publish.outputs.changed == 'true'
+        if: always() && steps.publish.outputs.changed == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
         run: pnpm exec tsx scripts/admin/hydrate-trends.ts --upload-snapshot
 
+      # 同样 always()：站点该更新就得更新，产物入库失败单独红一次就够了。
       # 用默认 GITHUB_TOKEN 提交时 push 不会触发其它 workflow，所以部署要显式 dispatch。
       - name: 触发站点构建
-        if: steps.publish.outputs.changed == 'true'
+        if: always() && steps.publish.outputs.changed == 'true'
         env:
           BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
