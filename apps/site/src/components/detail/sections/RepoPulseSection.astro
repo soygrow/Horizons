@@ -63,13 +63,15 @@ const commitPeak = commit.length ? Math.max(...commit) : 0;
           )
         }
       </div>
-      <p class="mt-2 text-xs leading-relaxed text-ink-muted">
-        {
-          hasSampledGrowth
-            ? "7 天 / 30 天增速只统计每日真实采样，不含回填估算点。"
-            : "曲线为按当前星标反推的示意形状；真实采样满 7 天后，这里会换成 7 天 / 30 天增速。"
-        }
-      </p>
+      {
+        /* 只在有真实采样时解释口径；没有采样时不写"曲线是反推的"这类运维备注，
+           读者看到一条走势线就够，不需要知道数据是怎么来的。 */
+        hasSampledGrowth ? (
+          <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+            7 天 / 30 天增速只统计每日真实采样，不含回填估算点。
+          </p>
+        ) : null
+      }
     </div>
 
     <!-- 提交活跃 -->
@@ -78,7 +80,7 @@ const commitPeak = commit.length ? Math.max(...commit) : 0;
         <h3 class="text-sm font-semibold text-ink">提交活跃（近 52 周）</h3>
         {commit.length ? <span class="text-xs text-ink-secondary">近 4 周 {commitRecent} 次</span> : null}
       </div>
-      <div class="mt-3 flex-1">
+      <div class="mt-3 flex flex-1 flex-col">
         {
           commit.length ? (
             <div class="flex h-32 items-end gap-[2px]">
@@ -91,17 +93,20 @@ const commitPeak = commit.length ? Math.max(...commit) : 0;
               ))}
             </div>
           ) : (
-            <p class="py-8 text-center text-[13px] text-ink-muted">暂无数据</p>
+            /* 撑满剩余高度后居中：原来只有 py-8，卡片被拉高时这段字会贴在顶上 */
+            <div class="flex flex-1 items-center justify-center">
+              <span class="text-[13px] text-ink-muted">暂无数据</span>
+            </div>
           )
         }
       </div>
-      <p class="mt-2 text-xs leading-relaxed text-ink-muted">
-        {
-          commit.length
-            ? `每周一根柱，最高一周 ${commitPeak} 次提交。`
-            : "未采集到提交数据。"
-        }
-      </p>
+      {
+        commit.length ? (
+          <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+            每周一根柱，最高一周 {commitPeak} 次提交。
+          </p>
+        ) : null
+      }
     </div>
   </div>
 </RepoSection>

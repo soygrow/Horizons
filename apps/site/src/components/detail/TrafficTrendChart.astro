@@ -222,6 +222,68 @@ const labelStep = Math.max(1, Math.ceil(points.length / (isStars ? 5 : 8)));
         ),
       )
   }
+
+  {
+    /* 星标走势没有数值标签（420 宽的画布塞不下 30 个数字），
+       改用整列热区 + 纯 CSS 悬停提示：竖线定位、圆点标点、气泡给日期和星标数。
+       每列热区宽度正好等于相邻两点的间距，互不重叠，不写一行 JS。 */
+    isStars &&
+      points.map((p, i) => {
+        const cx = x(i);
+        const cy = y(p.total ?? 0);
+        const slot = points.length > 1 ? plotW / (points.length - 1) / 2 : plotW / 2;
+        const label = `${p.date} · ${formatCount(p.total ?? 0)}`;
+        const tw = Math.round(14 + label.length * 6.2);
+        const tx = Math.min(Math.max(cx - tw / 2, 2), W - tw - 2);
+        const ty = Math.max(cy - 32, 2);
+        return (
+          <g class="group">
+            <rect
+              x={cx - slot}
+              y={PAD.top}
+              width={slot * 2}
+              height={plotH}
+              fill="transparent"
+            />
+            <line
+              x1={cx}
+              x2={cx}
+              y1={PAD.top}
+              y2={H - PAD.bottom}
+              class="stroke-current text-ink-muted opacity-0 transition group-hover:opacity-40"
+              stroke-width="1"
+            />
+            <circle
+              cx={cx}
+              cy={cy}
+              r="3.5"
+              class="fill-primary stroke-surface opacity-0 transition group-hover:opacity-100"
+              stroke-width="1.5"
+            />
+            <g class="pointer-events-none opacity-0 transition group-hover:opacity-100">
+              <rect
+                x={tx}
+                y={ty}
+                width={tw}
+                height="20"
+                rx="4"
+                class="fill-current text-ink"
+                opacity="0.92"
+              />
+              <text
+                x={tx + tw / 2}
+                y={ty + 14}
+                text-anchor="middle"
+                font-size="11"
+                class="fill-current text-canvas"
+              >
+                {label}
+              </text>
+            </g>
+          </g>
+        );
+      })
+  }
 </svg>
 
 <div class="mt-2 flex items-center justify-center gap-5 text-xs text-ink-secondary">
