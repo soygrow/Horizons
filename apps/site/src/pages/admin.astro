@@ -1803,16 +1803,25 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
               <div>
                 <h2 class="text-sm font-semibold">采集榜单</h2>
                 <p class="mt-1 text-xs text-ink-muted">
-                  重算现榜数值并搜索新项目，结果先进入候选池，不会改动线上榜单
+                  重算现榜数值并搜索新项目。「仅采集」结果只进候选池等你审核；「一键更新」采集完自动发布
                 </p>
               </div>
-              <button
-                id="gh-fetch-btn"
-                type="button"
-                class="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                采集榜单
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="gh-fetch-btn"
+                  type="button"
+                  class="rounded-lg border border-border px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  仅采集
+                </button>
+                <button
+                  id="gh-fetch-publish-btn"
+                  type="button"
+                  class="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  一键更新
+                </button>
+              </div>
             </div>
             <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
               <label class="block text-xs font-medium text-ink-secondary">
@@ -2165,6 +2174,14 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                       全选
                     </button>
                   </div>
+                  <button
+                    id="mdl-listed-refresh-all"
+                    type="button"
+                    class="whitespace-nowrap rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                    title="重新采集全部模型：已有条目更新数据，源里新增的模型也会一起入榜"
+                  >
+                    全量更新
+                  </button>
                   <button
                     id="mdl-listed-refresh"
                     type="button"

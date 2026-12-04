@@ -506,29 +506,31 @@ github.get("/publish/preview", async (c) => {
 
 /* -------------------------------- 触发流水线 -------------------------------- */
 
-/** 采集：只写候选池，正式榜不动 */
+/** 采集：只写候选池，正式榜不动；autoPublish=true 时采集完自动发布 */
 github.post("/fetch", async (c) => {
   const cfg = ghConfig(c.env);
   if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
 
   const body = await c.req
-    .json<{ target?: number; refreshCache?: boolean }>()
-    .catch(() => ({}) as { target?: number; refreshCache?: boolean });
+    .json<{ target?: number; refreshCache?: boolean; autoPublish?: boolean }>()
+    .catch(() => ({}) as { target?: number; refreshCache?: boolean; autoPublish?: boolean });
 
   /* 容量卡在 500-3000：低于 500 不像榜，高于 3000 时 59MB 的正式榜会涨到失控 */
   const target = Math.min(Math.max(Number(body.target ?? DEFAULT_TARGET) || DEFAULT_TARGET, 500), 3000);
   const refreshCache = body.refreshCache === true;
+  const autoPublish = body.autoPublish === true;
 
   try {
     const run = await dispatchWorkflow(cfg, FETCH_WORKFLOW, {
       target: String(target),
       refresh_cache: refreshCache ? "1" : "0",
+      auto_publish: autoPublish ? "1" : "0",
     });
-    await insertJob(c.env, "fetch", { target, refreshCache }, run, null);
-    return c.json({ ok: true, run, target, refreshCache });
+    await insertJob(c.env, "fetch", { target, refreshCache, autoPublish }, run, null);
+    return c.json({ ok: true, run, target, refreshCache, autoPublish });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    await insertJob(c.env, "fetch", { target, refreshCache }, null, msg);
+    await insertJob(c.env, "fetch", { target, refreshCache, autoPublish }, null, msg);
     return c.json({ error: "dispatch_failed", detail: msg }, 502);
   }
 });

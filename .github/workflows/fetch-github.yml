@@ -1,9 +1,14 @@
 name: Fetch GitHub Board (staging)
 
-# 后台「采集」按钮的落点。
+# 后台「采集 / 仅采集」按钮的落点。
 #
-# 只把候选写进 content/github-staging.json 等人工审核，
+# 默认只把候选写进 content/github-staging.json 等人工审核，
 # **不碰** content/github.json —— 线上榜单不会有任何变化。
+#
+# 唯一的例外是 auto_publish=1（后台「一键更新」）：采集跑完会自己派发
+# publish-github.yml，把这一池候选发进正式榜。那条路径存在的原因是全量
+# 采集要 50 分钟，跑完还让人回来点一次发布，等于把两段长任务拆成两个
+# 「守着屏幕」的节点。
 #
 # 为什么要用 PAT：全量采集要打 700+ 次搜索接口，再加上补 README 的请求，
 # 远超默认 GITHUB_TOKEN 的每小时 1000 次限额。ADMIN_BOT_TOKEN 是 5000/小时。
@@ -23,6 +28,10 @@ on:
         description: "定向重采：owner/repo，逗号分隔；留空 = 全量采集。填了就只抓这些仓库的数值，不跑搜索"
         required: false
         default: ""
+      auto_publish:
+        description: "1 = 采集完直接发布（跳过人工审核，后台「一键更新」用这条路径）"
+        required: false
+        default: "0"
 
 concurrency:
   group: fetch-github
@@ -124,3 +133,36 @@ jobs:
         with:
           paths: content/github-staging.json
           message: "chore(github): 采集待发布候选 ${{ steps.cand.outputs.n }} 个（合格池 ${{ steps.cand.outputs.t }} 条）"
+
+      # 后台「一键更新」的落点：采集完接着把候选发布进正式榜，不用人工再点一次。
+      #
+      # 必须放在「提交候选池」之后 —— publish-github 是 checkout main 后读
+      # content/github-staging.json 的，候选还没推上去就派发，它会读到上一轮的旧池子。
+      #
+      # 候选为 0 时不派发：publish 脚本对空池没有意义，只会白烧一次 runner。
+      # 采集失败时也不派发（if: success()），避免把半截数据发上去。
+      - name: 自动发布（auto_publish=1 时）
+        if: success() && inputs.auto_publish == '1'
+        env:
+          BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          CANDIDATES: ${{ steps.cand.outputs.n }}
+        run: |
+          if [ -z "${CANDIDATES}" ] || [ "${CANDIDATES}" = "0" ]; then
+            echo "::notice::候选池为空，跳过自动发布"
+            exit 0
+          fi
+          set +e
+          resp=$(curl -sS -w '\n%{http_code}' -X POST \
+            -H "Authorization: Bearer ${BOT_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/publish-github.yml/dispatches" \
+            -d "{\"ref\":\"main\",\"inputs\":{\"incoming\":\"${CANDIDATES}\",\"patch\":\"1\"}}")
+          code=$(echo "$resp" | tail -1)
+          echo "$resp" | head -c 400
+          echo
+          if [ "$code" != "204" ]; then
+            echo "::error::自动发布派发失败（HTTP ${code}），候选池已提交，请到后台上方手动点「更新榜单」"
+            exit 1
+          fi
+          echo "::notice::已请求 Publish GitHub Board（候选 ${CANDIDATES} 个）"

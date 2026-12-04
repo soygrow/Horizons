@@ -362,7 +362,7 @@ function renderOverview(data: Overview): void {
 function renderJobs(jobs: Job[]): void {
   const box = $("gh-jobs");
   if (!jobs.length) {
-    box.innerHTML = `<p class="px-4 py-4 text-xs text-ink-muted">还没有任务。点上面的「采集」会在这里显示进度。</p>`;
+    box.innerHTML = `<p class="px-4 py-4 text-xs text-ink-muted">还没有任务。点上面的「仅采集」或「一键更新」会在这里显示进度。</p>`;
     return;
   }
 
@@ -377,7 +377,8 @@ function renderJobs(jobs: Job[]): void {
       const params = (() => {
         try {
           const p = JSON.parse(job.params) as Record<string, unknown>;
-          if (job.kind === "fetch") return `目标 ${p.target ?? "?"} 条${p.refreshCache ? " · 强制重搜" : ""}`;
+          if (job.kind === "fetch")
+            return `目标 ${p.target ?? "?"} 条${p.refreshCache ? " · 强制重搜" : ""}${p.autoPublish ? " · 采完自动发布" : ""}`;
           if (job.kind === "refresh") return `定向重采 ${p.count ?? "?"} 个仓库`;
           return `合并 ${p.incoming ?? "?"} 个候选 · 更新 ${p.updates ?? 0} 条${p.patch ? " · 增量" : ""}`;
         } catch {
@@ -948,31 +949,60 @@ function bind(): void {
 
   const updateHint = (): void => {
     const n = Number(target.value) || 2000;
-    hint.textContent = `目标 ${n} 条 · 149 个搜索词 × 5 页，全量约 45–60 分钟；3 小时缓存内增量只补新页，会快很多｜结果只进候选池`;
+    hint.textContent = `目标 ${n} 条 · 149 个搜索词 × 5 页，采集约 45–60 分钟；一键更新再加发布约 20–40 分钟`;
   };
   target.addEventListener("input", updateHint);
   refresh.addEventListener("change", updateHint);
   updateHint();
 
-  $("gh-fetch-btn").addEventListener("click", async () => {
-    const btn = $("gh-fetch-btn") as HTMLButtonElement;
+  /**
+   * 提交采集。两个按钮共用同一套参数，只差 autoPublish。
+   *
+   * autoPublish=true 是「一键更新」：workflow 采集成功后自己派发发布，
+   * 中间不再给人看候选池的机会，所以点之前先确认一次。
+   */
+  const submitFetch = async (
+    btn: HTMLButtonElement,
+    label: string,
+    autoPublish: boolean,
+  ): Promise<void> => {
     const n = Math.min(Math.max(Math.round(Number(target.value) || 2000), 500), 3000);
     if (n !== Number(target.value)) target.value = String(n);
+    if (autoPublish) {
+      const ok = window.confirm(
+        [
+          "一键更新会在采集完成后自动发布进正式榜，中途不再给你审核候选池的机会。",
+          "",
+          `全量约 1–2 小时：采集 45–60 分钟，发布 20–40 分钟（含补中文情报与站点重建）。`,
+          "开始后不能从后台叫停，只能去 Actions 取消。",
+          "",
+          "确定继续？",
+        ].join("\n"),
+      );
+      if (!ok) return;
+    }
     btn.disabled = true;
     btn.textContent = "提交中…";
     try {
-      await apiPost("/github/fetch", { target: n, refreshCache: refresh.checked });
+      await apiPost("/github/fetch", { target: n, refreshCache: refresh.checked, autoPublish });
       btn.textContent = "已提交";
       void loadJobs();
       window.setTimeout(() => {
         btn.disabled = false;
-        btn.textContent = "采集榜单";
+        btn.textContent = label;
       }, 4000);
     } catch (e) {
       btn.disabled = false;
-      btn.textContent = "采集榜单";
+      btn.textContent = label;
       window.alert(`提交失败：${e instanceof Error ? e.message : String(e)}`);
     }
+  };
+
+  $("gh-fetch-btn").addEventListener("click", () => {
+    void submitFetch($("gh-fetch-btn") as HTMLButtonElement, "仅采集", false);
+  });
+  $("gh-fetch-publish-btn").addEventListener("click", () => {
+    void submitFetch($("gh-fetch-publish-btn") as HTMLButtonElement, "一键更新", true);
   });
 
   $("gh-staging-refresh").addEventListener("click", reloadAll);
