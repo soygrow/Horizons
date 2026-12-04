@@ -231,9 +231,19 @@ export async function trendsGet(
           continue;
         }
       }
+      /*
+       * 这里原本写着 `cookieHeader = ""`（下次换一个 cookie）。那句话是错的：
+       * 唯一的 cookie 来源是环境变量/落盘，置空之后 restoreCookie() 又被
+       * sessionChecked 挡在循环外，等于**永久**变成匿名请求。
+       *
+       * 实测（trends-probe，10 个出口 + 直连）：匿名请求在任何出口上都是 429，
+       * 带 cookie 才是 200。所以清空 cookie 会把一次偶发限流放大成整轮报废——
+       * 日志会连续打印「批量 429 → 已换到出口 X」，看似在换 IP，实际是拿爱
+       * 匿名身份挨个撞墙，换到第 10 个也不会好。
+       *
+       * 429 只说明「这次太快」，该做的是退避或换出口，绝不能丢会话。
+       */
       if (res.status === 429) {
-        cookieHeader = ""; // 下次换一个 cookie
-        // 有多个出口就直接换 IP（cookie 与 IP 都会影响限流判定）
         const from = exitLabel();
         if (rotateProxy()) {
           throw new RateLimitError(`429 @ ${from}，已切换出口到 ${exitLabel()}`);

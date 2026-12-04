@@ -103,8 +103,11 @@ jobs:
           # 有会话就不必再打最容易触发机器人判定的 explore 页，
           # 接口层对「带 NID 的老会话」宽松得多。没配也能跑，只是更容易 429。
           TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}
-          TRENDS_DELAY_MIN: "5000"
-          TRENDS_DELAY_MAX: "13000"
+          # 批间 8–16 秒（原 5–13）：367 词 74 批约 17 分钟，仍有充足余量。
+          # /trends/api/explore 每次都要打一次，它是限流最紧的端点，
+          # 放慢一点换来的是一轮跑完，而不是撞 429 后反复回队列。
+          TRENDS_DELAY_MIN: "8000"
+          TRENDS_DELAY_MAX: "16000"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
