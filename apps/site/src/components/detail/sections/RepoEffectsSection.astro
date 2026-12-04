@@ -1,5 +1,5 @@
 ---
-/** 03 能有什么效果 + 护城河 */
+/** 04 能有什么效果 + 护城河 */
 import RepoSection from "../RepoSection.astro";
 
 interface Props {
@@ -10,7 +10,7 @@ const { insight } = Astro.props;
 const effects: any[] = insight?.effects ?? [];
 ---
 
-<RepoSection no="03" title="能有什么效果" desc="可量化的预期，帮助你判断值不值得做">
+<RepoSection no="04" title="能有什么效果" desc="可量化的预期，帮助你判断值不值得做">
   <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
     {
       effects.map((e) => (

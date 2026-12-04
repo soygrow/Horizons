@@ -1,0 +1,100 @@
+---
+/** 02 星标和活跃度：星标走势 + 提交节奏，并排一行 */
+import RepoSection from "../RepoSection.astro";
+import TrafficTrendChart from "../TrafficTrendChart.astro";
+import { starsPerDay } from "../../../lib/repo";
+
+interface Props {
+  repo: Record<string, any>;
+  growth7: number | null;
+  growth30: number | null;
+  points: { date: string; total: number; organic: number }[];
+  commit: number[];
+}
+
+const { repo, growth7, growth30, points, commit } = Astro.props;
+
+const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%` : "—");
+const perDay = starsPerDay(repo);
+const perDayText =
+  perDay === null ? "—" : `+${perDay >= 10 ? Math.round(perDay) : perDay >= 1 ? perDay.toFixed(1) : perDay.toFixed(2)}`;
+const hasSampledGrowth = growth7 !== null || growth30 !== null;
+
+const commitRecent = commit.slice(-4).reduce((a, b) => a + b, 0);
+const commitPeak = commit.length ? Math.max(...commit) : 0;
+---
+
+<RepoSection no="02" title="星标和活跃度" desc="星标走势看热度有没有在涨，提交节奏看它还在不在维护">
+  <div class="grid gap-3 md:grid-cols-2">
+    <!-- 星标走势 -->
+    <div class="rounded-xl border border-border bg-surface-2/40 p-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <h3 class="text-sm font-semibold text-ink">星标走势（近 30 天）</h3>
+        {
+          hasSampledGrowth ? (
+            <div class="flex gap-2.5 text-xs">
+              <span class={growth7 !== null && growth7 >= 0 ? "text-emerald-500" : "text-ink-muted"}>
+                7 天 {growthText(growth7)}
+              </span>
+              <span class={growth30 !== null && growth30 >= 0 ? "text-emerald-500" : "text-ink-muted"}>
+                30 天 {growthText(growth30)}
+              </span>
+            </div>
+          ) : (
+            <span class="text-xs text-ink-secondary" title="每日真实采样不足 7 天，暂用全周期日均">
+              日均 {perDayText} 星/天
+            </span>
+          )
+        }
+      </div>
+      <div class="mt-3">
+        {
+          points.length >= 2 ? (
+            <TrafficTrendChart points={points} variant="stars" />
+          ) : (
+            <p class="py-8 text-center text-[13px] text-ink-muted">趋势积累中</p>
+          )
+        }
+      </div>
+      <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+        {
+          hasSampledGrowth
+            ? "7 天 / 30 天增速只统计每日真实采样，不含回填估算点。"
+            : "曲线为按当前星标反推的示意形状；真实采样满 7 天后，这里会换成 7 天 / 30 天增速。"
+        }
+      </p>
+    </div>
+
+    <!-- 提交活跃 -->
+    <div class="flex flex-col rounded-xl border border-border bg-surface-2/40 p-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <h3 class="text-sm font-semibold text-ink">提交活跃（近 52 周）</h3>
+        {commit.length ? <span class="text-xs text-ink-secondary">近 4 周 {commitRecent} 次</span> : null}
+      </div>
+      <div class="mt-3 flex-1">
+        {
+          commit.length ? (
+            <div class="flex h-32 items-end gap-[2px]">
+              {commit.map((v) => (
+                <div
+                  title={`${v} 次提交`}
+                  class="flex-1 rounded-sm bg-primary/60"
+                  style={`height: ${Math.max(4, (v / Math.max(commitPeak, 1)) * 100)}%`}
+                />
+              ))}
+            </div>
+          ) : (
+            <p class="py-8 text-center text-[13px] text-ink-muted">暂无数据</p>
+          )
+        }
+      </div>
+      <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+        {
+          commit.length
+            ? `每周一根柱，最高一周 ${commitPeak} 次提交。`
+            : "未采集到提交数据。"
+        }
+      </p>
+    </div>
+  </div>
+</RepoSection>

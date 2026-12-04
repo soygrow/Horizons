@@ -3,6 +3,7 @@
 import Base from "../../../layouts/Base.astro";
 import RepoHero from "../../../components/detail/RepoHero.astro";
 import RepoIdeasSection from "../../../components/detail/sections/RepoIdeasSection.astro";
+import RepoPulseSection from "../../../components/detail/sections/RepoPulseSection.astro";
 import RepoStepsSection from "../../../components/detail/sections/RepoStepsSection.astro";
 import RepoEffectsSection from "../../../components/detail/sections/RepoEffectsSection.astro";
 import RepoRiskSection from "../../../components/detail/sections/RepoRiskSection.astro";
@@ -91,20 +92,13 @@ const toneClass = (tone?: string) =>
     <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div class="space-y-5">
         <RepoIdeasSection insight={ins} derivative={repo.derivative} />
+        <RepoPulseSection repo={repo} growth7={growth7} growth30={growth30} points={points} commit={commit} />
         <RepoStepsSection insight={ins} />
         <RepoEffectsSection insight={ins} />
         <RepoRiskSection insight={ins} />
       </div>
 
-      <RepoAside
-        repo={repo}
-        derived={derived}
-        growth7={growth7}
-        growth30={growth30}
-        points={points}
-        languages={languages}
-        commit={commit}
-      />
+      <RepoAside repo={repo} derived={derived} languages={languages} />
     </div>
   </div>
 </Base>

@@ -1,5 +1,5 @@
 ---
-/** 02 怎么做：阶段概览 + 时间轴 */
+/** 03 怎么做：阶段概览 + 时间轴 */
 import RepoSection from "../RepoSection.astro";
 
 interface Props {
@@ -20,7 +20,7 @@ const PHASE_ORDER = ["验证", "起步", "变现", "增长"];
 const phases = PHASE_ORDER.map((p) => ({ p, n: steps.filter((s) => s.phase === p).length })).filter((x) => x.n > 0);
 ---
 
-<RepoSection no="02" title="怎么做" desc="按阶段推进：先验证，再起步，然后变现与增长">
+<RepoSection no="03" title="怎么做" desc="按阶段推进：先验证，再起步，然后变现与增长">
   {
     steps.length ? (
       <div class="space-y-4">

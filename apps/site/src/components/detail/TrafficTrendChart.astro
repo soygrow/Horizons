@@ -26,18 +26,26 @@ const isStars = variant === "stars";
 /**
  * 画布尺寸按实际展示宽度选。
  *
- * stars 变体只出现在详情页右栏（约 340px 宽）。原来沿用 760 的 viewBox，
- * 按容器等比缩到 0.45 倍后，11px 字号在屏幕上只剩 5px——这就是「文字太小
- * 看不清」的原因，调 font-size 治不了。改成 340 宽后缩放接近 1:1，字号才
- * 是真实字号。
+ * 不能拿 760 的画布塞进窄容器：等比缩到 0.45 倍后，11px 字号在屏幕上只剩
+ * 5px，调 font-size 治不了。stars 变体现在独占左侧半行（约 420px），画布
+ * 跟着调到 420，缩放接近 1:1，字号才是真实字号。
  */
-const W = isStars ? 340 : 760;
-const H = isStars ? 176 : 260;
+const W = isStars ? 420 : 760;
+const H = isStars ? 200 : 260;
 const PAD = isStars
-  ? { top: 12, right: 8, bottom: 24, left: 40 }
+  ? { top: 14, right: 10, bottom: 26, left: 42 }
   : { top: 16, right: 16, bottom: 28, left: 48 };
 const FONT = isStars ? 12 : 11;
 const TICK_RATIOS = isStars ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1];
+
+/**
+ * 横轴日期标签。
+ *
+ * traffic 是月度点（2026-10），保留年份才能分清跨年；stars 是日度点
+ * （2026-10-01），带年份会变成 26/10-01 这种 8 字符的长标签，420 宽里
+ * 六个就互相压住了 —— 只留「月/日」5 个字符。
+ */
+const xLabel = (d: string) => (isStars ? d.slice(5) : d.slice(2)).replace("-", "/");
 
 const niceMax = (v: number): number => {
   if (v <= 0) return 1;
@@ -123,8 +131,8 @@ const areaOf = (coords: { x: number; y: number }[]): string =>
     : "";
 
 const yTicks = TICK_RATIOS.map((r) => r * yMax);
-/* stars 画布更窄，横轴最多放 6 个日期标签，再多会互相压住 */
-const labelStep = Math.max(1, Math.ceil(points.length / (isStars ? 6 : 8)));
+/* 标签数按「画布宽度 ÷ 最小标签间距」定，stars 的 plot 约 368px 放 6 个足够 */
+const labelStep = Math.max(1, Math.ceil(points.length / (isStars ? 5 : 8)));
 ---
 
 <svg viewBox={`0 0 ${W} ${H}`} class="h-auto w-full" role="img" aria-label={isStars ? "星标趋势图" : "流量趋势图"}>
@@ -145,15 +153,13 @@ const labelStep = Math.max(1, Math.ceil(points.length / (isStars ? 6 : 8)));
           y={y(tick) + 4}
           text-anchor="end"
           class="fill-current text-ink-muted"
-          font-size={FONT}
-        >
-          {formatCount(Math.round(tick))}
-        </text>
+          font-size={FONT}>{formatCount(Math.round(tick))}</text>
       </g>
     ))
   }
 
   {
+    /* 待累积月份：月份照标（读者要知道横轴有这一格），但压暗表示无数据 */
     points.map((p, i) =>
       i % labelStep === 0 || i === points.length - 1 ? (
         <text
@@ -162,11 +168,7 @@ const labelStep = Math.max(1, Math.ceil(points.length / (isStars ? 6 : 8)));
           text-anchor="middle"
           class="fill-current text-ink-muted"
           font-size={FONT}
-          /* 待累积月份：月份照标（读者要知道横轴有这一格），但压暗表示无数据 */
-          opacity={flags[i] ? "0.4" : undefined}
-        >
-          {p.date.slice(2).replace("-", "/")}
-        </text>
+          opacity={flags[i] ? "0.4" : undefined}>{xLabel(p.date)}</text>
       ) : null,
     )
   }
@@ -194,7 +196,7 @@ const labelStep = Math.max(1, Math.ceil(points.length / (isStars ? 6 : 8)));
               x={c.x}
               y={Math.max(c.y - 6, PAD.top + 8)}
               text-anchor="middle"
-              font-size="10"
+              font-size="11"
               class="fill-current text-ink-secondary"
             >
               {formatCount(c.v)}
