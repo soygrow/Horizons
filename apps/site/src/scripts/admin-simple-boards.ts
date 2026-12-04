@@ -401,11 +401,11 @@ function renderListed(): void {
     refreshBtn.textContent = refreshInFlight ? "提交中…" : n > 0 ? `更新选中（${n}）` : "更新选中";
   }
 
-  const allBtn = $("mdl-listed-refresh-all") as HTMLButtonElement | null;
-  if (allBtn) {
-    allBtn.disabled = refreshInFlight || refreshAllInFlight;
-    allBtn.textContent = refreshAllInFlight ? "提交中…" : "全量更新";
-  }
+  /* 「采集与发布」卡片和「线上榜单」工具条各有一个全量更新，状态必须一致 */
+  collectAllButtons().forEach((b) => {
+    b.disabled = refreshInFlight || refreshAllInFlight;
+    b.textContent = refreshAllInFlight ? "提交中…" : "全量更新";
+  });
 }
 
 /** 这一行属于哪天（YYYY-MM-DD），和「更新时间」列、下拉项同一口径 */
@@ -521,6 +521,28 @@ function setListedStatus(text: string, tone: "idle" | "busy" | "ok" | "bad"): vo
 }
 
 /**
+ * 采集卡片的提交结果。
+ *
+ * 和榜单面板那条分开：两个入口各点各的，结果就出在各自按钮下面 ——
+ * 站在「采集与发布」点全量更新，却把结果写进「线上榜单」的隐藏面板，
+ * 等于点了没反应。
+ */
+function setCollectStatus(text: string, tone: "idle" | "busy" | "ok" | "bad"): void {
+  const el = $("mdl-collect-status");
+  if (!el) return;
+  el.innerHTML = text;
+  el.className =
+    "mt-3 text-xs " +
+    (tone === "bad"
+      ? "text-red-600"
+      : tone === "ok"
+        ? "text-emerald-600"
+        : tone === "busy"
+          ? "text-amber-600"
+          : "text-ink-muted");
+}
+
+/**
  * 定向刷新是否在提交中。
  *
  * 派发 workflow 是一次网络往返，连点两下就会派发两次采集任务；而且成功
@@ -557,6 +579,8 @@ async function refreshModels(keys: string[], opts: { keepSelection?: boolean } =
   }
 
   refreshInFlight = true;
+  /* 全量更新的两个入口一起置灰：两边互斥，别让人以为能同时派发两次采集 */
+  collectAllButtons().forEach((b) => (b.disabled = true));
   const idleLabel = btn?.textContent ?? "更新选中";
   if (btn) {
     btn.disabled = true;
@@ -588,7 +612,15 @@ async function refreshModels(keys: string[], opts: { keepSelection?: boolean } =
     rowBtns.forEach((b) => (b.disabled = false));
   } finally {
     refreshInFlight = false;
+    collectAllButtons().forEach((b) => (b.disabled = false));
   }
+}
+
+/** 「采集与发布」卡片和「线上榜单」工具条各有一个全量更新按钮，共用一套提交逻辑 */
+function collectAllButtons(): HTMLButtonElement[] {
+  return ["mdl-collect-all", "mdl-listed-refresh-all"]
+    .map((id) => $(id) as HTMLButtonElement | null)
+    .filter((el): el is HTMLButtonElement => el !== null);
 }
 
 /**
@@ -604,10 +636,13 @@ async function refreshAllModels(): Promise<void> {
   if (!window.confirm("将重新采集全部模型：已有条目更新数据，源里新增的模型也会一起入榜。继续？")) return;
 
   refreshAllInFlight = true;
-  const allBtn = $("mdl-listed-refresh-all") as HTMLButtonElement | null;
   const btn = $("mdl-listed-refresh") as HTMLButtonElement | null;
-  if (allBtn) allBtn.disabled = true;
   if (btn) btn.disabled = true;
+  collectAllButtons().forEach((b) => {
+    b.disabled = true;
+    b.textContent = "提交中…";
+  });
+  setCollectStatus("正在提交全量更新（更新所有条目 + 抓取新模型）…", "busy");
   setListedStatus("正在提交全量更新（更新所有条目 + 抓取新模型）…", "busy");
 
   try {
@@ -615,14 +650,15 @@ async function refreshAllModels(): Promise<void> {
     const link = res.run?.url
       ? ` · <a class="underline" href="${esc(res.run.url)}" target="_blank" rel="noreferrer">查看运行</a>`
       : "";
-    setListedStatus(
-      `已提交全量更新：所有条目会重新采集，新模型跑完后出现在榜单里${link}`,
-      "ok",
-    );
-    /* 全量采集比定向刷新慢，多轮询一会儿；结束时会把榜单重新拉一遍 */
-    pollModels(36);
+    const done = `已提交全量更新：所有条目会重新采集，新模型跑完后出现在榜单里${link}`;
+    setCollectStatus(done, "ok");
+    setListedStatus(done, "ok");
+    /* 采集 + 合并 + 重建站点，整条链路比定向刷新长，轮询 5 分钟；结束时会把榜单重新拉一遍 */
+    pollModels(60);
   } catch (e) {
-    setListedStatus(`全量更新提交失败：${esc(msg(e))}`, "bad");
+    const fail = `全量更新提交失败：${esc(msg(e))}`;
+    setCollectStatus(fail, "bad");
+    setListedStatus(fail, "bad");
   } finally {
     refreshAllInFlight = false;
     /* 重渲染把两个按钮的可用状态还原（定向刷新按勾选数决定） */
@@ -768,6 +804,8 @@ export function mountAdminModels(): void {
     else allKeys.forEach((k) => modelsState.selected.add(k));
     renderListed();
   });
+
+  $("mdl-collect-all")?.addEventListener("click", () => void refreshAllModels());
 
   $("mdl-listed-refresh-all")?.addEventListener("click", () => void refreshAllModels());
 
