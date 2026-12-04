@@ -178,9 +178,15 @@ async function bootstrapCookie(force = false): Promise<void> {
   if (!force && restoreCookie()) return;
   const info = await fetchCookie();
   // 页面都打不开就没有会话可言，硬着头皮打 api 只是给封禁加码
+  /*
+   * 走到这里说明环境变量和落盘都没有会话，只能现取。
+   * 体检结论：不带 cookie 时**任何出口**的接口都是 429，所以这句报错必须
+   * 指向会话而不是 IP——否则下次 cookie 过期，看日志的人又去买代理。
+   */
   if (info.status !== 200 || info.blocked) {
     throw new ExitUnusableError(
-      `explore 页${info.blocked ? "被验证页拦截" : `返回 ${info.status}`}（${exitLabel()}）`,
+      `explore 页${info.blocked ? "被验证页拦截" : `返回 ${info.status}`}（${exitLabel()}），`
+        + "且本地没有可用会话：不带 cookie 时换哪个出口都是 429，补 TRENDS_COOKIE 才有解",
     );
   }
   if (!info.nid && !warnedNoNid) {
