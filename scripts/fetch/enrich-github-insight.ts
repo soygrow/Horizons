@@ -109,8 +109,25 @@ const ZH_FIX: [RegExp, string][] = [
   [/\bDemo\b/gi, "演示"],
 ];
 
+/**
+ * 汉字之间不该有空格。
+ *
+ * 模型写中文时会给英文缩写左右留出中英混排的空隙（"调用其 API 执行"），
+ * 换成中文后空格就落在两个汉字中间 —— "调用其 接口 执行"。读起来像断句，
+ * 而这种空格在中文排版里是错的。存量 1505 条里有 1222 条（81%）中招：
+ * buildIdeas 56%、buildSteps 54%、risks 36%、costToMvp 30%。
+ *
+ * 只收「汉字/中文标点 + 空白 + 汉字/中文开标点」这一种，中英之间该保留的
+ * 空格（"Python 脚本"、"LangChain 集成"）不受影响。
+ */
+const ZH_GAP = /([\u4e00-\u9fa5，。；：！？、）】」》])\s+(?=[\u4e00-\u9fa5（【「《])/g;
+
+function tidyZhSpace(s: string): string {
+  return s.replace(ZH_GAP, "$1");
+}
+
 function zhText(s: string): string {
-  return ZH_FIX.reduce((acc, [re, to]) => acc.replace(re, to), s);
+  return tidyZhSpace(ZH_FIX.reduce((acc, [re, to]) => acc.replace(re, to), s));
 }
 
 /** 递归把情报里残留的英文缩写替换为中文 */
