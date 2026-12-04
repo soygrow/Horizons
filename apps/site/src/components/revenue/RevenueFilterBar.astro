@@ -78,11 +78,9 @@ const field = "flex flex-col gap-1 text-xs text-ink-muted";
 const sel =
   "h-9 rounded-lg border border-border bg-surface px-2.5 text-sm text-ink-secondary transition focus:border-primary focus:outline-none";
 
-// 分类胶囊平均排成两行：一行拉到整幅宽度会有很长的空白尾巴，
-// 两行看起来更像一组可选项，也不会因为多一个分类就单独折出一行。
+// 分类胶囊排成一行：12 个标签总宽约 890px，桌面端（内容区 976px 起）放得下，
+// 只剩一点点右侧留白，比两行省 40px 高度；窄屏仍交给 flex-wrap 自动折。
 const pills = [{ value: "", label: "全部" }, ...categories.map((c) => ({ value: c, label: categoryLabel(c) }))];
-const cut = Math.ceil(pills.length / 2);
-const pillRows = [pills.slice(0, cut), pills.slice(cut)].filter((r) => r.length > 0);
 ---
 
 <form method="get" action={basePath} class="mt-6 space-y-4">
@@ -117,20 +115,18 @@ const pillRows = [pills.slice(0, cut), pills.slice(cut)].filter((r) => r.length 
     ) : null}
   </div>
 
-  <div class="space-y-2">
-    {pillRows.map((row) => (
-      <div class="flex flex-wrap gap-2">
-        {row.map((p) => (
-          <a
-            href={catHref(p.value)}
-            class:list={[pill, state.cat === p.value ? pillOn : pillOff]}
-            aria-current={state.cat === p.value ? "true" : undefined}
-          >
-            {p.label}
-          </a>
-        ))}
-      </div>
-    ))}
+  <div class="flex flex-wrap items-center gap-1.5">
+    {
+      pills.map((p) => (
+        <a
+          href={catHref(p.value)}
+          class:list={[pill, state.cat === p.value ? pillOn : pillOff]}
+          aria-current={state.cat === p.value ? "true" : undefined}
+        >
+          {p.label}
+        </a>
+      ))
+    }
   </div>
 
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
