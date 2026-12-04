@@ -14,7 +14,7 @@ const { title, param, options, current } = Astro.props;
   <span class="font-medium whitespace-nowrap">{title}</span>
   <select
     data-filter={param}
-    class="min-w-0 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-ink-secondary focus:border-primary focus:outline-none"
+    class="min-w-[5.5rem] rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-ink-secondary focus:border-primary focus:outline-none"
   >
     {options.map((o) => <option value={o.value} selected={o.value === current}>{o.label}</option>)}
   </select>

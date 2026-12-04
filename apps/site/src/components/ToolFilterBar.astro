@@ -51,7 +51,10 @@ const regOptions = [
 ---
 
 <div class="mt-6 space-y-4">
-  <SearchInput value={current.q ?? ""} action="/tools" local />
+  {/* max-w-md 太窄，在 1280 的内容区里像个小标签；定格在 xl（576px）与筛选行视觉等重 */}
+  <div class="max-w-xl">
+    <SearchInput value={current.q ?? ""} action="/tools" local fluid />
+  </div>
 
   <div class="flex flex-wrap gap-2">
     <button
@@ -82,8 +85,11 @@ const regOptions = [
     ))}
   </div>
 
-  {/* 四个筛选一行：md 起均分四列，窄屏退回两列，标签与下拉在 FilterSelect 内部同行 */}
-  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+  {/*
+    四个筛选排一行：按内容自然宽度排列，不再 grid 均分 ——
+    均分会把「月访问量」和「上线时间」推到两头，中间空出一大片，下拉本身又缩得只剩「全部」两个字。
+  */}
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
     <FilterSelect title="月访问量" param="visits" options={visitOptions} current={current.visits ?? "all"} />
     <FilterSelect title="环比增长" param="growth" options={growthOptions} current={current.growth ?? "all"} />
     <FilterSelect title="自然搜索占比" param="org" options={orgOptions} current={current.org ?? "all"} />
