@@ -193,13 +193,18 @@ const stats8 = [
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
       {
         stats8.map((s) => (
-          <div class="flex flex-col gap-0.5 rounded-lg border border-border bg-surface px-3 py-2.5">
+          <div class="flex flex-col gap-0.5 rounded-lg border border-border bg-surface px-2.5 py-2.5">
             <span class="truncate text-[11px] text-ink-muted" title={s.label}>
               {s.label}
             </span>
+            {/*
+              数值与 AI 工具详情页同一套 formatNum 口径（月访问量 31,237,432、
+              自然搜索 3,935,916），这里只把字号按列宽收一点，
+              保证 8 列时 7804 万这种长数字也整段显示、不出现省略号。
+            */}
             <span
               class:list={[
-                "truncate text-lg font-semibold tabular-nums",
+                "truncate text-[15px] font-semibold tabular-nums xl:text-lg",
                 s.tone ?? (s.value ? "text-ink" : "text-ink-muted"),
               ]}
               title={String(s.value ?? "—")}
