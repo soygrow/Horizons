@@ -34,6 +34,8 @@ let requested: Channel | null = null;
 let fellBack = false;
 /** 兜底通道连续失败的次数：Apify 自己也挂了就别再往它身上送 */
 let apifyFailStreak = 0;
+/** 显式指定 Apify 时的软失败计数（超时/抖动），容忍两批再整轮放弃 */
+let apifySoftFailures = 0;
 /** 兜底彻底不可用（token 失效等）：本轮回退 Google，不再尝试降级 */
 let fallbackDisabled = false;
 
@@ -76,13 +78,26 @@ function channelBroken(e: unknown): boolean {
 async function route<T>(label: string, call: (c: Channel) => Promise<T>): Promise<T> {
   if (current() === "apify") {
     try {
-      return await call("apify");
+      const out = await call("apify");
+      apifySoftFailures = 0;
+      return out;
     } catch (e) {
       /*
-       * 显式选了 Apify，第一个请求就失败——不管是 token 失效、额度耗尽
-       * 还是网络不通，都说明这条路这一轮走不通。继续硬扛只会让整轮 0 成功，
-       * 而用户点「更新」要的是「这轮跑出数据」，不是「证明 Apify 确实挂了」。
+       * 硬错误（token 失效 / 额度耗尽 / Actor 下架）重试多少次都一样，直接放弃。
+       *
+       * 软失败（run 超时、网络抖动、actor 临时故障）先容忍两批：社区 actor
+       * 首次调用要 build 镜像，那是一次性成本，下一批通常就快了。这类失败
+       * 只把**本批**交给 Google，通道指针不动，下一批继续试 Apify——
+       * 一旦第一批超时就把整轮钉死在 Google，等于永远用不上这条通道。
        */
+      if (!(e instanceof apify.ApifyUnavailableError) && apifySoftFailures < 2) {
+        apifySoftFailures++;
+        console.warn(
+          `[trends] Apify 本批失败（${msgOf(e)}），本批改走 Google，`
+            + `下一批再试（连续 ${apifySoftFailures}/2 次）`,
+        );
+        return await call("google");
+      }
       fallbackDisabled = true;
       channel = "google";
       requested = "google";

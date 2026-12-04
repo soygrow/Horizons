@@ -19,15 +19,24 @@ import {
   type InterestResult,
   type TrendingRssItem,
 } from "./google-trends";
+import { sleep } from "../http";
 
 /** Actor 内建住宅代理升级与独立会话，这是它能在 429 下仍然出数的原因 */
 const ACTOR = "automationnation~google-trends-scraper";
 const APIFY_API = "https://api.apify.com/v2";
 /**
- * 同步接口（run-sync-get-dataset-items）最长 300 秒。
- * 实际一批 5 个词 10–20 秒，给 280 秒只是防单次卡死拖垮整轮。
+ * Actor 自身的运行上限（秒）。
+ *
+ * 不能用 run-sync-get-dataset-items：那个接口的硬顶是 300 秒，而这个 actor
+ * 首次调用要先 build 镜像、之后每批还要走住宅代理抓 Google，一批 5 词
+ * 很容易超过 5 分钟——同步接口会在 build 完成前就 abort，看起来像
+ * 「通道不可用」，实际只是没人给它时间。改成异步 run 后等待时长由我们决定。
  */
-const RUN_TIMEOUT_MS = 280_000;
+const RUN_TIMEOUT_SEC = 600;
+/** 客户端最多等这么久，超了主动 abort，别让一批词占住整轮 */
+const MAX_WAIT_MS = 10 * 60_000;
+/** 轮询时让服务端最多阻塞这么久（长轮询），10 分钟只要十来个请求 */
+const POLL_WAIT_SEC = 60;
 /** 2GB 足够（纯 HTTP 抓取），按 $0.20/CU 计约 $0.0017/次 */
 const RUN_MEMORY_MB = 2048;
 
@@ -171,42 +180,120 @@ function relatedOf(item: Record<string, unknown>): string[] {
 
 /* ------------------------------ Actor 调用 ------------------------------ */
 
+/** 终态：这些状态不会再变，出现即判失败 */
+const DONE_BAD = new Set(["FAILED", "ABORTED", "TIMED-OUT"]);
+
 async function callActor(input: Record<string, unknown>): Promise<Record<string, unknown>[]> {
   const token = (process.env.APIFY_TOKEN ?? "").trim();
   if (!token) throw new ApifyUnavailableError("未配置 APIFY_TOKEN，无法回落到 Apify");
 
-  const params = new URLSearchParams({
-    token,
-    timeout: String(Math.floor(RUN_TIMEOUT_MS / 1000)),
-    memory: String(RUN_MEMORY_MB),
-  });
-  const url = `${APIFY_API}/acts/${ACTOR}/run-sync-get-dataset-items?${params.toString()}`;
+  const q = (extra: Record<string, string> = {}): string =>
+    new URLSearchParams({ token, ...extra }).toString();
+  const words = Array.isArray(input.searchTerms) ? input.searchTerms.length : 1;
+  const startedAt = Date.now();
 
-  let res: Response;
+  /* 1) 启动 run。这一步本身要快，30 秒不回来说明网络或服务端有问题 */
+  let runId: string;
+  let datasetId: string;
   try {
-    res = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(input),
-      signal: AbortSignal.timeout(RUN_TIMEOUT_MS),
-    });
+    const res = await fetch(
+      `${APIFY_API}/acts/${ACTOR}/runs?${q({
+        memory: String(RUN_MEMORY_MB),
+        timeout: String(RUN_TIMEOUT_SEC),
+      })}`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(input),
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+    if (!res.ok) {
+      const body = (await res.text()).slice(0, 200);
+      if (FATAL_STATUS.has(res.status)) {
+        throw new ApifyUnavailableError(`Apify ${res.status}：${body}`);
+      }
+      throw new Error(`Apify 启动失败 ${res.status}：${body}`);
+    }
+    const payload = (await res.json()) as {
+      data?: { id?: unknown; defaultDatasetId?: unknown };
+    };
+    runId = String(payload.data?.id ?? "");
+    datasetId = String(payload.data?.defaultDatasetId ?? "");
+    if (!runId || !datasetId) throw new Error("Apify 未返回 runId / datasetId");
   } catch (e) {
-    throw new Error(`Apify 请求失败：${e instanceof Error ? e.message : String(e)}`);
+    if (e instanceof ApifyUnavailableError) throw e;
+    throw new Error(`Apify 启动失败：${e instanceof Error ? e.message : String(e)}`);
   }
+
+  /*
+   * 2) 长轮询。waitForFinish 让一次请求最多阻塞 60 秒，10 分钟下来只有十来个
+   *    请求；轮询偶发 5xx 或超时不该判死整批，睡 3 秒接着问。
+   */
+  for (;;) {
+    if (Date.now() - startedAt > MAX_WAIT_MS) {
+      void abortRun(token, runId);
+      throw new Error(
+        `Apify 超过 ${Math.round(MAX_WAIT_MS / 60_000)} 分钟未完成（已取消该 run）`,
+      );
+    }
+    let status = "";
+    let message = "";
+    try {
+      const res = await fetch(
+        `${APIFY_API}/actor-runs/${runId}?${q({ waitForFinish: String(POLL_WAIT_SEC) })}`,
+        { signal: AbortSignal.timeout((POLL_WAIT_SEC + 30) * 1000) },
+      );
+      if (!res.ok) {
+        await sleep(3_000);
+        continue;
+      }
+      const payload = (await res.json()) as {
+        data?: { status?: unknown; statusMessage?: unknown };
+      };
+      status = String(payload.data?.status ?? "");
+      message = String(payload.data?.statusMessage ?? "");
+    } catch {
+      await sleep(3_000);
+      continue;
+    }
+    if (status === "SUCCEEDED") break;
+    if (DONE_BAD.has(status)) throw new Error(`Apify run ${status}：${message || "无详情"}`);
+  }
+
+  /* 3) 取结果 */
+  const res = await fetch(
+    `${APIFY_API}/datasets/${datasetId}/items?${q({ clean: "true", format: "json" })}`,
+    { signal: AbortSignal.timeout(60_000) },
+  );
   if (!res.ok) {
     const body = (await res.text()).slice(0, 200);
-    if (FATAL_STATUS.has(res.status)) {
-      throw new ApifyUnavailableError(`Apify ${res.status}：${body}`);
-    }
-    throw new Error(`Apify ${res.status}：${body}`);
+    throw new Error(`Apify 取数据失败 ${res.status}：${body}`);
   }
   const data: unknown = await res.json();
   if (!Array.isArray(data)) throw new Error("Apify 返回的不是 dataset 数组");
+
+  // 每批耗时是最需要盯的数字：它决定本轮到底跑不跑得完
+  console.log(
+    `[apify] ${words} 词完成，用时 ${Math.round((Date.now() - startedAt) / 1000)} 秒`,
+  );
   // 失败/无数据时 actor 会塞 notice 行，别把它当成一个关键词
   return data.filter(
     (x): x is Record<string, unknown> =>
       !!x && typeof x === "object" && (x as Record<string, unknown>).type !== "notice",
   );
+}
+
+/** 放弃时尽力取消，避免它继续占并发和计算额度 */
+async function abortRun(token: string, runId: string): Promise<void> {
+  try {
+    await fetch(`${APIFY_API}/actor-runs/${runId}/abort?token=${token}`, {
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    /* 取消失败无所谓，run 自己会到 timeout 结束 */
+  }
 }
 
 /* ------------------------------ 对外接口 ------------------------------ */
