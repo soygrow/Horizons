@@ -1,13 +1,16 @@
 name: Fetch Models
 
-# 定向刷新模型榜里的几个模型：从 OpenRouter / models.dev 重新拉这些条目的
-# 价格、上下文、能力分，直接增量写 D1，然后触发站点重建。
+# 刷新模型榜的数据：从 OpenRouter / models.dev 重新拉条目，写进 D1，
+# 然后触发站点重建。两种模式：
+#   - mode=keys（默认）：只刷新 models 里列出的 slug，条数 / slug 都不动；
+#   - mode=all：全量刷新 —— 更新所有条目，并把源里新出现的模型补进榜单。
 #
 # 为什么采集要放在 CI：两个源都是公网接口，Worker 里跑不了整条采集管线。
 #
 # 为什么先 hydrate：模型榜的唯一真源是 D1，仓库里没有 content/models.json
-# （它是构建缓存）。定向刷新要拿「当前线上榜单」做基线，所以先把它从库里还原出来，
-# 采集改完再写回库 —— 读和写都只经过 D1，没有第二份真源。
+# （它是构建缓存）。两种模式都要拿「当前线上榜单」做基线（定向刷新按 slug 覆盖，
+# 全量刷新按条目合并 + 补新模型），所以先把它从库里还原出来，采集改完再写回库
+# —— 读和写都只经过 D1，没有第二份真源。
 #
 # 为什么最后要 dispatch deploy-site：数据不在仓库里，push 不会触发部署，
 # 站点自己也不会知道榜单变了。不发这一下，前台会一直停在上一次的构建。
@@ -19,9 +22,17 @@ name: Fetch Models
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "刷新模式：keys = 只刷新 models 列出的条目；all = 全量（含新模型）"
+        required: false
+        default: "keys"
+        type: choice
+        options:
+          - keys
+          - all
       models:
-        description: "要刷新的模型 slug，逗号分隔（一次最多 200 个）"
-        required: true
+        description: "要刷新的模型 slug，逗号分隔（mode=keys 时必填，一次最多 200 个）"
+        required: false
         type: string
 
 concurrency:
@@ -54,10 +65,15 @@ jobs:
 
       - name: 校验入参
         env:
+          MODE: ${{ inputs.mode }}
           MODELS: ${{ inputs.models }}
         run: |
+          if [ "$MODE" = "all" ]; then
+            echo "本次全量刷新（更新所有条目 + 抓取新模型）"
+            exit 0
+          fi
           n=$(echo "$MODELS" | tr ',' '\n' | grep -c . || true)
-          echo "本次刷新 $n 个：$MODELS"
+          echo "本次定向刷新 $n 个：$MODELS"
           if [ "$n" -eq 0 ]; then
             echo "::error::没有要刷新的 slug"
             exit 1
@@ -67,14 +83,24 @@ jobs:
             exit 1
           fi
 
-      - name: 从库还原当前榜单（定向刷新的基线）
+      - name: 从库还原当前榜单（刷新基线）
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
         run: pnpm tsx scripts/admin/hydrate-models.ts
 
+      - name: 全量刷新（更新所有条目 + 抓取新模型）
+        if: inputs.mode == 'all'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: pnpm tsx scripts/collect/index.mjs --refresh-all
+
       - name: 定向刷新并写 D1
+        if: inputs.mode != 'all'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -95,7 +121,7 @@ jobs:
           fi
           echo "工作区干净，数据只写进了 D1"
 
-      # collect 只会 patch 写库（版本号不变），所以每次都要覆盖同版本快照
+      # 采集默认只 patch 写库；但跨数据日会落成新版本，所以每次都导出当前生效版本的快照
       - name: 导出榜单快照
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -106,7 +132,12 @@ jobs:
       - name: 触发站点重建
         env:
           GH_TOKEN: ${{ secrets.DEPLOY_TOKEN || secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          MODE: ${{ inputs.mode }}
           MODELS: ${{ inputs.models }}
         run: |
-          gh workflow run deploy-site.yml --ref main \
-            -f reason="模型榜定向刷新：${MODELS}"
+          if [ "$MODE" = "all" ]; then
+            reason="模型榜全量刷新（含新模型）"
+          else
+            reason="模型榜定向刷新：${MODELS}"
+          fi
+          gh workflow run deploy-site.yml --ref main -f reason="$reason"

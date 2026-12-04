@@ -2,12 +2,14 @@
  * 后台「模型榜」「机会榜」。
  *
  * 这两个榜没有候选池，所以后台不需要审核表：
- *   - 模型榜由 `pnpm collect --models=a,b,c` 定向刷新后直接增量写 D1（不落仓库文件）；
+ *   - 模型榜由 `pnpm collect --models=a,b,c` 定向刷新（或 `--refresh-all` 全量刷新）
+ *     后直接增量写 D1（不落仓库文件）；
  *   - 机会榜是人工策展文件，改完直接同步。
  *
  * 页面模式与 GitHub 榜一致：能看线上榜单、勾选若干条「更新选中」、增量发布。
  * 区别只在「更新选中」的去处 —— GitHub 榜是写进候选池等人审核，
  * 模型榜没有候选池，采集结果直接合并回文件并更新榜单。
+ * 模型榜还多一个「全量更新」：不挑 slug，一次重采整榜并把源里的新模型补进来。
  *
  * 数据全部读 D1 的 board_listed（当前生效版本），不回落到仓库文件。
  */
@@ -33,7 +35,12 @@ interface Def {
   workflow: string | null;
   /** 该 workflow 支持 patch 输入（只写变化行） */
   patchable?: boolean;
-  /** 定向刷新的 workflow；没有就是纯整榜同步 */
+  /**
+   * 刷新 workflow；没有就是纯整榜同步。
+   *
+   * 同一个 workflow 同时支持两种模式：传 models 是定向刷新，
+   * 传 mode=all 是全量刷新（更新所有条目 + 补抓新模型）。
+   */
   refreshWorkflow?: string;
   /** github_jobs 里的 kind 前缀，用来只取本流水线的运行记录 */
   kindPrefix?: string;
@@ -361,6 +368,39 @@ function makeRoutes(def: Def): Hono<{ Bindings: Env }> {
     }
   });
 
+  /**
+   * 全量刷新：不挑 slug，重跑整条采集管线。
+   *
+   * 「更新所有」和「抓取新模型」都是这一条路 —— 定向刷新只认榜单里已有的
+   * slug，源里新出现的模型永远进不来；全量刷新用线上榜单做基线合并，
+   * 已有条目原地更新，新模型分配 slug 后一起入榜。
+   */
+  routes.post("/refresh-all", async (c) => {
+    if (!def.refreshWorkflow) {
+      return c.json({ error: "no_refresh", detail: "这个榜不支持全量刷新" }, 409);
+    }
+
+    const cfg = ghConfig(c.env);
+    if (!cfg) {
+      const missing = missingSecrets(c.env);
+      return c.json(
+        { error: "github_not_configured", detail: `未配置 GitHub 集成（缺 ${missing.join(" / ")}）`, missing },
+        400,
+      );
+    }
+
+    try {
+      const run = await dispatchWorkflow(cfg, def.refreshWorkflow, { mode: "all" });
+      await insertJob(c.env, `${def.kindPrefix ?? def.board}-refresh-all`, { all: true }, run, null).catch(
+        () => {},
+      );
+      return c.json({ ok: true, all: true, run: run ? { id: run.id, url: run.html_url } : null });
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : String(e);
+      return c.json({ error: "dispatch_failed", detail }, 502);
+    }
+  });
+
   /** 触发同步：把仓库里的榜单文件写进 D1 */
   routes.post("/publish", async (c) => {
     if (!def.workflow) {
@@ -408,7 +448,7 @@ function makeRoutes(def: Def): Hono<{ Bindings: Env }> {
 }
 
 /**
- * 模型榜：采集在 CI 跑（fetch-models.yml 定向刷新选中的模型），
+ * 模型榜：采集在 CI 跑（fetch-models.yml 支持定向刷新与全量刷新），
  * 发布靠 publish-models.yml，默认走增量。
  */
 export const models = makeRoutes({

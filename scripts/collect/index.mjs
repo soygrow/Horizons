@@ -16,10 +16,15 @@
  *   pnpm models:collect --limit=100        # 按厂商轮转抽样
  *   pnpm models:collect --list             # 列出已注册的源
  *   pnpm models:collect --models=a,b,c     # 定向刷新：只更新这几个 slug，其余原样保留
+ *   pnpm models:collect --refresh-all      # 全量刷新：更新所有条目，并把源里的新模型补进榜单
  *
  * 定向刷新是后台「线上榜单 → 更新选中」用的：基线取 content/models.json
  * （= 当前线上榜单的 hydrate 产物），源接口本来就只返回全量，所以只是把拉回来的
  * 数据按 slug 覆盖回去，条数、slug、人工中文文案都不动。
+ *
+ * 全量刷新是后台「一键更新所有 / 抓取新模型」用的：同样以线上榜单为基线，
+ * 但不再按 slug 挑选 —— 已有条目全部覆盖客观字段，源里多出来的模型分配 slug
+ * 后直接入榜，源里已经下架的条目下榜（跌幅过 10% 视为源波动，保留旧数据）。
  *
  * 采集规则（对所有源一致）：
  *   付费文本模型 · 去重变体 / 日期快照 / 社区微调 · 同模型跨源合并 · 能力分按家族校准
@@ -38,8 +43,10 @@ import {
   OUT_PATH,
   ROOT,
   sampleByProvider,
+  toOutputRecords,
   warn,
 } from "./core.mjs";
+import { slugify } from "./model-rules.mjs";
 
 /** 采集产物：入库前的临时落点，.gitignore 已忽略 content/cache/ */
 const PENDING_PATH = resolve(ROOT, "content/cache/models-pending.json");
@@ -220,6 +227,107 @@ if (TARGETS.length > 0) {
   else writeAndSync(outTarget, { patch: true });
 
   process.exit(0);
+}
+
+/*
+ * ---------- 3b. 全量刷新：更新所有条目 + 抓取新模型 ----------
+ *
+ * 后台「一键更新所有」和「抓取新模型」都走这里。和定向刷新同一套底线：
+ *   1. 已有条目：只覆盖采集得到的客观字段，slug 与人工补的文案不动；
+ *   2. 源里新出现的模型：分配一个不冲突的 slug 后直接入榜（这是「抓新模型」
+ *      唯一的口子 —— 定向刷新只认已存在的 slug，新模型永远进不来）；
+ *   3. 源里已经下架的条目：正常下榜，但跌幅超过 10% 时按「源波动」处理、
+ *      保留旧数据 —— 线上被删一半模型，基本是采集只跑通了一部分。
+ *
+ * 没有基线（新库 / 首次采集）时退化成首次全量采集，由下面第 3 段处理。
+ */
+if (flag("refresh-all")) {
+  let prev = null;
+  try {
+    prev = JSON.parse(readFileSync(OUT_PATH, "utf-8"));
+  } catch {
+    prev = null;
+  }
+
+  const baseline = Array.isArray(prev?.models) ? prev.models : [];
+  if (baseline.length === 0) {
+    warn("collect", "没有可用的线上基线，全量刷新按首次全量采集处理");
+  } else {
+    const used = new Set(baseline.map((m) => m.slug));
+    const fresh = new Map(merged.map((r) => [keyOf(r.provider, r.name), r]));
+
+    let updated = 0;
+    const staleRows = [];
+    const models = baseline.map((m) => {
+      const rec = fresh.get(keyOf(m.provider, m.name));
+      if (!rec) {
+        staleRows.push(m);
+        return m;
+      }
+      const next = { ...m };
+      for (const key of OVERRIDE_KEYS) {
+        if (rec[key] !== undefined) next[key] = rec[key];
+      }
+      if (JSON.stringify(next) !== JSON.stringify(m)) updated++;
+      return next;
+    });
+
+    const known = new Set(baseline.map((m) => keyOf(m.provider, m.name)));
+    const added = [];
+    for (const rec of merged) {
+      if (known.has(keyOf(rec.provider, rec.name))) continue;
+
+      /* 与 assignSlugs 同一套规则，只是把已占用的 slug 也算进来 */
+      const base = slugify(rec._idTail || "") || slugify(rec.name) || slugify(rec.provider) || "model";
+      let slug = used.has(base)
+        ? slugify(`${rec.provider}-${rec._idTail || rec.name}`) || base
+        : base;
+      let i = 2;
+      while (used.has(slug)) slug = `${base}-${i++}`;
+      used.add(slug);
+
+      const row = toOutputRecords([{ ...rec, slug }])[0];
+      models.push(row);
+      added.push(`${row.provider}/${row.name}`);
+    }
+
+    /*
+     * 下榜安全阀与 patchBoard 一致（不低于基线的 90%）：
+     * 跌太狠更像源接口只返回了一部分，这时候保旧数据比“显得干净”重要。
+     */
+    const afterDrop = models.length - staleRows.length;
+    const canDrop = afterDrop >= baseline.length * 0.9;
+    const staleSlugs = new Set(staleRows.map((m) => m.slug));
+    const kept = canDrop ? models.filter((m) => !staleSlugs.has(m.slug)) : models;
+
+    kept.sort(
+      (a, b) => b.capability - a.capability || (b.releasedAt ?? "").localeCompare(a.releasedAt ?? ""),
+    );
+
+    /* 文件头（来源统计 / 文案说明）用这次的采集结果，条目用上面合并后的整榜 */
+    const { models: _ignored, ...header } = buildOutput({ records: [], metas, stats });
+    const outAll = { ...prev, ...header, mode: "live", models: kept };
+
+    log(
+      "collect",
+      `全量刷新：基线 ${baseline.length} 条，更新 ${updated} 条，新增 ${added.length} 条` +
+        (added.length ? `（${added.slice(0, 8).join(", ")}${added.length > 8 ? " …" : ""}）` : ""),
+    );
+    if (staleRows.length) {
+      if (canDrop) log("collect", `源里已下架 ${staleRows.length} 条，本次一并下榜`);
+      else {
+        warn(
+          "collect",
+          `源里少了 ${staleRows.length} 条（跌幅超过 10%，疑似源只返回了一部分），本次保留线上旧数据`,
+        );
+      }
+    }
+
+    if (DRY) log("collect", "（dry，未写盘）");
+    else writeAndSync(outAll, { patch: true });
+
+    process.exit(0);
+  }
 }
 
 // ---------- 3. 排序、抽样、slug ----------

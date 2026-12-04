@@ -123,6 +123,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const KIND_LABEL: Record<string, string> = {
   "models-refresh": "定向刷新",
+  "models-refresh-all": "全量更新",
   "models-publish": "增量发布",
 };
 
@@ -234,8 +235,10 @@ function renderJobs(o: Overview): void {
 
       let detail = "";
       try {
-        const p = JSON.parse(j.params ?? "{}") as { keys?: string[]; patch?: boolean };
-        if (Array.isArray(p.keys) && p.keys.length) {
+        const p = JSON.parse(j.params ?? "{}") as { keys?: string[]; patch?: boolean; all?: boolean };
+        if (p.all) {
+          detail = "全部条目 + 新模型";
+        } else if (Array.isArray(p.keys) && p.keys.length) {
           detail = `${p.keys.length} 个：${p.keys.slice(0, 3).join(", ")}${p.keys.length > 3 ? " …" : ""}`;
         } else if (p.patch) {
           detail = "增量写库";
@@ -394,8 +397,14 @@ function renderListed(): void {
   if (refreshBtn) {
     const n = modelsState.selected.size;
     /* 提交中重渲染（轮询刷新榜单会走到这）不能把按钮解禁，否则看着像能再点一次 */
-    refreshBtn.disabled = refreshInFlight || n === 0;
+    refreshBtn.disabled = refreshInFlight || refreshAllInFlight || n === 0;
     refreshBtn.textContent = refreshInFlight ? "提交中…" : n > 0 ? `更新选中（${n}）` : "更新选中";
+  }
+
+  const allBtn = $("mdl-listed-refresh-all") as HTMLButtonElement | null;
+  if (allBtn) {
+    allBtn.disabled = refreshInFlight || refreshAllInFlight;
+    allBtn.textContent = refreshAllInFlight ? "提交中…" : "全量更新";
   }
 }
 
@@ -520,8 +529,16 @@ function setListedStatus(text: string, tone: "idle" | "busy" | "ok" | "bad"): vo
  */
 let refreshInFlight = false;
 
+/**
+ * 全量更新是否在提交中。
+ *
+ * 和定向刷新的锁分开：两者互斥（一边在跑就不许另一边再派发），
+ * 但按钮文案要各自独立，混用一个变量会互相把状态覆盖掉。
+ */
+let refreshAllInFlight = false;
+
 async function refreshModels(keys: string[], opts: { keepSelection?: boolean } = {}): Promise<void> {
-  if (refreshInFlight) return;
+  if (refreshInFlight || refreshAllInFlight) return;
   const keepSelection = opts.keepSelection === true;
 
   const btn = $("mdl-listed-refresh") as HTMLButtonElement | null;
@@ -532,7 +549,8 @@ async function refreshModels(keys: string[], opts: { keepSelection?: boolean } =
   /* 和后端 MAX_REFRESH 对齐：超了必被拒，别白等一次往返 */
   if (keys.length > MAX_REFRESH_KEYS) {
     setListedStatus(
-      `一次最多 ${MAX_REFRESH_KEYS} 个，当前选了 ${keys.length} 个 —— 点「本页」勾选，分批提交`,
+      `一次最多 ${MAX_REFRESH_KEYS} 个，当前选了 ${keys.length} 个 —— 点「本页」勾选分批提交，` +
+        `或者直接用「全量更新」一次刷完`,
       "bad",
     );
     return;
@@ -570,6 +588,45 @@ async function refreshModels(keys: string[], opts: { keepSelection?: boolean } =
     rowBtns.forEach((b) => (b.disabled = false));
   } finally {
     refreshInFlight = false;
+  }
+}
+
+/**
+ * 全量更新：不挑条目，重采整榜。
+ *
+ * 除了刷新所有已有条目的数据，这也是「抓新模型」的唯一入口 ——
+ * 定向刷新只认榜单里已有的 slug，源里新发布的模型永远不会出现。
+ * 全量跑完由 Actions 合并进 D1 并触发站点重建，所以轮询时间要比定向刷新久。
+ */
+async function refreshAllModels(): Promise<void> {
+  if (refreshInFlight || refreshAllInFlight) return;
+
+  if (!window.confirm("将重新采集全部模型：已有条目更新数据，源里新增的模型也会一起入榜。继续？")) return;
+
+  refreshAllInFlight = true;
+  const allBtn = $("mdl-listed-refresh-all") as HTMLButtonElement | null;
+  const btn = $("mdl-listed-refresh") as HTMLButtonElement | null;
+  if (allBtn) allBtn.disabled = true;
+  if (btn) btn.disabled = true;
+  setListedStatus("正在提交全量更新（更新所有条目 + 抓取新模型）…", "busy");
+
+  try {
+    const res = await apiPost<{ run?: { url?: string } | null }>("/models/refresh-all", {});
+    const link = res.run?.url
+      ? ` · <a class="underline" href="${esc(res.run.url)}" target="_blank" rel="noreferrer">查看运行</a>`
+      : "";
+    setListedStatus(
+      `已提交全量更新：所有条目会重新采集，新模型跑完后出现在榜单里${link}`,
+      "ok",
+    );
+    /* 全量采集比定向刷新慢，多轮询一会儿；结束时会把榜单重新拉一遍 */
+    pollModels(36);
+  } catch (e) {
+    setListedStatus(`全量更新提交失败：${esc(msg(e))}`, "bad");
+  } finally {
+    refreshAllInFlight = false;
+    /* 重渲染把两个按钮的可用状态还原（定向刷新按勾选数决定） */
+    renderListed();
   }
 }
 
@@ -711,6 +768,8 @@ export function mountAdminModels(): void {
     else allKeys.forEach((k) => modelsState.selected.add(k));
     renderListed();
   });
+
+  $("mdl-listed-refresh-all")?.addEventListener("click", () => void refreshAllModels());
 
   $("mdl-listed-refresh")?.addEventListener("click", () => {
     void refreshModels([...modelsState.selected]);
