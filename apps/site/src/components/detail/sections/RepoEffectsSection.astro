@@ -15,7 +15,7 @@ const effects: any[] = insight?.effects ?? [];
     {
       effects.map((e) => (
         <div class="rounded-xl border border-border bg-surface-2/40 px-3.5 py-2.5">
-          <div class="text-[11px] text-ink-muted">{e.metric}</div>
+          <div class="text-xs text-ink-muted">{e.metric}</div>
           <div class="mt-0.5 text-base font-semibold text-primary">{e.value}</div>
         </div>
       ))

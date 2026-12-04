@@ -14,6 +14,6 @@ const TONE: Record<NonNullable<Props["tone"]>, string> = {
 const { tone = "muted" } = Astro.props;
 ---
 
-<span class={`inline-flex h-[22px] w-fit items-center rounded-full border px-2.5 text-[11px] ${TONE[tone]}`}>
+<span class={`inline-flex h-6 w-fit items-center rounded-full border px-2.5 text-xs ${TONE[tone]}`}>
   <slot />
 </span>

@@ -30,6 +30,23 @@ export function starGrowth(history: HistoryPoint[] | undefined, days: number): n
   return Math.round(((last.stars - prev) / prev) * 1000) / 10;
 }
 
+/**
+ * 全周期日均新增星标（星/天）。
+ *
+ * 采集侧目前不写每日真实采样点，`starGrowth` 对全部条目都返回 null，
+ * 页面上就只剩一排「—」。这里用「累计星标 ÷ 上线天数」给一个确定可得的
+ * 增速类指标兜底：它衡量的是生涯平均涨速，比空白有用，但会被项目年龄摊薄，
+ * 所以只在缺少近 30 天真实采样时使用，并在页面上标注口径。
+ */
+export function starsPerDay(repo: { stars?: number; createdAt?: string }): number | null {
+  const born = repo.createdAt ? Date.parse(repo.createdAt) : Number.NaN;
+  const stars = repo.stars ?? 0;
+  if (!Number.isFinite(born) || stars <= 0) return null;
+  const days = (Date.now() - born) / 86_400_000;
+  if (days < 7) return null;
+  return Math.round((stars / days) * 100) / 100;
+}
+
 /** 星标趋势折线点（total = stars，星标视图不画 organic） */
 export function starTrendPoints(history: HistoryPoint[] | undefined) {
   return (history ?? []).map((h) => ({ date: h.date, total: h.stars, organic: 0 }));

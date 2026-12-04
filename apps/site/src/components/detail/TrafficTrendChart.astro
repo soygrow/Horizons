@@ -20,12 +20,24 @@ interface Props {
   variant?: "traffic" | "stars";
 }
 
-const W = 760;
-const H = 260;
-const PAD = { top: 16, right: 16, bottom: 28, left: 48 };
-
 const { points, variant = "traffic" } = Astro.props;
 const isStars = variant === "stars";
+
+/**
+ * 画布尺寸按实际展示宽度选。
+ *
+ * stars 变体只出现在详情页右栏（约 340px 宽）。原来沿用 760 的 viewBox，
+ * 按容器等比缩到 0.45 倍后，11px 字号在屏幕上只剩 5px——这就是「文字太小
+ * 看不清」的原因，调 font-size 治不了。改成 340 宽后缩放接近 1:1，字号才
+ * 是真实字号。
+ */
+const W = isStars ? 340 : 760;
+const H = isStars ? 176 : 260;
+const PAD = isStars
+  ? { top: 12, right: 8, bottom: 24, left: 40 }
+  : { top: 16, right: 16, bottom: 28, left: 48 };
+const FONT = isStars ? 12 : 11;
+const TICK_RATIOS = isStars ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1];
 
 const niceMax = (v: number): number => {
   if (v <= 0) return 1;
@@ -110,8 +122,9 @@ const areaOf = (coords: { x: number; y: number }[]): string =>
     ? `${smoothPath(coords)} L${coords[coords.length - 1].x},${H - PAD.bottom} L${coords[0].x},${H - PAD.bottom} Z`
     : "";
 
-const yTicks = [0, 0.25, 0.5, 0.75, 1].map((r) => r * yMax);
-const labelStep = Math.max(1, Math.ceil(points.length / 8));
+const yTicks = TICK_RATIOS.map((r) => r * yMax);
+/* stars 画布更窄，横轴最多放 6 个日期标签，再多会互相压住 */
+const labelStep = Math.max(1, Math.ceil(points.length / (isStars ? 6 : 8)));
 ---
 
 <svg viewBox={`0 0 ${W} ${H}`} class="h-auto w-full" role="img" aria-label={isStars ? "星标趋势图" : "流量趋势图"}>
@@ -132,7 +145,7 @@ const labelStep = Math.max(1, Math.ceil(points.length / 8));
           y={y(tick) + 4}
           text-anchor="end"
           class="fill-current text-ink-muted"
-          font-size="11"
+          font-size={FONT}
         >
           {formatCount(Math.round(tick))}
         </text>
@@ -145,10 +158,10 @@ const labelStep = Math.max(1, Math.ceil(points.length / 8));
       i % labelStep === 0 || i === points.length - 1 ? (
         <text
           x={x(i)}
-          y={H - 8}
+          y={H - 7}
           text-anchor="middle"
           class="fill-current text-ink-muted"
-          font-size="11"
+          font-size={FONT}
           /* 待累积月份：月份照标（读者要知道横轴有这一格），但压暗表示无数据 */
           opacity={flags[i] ? "0.4" : undefined}
         >

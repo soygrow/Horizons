@@ -27,8 +27,8 @@ const phases = PHASE_ORDER.map((p) => ({ p, n: steps.filter((s) => s.phase === p
         <div class="flex flex-wrap items-center gap-1.5">
           {phases.map(({ p, n }, i) => (
             <span class="flex items-center gap-1.5">
-              {i > 0 ? <span class="text-[11px] text-ink-muted">→</span> : null}
-              <span class={`rounded-full border px-2 py-0.5 text-[11px] ${PHASE_STYLE[p]?.chip ?? ""}`}>
+              {i > 0 ? <span class="text-xs text-ink-muted">→</span> : null}
+              <span class={`rounded-full border px-2 py-0.5 text-xs ${PHASE_STYLE[p]?.chip ?? ""}`}>
                 {p} · {n}
               </span>
             </span>
@@ -46,13 +46,13 @@ const phases = PHASE_ORDER.map((p) => ({ p, n: steps.filter((s) => s.phase === p
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <h3 class="text-sm font-semibold text-ink">{s.step}</h3>
                   {s.phase ? (
-                    <span class={`rounded-full border px-1.5 py-0.5 text-[10px] ${st?.chip ?? ""}`}>{s.phase}</span>
+                    <span class={`rounded-full border px-2 py-0.5 text-[11px] ${st?.chip ?? ""}`}>{s.phase}</span>
                   ) : null}
-                  {s.duration ? <span class="text-[11px] text-ink-muted">约 {s.duration}</span> : null}
+                  {s.duration ? <span class="text-xs text-ink-muted">约 {s.duration}</span> : null}
                 </div>
-                <p class="mt-1 text-xs leading-relaxed text-ink-secondary">{s.detail}</p>
+                <p class="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">{s.detail}</p>
                 {s.output ? (
-                  <p class="mt-1 text-[11px] text-ink-muted">
+                  <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
                     <span class="text-ink-secondary">产出：</span>
                     {s.output}
                   </p>

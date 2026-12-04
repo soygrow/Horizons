@@ -8,7 +8,7 @@ import RepoEffectsSection from "../../../components/detail/sections/RepoEffectsS
 import RepoRiskSection from "../../../components/detail/sections/RepoRiskSection.astro";
 import RepoAside from "../../../components/detail/RepoAside.astro";
 import { formatCount } from "../../../lib/format";
-import { languageShares, starGrowth, starTrendPoints } from "../../../lib/repo";
+import { languageShares, starGrowth, starTrendPoints, starsPerDay } from "../../../lib/repo";
 
 export async function getStaticPaths() {
   const mods = import.meta.glob("../../../../../../content/dist/github/detail/*.json", {
@@ -41,12 +41,25 @@ const commit: number[] = repo.commitActivity ?? [];
 
 const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%` : "—");
 
+/* 采集侧不写每日真实采样点，`starGrowth` 对全部条目都返回 null。
+   缺数据时不能留一行「—」，改用「累计星标 ÷ 上线天数」的生涯日均涨速。 */
+const perDay = starsPerDay(repo);
+const perDayText =
+  perDay === null ? "—" : `+${perDay >= 10 ? Math.round(perDay) : perDay >= 1 ? perDay.toFixed(1) : perDay.toFixed(2)}`;
+
 const metrics: { label: string; value: string; hint?: string; tone?: string }[] = [
   { label: "综合得分", value: score.score.toFixed(1), hint: `${grade} 级 · 满分 100`, tone: scoreTone },
   { label: "星标", value: formatCount(repo.stars), tone: "primary" },
   { label: "复刻", value: formatCount(repo.forks) },
   { label: "贡献者", value: repo.contributorsCount !== undefined ? formatCount(repo.contributorsCount) : "—" },
-  { label: "近 30 天增速", value: growthText(growth30), tone: growth30 !== null && growth30 >= 0 ? "ok" : "muted" },
+  growth30 !== null
+    ? { label: "近 30 天增速", value: growthText(growth30), tone: growth30 >= 0 ? "ok" : "muted" }
+    : {
+        label: "日均增速",
+        value: perDay === null ? "—" : `${perDayText} 星/天`,
+        hint: perDay === null ? undefined : "全周期均值",
+        tone: perDay !== null && perDay > 0 ? "ok" : "muted",
+      },
   { label: "上手难度", value: ins?.difficulty ?? "—", tone: diffTone },
   { label: "做出首版", value: ins?.timeToMvp ?? "—" },
   { label: "首版月成本", value: ins?.costToMvp ?? "—" },
@@ -65,17 +78,17 @@ const toneClass = (tone?: string) =>
     <section class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
       {
         metrics.map((m) => (
-          <div class="rounded-xl border border-border bg-surface-2/60 px-3.5 py-2.5">
-            <div class="text-[11px] text-ink-muted">{m.label}</div>
-            <div class={`mt-0.5 text-base font-semibold tabular-nums ${toneClass(m.tone)}`}>{m.value}</div>
-            {m.hint ? <div class="mt-0.5 text-[11px] text-ink-muted">{m.hint}</div> : null}
+          <div class="rounded-xl border border-border bg-surface-2/60 px-3.5 py-3">
+            <div class="text-xs text-ink-muted">{m.label}</div>
+            <div class={`mt-1 text-[17px] font-semibold leading-tight tabular-nums ${toneClass(m.tone)}`}>{m.value}</div>
+            {m.hint ? <div class="mt-0.5 text-xs text-ink-muted">{m.hint}</div> : null}
           </div>
         ))
       }
     </section>
 
     <!-- 主体：左内容 + 右数据 -->
-    <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_336px]">
+    <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div class="space-y-5">
         <RepoIdeasSection insight={ins} derivative={repo.derivative} />
         <RepoStepsSection insight={ins} />

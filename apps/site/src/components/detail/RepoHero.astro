@@ -62,7 +62,7 @@ const licenseName = repo.license?.spdx ?? repo.license?.name;
         capabilities.length ? (
           <div class="mt-3 flex flex-wrap gap-1.5">
             {capabilities.map((c) => (
-              <span class="rounded-md border border-border px-1.5 py-0.5 text-[11px] text-ink-secondary">{c}</span>
+              <span class="rounded-md border border-border px-2 py-0.5 text-xs text-ink-secondary">{c}</span>
             ))}
           </div>
         ) : null
@@ -90,7 +90,7 @@ const licenseName = repo.license?.spdx ?? repo.license?.name;
           </a>
         ) : null
       }
-      <div class="rounded-lg border border-border bg-surface-2/60 px-3 py-2 text-[11px] leading-relaxed text-ink-muted">
+      <div class="rounded-lg border border-border bg-surface-2/60 px-3 py-2 text-xs leading-relaxed text-ink-muted">
         数据来自 GitHub 官方接口
         <br />
         最近同步 {repo.lastCrawledAt ? formatDateZh(repo.lastCrawledAt) : "—"}

@@ -13,21 +13,28 @@ const space = typeof derivative?.space === "number" ? derivative.space : null;
 const untapped: string[] = (derivative?.untapped ?? []).filter(Boolean).slice(0, 3);
 
 /* 加工空间分档：低=它已是成品，照抄没意义；高=它是原材料，能做出别的东西 */
+const band = space === null ? null : space <= 3 ? "low" : space <= 5 ? "mid" : "high";
 const tone =
-  space === null
+  band === null
     ? "border-border bg-surface-2/40"
-    : space <= 3
+    : band === "low"
       ? "border-rose-500/30 bg-rose-500/5"
-      : space <= 5
+      : band === "mid"
         ? "border-amber-500/30 bg-amber-500/5"
         : "border-emerald-500/30 bg-emerald-500/5";
-
+const bandChip =
+  band === "low"
+    ? "border-rose-500/30 text-rose-400"
+    : band === "mid"
+      ? "border-amber-500/30 text-amber-500"
+      : "border-emerald-500/30 text-emerald-500";
+const bandLabel = band === "low" ? "已是成品" : band === "mid" ? "形态固定" : "可用作原材料";
 const verdict =
-  space === null
+  band === null
     ? "尚未评估加工空间"
-    : space <= 3
+    : band === "low"
       ? "它本身已是完成度很高的成品，照抄只能做出一模一样的东西——要么换人群，要么做它的周边"
-      : space <= 5
+      : band === "mid"
         ? "产品形态比较固定，加工价值在于换场景、换人群或做垂直版"
         : "它是原材料，可以嵌进完全不同的产品里，与原项目不构成直接竞争";
 ---
@@ -35,23 +42,46 @@ const verdict =
 <RepoSection no="01" title="能用来做出什么产品" desc="面向个人 / 小团队，基于它的能力可落地的方向">
   {
     space !== null ? (
-      <div class={`mb-3 rounded-xl border p-4 ${tone}`}>
-        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div class={`mb-4 rounded-xl border p-4 ${tone}`}>
+        <div class="flex flex-wrap items-center gap-2">
           <span class="text-sm font-semibold text-ink">加工空间 {space}/10</span>
-          {derivative?.base ? <span class="text-[11px] text-ink-muted">形态：{derivative.base}</span> : null}
-          {derivative?.hook ? <span class="text-[11px] text-ink-muted">接入点：{derivative.hook}</span> : null}
+          <span class={`rounded-full border px-2 py-0.5 text-xs ${bandChip}`}>{bandLabel}</span>
         </div>
-        <p class="mt-1.5 text-xs leading-relaxed text-ink-secondary">{verdict}</p>
-        {derivative?.occupancy ? (
-          <p class="mt-1 text-xs leading-relaxed text-ink-muted">
-            它自己已经占住了「{derivative.occupancy}」这个场景，下面这些方向是它<b class="text-ink-secondary">没做</b>的。
-          </p>
-        ) : null}
+        <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[13px] leading-relaxed">
+          <dt class="whitespace-nowrap text-ink-muted">结论</dt>
+          <dd class="text-ink-secondary">{verdict}</dd>
+          {
+            derivative?.base ? (
+              <>
+                <dt class="whitespace-nowrap text-ink-muted">项目形态</dt>
+                <dd class="text-ink-secondary">{derivative.base}</dd>
+              </>
+            ) : null
+          }
+          {
+            derivative?.hook ? (
+              <>
+                <dt class="whitespace-nowrap text-ink-muted">接入点</dt>
+                <dd class="text-ink-secondary">{derivative.hook}</dd>
+              </>
+            ) : null
+          }
+          {
+            derivative?.occupancy ? (
+              <>
+                <dt class="whitespace-nowrap text-ink-muted">已占场景</dt>
+                <dd class="text-ink-secondary">
+                  {derivative.occupancy}——下面这些方向是它<b class="font-medium text-ink">没做</b>的
+                </dd>
+              </>
+            ) : null
+          }
+        </dl>
         {
           untapped.length ? (
-            <div class="mt-2 flex flex-wrap gap-1.5">
+            <div class="mt-3 flex flex-wrap gap-1.5">
               {untapped.map((u) => (
-                <span class="rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] text-ink-secondary">
+                <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-ink-secondary">
                   {u}
                 </span>
               ))}
@@ -67,22 +97,22 @@ const verdict =
         {ideas.map((idea, i) => (
           <div class="rounded-xl border border-border bg-surface-2/40 p-4">
             <div class="flex items-center gap-2">
-              <span class="text-[11px] tabular-nums text-ink-muted">{String(i + 1).padStart(2, "0")}</span>
+              <span class="text-xs tabular-nums text-ink-muted">{String(i + 1).padStart(2, "0")}</span>
               <h3 class="text-sm font-semibold text-ink">{idea.title}</h3>
             </div>
-            <p class="mt-1 text-xs text-ink-muted">适合：{idea.audience}</p>
+            <p class="mt-1.5 text-[13px] text-ink-muted">适合：{idea.audience}</p>
             <p class="mt-2 text-sm leading-relaxed text-ink-secondary">{idea.product}</p>
-            <dl class="mt-3 space-y-1 text-xs">
-              <div class="flex gap-1.5">
+            <dl class="mt-3 space-y-1.5 text-[13px]">
+              <div class="flex gap-2">
                 <dt class="shrink-0 text-ink-muted">变现</dt>
                 <dd class="text-ink-secondary">{idea.monetization}</dd>
               </div>
-              <div class="flex gap-1.5">
+              <div class="flex gap-2">
                 <dt class="shrink-0 text-ink-muted">人力</dt>
                 <dd class="text-ink-secondary">{idea.effort}</dd>
               </div>
               {idea.stackHint ? (
-                <div class="flex gap-1.5">
+                <div class="flex gap-2">
                   <dt class="shrink-0 text-ink-muted">技术</dt>
                   <dd class="text-ink-secondary">{idea.stackHint}</dd>
                 </div>

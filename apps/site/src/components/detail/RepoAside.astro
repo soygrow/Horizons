@@ -4,6 +4,7 @@ import TrafficTrendChart from "./TrafficTrendChart.astro";
 import Chip from "./Chip.astro";
 import { categoryLabel, scoreGradeTone } from "../../lib/labels";
 import { formatDateZh } from "../../lib/format";
+import { starsPerDay } from "../../lib/repo";
 
 interface Props {
   repo: Record<string, any>;
@@ -25,6 +26,10 @@ const permissive = !!derived.permissive;
 const competitors: string[] = repo.insight?.competitors ?? [];
 
 const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%` : "—");
+const perDay = starsPerDay(repo);
+const perDayText =
+  perDay === null ? "—" : `+${perDay >= 10 ? Math.round(perDay) : perDay >= 1 ? perDay.toFixed(1) : perDay.toFixed(2)}`;
+const hasSampledGrowth = growth7 !== null || growth30 !== null;
 ---
 
 <aside class="space-y-4 self-start lg:sticky lg:top-20">
@@ -32,66 +37,72 @@ const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%
   <div class="rounded-2xl border border-border bg-surface p-4">
     <div class="flex items-baseline justify-between">
       <h3 class="text-sm font-semibold text-ink">综合得分构成</h3>
-      <span class="text-[11px] text-ink-muted">满分 100</span>
+      <span class="text-xs text-ink-muted">满分 100</span>
     </div>
     <div class="mt-2 flex items-end gap-2">
       <span class="text-3xl font-bold tabular-nums text-primary">{score.score.toFixed(1)}</span>
-      <span class={`mb-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold ${scoreGradeTone[grade]}`}>
+      <span class={`mb-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${scoreGradeTone[grade]}`}>
         {grade} 级
       </span>
     </div>
-    <p class="mt-1 text-[11px] leading-relaxed text-ink-secondary">{score.summary}</p>
-    <ul class="mt-3 space-y-2">
+    <p class="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">{score.summary}</p>
+    <ul class="mt-3.5 space-y-3">
       {
         parts.map((p) => (
           <li title={p.note}>
-            <div class="flex items-center justify-between text-[11px]">
+            <div class="flex items-baseline justify-between gap-2 text-[13px]">
               <span class="text-ink-secondary">
                 {p.label}
-                <span class="ml-1 text-ink-muted">{p.weight}%</span>
+                <span class="ml-1 text-xs tabular-nums text-ink-muted">{p.weight}%</span>
               </span>
-              <span class="tabular-nums text-ink-muted">{p.points.toFixed(1)} 分</span>
+              <span class="shrink-0 text-xs tabular-nums text-ink-muted">{p.points.toFixed(1)} 分</span>
             </div>
-            <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+            <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
               <div class="h-full rounded-full bg-primary/70" style={`width: ${Math.max(2, Math.min(100, p.points))}%`} />
             </div>
-            <p class="mt-0.5 truncate text-[10px] text-ink-muted">{p.note}</p>
+            <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-muted">{p.note}</p>
           </li>
         ))
       }
     </ul>
-    <p class="mt-3 text-[10px] leading-relaxed text-ink-muted">
-      横条长度＝该维度实际贡献的分值（占满分 100 的比例，权重越高最多能贡献越多），不是得分率。
-      得分衡量的是「一个没多少经费的人，把它加工一下，做出一款跟它不一样、有人愿意付钱的产品」的可能性——「轻启动机会」权重最高，重型基础设施项目会被降权。
-      「加工空间」是这里最关键的一条：项目本身越完善、越像成品，你加工后做出来的东西就越容易跟它撞车，照抄也挡不住别人复制，所以这类项目会被降权；只有能嵌进完全不同的产品的原材料，才值得做。
-      「商业化潜力」只看许可能否商用、这个领域有没有人付钱、作者有没有对外门面——有官网只说明作者有对外门面，不等于能赚钱。
-    </p>
   </div>
 
   <!-- 星标趋势 -->
   <div class="rounded-2xl border border-border bg-surface p-4">
-    <div class="flex items-baseline justify-between">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
       <h3 class="text-sm font-semibold text-ink">星标趋势（近 30 天）</h3>
-      <div class="flex gap-2 text-[11px]">
-        <span class={growth7 !== null && growth7 >= 0 ? "text-emerald-500" : "text-ink-muted"}>
-          7 天 {growthText(growth7)}
-        </span>
-        <span class={growth30 !== null && growth30 >= 0 ? "text-emerald-500" : "text-ink-muted"}>
-          30 天 {growthText(growth30)}
-        </span>
-      </div>
+      {
+        hasSampledGrowth ? (
+          <div class="flex gap-2.5 text-xs">
+            <span class={growth7 !== null && growth7 >= 0 ? "text-emerald-500" : "text-ink-muted"}>
+              7 天 {growthText(growth7)}
+            </span>
+            <span class={growth30 !== null && growth30 >= 0 ? "text-emerald-500" : "text-ink-muted"}>
+              30 天 {growthText(growth30)}
+            </span>
+          </div>
+        ) : (
+          <span class="text-xs text-ink-secondary" title="每日真实采样不足 7 天，暂用全周期日均">
+            日均 {perDayText} 星/天
+          </span>
+        )
+      }
     </div>
-    <div class="mt-2">
+    <div class="mt-3">
       {
         points.length >= 2 ? (
           <TrafficTrendChart points={points} variant="stars" />
         ) : (
-          <p class="py-6 text-center text-xs text-ink-muted">趋势积累中</p>
+          <p class="py-6 text-center text-[13px] text-ink-muted">趋势积累中</p>
         )
       }
     </div>
-    <p class="mt-2 text-[10px] leading-relaxed text-ink-muted">
-      曲线含回填的估算点（按当前星标反推），只用于看形状；7 天 / 30 天增速只统计每日真实采样，采样满 7 天后才显示数值。
+    <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+      {
+        hasSampledGrowth
+          ? "7 天 / 30 天增速只统计每日真实采样，不含回填估算点。"
+          : "曲线为按当前星标反推的示意形状；真实采样满 7 天后，这里会换成 7 天 / 30 天增速。"
+      }
     </p>
   </div>
 
@@ -111,11 +122,11 @@ const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%
             ))}
           </div>
         ) : (
-          <p class="text-xs text-ink-muted">暂无数据</p>
+          <p class="text-[13px] text-ink-muted">暂无数据</p>
         )
       }
     </div>
-    <p class="mt-2 text-[11px] text-ink-muted">
+    <p class="mt-2 text-xs text-ink-muted">
       {commit.length ? `近 4 周合计 ${commitRecent} 次提交` : "未采集到提交数据"}
     </p>
   </div>
@@ -125,21 +136,21 @@ const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%
     <h3 class="text-sm font-semibold text-ink">语言占比</h3>
     {
       languages.length ? (
-        <ul class="mt-3 space-y-2">
+        <ul class="mt-3 space-y-2.5">
           {languages.map(([name, pct]) => (
             <li>
-              <div class="flex items-center justify-between text-[11px]">
+              <div class="flex items-center justify-between text-[13px]">
                 <span class="text-ink-secondary">{name}</span>
-                <span class="tabular-nums text-ink-muted">{pct}%</span>
+                <span class="tabular-nums text-xs text-ink-muted">{pct}%</span>
               </div>
-              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
                 <div class="h-full rounded-full bg-primary/70" style={`width: ${pct}%`} />
               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p class="mt-2 text-[11px] text-ink-muted">该项目以 {repo.language ?? "未知语言"} 为主</p>
+        <p class="mt-2 text-[13px] text-ink-muted">该项目以 {repo.language ?? "未知语言"} 为主</p>
       )
     }
   </div>
@@ -147,24 +158,24 @@ const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%
   <!-- 项目档案 -->
   <div class="rounded-2xl border border-border bg-surface p-4">
     <h3 class="text-sm font-semibold text-ink">项目档案</h3>
-    <dl class="mt-3 space-y-2 text-xs">
+    <dl class="mt-3 space-y-2.5 text-[13px]">
       <div class="flex justify-between gap-3">
-        <dt class="text-ink-muted">许可证</dt>
+        <dt class="shrink-0 text-ink-muted">许可证</dt>
         <dd class="text-right text-ink-secondary">
           {repo.license ? (repo.license.spdx ?? repo.license.name) : "未知"}
           <span class={permissive ? "ml-1 text-emerald-500" : "ml-1 text-amber-500"}>{permissive ? "可商用" : "需确认"}</span>
         </dd>
       </div>
       <div class="flex justify-between gap-3">
-        <dt class="text-ink-muted">创建时间</dt>
+        <dt class="shrink-0 text-ink-muted">创建时间</dt>
         <dd class="text-right text-ink-secondary">{repo.createdAt ? formatDateZh(repo.createdAt) : "—"}</dd>
       </div>
       <div class="flex justify-between gap-3">
-        <dt class="text-ink-muted">最近提交</dt>
+        <dt class="shrink-0 text-ink-muted">最近提交</dt>
         <dd class="text-right text-ink-secondary">{repo.pushedAt ? formatDateZh(repo.pushedAt) : "—"}</dd>
       </div>
       <div class="flex justify-between gap-3">
-        <dt class="text-ink-muted">用途分类</dt>
+        <dt class="shrink-0 text-ink-muted">用途分类</dt>
         <dd class="text-right text-ink-secondary">
           {(repo.categories ?? []).map((c: string) => categoryLabel(c)).join(" / ")}
         </dd>
