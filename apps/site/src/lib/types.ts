@@ -64,6 +64,10 @@ export interface RepoRow {
   dv: number | null;
   g7: number | null;
   g30: number | null;
+  /** 周均新增星标（生涯均值，星/周）；上线不足 7 天为 null，列表回落 d */
+  w: number | null;
+  /** 日均新增星标（生涯均值，星/天）；w 为空时的降级展示值 */
+  d: number | null;
   spark: number[] | null;
   license: string | null;
   permissive: boolean;

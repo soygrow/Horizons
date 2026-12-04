@@ -1,12 +1,13 @@
 ---
 /**
  * 首页 GitHub 榜行
- * 列：名次 · 项目 · 近 30 天增长 · 星标 · 难度 · 综合得分
+ * 列：名次 · 项目 · 周均增速 · 星标 · 难度 · 综合得分
  * 网格模板与 pages/index.astro 传给 BoardSection 的列头共用 REPO_HOME_GRID
  */
 import Sparkline from "./Sparkline.astro";
 import { formatCount } from "../lib/format";
 import { categoryLabel, scoreGradeTone } from "../lib/labels";
+import { formatRate } from "../lib/repo";
 import { REPO_HOME_GRID } from "../lib/row-html";
 import type { RepoRow } from "../lib/types";
 
@@ -19,14 +20,17 @@ const { repo } = Astro.props;
 /** 前三名统一用品牌色，其余淡出：避免"银比铜暗"这类层级倒挂 */
 const rankTone = repo.rank <= 3 ? "text-primary" : "text-ink-muted/70";
 
+/** 周均优先；上线不足一周的项目回落到日均，单位跟着变，避免读成百分比 */
+const rate = repo.w !== null ? { v: repo.w, unit: "周" } : repo.d !== null ? { v: repo.d, unit: "天" } : null;
+
 const growthTone =
-  repo.g30 === null
+  rate === null
     ? "border-border bg-surface-2 text-ink-muted"
-    : repo.g30 >= 0
+    : rate.v >= 0
       ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-500"
       : "border-rose-500/25 bg-rose-500/10 text-rose-400";
 
-const growthText = repo.g30 !== null ? `${repo.g30 > 0 ? "+" : ""}${repo.g30}%` : "—";
+const growthText = rate === null ? "—" : `${rate.v > 0 ? "+" : ""}${formatRate(rate.v)}/${rate.unit}`;
 
 const diffTone =
   repo.diff === "低"

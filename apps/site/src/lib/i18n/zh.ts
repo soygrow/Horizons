@@ -333,7 +333,7 @@ export const zh = {
       trend: "星标趋势",
       cat: "用途",
       stars: "星标",
-      growth: "近 30 天",
+      growth: "周均增速",
       lang: "语言",
       license: "许可",
     },

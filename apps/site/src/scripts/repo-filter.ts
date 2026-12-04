@@ -14,6 +14,9 @@ type Row = {
   stars: number;
   g7: number | null;
   g30: number | null;
+  /** 周均 / 日均新增星标（全周期均值），列表展示与「周均增速」排序都看这两个 */
+  w: number | null;
+  d: number | null;
   fullName: string;
   desc: string | null;
   intro: string;
@@ -53,6 +56,9 @@ function pagerHtml(page: number, total: number): string {
 }
 
 const numDesc = (a: number | null, b: number | null) => (b ?? -1) - (a ?? -1);
+
+/** 「周均增速」列的排序值：周均优先，算不出周均时用日均，保证老项目与新项目可比 */
+const rateOf = (r: Row) => (r.w !== null ? r.w : r.d);
 
 export function initReposFilter() {
   const rowsBox = document.getElementById("list-rows");
@@ -128,7 +134,8 @@ export function initReposFilter() {
     filtered.sort((a, b) => {
       if (sort === "stars") return b.stars - a.stars || a.rank - b.rank;
       if (sort === "7d") return numDesc(a.g7, b.g7) || a.rank - b.rank;
-      if (sort === "30d") return numDesc(a.g30, b.g30) || a.rank - b.rank;
+      // 列口径是周均增速：周均优先，上线不足一周的用日均兜底
+      if (sort === "30d") return numDesc(rateOf(a), rateOf(b)) || a.rank - b.rank;
       // 默认 = 排名顺序：综合得分降序，同分按星标、再按排名兜底，保证与 # 列一致
       return b.score - a.score || b.stars - a.stars || a.rank - b.rank;
     });

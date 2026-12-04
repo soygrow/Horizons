@@ -9,7 +9,7 @@ import RepoEffectsSection from "../../../components/detail/sections/RepoEffectsS
 import RepoRiskSection from "../../../components/detail/sections/RepoRiskSection.astro";
 import RepoAside from "../../../components/detail/RepoAside.astro";
 import { formatCount } from "../../../lib/format";
-import { languageShares, starGrowth, starTrendPoints, starsPerDay } from "../../../lib/repo";
+import { formatRate, languageShares, starGrowth, starTrendPoints, starsPerDay, starsPerWeek } from "../../../lib/repo";
 
 export async function getStaticPaths() {
   const mods = import.meta.glob("../../../../../../content/dist/github/detail/*.json", {
@@ -43,10 +43,12 @@ const commit: number[] = repo.commitActivity ?? [];
 const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%` : "—");
 
 /* 采集侧不写每日真实采样点，`starGrowth` 对全部条目都返回 null。
-   缺数据时不能留一行「—」，改用「累计星标 ÷ 上线天数」的生涯日均涨速。 */
+   缺数据时不能留一行「—」，改用生涯均值：优先周均（数字更有量级感），
+   上线不足一周算不出周均，再回落到日均。 */
+const perWeek = starsPerWeek(repo);
 const perDay = starsPerDay(repo);
-const perDayText =
-  perDay === null ? "—" : `+${perDay >= 10 ? Math.round(perDay) : perDay >= 1 ? perDay.toFixed(1) : perDay.toFixed(2)}`;
+const perWeekText = perWeek === null ? "—" : `+${formatRate(perWeek)} 星/周`;
+const perDayText = perDay === null ? "—" : `+${formatRate(perDay)} 星/天`;
 
 const metrics: { label: string; value: string; hint?: string; tone?: string }[] = [
   { label: "综合得分", value: score.score.toFixed(1), hint: `${grade} 级 · 满分 100`, tone: scoreTone },
@@ -55,12 +57,14 @@ const metrics: { label: string; value: string; hint?: string; tone?: string }[] 
   { label: "贡献者", value: repo.contributorsCount !== undefined ? formatCount(repo.contributorsCount) : "—" },
   growth30 !== null
     ? { label: "近 30 天增速", value: growthText(growth30), tone: growth30 >= 0 ? "ok" : "muted" }
-    : {
-        label: "日均增速",
-        value: perDay === null ? "—" : `${perDayText} 星/天`,
-        hint: perDay === null ? undefined : "全周期均值",
-        tone: perDay !== null && perDay > 0 ? "ok" : "muted",
-      },
+    : perWeek !== null
+      ? { label: "周均增速", value: perWeekText, hint: "全周期均值", tone: perWeek > 0 ? "ok" : "muted" }
+      : {
+          label: "日均增速",
+          value: perDayText,
+          hint: perDay === null ? undefined : "全周期均值",
+          tone: perDay !== null && perDay > 0 ? "ok" : "muted",
+        },
   { label: "上手难度", value: ins?.difficulty ?? "—", tone: diffTone },
   { label: "做出首版", value: ins?.timeToMvp ?? "—" },
   { label: "首版月成本", value: ins?.costToMvp ?? "—" },

@@ -66,6 +66,8 @@ import {
 import { modelRowHtml, repoRowHtml, toolRowHtml, trendRowHtml } from "../../apps/site/src/lib/row-html";
 import type { ModelRow, RepoRow, ToolRow, TrendRow } from "../../apps/site/src/lib/types";
 import { formatCount, formatDateShort } from "../../apps/site/src/lib/format";
+// 列表的周均/日均增速与详情页同一口径，避免两处各算一套
+import { starsPerDay, starsPerWeek } from "../../apps/site/src/lib/repo";
 import {
   formatTokens,
   gradeOf,
@@ -199,6 +201,9 @@ function toRepoRow(r: (typeof githubRepos)[number], rank: number): RepoRow {
     dv: typeof r.derivative?.space === "number" ? r.derivative.space : null,
     g7: computeStarGrowth(r, 7),
     g30: computeStarGrowth(r, 30),
+    // 周均/日均：采集侧没有真实采样点，g7/g30 恒为 null，列表改看这两个
+    w: starsPerWeek(r),
+    d: starsPerDay(r),
     // 0-100 整数：88px 宽度下与 4 位小数视觉无差异，体积约为 1/3
     spark: starSparklinePoints(r)?.map((v) => Math.round(v * 100)) ?? null,
     license: r.license?.spdx ?? null,

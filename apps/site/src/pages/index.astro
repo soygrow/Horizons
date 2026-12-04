@@ -70,7 +70,7 @@ const repoHomeRows = [...repoRows].sort((a, b) => a.rank - b.rank).slice(0, PICK
 const repoColumns = [
   { label: "#", cls: "text-center" },
   { label: "项目", cls: "" },
-  { label: "近 30 天", hint: "近 30 天星标增长", cls: "hidden text-center lg:block" },
+  { label: "周均增速", hint: "平均每周新增星标（全周期均值）；上线不足一周的项目显示日均", cls: "hidden text-center lg:block" },
   { label: "星标", hint: "当前累计星标数", cls: "hidden text-center lg:block" },
   {
     label: "难度",

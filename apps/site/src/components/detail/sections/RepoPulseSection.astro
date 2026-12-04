@@ -2,7 +2,7 @@
 /** 02 星标和活跃度：星标走势 + 提交节奏，并排一行 */
 import RepoSection from "../RepoSection.astro";
 import TrafficTrendChart from "../TrafficTrendChart.astro";
-import { starsPerDay } from "../../../lib/repo";
+import { formatRate, starsPerDay, starsPerWeek } from "../../../lib/repo";
 
 interface Props {
   repo: Record<string, any>;
@@ -15,9 +15,16 @@ interface Props {
 const { repo, growth7, growth30, points, commit } = Astro.props;
 
 const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%` : "—");
+
+/* 没有真实采样时展示生涯均值：周均更直观，算不出周均（上线不足 7 天）才退回日均 */
+const perWeek = starsPerWeek(repo);
 const perDay = starsPerDay(repo);
-const perDayText =
-  perDay === null ? "—" : `+${perDay >= 10 ? Math.round(perDay) : perDay >= 1 ? perDay.toFixed(1) : perDay.toFixed(2)}`;
+const rateText =
+  perWeek !== null
+    ? `周均 +${formatRate(perWeek)} 星/周`
+    : perDay !== null
+      ? `日均 +${formatRate(perDay)} 星/天`
+      : "增速待积累";
 const hasSampledGrowth = growth7 !== null || growth30 !== null;
 
 const commitRecent = commit.slice(-4).reduce((a, b) => a + b, 0);
@@ -41,8 +48,8 @@ const commitPeak = commit.length ? Math.max(...commit) : 0;
               </span>
             </div>
           ) : (
-            <span class="text-xs text-ink-secondary" title="每日真实采样不足 7 天，暂用全周期日均">
-              日均 {perDayText} 星/天
+            <span class="text-xs text-ink-secondary" title="暂无每日真实采样，先按全周期均值折算">
+              {rateText}
             </span>
           )
         }

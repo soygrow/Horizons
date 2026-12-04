@@ -15,6 +15,7 @@ import {
   isLaunchPlausible,
 } from "./format";
 import { gradeTone, priceText, priceTone } from "./model-score";
+import { formatRate } from "./repo";
 import { vendorIconUrl } from "./vendor-logos";
 import type { ModelRow, RepoRow, ToolRow, TrendRow } from "./types";
 
@@ -234,9 +235,10 @@ export function repoRowHtml(r: RepoRow): string {
         ? "border-amber-500/30 bg-amber-500/10 text-amber-500"
         : "border-border bg-surface-2 text-ink-secondary";
 
-  const g30Cls =
-    r.g30 === null ? "text-ink-muted" : r.g30 >= 0 ? "text-emerald-500" : "text-rose-400";
-  const g30Text = r.g30 !== null ? `${r.g30 > 0 ? "+" : ""}${r.g30}%` : "—";
+  // 列口径：周均新增星标；上线不足一周的项目回落到日均，并带上单位免得读成百分比
+  const rate = r.w !== null ? { v: r.w, unit: "周" } : r.d !== null ? { v: r.d, unit: "天" } : null;
+  const g30Cls = rate === null ? "text-ink-muted" : rate.v >= 0 ? "text-emerald-500" : "text-rose-400";
+  const g30Text = rate === null ? "—" : `${rate.v > 0 ? "+" : ""}${formatRate(rate.v)}/${rate.unit}`;
 
   const days =
     r.pushedDaysAgo === null ? "—" : r.pushedDaysAgo === 0 ? "今天" : `${r.pushedDaysAgo} 天前`;
@@ -286,7 +288,7 @@ export function repoRowHtml(r: RepoRow): string {
     `</div></div>` +
     `<div class="flex justify-center">${sparklineSvg(r.spark, 88, 26)}</div>` +
     `<div class="text-center text-sm text-ink-secondary tabular-nums">${formatCount(r.stars)}</div>` +
-    `<div class="text-center text-sm tabular-nums ${g30Cls}">${g30Text}</div>` +
+    `<div class="text-center text-sm tabular-nums ${g30Cls}"${rate ? ` title="平均每${rate.unit}新增 ${formatRate(rate.v)} 颗星标（全周期均值）"` : ""}>${g30Text}</div>` +
     `<div class="truncate text-center text-xs text-ink-secondary">${r.lang ? esc(r.lang) : "—"}</div>` +
     (r.cats.length
       ? `<div class="grid grid-cols-2 gap-1">` +
