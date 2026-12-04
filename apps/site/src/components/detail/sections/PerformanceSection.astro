@@ -87,9 +87,13 @@ const launchedUnknown = !!launchedRaw && !launchedAt;
 const launchPrecision = getLaunchPrecision(tool as never, launchedAt);
 
 /** 口径说明：优先用清洗时写下的依据，避免页面自说自话 */
+/** 展示值被首流量月截断时，依据其实是流量，不能再挂 Wayback 的说明 */
+const launchClamped =
+  !!launchedAt && !!tool.launchedAt && tool.launchedAt.slice(0, 7) > launchedAt.slice(0, 7);
+
 const launchHint = launchedUnknown
   ? "该域名更早年份已有存档（多为停放页或其他项目），无法确定产品上线时间"
-  : !tool.launchNote && tool.launchedAtBasis === "wayback" && tool.launchConfidence
+  : !tool.launchNote && !launchClamped && tool.launchedAtBasis === "wayback" && tool.launchConfidence
     ? `${tf(dict.traffic.launchConfidence, { level: tool.launchConfidence })} · Wayback 首个可用快照，上线不晚于该时点`
     : getLaunchBasisHint(tool as never);
 

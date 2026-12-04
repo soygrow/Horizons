@@ -28,7 +28,6 @@ const avgOverall = rows.reduce((s, r) => s + r.overall, 0) / Math.max(rows.lengt
 const avgBoards = rows.reduce((s, r) => s + r.boardCount, 0) / Math.max(rows.length, 1);
 const weekMin = Math.min(...rows.map((r) => r.solo.weeks));
 const weekMax = Math.max(...rows.map((r) => r.solo.weeks));
-const snapshot = rows[0]?.updatedShort ?? policy.updatedAt;
 const weightDots = ["bg-data-1", "bg-data-2", "bg-data-3", "bg-data-4", "bg-data-5"];
 const weightBars = ["bg-data-1/85", "bg-data-2/85", "bg-data-3/85", "bg-data-4/85", "bg-data-5/85"];
 const sourceCount = (key: string) =>
@@ -47,27 +46,9 @@ const actionPoints = [
 
 <Base title={title} description={description}>
   <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-    <header class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-14">
+    <header class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-14">
       <div class="min-w-0">
-        <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
-          <span class="inline-flex items-center gap-1.5 font-medium text-primary">
-            <span class="h-1.5 w-1.5 rounded-full bg-primary" />
-            本期
-          </span>
-          <span class="text-ink-secondary">{currentBatch?.label ?? "—"}</span>
-          {currentBatch?.range && (
-            <span class="font-mono tabular-nums">
-              <span class="mr-2.5 text-border">·</span>
-              {currentBatch.range}
-            </span>
-          )}
-          <span class="font-mono tabular-nums">
-            <span class="mr-2.5 text-border">·</span>
-            快照 {snapshot}
-          </span>
-        </p>
-
-        <h1 class="mt-3 text-3xl font-bold leading-[1.15] tracking-tight text-ink sm:text-[2.5rem]">
+        <h1 class="text-3xl font-bold leading-[1.15] tracking-tight text-ink sm:text-[2.5rem]">
           机会榜
         </h1>
 
@@ -92,30 +73,62 @@ const actionPoints = [
         </p>
       </div>
 
-      <!-- 本期速览：给页头一个落点，替代原来四个等重胶囊 -->
-      <div class="rounded-2xl border border-border bg-surface p-5">
-        <div class="flex items-baseline justify-between">
-          <h2 class="text-xs font-semibold tracking-wide text-ink">本期速览</h2>
-          <span class="font-mono text-[11px] text-ink-muted">{rows.length} 条</span>
+      <!--
+        本期速览：沿用每日情报卡的刊头结构（图标 + 名称 / 右侧元信息 / 细分割线），
+        周次与区间原本在页头飘着，收进这里才有归属感，也省掉一行重复文案。
+      -->
+      <div class="rounded-2xl border border-border bg-surface p-5 shadow-[0_18px_50px_-22px_rgba(12,31,80,0.35)]">
+        <div class="border-b border-border pb-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <!-- 准星靶点：四条刻度 = 四份信号，靶心 = 它们交叉筛出来的那个位置 -->
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  class="h-4 w-4"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="7.6" />
+                  <path d="M12 1.8v3.4M12 18.8v3.4M1.8 12h3.4M18.8 12h3.4" />
+                  <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span class="text-xs font-semibold text-ink">本期速览</span>
+            </div>
+            <span class="font-mono text-[11px] text-ink-muted tabular-nums">{rows.length} 条</span>
+          </div>
+          <p class="mt-2 flex flex-wrap items-center gap-x-1.5 text-[11px] text-ink-muted">
+            <span>{currentBatch?.label ?? "—"}</span>
+            {currentBatch?.range && (
+              <>
+                <span class="text-border">·</span>
+                <span class="font-mono tabular-nums">{currentBatch.range}</span>
+              </>
+            )}
+          </p>
         </div>
-        <dl class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border">
-          <div class="bg-surface px-3 py-2.5">
+        <dl class="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
+          <div class="bg-surface px-3 py-2">
             <dt class="text-[11px] text-ink-muted">综合分均值</dt>
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">
               {avgOverall.toFixed(1)}
             </dd>
           </div>
-          <div class="bg-surface px-3 py-2.5">
+          <div class="bg-surface px-3 py-2">
             <dt class="text-[11px] text-ink-muted">证据引用</dt>
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">{totalEvidence}</dd>
           </div>
-          <div class="bg-surface px-3 py-2.5">
+          <div class="bg-surface px-3 py-2">
             <dt class="text-[11px] text-ink-muted">平均跨榜</dt>
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">
               {avgBoards.toFixed(1)}
             </dd>
           </div>
-          <div class="bg-surface px-3 py-2.5">
+          <div class="bg-surface px-3 py-2">
             <dt class="text-[11px] text-ink-muted">单人交付</dt>
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">
               {weekMin === weekMax ? `${weekMin}` : `${weekMin}–${weekMax}`}<span class="ml-0.5 text-xs font-normal text-ink-muted">周</span>
@@ -124,7 +137,7 @@ const actionPoints = [
         </dl>
         <a
           href="/opportunity/archive"
-          class="mt-3 flex items-center justify-between text-xs text-ink-secondary transition hover:text-primary"
+          class="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-xs text-ink-secondary transition hover:text-primary"
         >
           <span>历史机会归档</span>
           <span class="font-mono text-[11px] text-ink-muted">

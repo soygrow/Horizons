@@ -249,10 +249,16 @@ export function getLaunchPrecision(tool: AITool, value?: string): "day" | "month
  *
  * 工具榜详情和收入榜详情都要解释这个数字是怎么来的，两处如果各写一套，
  * 迟早会漂成两种口径。清洗时写下的 launchNote 优先，它自带更具体的信息。
+ *
+ * 注意依据要按「最终展示的那个值」判断：getLaunchedAt 可能用首流量月把
+ * 更晚的 Wayback 快照截断，这时真正的依据是流量，不是 Wayback。
  */
 export function getLaunchBasisHint(tool: AITool): string {
   if (tool.launchNote) return tool.launchNote;
-  switch (tool.launchedAtBasis) {
+  const firstTraffic = (tool.trend ?? []).find((p) => p.collected && p.total > 0)?.date.slice(0, 7);
+  const raw = tool.launchedAt ?? (tool.metrics?.registeredAtSuspect ? undefined : tool.metrics?.registeredAt);
+  const clamped = !!firstTraffic && !!raw && raw.slice(0, 7) > firstTraffic;
+  switch (clamped ? "traffic" : tool.launchedAtBasis) {
     case "traffic":
       return "按最早有流量的月份推定：该月已有访问量，站点在该月结束前已上线";
     case "registered":
