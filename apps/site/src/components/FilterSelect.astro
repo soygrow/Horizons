@@ -9,11 +9,12 @@ interface Props {
 const { title, param, options, current } = Astro.props;
 ---
 
-<label class="flex flex-col gap-1 text-xs text-ink-muted">
-  <span class="font-medium">{title}</span>
+{/* 手机上宽度不够，标签压到下拉上面；md 起标题与下拉同行，四个筛选并成一行 */}
+<label class="flex flex-col gap-1 text-xs text-ink-muted md:flex-row md:items-center md:gap-2">
+  <span class="font-medium whitespace-nowrap">{title}</span>
   <select
     data-filter={param}
-    class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-ink-secondary focus:border-primary focus:outline-none"
+    class="min-w-0 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-ink-secondary focus:border-primary focus:outline-none"
   >
     {options.map((o) => <option value={o.value} selected={o.value === current}>{o.label}</option>)}
   </select>

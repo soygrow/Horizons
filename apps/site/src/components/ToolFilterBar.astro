@@ -82,7 +82,8 @@ const regOptions = [
     ))}
   </div>
 
-  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+  {/* 四个筛选一行：md 起均分四列，窄屏退回两列，标签与下拉在 FilterSelect 内部同行 */}
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
     <FilterSelect title="月访问量" param="visits" options={visitOptions} current={current.visits ?? "all"} />
     <FilterSelect title="环比增长" param="growth" options={growthOptions} current={current.growth ?? "all"} />
     <FilterSelect title="自然搜索占比" param="org" options={orgOptions} current={current.org ?? "all"} />
