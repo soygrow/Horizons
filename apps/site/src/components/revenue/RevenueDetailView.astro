@@ -21,7 +21,7 @@ import TrafficSection from "../detail/sections/TrafficSection.astro";
 import BusinessSection from "../detail/sections/BusinessSection.astro";
 import RevenueTrendChart from "./RevenueTrendChart.astro";
 import { categoryListLabel } from "../../lib/labels";
-import { formatCount, formatDate, formatMom, formatNum, isLaunchPlausible } from "../../lib/format";
+import { formatCount, formatDate, formatNum, isLaunchPlausible } from "../../lib/format";
 import {
   countryLabel,
   getLaunchedAt,
@@ -109,7 +109,6 @@ const tm = tool?.trafficMetrics ?? null;
 const mt = tool?.metrics ?? null;
 
 const visits: number | null = tm?.monthlyVisits ?? mt?.monthlyVisits ?? c.visits ?? null;
-const visitsGrowth: number | null = tm?.monthlyVisitsGrowth ?? mt?.momGrowth ?? c.visitsGrowth ?? null;
 const organicVisits: number | null = tool ? (getOrganicVisits(tool as never) ?? null) : null;
 const organicShareRaw = tool ? getOrganicShare(tool as never) : undefined;
 const organicShare =
@@ -123,50 +122,54 @@ const country: string | undefined = tool
 const launchedRaw = tool ? getLaunchedAt(tool as never) : undefined;
 const launchedAt = isLaunchPlausible(launchedRaw) ? launchedRaw : undefined;
 
-const stats8: { label: string; value?: string; title?: string; sub?: string; tone?: string }[] = [
+/**
+ * 01 的 8 个指标，形式与 AI 工具详情页的 Stat 卡一致：只有名称 + 数值。
+ * 原先每格下面还有一行说明（「自然搜索访问量」「主要流量来源」…），
+ * 8 列时那行字比数值还长、把卡片撑高又挤，已全部去掉，
+ * 少数真正有信息量的补充（分档、名次、全量数字、估算说明）挪到 title 里悬停可见。
+ */
+const stats8: { label: string; value?: string; title?: string; tone?: string }[] = [
   {
     label: "收入信号",
     value: formatCount(item.signal),
-    sub: `${item.tier} 档${c.percentile !== null && c.percentile !== undefined ? ` · ${percentileLabel(c.percentile)}` : ""}`,
+    title: `${item.tier} 档${c.percentile !== null && c.percentile !== undefined ? ` · ${percentileLabel(c.percentile)}` : ""}`,
   },
   {
     label: "增长信号",
     value: growthSignalLabel(c.growthSignal),
     tone: (c.growthSignal ?? 0) > 0 ? "text-accent" : (c.growthSignal ?? 0) < 0 ? "text-danger" : undefined,
-    sub: growth?.rank ? `增长榜第 ${growth.rank} 名` : "未进入增长榜",
+    title: growth?.rank ? `增长榜第 ${growth.rank} 名` : "未进入增长榜",
   },
   {
     label: "环比增速",
     value: momLabel(c.mom),
     tone: (c.mom ?? 0) > 0 ? "text-accent" : (c.mom ?? 0) < 0 ? "text-danger" : undefined,
-    sub: item.rank ? `规模第 ${item.rank} 名` : "未进入规模榜",
+    title: item.rank ? `规模第 ${item.rank} 名` : "未进入规模榜",
   },
   {
     label: "月访问量",
     value: visits !== null ? formatCount(visits) : undefined,
     title: visits !== null ? formatNum(visits) : undefined,
-    sub: visitsGrowth !== null ? `${formatMom(visitsGrowth)} 环比` : "Similarweb 全渠道",
   },
   {
     label: "自然搜索",
     value: organicVisits !== null ? formatCount(organicVisits) : undefined,
-    title: organicVisits !== null ? formatNum(organicVisits) : undefined,
-    sub: "自然搜索访问量",
+    title: organicVisits !== null ? formatNum(organicVisits) : "自然搜索访问量",
   },
   {
     label: "自然搜索占比",
     value: organicShare !== null ? `${organicShare}%` : undefined,
-    sub: "自然搜索 ÷ 总访问",
+    title: "自然搜索 ÷ 总访问",
   },
   {
     label: "所属国家",
     value: country,
-    sub: "主要流量来源",
+    title: "主要流量来源",
   },
   {
     label: "上线时间",
     value: launchedAt ? formatDate(launchedAt) : undefined,
-    sub: launchedAt && tool?.launchedAtEstimated ? "首存档时间，可能更晚" : "站点首次被存档时间",
+    title: launchedAt && tool?.launchedAtEstimated ? "首存档时间，可能更晚" : "站点首次被存档时间",
   },
 ];
 ---
@@ -195,16 +198,14 @@ const stats8: { label: string; value?: string; title?: string; sub?: string; ton
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
       {
         stats8.map((s) => (
-          <div class="flex flex-col gap-0.5 rounded-lg border border-border bg-surface px-2.5 py-2.5">
-            <span class="truncate text-[11px] text-ink-muted" title={s.label}>
+          /*
+            与 components/detail/Stat.astro 同构：名称在上、数值在下，没有第三行。
+            字号按 8 列宽度收一档（xl 起回到 18px），保证「2024-01-01」这类长值不折行。
+          */
+          <div class="flex flex-col gap-1 rounded-lg border border-border p-3">
+            <span class="truncate text-xs text-ink-muted" title={s.label}>
               {s.label}
             </span>
-            {/*
-              流量类数值与 AI 工具详情页同一套 formatCount 缩写口径（42.4M、11.2M），
-              完整值放在 title 里，悬停可核对（42,396,771）。
-              8 列时单元格内容宽只有 89px 左右，全量数字会撑成两行或被截断，
-              所以两页统一缩写，不做二次格式化。
-            */}
             <span
               class:list={[
                 "truncate text-[15px] font-semibold tabular-nums xl:text-lg",
@@ -213,9 +214,6 @@ const stats8: { label: string; value?: string; title?: string; sub?: string; ton
               title={s.title ?? String(s.value ?? "—")}
             >
               {s.value ?? "—"}
-            </span>
-            <span class="mt-auto truncate text-[11px] text-ink-muted" title={s.sub}>
-              {s.sub}
             </span>
           </div>
         ))
