@@ -21,10 +21,12 @@ import TrafficSection from "../detail/sections/TrafficSection.astro";
 import BusinessSection from "../detail/sections/BusinessSection.astro";
 import RevenueTrendChart from "./RevenueTrendChart.astro";
 import { categoryListLabel } from "../../lib/labels";
-import { formatCount, formatDate, formatNum, isLaunchPlausible } from "../../lib/format";
+import { formatCount, formatLaunchDate, formatNum, isLaunchPlausible } from "../../lib/format";
 import {
   countryLabel,
+  getLaunchBasisHint,
   getLaunchedAt,
+  getLaunchPrecision,
   getOrganicShare,
   getOrganicVisits,
 } from "../../lib/tool-fields";
@@ -121,6 +123,8 @@ const country: string | undefined = tool
   : undefined;
 const launchedRaw = tool ? getLaunchedAt(tool as never) : undefined;
 const launchedAt = isLaunchPlausible(launchedRaw) ? launchedRaw : undefined;
+/** 与工具榜同一套口径：只有月份粒度时不渲染成某一天 */
+const launchPrecision = tool ? getLaunchPrecision(tool as never, launchedAt) : "day";
 
 /**
  * 01 的 8 个指标，形式与 AI 工具详情页的 Stat 卡一致：只有名称 + 数值。
@@ -168,8 +172,11 @@ const stats8: { label: string; value?: string; title?: string; tone?: string }[]
   },
   {
     label: "上线时间",
-    value: launchedAt ? formatDate(launchedAt) : undefined,
-    title: launchedAt && tool?.launchedAtEstimated ? "首存档时间，可能更晚" : "站点首次被存档时间",
+    value: launchedAt ? formatLaunchDate(launchedAt, launchPrecision) : undefined,
+    title:
+      launchedAt && tool
+        ? `${launchPrecision === "month" ? "只精确到月份 · " : ""}${tool.launchedAtEstimated ? "推定值，不是官方公布日期 · " : ""}${getLaunchBasisHint(tool as never)}`
+        : undefined,
   },
 ];
 ---

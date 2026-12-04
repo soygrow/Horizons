@@ -25,6 +25,7 @@ import {
 import {
   countryLabel,
   getChannelVisits,
+  getLaunchBasisHint,
   getLaunchedAt,
   getLaunchPrecision,
   getOrganicShare,
@@ -88,15 +89,9 @@ const launchPrecision = getLaunchPrecision(tool as never, launchedAt);
 /** 口径说明：优先用清洗时写下的依据，避免页面自说自话 */
 const launchHint = launchedUnknown
   ? "该域名更早年份已有存档（多为停放页或其他项目），无法确定产品上线时间"
-  : tool.launchNote
-    ? tool.launchNote
-    : tool.launchedAtBasis === "traffic"
-      ? "按最早有流量的月份推定：该月已有访问量，站点在该月结束前已上线"
-      : tool.launchedAtBasis === "registered"
-        ? "不早于域名注册时间：产品不可能早于域名注册上线"
-        : tool.launchConfidence
-          ? `${tf(dict.traffic.launchConfidence, { level: tool.launchConfidence })} · Wayback 首个可用快照，上线不晚于该时点`
-          : "Wayback 首个可用快照，上线不晚于该时点";
+  : !tool.launchNote && tool.launchedAtBasis === "wayback" && tool.launchConfidence
+    ? `${tf(dict.traffic.launchConfidence, { level: tool.launchConfidence })} · Wayback 首个可用快照，上线不晚于该时点`
+    : getLaunchBasisHint(tool as never);
 
 ---
 

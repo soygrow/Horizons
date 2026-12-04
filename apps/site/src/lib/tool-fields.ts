@@ -244,6 +244,26 @@ export function getLaunchPrecision(tool: AITool, value?: string): "day" | "month
   return value && /^\d{4}-\d{2}$/.test(value) ? "month" : "day";
 }
 
+/**
+ * 上线时间依据的一句话说明。
+ *
+ * 工具榜详情和收入榜详情都要解释这个数字是怎么来的，两处如果各写一套，
+ * 迟早会漂成两种口径。清洗时写下的 launchNote 优先，它自带更具体的信息。
+ */
+export function getLaunchBasisHint(tool: AITool): string {
+  if (tool.launchNote) return tool.launchNote;
+  switch (tool.launchedAtBasis) {
+    case "traffic":
+      return "按最早有流量的月份推定：该月已有访问量，站点在该月结束前已上线";
+    case "registered":
+      return "不早于域名注册时间：产品不可能早于域名注册上线";
+    case "wayback":
+      return "Wayback 首个可用快照，上线不晚于该时点";
+    default:
+      return "由现有数据推定，不是官方公布日期";
+  }
+}
+
 /** 分类中文名（当前仅中文页面使用，英文页面后续补齐） */
 export const categoryLabels: Record<string, string> = {
   "AI Chat": "AI 对话",
