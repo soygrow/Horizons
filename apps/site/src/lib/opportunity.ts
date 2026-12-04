@@ -9,6 +9,7 @@
  * 文档：docs/16-机会榜收录原则.md
  */
 import { formatCount, formatDateShort } from "./format";
+import { formatRate } from "./repo";
 import type { ModelRow, RepoRow, ToolRow, TrendRow } from "./types";
 
 export type BoardKey = "trends" | "tools" | "github" | "models";
@@ -253,6 +254,9 @@ export function resolveEvidence(ev: OppEvidence, idx: BoardIndex): ResolvedEvide
   if (ev.board === "github") {
     const r = idx.repoRows.find((x) => x.fullName === ev.ref);
     if (!r) return null;
+    /* 增速口径与 /github 列表一致：周均优先，算不出周均（上线不足 7 天）回落日均。
+       g30 仍恒为 null（history 是 synthetic 回填点），所以不能再用它。 */
+    const rate = r.w !== null ? { v: r.w, unit: "周" } : r.d !== null ? { v: r.d, unit: "天" } : null;
     return {
       ...base,
       title: r.fullName,
@@ -261,9 +265,9 @@ export function resolveEvidence(ev: OppEvidence, idx: BoardIndex): ResolvedEvide
       metrics: [
         { label: "Stars", value: formatCount(r.stars) },
         {
-          label: "30 天",
-          value: pct(r.g30),
-          tone: r.g30 === null ? "text-ink-muted" : r.g30 >= 0 ? "text-emerald-500" : "text-rose-400",
+          label: rate?.unit === "天" ? "日均增速" : "周均增速",
+          value: rate === null ? "—" : `${rate.v > 0 ? "+" : ""}${formatRate(rate.v)}/${rate.unit}`,
+          tone: rate === null ? "text-ink-muted" : rate.v >= 0 ? "text-emerald-500" : "text-rose-400",
         },
         { label: "评分", value: `${r.score.toFixed(1)} ${r.grade}` },
         { label: "活跃", value: r.pushedDaysAgo === null ? "—" : `${r.pushedDaysAgo} 天前` },

@@ -133,6 +133,7 @@ export function initReposFilter() {
 
     filtered.sort((a, b) => {
       if (sort === "stars") return b.stars - a.stars || a.rank - b.rank;
+      // 7d 分支保留给真实采样接入后的 UI 加回（当前列表未暴露该选项，g7 恒 null）
       if (sort === "7d") return numDesc(a.g7, b.g7) || a.rank - b.rank;
       // 列口径是周均增速：周均优先，上线不足一周的用日均兜底
       if (sort === "30d") return numDesc(rateOf(a), rateOf(b)) || a.rank - b.rank;

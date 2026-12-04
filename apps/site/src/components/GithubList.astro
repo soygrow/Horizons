@@ -44,10 +44,11 @@ const licenseOptions = [
   { value: "no", label: "需确认" },
 ];
 
+/* 「近 7 天增速」已移除：g7 依赖真实每日采样点，采集侧目前不写，
+   该选项点了没有任何效果（全站恒为 null），属于误导性入口。 */
 const sorts = [
   { value: "score", label: "按综合得分" },
   { value: "stars", label: "按星标" },
-  { value: "7d", label: "近 7 天增速" },
   { value: "30d", label: "按周均增速" },
 ];
 ---
