@@ -1,6 +1,8 @@
 name: Refresh Trends (auto)
 
-# 线上榜单的每日指标刷新：凌晨一次性刷完整张榜，白天看到的就是当天数据。
+# 线上榜单的指标刷新：每周三次凌晨刷完整张榜，白天看到的就是当天数据。
+# 每天刷一遍对代理额度和出口信誉都是浪费——榜单词的曲线按天看没有增量信息，
+# 一周三次足够，也把 429 的暴露面降到三分之一。
 #
 # 与 fetch-trends.yml 的分工：
 #   fetch-trends  发现新词 → 候选池 → 人工审核（不定时发布）
@@ -14,11 +16,13 @@ name: Refresh Trends (auto)
 # 需要的仓库 Secrets 与 fetch-trends.yml 一致。
 on:
   schedule:
-    # UTC 18:17 = 北京 02:17。1000 个代表词按 5 词/批、批间 5–13 秒算约 35 分钟，
+    # UTC 18:17 = 北京次日 02:17。1000 个代表词按 5 词/批、批间 5–13 秒算约 35 分钟，
     # 剩下的余量全部留给 429：--patient 会先换出口、再长睡重试，
     # 所以宁可窗口给足，也不要为了「准点结束」把预算调小——调小就刷不完。
     # 避开 :00：GitHub 的 cron 在整点最拥堵，实际常延迟 10–30 分钟。
-    - cron: "17 18 * * *"
+    # 日期按 UTC 写、落在北京是次日：0,2,4 = 北京周一/三/五。
+    # 排在 rewrite-trends（同在北京 03:30）之前，文案当天写、当天发布。
+    - cron: "17 18 * * 0,2,4"
   workflow_dispatch:
     inputs:
       limit:
@@ -96,6 +100,9 @@ jobs:
       - name: 全量刷新指标（不发现新词、不花 LLM）
         env:
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+          # 有会话就不必再打最容易触发机器人判定的 explore 页，
+          # 接口层对「带 NID 的老会话」宽松得多。没配也能跑，只是更容易 429。
+          TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}
           TRENDS_DELAY_MIN: "5000"
           TRENDS_DELAY_MAX: "13000"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

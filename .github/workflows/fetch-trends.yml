@@ -110,6 +110,7 @@ jobs:
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+          TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}
           TRENDS_DELAY_MIN: "5000"
           TRENDS_DELAY_MAX: "13000"
           LLM_TIMEOUT_MS: "120000"

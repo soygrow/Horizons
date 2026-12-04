@@ -55,12 +55,15 @@ jobs:
 
       # 直连这条一定会 429，但需要一个对照，免得误判成「代理没生效」
       - name: 体检 · 直连
+        env:
+          TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}
         run: pnpm trends:probe || true
 
       - name: 体检 · 仓库已配置的代理
         if: env.CONFIGURED_PROXY != ''
         env:
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+          TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}
         run: pnpm trends:probe || true
 
       - name: 未配置 TRENDS_PROXY 时的提示

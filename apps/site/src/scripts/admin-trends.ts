@@ -430,12 +430,12 @@ function renderOverview(data: Overview): void {
   if (contentStale > 0) contentNotes.push(`超 90 天未重写 ${fmtNum(contentStale)} 条`);
   $("trends-refresh-all-meta").textContent =
     data.board?.total == null
-      ? "榜单条数未知 · 每天 02:00 自动刷新指标"
+      ? "榜单条数未知 · 每周一/三/五 02:17 自动刷新指标"
       : `线上 ${fmtNum(data.board.total)} 条`
         + (contentNotes.length > 0
           ? ` · 文案${contentNotes.join(" / ")}（自动重写疑似未成功）`
           : " · 文案均为新口径")
-        + " · 每天 02:00 自动刷新指标";
+        + " · 每周一/三/五 02:17 自动刷新指标";
   const s = data.staging;
   if (!s) {
     // 候选池为空不代表榜单为空：正式榜还在线上跑，用统计快照显示真实条数
