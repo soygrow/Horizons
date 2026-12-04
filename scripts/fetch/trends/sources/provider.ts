@@ -74,7 +74,23 @@ function channelBroken(e: unknown): boolean {
 }
 
 async function route<T>(label: string, call: (c: Channel) => Promise<T>): Promise<T> {
-  if (current() === "apify") return call("apify");
+  if (current() === "apify") {
+    try {
+      return await call("apify");
+    } catch (e) {
+      /*
+       * 显式选了 Apify，第一个请求就失败——不管是 token 失效、额度耗尽
+       * 还是网络不通，都说明这条路这一轮走不通。继续硬扛只会让整轮 0 成功，
+       * 而用户点「更新」要的是「这轮跑出数据」，不是「证明 Apify 确实挂了」。
+       */
+      fallbackDisabled = true;
+      channel = "google";
+      requested = "google";
+      fellBack = false;
+      console.warn(`[trends] Apify 通道不可用（${msgOf(e)}）→ 本轮改用 Google`);
+      return await call("google");
+    }
+  }
   try {
     return await call("google");
   } catch (e) {

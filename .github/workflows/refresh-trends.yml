@@ -38,6 +38,13 @@ on:
         description: "后台任务 ID（仅回显，便于对日志）"
         required: false
         default: ""
+      provider:
+        description: "数据通道：google（默认，429 自动回落 Apify）或 apify（强制）"
+        type: choice
+        options:
+          - google
+          - apify
+        default: google
 
 # 与采集/富化/发布共用同一个 group：四条流水线都写 content/trends-staging.json，
 # 并行跑必然互相覆盖（后 push 的被拒，或先跑完的把对方结果盖掉）。
@@ -103,8 +110,9 @@ jobs:
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
           # 通道：默认 Google 内部接口；一旦 429/出口被挡，本轮剩余请求自动回落 Apify
           # （按关键词报告计费，约 $1/1000 词，无数据与失败不计费）。
+          # 后台手动触发时可以指定 provider=apify，跳过 Google 直接走 Apify。
           # 没配 APIFY_TOKEN 就退化成原来的「纯 Google + 退避重试」行为。
-          TRENDS_PROVIDER: google
+          TRENDS_PROVIDER: ${{ inputs.provider || 'google' }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           # 有会话就不必再打最容易触发机器人判定的 explore 页，
           # 接口层对「带 NID 的老会话」宽松得多。没配也能跑，只是更容易 429。

@@ -36,6 +36,13 @@ on:
         description: "定向重采的 slug（逗号分隔，留空=正常发现新词）"
         required: false
         default: ""
+      provider:
+        description: "数据通道：google（默认，429 自动回落 Apify）或 apify（强制）"
+        type: choice
+        options:
+          - google
+          - apify
+        default: google
 
 # 采集、富化、发布、回滚四条流水线都会写 content/trends-staging.json 并 push 同一个分支。
 # 分成不同 group 时它们能同时跑：后 push 的会被拒（non-fast-forward），
@@ -113,7 +120,7 @@ jobs:
           TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}
           # 发现新词与验证曲线都走同一套通道：默认 Google，429 后整轮回落 Apify。
           # 没配 APIFY_TOKEN 则保持原来的纯 Google + 退避重试。
-          TRENDS_PROVIDER: google
+          TRENDS_PROVIDER: ${{ inputs.provider || 'google' }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           TRENDS_DELAY_MIN: "5000"
           TRENDS_DELAY_MAX: "13000"

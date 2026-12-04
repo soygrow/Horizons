@@ -776,25 +776,39 @@ trends.get("/listed", async (c) => {
 
 /* -------------------------------- 触发流水线 -------------------------------- */
 
+/**
+ * 数据通道。后台手动触发时可以让用户指定，不传就是 google——
+ * 注意 google 不等于「只用 Google」：撞上 429 后脚本自己会整轮回落 Apify。
+ * 指定 apify 只是跳过那次尝试，直接从 Apify 开始。
+ *
+ * 它会被拼进 workflow input，所以必须白名单归一化，不能透传任意字符串。
+ */
+type TrendProvider = "google" | "apify";
+function normalizeProvider(v: unknown): TrendProvider {
+  return String(v ?? "").trim().toLowerCase() === "apify" ? "apify" : "google";
+}
+
 /** 拉取新词：采集结果只进候选池，线上榜单不动 */
 trends.post("/fetch", async (c) => {
   const cfg = ghConfig(c.env);
   if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
 
   const body = await c.req
-    .json<{ budget?: number; geo?: string }>()
-    .catch(() => ({}) as { budget?: number; geo?: string });
+    .json<{ budget?: number; geo?: string; provider?: string }>()
+    .catch(() => ({}) as { budget?: number; geo?: string; provider?: string });
   const budget = Math.min(Math.max(Number(body.budget ?? 80) || 80, 10), 200);
   // Google Trends 的 geo 只认两位国家码，传空字符串才是「全球」
   const rawGeo = String(body.geo ?? "US").trim();
   const geo = /^[a-z]{2}$/i.test(rawGeo) ? rawGeo.toUpperCase() : "US";
+  const provider = normalizeProvider(body.provider);
 
-  const jobId = await insertJob(c.env, "fetch", { budget, geo }, null, null);
+  const jobId = await insertJob(c.env, "fetch", { budget, geo, provider }, null, null);
   try {
     const run = await dispatchWorkflow(cfg, FETCH_WORKFLOW, {
       budget: String(budget),
       geo,
       job_id: jobId,
+      provider,
     });
     await updateJobRun(c.env, jobId, run);
     return c.json({ ok: true, run, jobId });
@@ -825,8 +839,9 @@ trends.post("/refresh", async (c) => {
   if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
 
   const body = await c.req
-    .json<{ slugs?: unknown }>()
-    .catch(() => ({}) as { slugs?: unknown });
+    .json<{ slugs?: unknown; provider?: string }>()
+    .catch(() => ({}) as { slugs?: unknown; provider?: string });
+  const provider = normalizeProvider(body.provider);
   const raw = Array.isArray(body.slugs)
     ? body.slugs.filter((s): s is string => typeof s === "string")
     : [];
@@ -881,12 +896,19 @@ trends.post("/refresh", async (c) => {
     );
   }
 
-  const jobId = await insertJob(c.env, "refresh", { slugs: todo, count: todo.length }, null, null);
+  const jobId = await insertJob(
+    c.env,
+    "refresh",
+    { slugs: todo, count: todo.length, provider },
+    null,
+    null,
+  );
   try {
     const run = await dispatchWorkflow(cfg, FETCH_WORKFLOW, {
       budget: String(todo.length),
       geo: "US",
       job_id: jobId,
+      provider,
       // 有 slugs 时 workflow 会跳过发现链路，直接重采这几个词并顺带富化
       slugs: todo.join(","),
     });
@@ -941,13 +963,19 @@ trends.post("/refresh-all", async (c) => {
     );
   }
 
-  const jobId = await insertJob(c.env, "refresh-all", { count: reps }, null, null);
+  const body = await c.req
+    .json<{ provider?: string }>()
+    .catch(() => ({}) as { provider?: string });
+  const provider = normalizeProvider(body.provider);
+
+  const jobId = await insertJob(c.env, "refresh-all", { count: reps, provider }, null, null);
   try {
     const run = await dispatchWorkflow(cfg, REFRESH_ALL_WORKFLOW, {
       // 留一点冗余：调度期间榜单可能又多了几个词，不够就会被截断
       limit: String(reps + 100),
       geo: "US",
       job_id: jobId,
+      provider,
     });
     await updateJobRun(c.env, jobId, run);
     return c.json({ ok: true, run, jobId, count: reps });

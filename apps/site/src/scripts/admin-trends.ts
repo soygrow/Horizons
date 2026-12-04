@@ -925,16 +925,18 @@ function jobDesc(job: Job): string {
     const num = (v: unknown): number | null =>
       typeof v === "number" && Number.isFinite(v) ? v : null;
     const slugs = Array.isArray(p.slugs) ? p.slugs.length : null;
+    // 只有手动指定 Apify 时才后缀，默认 google 不挂——否则每条任务都拖着一段噪音
+    const via = p.provider === "apify" ? " · Apify" : "";
     switch (job.kind) {
       case "fetch":
-        return `${num(p.budget) ?? "?"} 个 · ${typeof p.geo === "string" ? p.geo : "US"}`;
+        return `${num(p.budget) ?? "?"} 个 · ${typeof p.geo === "string" ? p.geo : "US"}${via}`;
       case "refresh": {
         const n = slugs ?? num(p.count);
-        return n === null ? "更新选中的词" : `更新 ${n} 个词`;
+        return n === null ? "更新选中的词" : `更新 ${n} 个词${via}`;
       }
       case "refresh-all": {
         const n = num(p.count);
-        return n === null ? "刷新整张榜单" : `刷新全榜 ${n} 个词`;
+        return n === null ? "刷新整张榜单" : `刷新全榜 ${n} 个词${via}`;
       }
       case "enrich": {
         const n = num(p.count) ?? slugs;
@@ -1642,14 +1644,19 @@ function bind(): void {
 
   const budget = $("trends-fetch-budget") as HTMLSelectElement;
   const geo = $("trends-fetch-geo") as HTMLSelectElement;
+  const providerSel = $("trends-fetch-provider") as HTMLSelectElement | null;
   const hint = $("trends-fetch-hint");
+  const chosenProvider = (): "google" | "apify" =>
+    providerSel?.value === "apify" ? "apify" : "google";
 
   const updateHint = (): void => {
     const n = Number(budget.value) || 80;
     const minutes = Math.max(1, Math.round((n * 9) / 60));
-    hint.textContent = `约 ${n} 个词，单个 5–13 秒，预计 ${minutes} 分钟｜结果只进候选池`;
+    const via = chosenProvider() === "apify" ? "Apify" : "Google（限流后自动转 Apify）";
+    hint.textContent = `约 ${n} 个词 · ${via} · 预计 ${minutes} 分钟｜结果只进候选池`;
   };
   budget.addEventListener("change", updateHint);
+  providerSel?.addEventListener("change", updateHint);
   updateHint();
 
   $("trends-fetch-btn").addEventListener("click", async () => {
@@ -1657,7 +1664,11 @@ function bind(): void {
     btn.disabled = true;
     btn.textContent = "提交中…";
     try {
-      await apiPost("/trends/fetch", { budget: Number(budget.value), geo: geo.value });
+      await apiPost("/trends/fetch", {
+        budget: Number(budget.value),
+        geo: geo.value,
+        provider: chosenProvider(),
+      });
       btn.textContent = "已提交";
       void loadJobs();
       window.setTimeout(() => {
@@ -1675,20 +1686,31 @@ function bind(): void {
    * 全量刷新：不给批、不轮询等待，一次派发就够——workflow 自己会在 180 分钟窗口里
    * 跑完整张榜，进度看下面的「运行记录」。
    */
+  const refreshAllProvider = (): "google" | "apify" => {
+    const el = $("trends-refresh-all-provider") as HTMLSelectElement | null;
+    return el?.value === "apify" ? "apify" : "google";
+  };
+
   $("trends-refresh-all-btn").addEventListener("click", async () => {
     const btn = $("trends-refresh-all-btn") as HTMLButtonElement;
+    const provider = refreshAllProvider();
+    const via = provider === "apify"
+      ? "Apify（按关键词报告计费，约 $1/1000 词；无量与失败不计费）"
+      : "Google（被限流时本轮自动转 Apify 接着跑）";
     const ok = window.confirm(
-      "将刷新整张榜单的曲线与分数。\n\n"
+      `将刷新整张榜单的曲线与分数。\n\n`
+        + `通道：${via}\n`
         + "只更新指标：不上新词、不改文案、不花 LLM；跑完直接上线，不用再点发布。\n"
-        + "文案由自动流水线负责（周一/三/五 03:30 全量重写并直接发布），这里不动它。\n"
-        + "按当前规模约 30–60 分钟，期间不要重复提交。",
+        + "文案由自动流水线负责（周一/周四 03:30 全量重写并直接发布），这里不动它。\n"
+        + "按当前规模约 20–40 分钟，期间不要重复提交。",
     );
     if (!ok) return;
     btn.disabled = true;
     btn.textContent = "提交中…";
     try {
-      const resp = await apiPost<{ count?: number }>("/trends/refresh-all", {});
-      btn.textContent = resp.count ? `已提交 ${resp.count} 个` : "已提交";
+      const resp = await apiPost<{ count?: number }>("/trends/refresh-all", { provider });
+      const tag = provider === "apify" ? "（Apify）" : "";
+      btn.textContent = resp.count ? `已提交 ${resp.count} 个${tag}` : `已提交${tag}`;
       void loadJobs();
       window.setTimeout(() => {
         btn.disabled = false;

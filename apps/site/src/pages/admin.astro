@@ -1426,7 +1426,7 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   拉取新词
                 </button>
               </div>
-              <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
                 <label class="block text-xs font-medium text-ink-secondary">
                   采集量
                   <select id="trends-fetch-budget" class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary">
@@ -1448,6 +1448,13 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                     <option value="JP">JP 日本</option>
                   </select>
                 </label>
+                <label class="block text-xs font-medium text-ink-secondary">
+                  数据通道
+                  <select id="trends-fetch-provider" class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary">
+                    <option value="google" selected>Google（自动兜底 Apify）</option>
+                    <option value="apify">Apify（强制，按词计费）</option>
+                  </select>
+                </label>
                 <p id="trends-fetch-hint" class="self-end pb-1.5 text-[11px] leading-relaxed text-ink-muted">—</p>
               </div>
             </article>
@@ -1460,21 +1467,33 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   <h2 class="text-sm font-semibold">刷新线上榜单</h2>
                   <p id="trends-refresh-all-meta" class="mt-1 text-xs text-ink-muted">—</p>
                 </div>
-                <button
-                  id="trends-refresh-all-btn"
-                  type="button"
-                  class="rounded-lg border border-border px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  更新全部数据
-                </button>
+                <div class="flex items-center gap-2">
+                  <select
+                    id="trends-refresh-all-provider"
+                    class="rounded-lg border border-border bg-surface-2 px-2 py-1.5 text-xs text-ink outline-none focus:border-primary"
+                  >
+                    <option value="google" selected>Google</option>
+                    <option value="apify">Apify</option>
+                  </select>
+                  <button
+                    id="trends-refresh-all-btn"
+                    type="button"
+                    class="rounded-lg border border-border px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    更新全部数据
+                  </button>
+                </div>
               </div>
               <p class="px-4 py-3 text-[11px] leading-relaxed text-ink-muted">
                 只更新已在榜词的曲线与分数：不上新词、不改文案、不花 LLM，跑完直接上线（不用再点发布）。
-                每周一/三/五 02:17 自动跑一次；这里手动触发会立即排队。全榜按 5 词一批采集，1000 个词约 30–60 分钟。
+                每周一/周四 02:17 自动跑一次；这里手动触发会立即排队。全榜按 5 词一批采集，500 个词约 20–40 分钟。
+              </p>
+              <p class="px-4 pb-3 text-[11px] leading-relaxed text-ink-muted">
+                通道选 Google 时，一旦被限流本轮会自动转 Apify 接着跑；选 Apify 则直接从 Apify 开始（按关键词报告计费，约 $1/1000 词，无量与失败不计费）。
               </p>
               <!-- 文案是另一条流水线，必须写在这里：否则「不改文案」会被读成「文案永远不动」 -->
               <p class="border-t border-border px-4 py-3 text-[11px] leading-relaxed text-ink-muted">
-                文案不在这里改：全榜每 2 天一次（周一/三/五 03:30）自动全量重写并直接发布，
+                文案不在这里改：每次指标刷新后同日（周一/周四 03:30）自动全量重写并直接发布，
                 跑在指标刷新之后，写出来的判断才对得上当天的曲线。个别词体检不过会保留旧版，
                 整批坏词率超过 5% 则整轮作废、线上一个字不动。这里不需要任何操作。
               </p>
