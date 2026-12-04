@@ -74,9 +74,12 @@ const current: Record<string, string> = {
 const pill = "rounded-full px-3 py-1.5 text-sm transition";
 const pillOn = "bg-primary text-white";
 const pillOff = "border border-border bg-surface text-ink-secondary hover:text-ink";
-const field = "flex flex-col gap-1 text-xs text-ink-muted";
+// 标签与下拉同一行：4 个条件仍是一行 4 列，但整体高度从 52px 收到 36px，
+// 且标签贴着下拉，读起来是「条件名 → 取值」的关系，不用视线上下跳。
+const field = "flex items-center gap-2 text-xs text-ink-muted";
+const fieldLabel = "shrink-0 whitespace-nowrap font-medium";
 const sel =
-  "h-9 rounded-lg border border-border bg-surface px-2.5 text-sm text-ink-secondary transition focus:border-primary focus:outline-none";
+  "h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 text-sm text-ink-secondary transition focus:border-primary focus:outline-none";
 
 // 分类胶囊排成一行：12 个标签总宽约 890px，桌面端（内容区 976px 起）放得下，
 // 只剩一点点右侧留白，比两行省 40px 高度；窄屏仍交给 flex-wrap 自动折。
@@ -131,28 +134,28 @@ const pills = [{ value: "", label: "全部" }, ...categories.map((c) => ({ value
 
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
     <label class={field}>
-      <span class="font-medium">信号档位</span>
+      <span class={fieldLabel}>信号档位</span>
       <select name="tier" onchange="this.form.submit()" class={sel}>
         {opts.tier.map(([v, label]) => <option value={v} selected={current.tier === v}>{label}</option>)}
       </select>
     </label>
 
     <label class={field}>
-      <span class="font-medium">付费方式</span>
+      <span class={fieldLabel}>付费方式</span>
       <select name="models" onchange="this.form.submit()" class={sel}>
         {opts.models.map(([v, label]) => <option value={v} selected={current.models === v}>{label}</option>)}
       </select>
     </label>
 
     <label class={field}>
-      <span class="font-medium">收款方式</span>
+      <span class={fieldLabel}>收款方式</span>
       <select name="pay" onchange="this.form.submit()" class={sel}>
         {opts.pay.map(([v, label]) => <option value={v} selected={current.pay === v}>{label}</option>)}
       </select>
     </label>
 
     <label class={field}>
-      <span class="font-medium">月访问量</span>
+      <span class={fieldLabel}>月访问量</span>
       <select name="visits" onchange="this.form.submit()" class={sel}>
         {opts.visits.map(([v, label]) => <option value={v} selected={current.visits === v}>{label}</option>)}
       </select>
