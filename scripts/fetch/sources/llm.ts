@@ -7,7 +7,20 @@
 //   LLM_MODEL     模型名，必须是该端点下真实存在的名字
 //
 // 三者都留空时行为与历史版本一致：DeepSeek 官方 + deepseek-flash + DEEPSEEK_API_KEY。
+import { setDefaultResultOrder } from "node:dns";
 import { proxyPostJSON } from "../proxy";
+
+/*
+ * 网关域名（阿里云 token-plan 实测就有）同时挂着 AAAA 记录，而 CI runner 没有
+ * IPv6 出口：先连 IPv6 只会白等一次 SYN 超时，日志里就是下面这种
+ *   [llm] 调用失败（…）：fetch failed（ETIMEDOUT）
+ * 显式让 IPv4 排前面。这是进程级设置，对采集请求同样只是「换了个顺序」，无害。
+ */
+try {
+  setDefaultResultOrder("ipv4first");
+} catch {
+  // 老版本 Node 没有这个函数，忽略
+}
 
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_MODEL = "deepseek-flash";
@@ -43,9 +56,22 @@ export function hasLLM(): boolean {
   return llmKey().length > 0;
 }
 
-/** 网络类错误与限流 / 5xx 才重试；4xx 参数错误重试也没用 */
-const RETRIES = Number(process.env.LLM_RETRIES ?? 2);
+/**
+ * 网络类错误与限流 / 5xx 才重试；4xx 参数错误重试也没用。
+ *
+ * 给到 4：CI runner 在境外，到国内网关（如阿里云 token-plan）的 SYN 偶发被丢，
+ * 一次 ETIMEDOUT 就把整批机会榜打回去代价太大——多等几轮通常就通了。
+ */
+const RETRIES = Number(process.env.LLM_RETRIES ?? 4);
 const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS ?? 90_000);
+
+/**
+ * 重试节奏：1.5s → 3s → 6s → 12s（网络类翻到 2s 起）。
+ * 抖动往往是几秒到十几秒的事，固定 1.5s 连打三轮基本是撞同一堵墙。
+ */
+function backoffMs(attempt: number, network: boolean): number {
+  return Math.min((network ? 2000 : 1500) * 2 ** attempt, 15_000);
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
@@ -236,7 +262,11 @@ export async function chatJSON<T>(
   const thinking = (process.env.LLM_THINKING ?? "").trim();
   const thinkingOff = thinking === "0" || thinking.toLowerCase() === "false";
 
+  // 全程计时：最后一次失败时报「累计」，用来判断是秒回还是耗了十几分钟才放弃
+  const firstAt = Date.now();
   for (let attempt = 0; ; attempt++) {
+    // 每次尝试单独计时：日志里「第 n 次失败」旁边不带耗时，就分不清是秒回还是卡了两分钟
+    const startedAt = Date.now();
     try {
       const body = JSON.stringify({
         model,
@@ -313,14 +343,17 @@ export async function chatJSON<T>(
         const label = llmLabel();
         const host = endpointHost();
         console.warn(
-          `[llm] 调用失败（${label === host.split(":")[0] ? host : `${label}（${host}）`}）：${errDetail(e)}`,
+          `[llm] 调用失败（${label === host.split(":")[0] ? host : `${label}（${host}）`}，${
+            attempt + 1
+          } 次尝试 / 耗时 ${((Date.now() - firstAt) / 1000).toFixed(1)}s）：${errDetail(e)}`,
         );
         throw e;
       }
 
-      const wait = 1500 * (attempt + 1);
+      const network = isNetworkError(e);
+      const wait = backoffMs(attempt, network);
       let immediate = false;
-      let note = `${wait}ms 后重试`;
+      let note = `${wait / 1000}s 后重试${network ? "（网络层失败，等它缓过来）" : ""}`;
       if (e instanceof IncompleteOutputError && e.truncated) {
         // 同样的预算原样再问一次，大概率还是同样的长度：优先加预算
         const next = growLimit(limit, cap);
@@ -334,7 +367,9 @@ export async function chatJSON<T>(
           } 抬不动，原样重试`;
         }
       }
-      console.warn(`[llm] 第 ${attempt + 1} 次失败，${note}：${errDetail(e)}`);
+      console.warn(
+        `[llm] 第 ${attempt + 1} 次失败（耗时 ${((Date.now() - startedAt) / 1000).toFixed(1)}s），${note}：${errDetail(e)}`,
+      );
       if (!immediate) await sleep(wait);
     }
   }

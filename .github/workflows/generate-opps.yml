@@ -89,6 +89,22 @@ jobs:
           pnpm exec tsx scripts/admin/hydrate-github.ts
           pnpm exec tsx scripts/admin/hydrate-models.ts
 
+      # runner 在境外，到国内网关（阿里云 token-plan 等）的 TCP 建连偶发超时。
+      # 先单独测三次，失败也只是打个警告：日志里能一眼分清「网络不通」和「模型不行」。
+      - name: 端点连通性自检
+        continue-on-error: true
+        env:
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+        run: |
+          url="${LLM_BASE_URL:-https://api.deepseek.com}"
+          url="${url%/}/models"
+          echo "自检地址：$url"
+          for i in 1 2 3; do
+            curl -4 -sS -o /dev/null \
+              -w "第 $i 次：dns=%{time_namelookup}s conn=%{time_connect}s tls=%{time_appconnect}s http=%{http_code}\n" \
+              --max-time 20 "$url" || echo "第 $i 次：连不上"
+          done
+
       - name: 生成机会
         env:
           OPPS_BATCH: ${{ inputs.batch }}
