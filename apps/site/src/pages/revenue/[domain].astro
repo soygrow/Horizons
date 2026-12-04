@@ -8,7 +8,7 @@ export const prerender = false;
 import Base from "../../layouts/Base.astro";
 import RevenueDetailView from "../../components/revenue/RevenueDetailView.astro";
 import { env } from "cloudflare:workers";
-import { categoryLabel } from "../../lib/labels";
+import { categoryListLabel } from "../../lib/labels";
 import { formatCount } from "../../lib/format";
 import { percentileLabel } from "../../lib/revenue-labels";
 import {
@@ -66,7 +66,7 @@ const competitors = competitorDomains.map((d) => {
   return { domain: d, name: hit?.name ?? d, signal: hit?.signal ?? null };
 });
 const title = `${c.name} 收入信号 ${formatCount(item.signal)} · 收入榜详情 - Horizons`;
-const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}，${item.tier} 分档，在 ${categoryLabel(item.category)} 分类中${percentileLabel(c.percentile) || "位居前列"}。查看增长信号、流量结构与变现方式。`;
+const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}，${item.tier} 分档，在 ${categoryListLabel(item.category)} 分类中${percentileLabel(c.percentile) || "位居前列"}。查看增长信号、流量结构与变现方式。`;
 ---
 
 <Base title={title} description={description} noindex={true}>

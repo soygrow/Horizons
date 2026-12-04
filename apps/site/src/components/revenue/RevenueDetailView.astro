@@ -20,7 +20,7 @@ import ToolIcon from "../ToolIcon.astro";
 import TrafficSection from "../detail/sections/TrafficSection.astro";
 import BusinessSection from "../detail/sections/BusinessSection.astro";
 import RevenueTrendChart from "./RevenueTrendChart.astro";
-import { categoryLabel } from "../../lib/labels";
+import { categoryListLabel } from "../../lib/labels";
 import { formatCount, formatDate, formatMom, formatNum, isLaunchPlausible } from "../../lib/format";
 import {
   countryLabel,
@@ -262,8 +262,8 @@ const stats8 = [
       <div class="flex flex-col rounded-2xl border border-border bg-surface p-6">
         <div class="flex items-baseline justify-between gap-3">
           <h3 class="text-sm font-semibold text-ink">同赛道</h3>
-          <span class="truncate text-xs text-ink-muted" title={categoryLabel(item.category)}>
-            {categoryLabel(item.category)}
+          <span class="truncate text-xs text-ink-muted" title={categoryListLabel(item.category)}>
+            {categoryListLabel(item.category)}
           </span>
         </div>
 

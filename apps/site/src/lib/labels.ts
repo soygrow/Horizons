@@ -29,6 +29,30 @@ export function categoryLabel(cat: string): string {
   return categoryLabels[cat] ?? cat;
 }
 
+/**
+ * 多分类字段（收入榜的 category 是 "Coding,Automation,Productivity" 这种拼接值）
+ * 逐项映射成中文再拼回去，避免整串查不到字典 → 原样漏出英文。
+ * 逗号、顿号、斜杠都当分隔符，重复项只留一个。
+ */
+export function categoryListLabel(raw: string | null | undefined): string {
+  const text = String(raw ?? "").trim();
+  if (!text) return "";
+  const parts = text
+    .split(/[,，、/]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return text;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of parts) {
+    const zh = categoryLabel(part);
+    if (seen.has(zh)) continue;
+    seen.add(zh);
+    out.push(zh);
+  }
+  return out.join("、");
+}
+
 /** 得分分级配色（与源站 scoreGradeTone 一致） */
 export const scoreGradeTone: Record<"S" | "A" | "B" | "C", string> = {
   S: "border-emerald-500/40 bg-emerald-500/10 text-emerald-500",
