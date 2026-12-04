@@ -69,7 +69,12 @@ rebase_in_progress() {
 # 变基到远端。冲突只认产物路径，其余一律放弃。
 rebase_onto() {
   local target="$1" guard=0 file bad
-  if GIT_EDITOR=true git rebase "$target"; then
+  # rebase.autoStash：工作区里常会残留上一步脚本写出的未暂存文件（采集账本、
+  # 判定策略表之类），它们不属于本次要提交的产物。不带这个开关，变基会直接
+  # 报 "cannot rebase: You have unstaged changes." —— 2026-12-04 那次就是这样：
+  # 6 次重试全部卡在同一句上，产物只能落成 patch 留在 runner 里。
+  # 这些改动暂存起来、变基完成后原样放回，既不丢也不擅自入库。
+  if GIT_EDITOR=true git -c rebase.autoStash=true rebase "$target"; then
     return 0
   fi
 
@@ -102,7 +107,7 @@ rebase_onto() {
       return 1
     fi
 
-    if ! GIT_EDITOR=true git rebase --continue; then
+    if ! GIT_EDITOR=true git -c rebase.autoStash=true rebase --continue; then
       rebase_in_progress || break
     fi
   done
@@ -137,6 +142,13 @@ fi
 git commit -q -m "$message"
 echo "changed=true" >> "$output_file"
 echo "::notice::已提交 $(git rev-parse --short HEAD)：${message}"
+
+# 产物之外若还有残留改动，下一轮的变基就会被它挡住。autoStash 能兜住，
+# 但兜住不等于没问题——把文件名打进日志，才不用每次靠猜。
+if [ -n "$(git status --porcelain)" ]; then
+  echo "::warning::提交后工作区仍有未入库改动（本次已用 autoStash 兜住）："
+  git status --porcelain | head -20 | sed 's/^/    /'
+fi
 
 # 浅克隆没有共同祖先，变基会直接报 unrelated histories
 if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
