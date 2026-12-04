@@ -53,7 +53,7 @@ jobs:
           cache: pnpm
 
       - name: 恢复搜索缓存
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           # 候选池搜索缓存有 68MB，已在 .gitignore 里排除，不能靠 git 传递。
           # 用固定前缀 + 唯一 key：本次命中上次的缓存，跑完再存一份新的。

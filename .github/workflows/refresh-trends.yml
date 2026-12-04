@@ -70,7 +70,7 @@ jobs:
       # 会话持久化：explore 那个 HTML 页是唯一会被 Google 机器人判定拦住的入口，
       # 存下 NID 之后正常轮次完全不碰它，429 暴露面直接降一个数量级。
       - name: 恢复 Trends 会话
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .cache/trends
           key: trends-cookie-${{ github.run_id }}

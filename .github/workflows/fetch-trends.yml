@@ -75,7 +75,7 @@ jobs:
       # 不碰 HTML 页，429 的暴露面直接降一个数量级。
       # key 带 run_id 保证每次都能存回去，restore-keys 取最近一份。
       - name: 恢复 Trends 会话
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .cache/trends
           key: trends-cookie-${{ github.run_id }}
