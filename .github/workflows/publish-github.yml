@@ -7,7 +7,8 @@ name: Publish GitHub Board
 #
 # 为什么来回 hydrate 两次：
 #   1. 发布前 —— 现榜基线要从库里读（旧榜的 README 与中文情报都在 detail 里）；
-#   2. 发布后 —— 中文情报富化仍然对文件动手，补完用 --repost 把文件推回库。
+#   2. 发布后 —— 中文情报富化（和随后的汉字间空格清洗）仍然对文件动手，
+#      补完用 --repost 把文件推回库。
 # 不这样做的话，富化出来的中文情报会留在工作区里没人接。
 #
 # 这是整条链路里**唯一**会改正式榜的 workflow。触发它的只有两个入口：
@@ -147,6 +148,24 @@ jobs:
           pnpm exec tsx scripts/fetch/enrich-github-derivative.ts --only ${names} || \
             echo "::warning::加工空间判定部分失败，可稍后重跑"
           echo "::endgroup::"
+
+      # 收掉中文情报里「汉字 空格 汉字」的空格。
+      #
+      # 词表替换（API→接口、LLM→大模型）会把模型给英文留的两侧空格留在汉字中间，
+      # "调用其 API 执行" → "调用其 接口 执行"。存量 1505 条里 1222 条中招，
+      # 详情页读起来像断句。生成侧已修（新条目不会再脏），这一步负责洗存量 ——
+      # 纯正则、不走 LLM、上千条也就毫秒级，所以挂在每次发布里，不需要谁记得单独跑。
+      #
+      # 必须排在下面 --repost 之前：脚本改的是文件，推回库才算真的改掉。
+      # 幂等：已经干净的榜会打「无需清洗」，不重写文件。
+      - name: 清洗中文情报的汉字间空格
+        if: always()
+        run: |
+          if [ ! -f content/github.json ]; then
+            echo "::warning::没有 content/github.json（上面的还原步骤应该已经失败了），跳过清洗"
+            exit 0
+          fi
+          pnpm exec tsx scripts/admin/tidy-github-zh.ts
 
       # 富化改的是文件，推回库才算真的补上。
       # 合并步骤已经写过一遍新数据，这一步通常「未变 / 写入 0 行」，属正常。

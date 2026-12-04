@@ -105,3 +105,53 @@ export function readmeSummary(readme: string): string {
     .trim();
   return clean.slice(0, 400);
 }
+
+/**
+ * 汉字之间不该有空格。
+ *
+ * 模型写中文时会给英文缩写左右留出中英混排的空隙（"调用其 API 执行"），
+ * 换成中文后空格就落在两个汉字中间 —— "调用其 接口 执行"。读起来像断句，
+ * 而这种空格在中文排版里是错的。存量 1505 条里有 1222 条（81%）中招：
+ * buildIdeas 56%、buildSteps 54%、risks 36%、costToMvp 30%。
+ *
+ * 只收「汉字/中文标点 + 空白 + 汉字/中文开标点」这一种，中英之间该保留的
+ * 空格（"Python 脚本"、"LangChain 集成"）不受影响。
+ *
+ * 生成时（enrich-github-insight 的 zhText）和入库前（admin/tidy-github-zh）
+ * 都用这一个规则 —— 两处各写一份，迟早会漏掉一处。
+ */
+export const ZH_GAP = /([\u4e00-\u9fa5，。；：！？、）】」》])\s+(?=[\u4e00-\u9fa5（【「《])/g;
+
+export function tidyZhSpace(s: string): string {
+  return s.replace(ZH_GAP, "$1");
+}
+
+/** ZH_GAP 在 s 里命中的处数（tidyZhSpace 之后就等于被收掉的空格数） */
+export function countZhGap(s: string): number {
+  return (s.match(ZH_GAP) ?? []).length;
+}
+
+/** 递归清洗对象里所有字符串，返回 [新对象, 收掉的空格处数] */
+export function tidyZhDeep<T>(o: T): [T, number] {
+  if (typeof o === "string") return [tidyZhSpace(o) as unknown as T, countZhGap(o)];
+  if (Array.isArray(o)) {
+    let n = 0;
+    const arr = o.map((v) => {
+      const [nv, c] = tidyZhDeep(v);
+      n += c;
+      return nv;
+    });
+    return [arr as unknown as T, n];
+  }
+  if (o && typeof o === "object") {
+    let n = 0;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(o)) {
+      const [nv, c] = tidyZhDeep(v);
+      n += c;
+      out[k] = nv;
+    }
+    return [out as T, n];
+  }
+  return [o, 0];
+}
