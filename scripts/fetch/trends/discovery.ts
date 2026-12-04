@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { AITool } from "@horizons/shared";
 import type { AITrend, TrendSourceRef } from "@horizons/shared";
-import { fetchTrendingRss } from "./sources/google-trends";
+import { fetchTrendingRss } from "./sources/provider";
 import { sleep } from "./http";
 
 /** 候选词来源：RSS 发现 / 现有工具库 / 手工种子 / GitHub 新仓库 / Product Hunt / 已收词的相关搜索 */

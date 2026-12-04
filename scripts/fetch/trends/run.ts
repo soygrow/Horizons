@@ -9,9 +9,10 @@ import { ExitUnusableError, RateLimitError, cookieSummary, sleep } from "./http"
 import { runProbe } from "./probe";
 import {
   COMPARE_LIMIT,
+  channelSummary,
   fetchInterest,
   fetchInterestBatch,
-} from "./sources/google-trends";
+} from "./sources/provider";
 import {
   collectEvidence,
   discoverFromAitools,
@@ -66,6 +67,7 @@ import {
  *   pnpm trends:collect --dry                 # 只看排队结果，不联网不花钱
  *   pnpm trends:collect --rescore             # 不联网，按最新口径重算全库分数
  *   pnpm trends:collect --with-ph --limit 40  # 启用 Product Hunt 发现
+ *   pnpm trends:collect --provider apify      # 强制走 Apify（Google 429 时自动回落，无需手动指定）
  */
 
 /**
@@ -175,6 +177,20 @@ function parseArgs(): Args {
     refreshAll: process.argv.includes("--refresh-all"),
     probe: process.argv.includes("--probe"),
   };
+}
+
+/**
+ * --provider 直接写进环境变量：分流层是懒初始化，第一次请求前读到就算数。
+ * 手动验证 Apify 通道时用它，不必改 workflow 或 .env。
+ */
+function applyProviderOverride(): void {
+  const arg = (name: string): string | null => {
+    const i = process.argv.indexOf(name);
+    return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : null;
+  };
+  const want = (arg("--provider") ?? "").trim().toLowerCase();
+  if (want === "apify" || want === "google") process.env.TRENDS_PROVIDER = want;
+  else if (want) console.warn(`[trends] 未知 --provider=${want}，忽略`);
 }
 
 /** 请求间隔可由 TRENDS_DELAY_MIN / TRENDS_DELAY_MAX 调整，默认 3–7 秒 */
@@ -384,6 +400,8 @@ function planForcedBatch(
 
 async function main(): Promise<void> {
   const args = parseArgs();
+  // 必须早于任何请求：分流层在第一次调用时读 TRENDS_PROVIDER
+  applyProviderOverride();
   // 自检要最先跑：出口不通时后面所有步骤都只是白等
   if (args.probe) {
     await runProbe(args.geo);
@@ -425,6 +443,8 @@ async function main(): Promise<void> {
   }
 
   console.log(`[trends] 词库现有 ${dataset.keywords.length} 个，本次预算 ${args.limit} 个（geo=${args.geo}）`);
+  // 通道与会话都写进日志：出问题时要能一眼分清是「配额被打满」还是「Apify 也挂了」
+  console.log(`[trends] 通道：${channelSummary()}`);
   // 会话命中落盘时整轮都不碰 explore 页（那才是 429 的入口），值得在日志里留证
   console.log(`[trends] 会话：${cookieSummary()}`);
 

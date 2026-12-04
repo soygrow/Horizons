@@ -100,6 +100,11 @@ jobs:
       - name: 全量刷新指标（不发现新词、不花 LLM）
         env:
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+          # 通道：默认 Google 内部接口；一旦 429/出口被挡，本轮剩余请求自动回落 Apify
+          # （按关键词报告计费，约 $1/1000 词，无数据与失败不计费）。
+          # 没配 APIFY_TOKEN 就退化成原来的「纯 Google + 退避重试」行为。
+          TRENDS_PROVIDER: google
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           # 有会话就不必再打最容易触发机器人判定的 explore 页，
           # 接口层对「带 NID 的老会话」宽松得多。没配也能跑，只是更容易 429。
           TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}

@@ -111,6 +111,10 @@ jobs:
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
           TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}
+          # 发现新词与验证曲线都走同一套通道：默认 Google，429 后整轮回落 Apify。
+          # 没配 APIFY_TOKEN 则保持原来的纯 Google + 退避重试。
+          TRENDS_PROVIDER: google
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           TRENDS_DELAY_MIN: "5000"
           TRENDS_DELAY_MAX: "13000"
           LLM_TIMEOUT_MS: "120000"

@@ -100,8 +100,8 @@ export const COMPARE_LIMIT = 5;
 export const ANCHOR_KEYWORD = "chatgpt";
 /** 锚点峰值基准：锚点自身峰值视为 100 */
 const ANCHOR_PEAK = 100;
-/** 批内原始峰值低于此值说明值域太窄（0–100 整数），量化误差过大 */
-const WEAK_PEAK = 10;
+/** 批内峰值低于此值说明值域太窄（0–100 整数），量化误差过大。Apify 通道共用同一阈值 */
+export const WEAK_PEAK = 10;
 
 export interface BatchInterest {
   /** keyword → 曲线（已按锚点还原尺度） */
