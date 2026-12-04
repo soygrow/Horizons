@@ -6,18 +6,29 @@ interface Props {
   success?: boolean;
   placeholder?: string;
   hint?: string;
+  /** 悬浮显示的真实值（如 42.4M 的全量 42,396,771），有值时空值也用 hint */
+  title?: string;
   /** 显式配色（如增长红绿），优先于 success */
   tone?: string;
 }
 
-const { label, value, success, placeholder = "—", hint, tone: toneProp } = Astro.props;
+const {
+  label,
+  value,
+  success,
+  placeholder = "—",
+  hint,
+  title: titleProp,
+  tone: toneProp,
+} = Astro.props;
 const pending = !value;
 const tone = pending ? "text-ink-muted" : (toneProp ?? (success ? "text-success" : "text-ink"));
+const title = pending ? hint : titleProp;
 ---
 
 <div class="flex flex-col gap-1 rounded-lg border border-border p-4">
   <span class="text-xs text-ink-muted">{label}</span>
-  <span title={pending ? hint : undefined} class={`text-lg font-semibold tabular-nums ${tone}`}>
+  <span title={title} class={`text-lg font-semibold tabular-nums ${tone}`}>
     {pending ? placeholder : value}
   </span>
 </div>

@@ -123,7 +123,7 @@ const country: string | undefined = tool
 const launchedRaw = tool ? getLaunchedAt(tool as never) : undefined;
 const launchedAt = isLaunchPlausible(launchedRaw) ? launchedRaw : undefined;
 
-const stats8 = [
+const stats8: { label: string; value?: string; title?: string; sub?: string; tone?: string }[] = [
   {
     label: "收入信号",
     value: formatCount(item.signal),
@@ -143,12 +143,14 @@ const stats8 = [
   },
   {
     label: "月访问量",
-    value: visits !== null ? formatNum(visits) : undefined,
+    value: visits !== null ? formatCount(visits) : undefined,
+    title: visits !== null ? formatNum(visits) : undefined,
     sub: visitsGrowth !== null ? `${formatMom(visitsGrowth)} 环比` : "Similarweb 全渠道",
   },
   {
     label: "自然搜索",
-    value: organicVisits !== null ? formatNum(organicVisits) : undefined,
+    value: organicVisits !== null ? formatCount(organicVisits) : undefined,
+    title: organicVisits !== null ? formatNum(organicVisits) : undefined,
     sub: "自然搜索访问量",
   },
   {
@@ -198,16 +200,17 @@ const stats8 = [
               {s.label}
             </span>
             {/*
-              数值与 AI 工具详情页同一套 formatNum 口径（月访问量 31,237,432、
-              自然搜索 3,935,916），这里只把字号按列宽收一点，
-              保证 8 列时 7804 万这种长数字也整段显示、不出现省略号。
+              流量类数值与 AI 工具详情页同一套 formatCount 缩写口径（42.4M、11.2M），
+              完整值放在 title 里，悬停可核对（42,396,771）。
+              8 列时单元格内容宽只有 89px 左右，全量数字会撑成两行或被截断，
+              所以两页统一缩写，不做二次格式化。
             */}
             <span
               class:list={[
                 "truncate text-[15px] font-semibold tabular-nums xl:text-lg",
                 s.tone ?? (s.value ? "text-ink" : "text-ink-muted"),
               ]}
-              title={String(s.value ?? "—")}
+              title={s.title ?? String(s.value ?? "—")}
             >
               {s.value ?? "—"}
             </span>

@@ -14,7 +14,14 @@ import SectionHeader from "../SectionHeader.astro";
 import Stat from "../Stat.astro";
 import InsightCard from "../InsightCard.astro";
 import { getDict, format as tf } from "../../../lib/i18n";
-import { formatDate, formatMom, formatNum, momCapHint, isLaunchPlausible } from "../../../lib/format";
+import {
+  formatCount,
+  formatDate,
+  formatMom,
+  formatNum,
+  momCapHint,
+  isLaunchPlausible,
+} from "../../../lib/format";
 import {
   countryLabel,
   getChannelVisits,
@@ -101,7 +108,8 @@ const launchedUnknown = !!launchedRaw && !launchedAt;
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
     <Stat
       label={dict.metrics.monthlyVisits}
-      value={visits !== undefined ? formatNum(visits) : undefined}
+      value={visits !== undefined ? formatCount(visits) : undefined}
+      title={visits !== undefined ? formatNum(visits) : undefined}
     />
     <Stat
       label={dict.metrics.monthlyVisitsGrowth}
@@ -111,7 +119,8 @@ const launchedUnknown = !!launchedRaw && !launchedAt;
     />
     <Stat
       label={dict.metrics.organicSearchVisits}
-      value={organicVisits !== undefined ? formatNum(organicVisits) : undefined}
+      value={organicVisits !== undefined ? formatCount(organicVisits) : undefined}
+      title={organicVisits !== undefined ? formatNum(organicVisits) : undefined}
     />
     <Stat
       label={dict.metrics.organicShare}
@@ -120,7 +129,8 @@ const launchedUnknown = !!launchedRaw && !launchedAt;
     />
     <Stat
       label={dict.metrics.directVisits}
-      value={directVisits !== undefined ? formatNum(directVisits) : undefined}
+      value={directVisits !== undefined ? formatCount(directVisits) : undefined}
+      title={directVisits !== undefined ? formatNum(directVisits) : undefined}
     />
     <Stat
       label={dict.metrics.country}
