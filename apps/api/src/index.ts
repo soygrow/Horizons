@@ -11,6 +11,7 @@ import { admin } from "./routes/admin";
 import { publicBoards } from "./routes/boards";
 import { fcPublic } from "./routes/fc";
 import { icon } from "./routes/icon";
+import { runScheduledDaily } from "./scheduled";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -42,4 +43,11 @@ app.onError((err, c) => {
   return c.json({ error: "internal_error" }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // 定时任务：CF Cron 到点后只派发 GitHub 的 daily workflow（见 scheduled.ts），
+  // 生成逻辑仍由 .github/workflows/daily.yml 单一实现，定时与手动共用一套。
+  scheduled: async (_controller: ScheduledController, env: Env): Promise<void> => {
+    await runScheduledDaily(env);
+  },
+};
