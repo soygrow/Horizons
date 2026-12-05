@@ -11,7 +11,7 @@ import {
   formatCount,
   formatDateShort,
   formatMom,
-  momCapHint,
+  momDetailHint,
   isLaunchPlausible,
 } from "./format";
 import { gradeTone, priceText, priceTone } from "./model-score";
@@ -68,7 +68,11 @@ function hash(str: string): number {
 }
 
 /** 工具图标：DuckDuckGo favicon，失败降级为首字母方块（与 ToolIcon.tsx 一致） */
-export function iconHtml(domain: string, name: string, size: "md" | "lg" = "md"): string {
+export function iconHtml(
+  domain: string,
+  name: string,
+  size: "md" | "lg" = "md",
+): string {
   const cls = size === "lg" ? "h-14 w-14 text-xl" : "h-10 w-10 text-base";
   const px = size === "lg" ? 56 : 40;
   const initial = esc((name || domain).charAt(0).toUpperCase());
@@ -95,13 +99,23 @@ export function iconHtml(domain: string, name: string, size: "md" | "lg" = "md")
 }
 
 /** 厂商 logo 方块：单色 SVG 用 CSS mask 取色，随主题/悬停变色；未收录时退回首字母 */
-export function vendorLogoChip(provider: string, size: "sm" | "md" | "lg" = "md"): string {
+export function vendorLogoChip(
+  provider: string,
+  size: "sm" | "md" | "lg" = "md",
+): string {
   const src = vendorIconUrl(provider);
-  const box = size === "lg" ? "h-12 w-12 rounded-xl" : size === "sm" ? "h-7 w-7" : "h-8 w-8 rounded-lg";
-  const icon = size === "lg" ? "h-7 w-7" : size === "sm" ? "h-4 w-4" : "h-[18px] w-[18px]";
+  const box =
+    size === "lg"
+      ? "h-12 w-12 rounded-xl"
+      : size === "sm"
+        ? "h-7 w-7"
+        : "h-8 w-8 rounded-lg";
+  const icon =
+    size === "lg" ? "h-7 w-7" : size === "sm" ? "h-4 w-4" : "h-[18px] w-[18px]";
   if (!src) {
     const color = ICON_PALETTE[hash(provider) % ICON_PALETTE.length];
-    const fs = size === "lg" ? "text-lg" : size === "sm" ? "text-[11px]" : "text-[13px]";
+    const fs =
+      size === "lg" ? "text-lg" : size === "sm" ? "text-[11px]" : "text-[13px]";
     return `<span class="flex ${box} shrink-0 items-center justify-center border border-border font-semibold ${fs} ${color}">${esc(provider.charAt(0))}</span>`;
   }
   const style =
@@ -115,7 +129,11 @@ export function vendorLogoChip(provider: string, size: "sm" | "md" | "lg" = "md"
 }
 
 /** sparkline：points 为 0-100 整数，算法与 Sparkline.astro 一致 */
-export function sparklineSvg(points: number[] | null, width = 72, height = 26): string {
+export function sparklineSvg(
+  points: number[] | null,
+  width = 72,
+  height = 26,
+): string {
   const mid = height / 2;
   if (!points || points.length < 2) {
     return (
@@ -152,12 +170,21 @@ export function sparklineSvg(points: number[] | null, width = 72, height = 26): 
 /* ------------------------------ AI 工具榜行 ------------------------------ */
 
 export function toolRowHtml(t: ToolRow): string {
-  const momCls = t.mom === null ? "text-ink-muted" : t.mom >= 0 ? "text-accent" : "text-rose-400";
+  const momCls =
+    t.mom === null
+      ? "text-ink-muted"
+      : t.mom >= 0
+        ? "text-accent"
+        : "text-rose-400";
   const momText = formatMom(t.mom);
-  const momHint = t.mom === null ? "上月无数据，无法计算环比" : momCapHint(t.mom);
+  const momHint =
+    t.mom === null ? "上月无数据，无法计算环比" : momDetailHint(t.mom);
   const momTitle = momHint ? ` title="${esc(momHint)}"` : "";
   // 这一格是 SimilarWeb 全球排名（越小越强）；只给数字，靠列标题与 title 说明口径
-  const rankTitle = t.grank === null ? ` title="未采集到全球排名"` : ` title="SimilarWeb 全球排名"`;
+  const rankTitle =
+    t.grank === null
+      ? ` title="未采集到全球排名"`
+      : ` title="SimilarWeb 全球排名"`;
   const rankText = t.grank === null ? "—" : formatCount(t.grank);
   /*
    * 上线时间口径：产品可访问的时间，不是域名注册，也不是首次被存档/被发现。
@@ -212,7 +239,9 @@ export function toolRowHtml(t: ToolRow): string {
     `<div class="text-center text-sm text-ink-secondary tabular-nums">${t.organic !== null ? formatCount(t.organic) : "—"}</div>` +
     `<div${rankTitle} class="text-center text-sm text-ink-secondary tabular-nums">${rankText}</div>` +
     `<div${launchTitle} class="whitespace-nowrap text-center text-sm text-ink-secondary tabular-nums">${launchText}${
-      launchKnown && t.launchedEstimated ? `<span class="ml-0.5 text-ink-muted">*</span>` : ""
+      launchKnown && t.launchedEstimated
+        ? `<span class="ml-0.5 text-ink-muted">*</span>`
+        : ""
     }</div>` +
     `</a>`
   );
@@ -236,12 +265,29 @@ export function repoRowHtml(r: RepoRow): string {
         : "border-border bg-surface-2 text-ink-secondary";
 
   // 列口径：周均新增星标；上线不足一周的项目回落到日均，并带上单位免得读成百分比
-  const rate = r.w !== null ? { v: r.w, unit: "周" } : r.d !== null ? { v: r.d, unit: "天" } : null;
-  const g30Cls = rate === null ? "text-ink-muted" : rate.v >= 0 ? "text-emerald-500" : "text-rose-400";
-  const g30Text = rate === null ? "—" : `${rate.v > 0 ? "+" : ""}${formatRate(rate.v)}/${rate.unit}`;
+  const rate =
+    r.w !== null
+      ? { v: r.w, unit: "周" }
+      : r.d !== null
+        ? { v: r.d, unit: "天" }
+        : null;
+  const g30Cls =
+    rate === null
+      ? "text-ink-muted"
+      : rate.v >= 0
+        ? "text-emerald-500"
+        : "text-rose-400";
+  const g30Text =
+    rate === null
+      ? "—"
+      : `${rate.v > 0 ? "+" : ""}${formatRate(rate.v)}/${rate.unit}`;
 
   const days =
-    r.pushedDaysAgo === null ? "—" : r.pushedDaysAgo === 0 ? "今天" : `${r.pushedDaysAgo} 天前`;
+    r.pushedDaysAgo === null
+      ? "—"
+      : r.pushedDaysAgo === 0
+        ? "今天"
+        : `${r.pushedDaysAgo} 天前`;
 
   const licenseCls = r.license
     ? r.permissive
@@ -316,7 +362,9 @@ export function trendRowHtml(t: TrendRow): string {
     `<div class="min-w-0">` +
     `<h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(t.normalizedName)}</h3>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted"><span class="font-mono">${esc(t.keyword)}</span>` +
-    (t.seenDays !== null ? `<span class="ml-2">首次发现 ${t.seenDays} 天</span>` : "") +
+    (t.seenDays !== null
+      ? `<span class="ml-2">首次发现 ${t.seenDays} 天</span>`
+      : "") +
     `</p></div>` +
     `<span class="truncate text-xs text-ink-secondary" title="${esc(t.catLabel)}">${esc(t.catLabel)}</span>` +
     `<div class="min-w-0">` +
@@ -359,7 +407,11 @@ export function modelRowHtml(m: ModelRow): string {
   const openText = m.open ? "开源" : "闭源";
   const scoreBar = Math.min(100, Math.max(4, m.score));
   const valueBar = Math.min(100, Math.max(4, m.value));
-  const licenseText = !m.license ? "" : m.license === "Proprietary" ? "闭源授权" : m.license;
+  const licenseText = !m.license
+    ? ""
+    : m.license === "Proprietary"
+      ? "闭源授权"
+      : m.license;
   const rankCls = m.rank <= 3 ? "text-ink" : "text-ink-muted";
 
   return (

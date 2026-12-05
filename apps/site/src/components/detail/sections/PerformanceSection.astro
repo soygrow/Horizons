@@ -19,7 +19,7 @@ import {
   formatLaunchDate,
   formatMom,
   formatNum,
-  momCapHint,
+  momDetailHint,
   isLaunchPlausible,
 } from "../../../lib/format";
 import {
@@ -131,11 +131,13 @@ const launchHint = launchedUnknown
       value={visits !== undefined ? formatCount(visits) : undefined}
       title={visits !== undefined ? formatNum(visits) : undefined}
     />
+    {/* 缩写后的精确值要在悬停里看得到：有值时 Stat 只认 title，hint 仅用于空值兜底 */}
     <Stat
       label={dict.metrics.monthlyVisitsGrowth}
       value={mom !== undefined ? formatMom(mom) : undefined}
       success={(mom ?? 0) > 0}
-      hint={momCapHint(mom)}
+      hint={momDetailHint(mom)}
+      title={momDetailHint(mom)}
     />
     <Stat
       label={dict.metrics.organicSearchVisits}

@@ -80,32 +80,41 @@ export function isLaunchPlausible(value?: string | null): boolean {
 }
 
 /**
- * 环比展示上限：小基数站点会出现 +1133% 这类失真值，
- * 展示层截断为「200%+」，真实值放在 title 里，避免榜单数字被极端项带偏。
+ * 环比展示阈值：千分之一个数量级。
+ *
+ * 历史上超过 200% 会切成「↑N 倍」，结果同一列里 +241%、200%+、↑3 倍 三种写法并存，
+ * 榜单按数值排序、读者按字面比较，两者对不上；248% 与 250% 还会一个写「200%+」、
+ * 一个写「↑3 倍」，同一数量级两种单位。
+ * 现在整列只用百分比，超过 999% 用千位缩写（+13.3K%）压住宽度 —— 单位统一了，
+ * 横着扫一列才有可比性；精确值与等价规模放在 title 里（见 momDetailHint）。
  */
-export const MOM_DISPLAY_CAP = 200;
+export const MOM_K_FROM = 1000;
 
-/** 环比 % → 展示文本；超阈值截断为 "200%+" */
+/** 环比 % → 展示文本：+45% / -12.3% / +1.2K% / +13.3K% */
 export function formatMom(value?: number | null): string {
   if (value === null || value === undefined) return "—";
-  if (value > MOM_DISPLAY_CAP) {
-    /*
-     * 超过 200% 后百分数已经读不出量级：cliputils 从 435 涨到 58,351
-     * 是 +13,314%，写成「+13,314%」没人能一眼看懂，写成「↑133 倍」立刻有体感。
-     * 涨幅不到 3 倍时仍用 200%+，因为「↑2 倍」这种精度反而更差。
-     */
-    const times = Math.round(value / 100);
-    if (times >= 3) return `↑${times} 倍`;
-    return `${MOM_DISPLAY_CAP}%+`;
+  if (Math.abs(value) >= MOM_K_FROM) {
+    const k = (value / MOM_K_FROM).toFixed(1).replace(/\.0$/, "");
+    return `${value > 0 ? "+" : ""}${k}K%`;
   }
   return `${value > 0 ? "+" : ""}${value}%`;
 }
 
-/** 被截断时给出的真实值说明，供 title 使用 */
-export function momCapHint(value?: number | null): string | undefined {
+/**
+ * 超长值被缩写成 K% 时，用 title 交代精确值。
+ *
+ * 顺带把「涨了多少倍」换算出来 —— 百分比是涨跌幅，倍数要 +1 才是规模，
+ * 「+13,314%」对应的是「上月的 134 倍」，写清楚免得读成 133 倍。
+ */
+export function momDetailHint(value?: number | null): string | undefined {
   if (value === null || value === undefined) return undefined;
-  if (value <= MOM_DISPLAY_CAP) return undefined;
-  return `上月基数偏小，实际环比 +${value.toLocaleString("en-US")}%`;
+  if (Math.abs(value) < MOM_K_FROM) return undefined;
+  const exact = value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  if (value <= 0) return `实际环比 ${exact}%`;
+  const scale = (1 + value / 100).toLocaleString("en-US", {
+    maximumFractionDigits: 1,
+  });
+  return `实际环比 +${exact}%，约为上月的 ${scale} 倍`;
 }
 
 /** 数字缩写：5503 → 5.5K，1000000 → 1M（整数不带 .0） */
@@ -124,6 +133,7 @@ export function formatCount(value?: number | null): string {
  * 本来就是读者要核对的原始值，K 只是把信息抹掉了一层。
  */
 export function formatNum(value?: number | null): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "";
+  if (value === null || value === undefined || !Number.isFinite(value))
+    return "";
   return Math.round(value).toLocaleString("en-US");
 }
