@@ -65,7 +65,11 @@ function shape(row: BatchRow) {
   };
 }
 
-async function readBatch(env: Env, where: string, ...binds: unknown[]): Promise<BatchRow | null> {
+async function readBatch(
+  env: Env,
+  where: string,
+  ...binds: unknown[]
+): Promise<BatchRow | null> {
   return env.DB.prepare(
     `SELECT id, status, stats, note, actor, created_at, published_at
        FROM revenue_batches WHERE ${where} LIMIT 1`,
@@ -79,7 +83,10 @@ async function liveBatchId(env: Env): Promise<string | null> {
     .bind(LIVE_KEY)
     .first<{ val: string }>();
   if (cfg?.val) return cfg.val;
-  const row = await readBatch(env, "status = 'published' ORDER BY published_at DESC");
+  const row = await readBatch(
+    env,
+    "status = 'published' ORDER BY published_at DESC",
+  );
   return row?.id ?? null;
 }
 
@@ -89,7 +96,10 @@ adminRevenue.get("/status", async (c) => {
 
   const liveId = await liveBatchId(env);
   const live = liveId ? await readBatch(env, "id = ?", liveId) : null;
-  const draft = await readBatch(env, "status = 'draft' ORDER BY created_at DESC");
+  const draft = await readBatch(
+    env,
+    "status = 'draft' ORDER BY created_at DESC",
+  );
 
   const batches = await env.DB.prepare(
     `SELECT id, status, stats, note, actor, created_at, published_at
@@ -123,7 +133,10 @@ adminRevenue.get("/status", async (c) => {
     draft: draft ? shape(draft) : null,
     batches: batches.results.map(shape),
     jobs,
-    payments: { checked: payments?.n ?? 0, withProvider: payments?.with_provider ?? 0 },
+    payments: {
+      checked: payments?.n ?? 0,
+      withProvider: payments?.with_provider ?? 0,
+    },
     secretsMissing: missingSecrets(env),
   });
 });
@@ -133,10 +146,18 @@ adminRevenue.post("/recompute", async (c) => {
   const env = c.env;
   const cfg = ghConfig(env);
   if (!cfg) {
-    return c.json({ ok: false, error: `缺少 GitHub 配置：${missingSecrets(env).join("、")}` }, 400);
+    return c.json(
+      {
+        ok: false,
+        error: `缺少 GitHub 配置：${missingSecrets(env).join("、")}`,
+      },
+      400,
+    );
   }
 
-  const body = await c.req.json<{ note?: string }>().catch(() => ({}) as { note?: string });
+  const body = await c.req
+    .json<{ note?: string }>()
+    .catch(() => ({}) as { note?: string });
   const note = (body.note ?? "").slice(0, 200);
 
   try {
@@ -155,13 +176,23 @@ adminRevenue.post("/payments", async (c) => {
   const env = c.env;
   const cfg = ghConfig(env);
   if (!cfg) {
-    return c.json({ ok: false, error: `缺少 GitHub 配置：${missingSecrets(env).join("、")}` }, 400);
+    return c.json(
+      {
+        ok: false,
+        error: `缺少 GitHub 配置：${missingSecrets(env).join("、")}`,
+      },
+      400,
+    );
   }
-  const body = await c.req.json<{ staleDays?: number }>().catch(() => ({}) as { staleDays?: number });
+  const body = await c.req
+    .json<{ staleDays?: number }>()
+    .catch(() => ({}) as { staleDays?: number });
   const stale = Number(body.staleDays ?? 0);
 
   try {
-    const run = await dispatchWorkflow(cfg, PAYMENT_WORKFLOW, { stale_days: String(stale) });
+    const run = await dispatchWorkflow(cfg, PAYMENT_WORKFLOW, {
+      stale_days: String(stale),
+    });
     await insertJob(env, "revenue-payments", { staleDays: stale }, run, null);
     return c.json({ ok: true, runUrl: run?.html_url ?? null });
   } catch (e) {
@@ -174,14 +205,21 @@ adminRevenue.post("/payments", async (c) => {
 /** 发布：把草稿切成线上。只切指针，不改任何行 */
 adminRevenue.post("/publish", async (c) => {
   const env = c.env;
-  const body = await c.req.json<{ batch?: string }>().catch(() => ({}) as { batch?: string });
+  const body = await c.req
+    .json<{ batch?: string }>()
+    .catch(() => ({}) as { batch?: string });
 
   const batch = body.batch
     ? await readBatch(env, "id = ?", body.batch)
     : await readBatch(env, "status = 'draft' ORDER BY created_at DESC");
 
-  if (!batch) return c.json({ ok: false, error: "没有可发布的草稿，先点「重新计算」" }, 400);
-  if (batch.status === "published") return c.json({ ok: true, batch: shape(batch), noop: true });
+  if (!batch)
+    return c.json(
+      { ok: false, error: "没有可发布的草稿，先点「重新计算」" },
+      400,
+    );
+  if (batch.status === "published")
+    return c.json({ ok: true, batch: shape(batch), noop: true });
 
   const counts = await env.DB.prepare(
     "SELECT board, COUNT(*) AS n FROM revenue_items WHERE batch_id = ? GROUP BY board",
@@ -191,16 +229,56 @@ adminRevenue.post("/publish", async (c) => {
   const scale = counts.results.find((r) => r.board === "scale")?.n ?? 0;
   const growth = counts.results.find((r) => r.board === "growth")?.n ?? 0;
   if (scale < MIN_ROWS || growth < MIN_ROWS) {
-    return c.json({ ok: false, error: `批次不完整（规模榜 ${scale} / 增长榜 ${growth}），拒绝发布` }, 400);
+    return c.json(
+      {
+        ok: false,
+        error: `批次不完整（规模榜 ${scale} / 增长榜 ${growth}），拒绝发布`,
+      },
+      400,
+    );
+  }
+
+  /*
+   * 跨榜一致性：收入榜的站必须还在 AI 工具榜当前版本上。
+   *
+   * 收入榜是独立批次（0028），下榜只改 board_listed，不会回头清理
+   * revenue_items。所以工具榜清过一批站之后，只要没人重算，收入榜就会
+   * 继续展示它们 —— 实测 2026-12-06 线上 525 条里 174 个站早已下榜。
+   *
+   * 发布是唯一的上线闸口，拦在这里最省事：不让过期批次被发布，
+   * 并直接告诉操作者该点哪个按钮。自动删数据不做 —— 发布只切指针。
+   */
+  const stale = await env.DB.prepare(
+    `WITH cur AS (
+       SELECT json_extract(card, '$.domain') AS d FROM board_listed
+       WHERE board = 'tools' AND version = (SELECT val FROM app_config WHERE key = 'config.current_version')
+     )
+     SELECT COUNT(DISTINCT domain) AS n FROM revenue_items
+     WHERE batch_id = ? AND domain NOT IN (SELECT d FROM cur)`,
+  )
+    .bind(batch.id)
+    .first<{ n: number }>();
+
+  const staleN = stale?.n ?? 0;
+  if (staleN > 0) {
+    return c.json(
+      {
+        ok: false,
+        stale: staleN,
+        error: `这一期有 ${staleN} 个站已经不在 AI 工具榜上（下榜/拉黑），先点「重新计算」再发布`,
+      },
+      400,
+    );
   }
 
   const now = Date.now();
   await env.DB.batch([
-    env.DB.prepare("UPDATE revenue_batches SET status = 'archived' WHERE status = 'published'"),
-    env.DB.prepare("UPDATE revenue_batches SET status = 'published', published_at = ? WHERE id = ?").bind(
-      now,
-      batch.id,
+    env.DB.prepare(
+      "UPDATE revenue_batches SET status = 'archived' WHERE status = 'published'",
     ),
+    env.DB.prepare(
+      "UPDATE revenue_batches SET status = 'published', published_at = ? WHERE id = ?",
+    ).bind(now, batch.id),
     env.DB.prepare(
       `INSERT INTO app_config (key, val, updated_at) VALUES (?, ?, ?)
        ON CONFLICT (key) DO UPDATE SET val = excluded.val, updated_at = excluded.updated_at`,
@@ -217,13 +295,18 @@ adminRevenue.post("/publish", async (c) => {
     ),
   ]);
 
-  return c.json({ ok: true, batch: shape({ ...batch, status: "published", published_at: now }) });
+  return c.json({
+    ok: true,
+    batch: shape({ ...batch, status: "published", published_at: now }),
+  });
 });
 
 /** 回滚到某一期：发布出问题时唯一要按的按钮 */
 adminRevenue.post("/rollback", async (c) => {
   const env = c.env;
-  const body = await c.req.json<{ batch?: string }>().catch(() => ({}) as { batch?: string });
+  const body = await c.req
+    .json<{ batch?: string }>()
+    .catch(() => ({}) as { batch?: string });
   if (!body.batch) return c.json({ ok: false, error: "缺少批次 id" }, 400);
 
   const batch = await readBatch(env, "id = ?", body.batch);
@@ -231,11 +314,12 @@ adminRevenue.post("/rollback", async (c) => {
 
   const now = Date.now();
   await env.DB.batch([
-    env.DB.prepare("UPDATE revenue_batches SET status = 'archived' WHERE status = 'published'"),
-    env.DB.prepare("UPDATE revenue_batches SET status = 'published', published_at = ? WHERE id = ?").bind(
-      now,
-      batch.id,
+    env.DB.prepare(
+      "UPDATE revenue_batches SET status = 'archived' WHERE status = 'published'",
     ),
+    env.DB.prepare(
+      "UPDATE revenue_batches SET status = 'published', published_at = ? WHERE id = ?",
+    ).bind(now, batch.id),
     env.DB.prepare(
       `INSERT INTO app_config (key, val, updated_at) VALUES (?, ?, ?)
        ON CONFLICT (key) DO UPDATE SET val = excluded.val, updated_at = excluded.updated_at`,
@@ -246,7 +330,10 @@ adminRevenue.post("/rollback", async (c) => {
     ).bind(crypto.randomUUID(), JSON.stringify({ batch: batch.id }), now, now),
   ]);
 
-  return c.json({ ok: true, batch: shape({ ...batch, status: "published", published_at: now }) });
+  return c.json({
+    ok: true,
+    batch: shape({ ...batch, status: "published", published_at: now }),
+  });
 });
 
 /** 丢弃草稿：重算几次会攒下几个没用的草稿，后台要能清 */
@@ -255,7 +342,8 @@ adminRevenue.delete("/draft/:id", async (c) => {
   const id = c.req.param("id");
   const batch = await readBatch(env, "id = ?", id);
   if (!batch) return c.json({ ok: false, error: "批次不存在" }, 404);
-  if (batch.status !== "draft") return c.json({ ok: false, error: "只能丢弃草稿" }, 400);
+  if (batch.status !== "draft")
+    return c.json({ ok: false, error: "只能丢弃草稿" }, 400);
 
   await env.DB.batch([
     env.DB.prepare("DELETE FROM revenue_items WHERE batch_id = ?").bind(id),

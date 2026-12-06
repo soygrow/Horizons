@@ -352,6 +352,20 @@ async function main(): Promise<void> {
       `[excl] 已派发 publish-tools（kind=refresh），约 20 分钟后线上消失：${runUrl}`,
     );
   }
+
+  /*
+   * 收入榜是独立批次（0028），下榜只改 board_listed，不会回头清
+   * revenue_items。不提醒的话，被拉黑的站会一直挂在收入榜上 ——
+   * 2026-12-06 实测：工具榜清完，收入榜 525 条里 174 个站早已下榜。
+   *
+   * 现在发布侧有护栏（stale 批次发不出去），但护栏只报错不给下一步，
+   * 在这里直接把两条命令写出来更省事。
+   */
+  console.log(
+    "[excl] 提示：收入榜不会自动同步本次下榜。若受影响，重算并发布：\n" +
+      "        pnpm exec tsx scripts/admin/revenue-recompute.ts --refresh\n" +
+      "        pnpm exec tsx scripts/admin/revenue-publish.ts",
+  );
 }
 
 /* ------------------------------ 派发重建 ------------------------------ */
