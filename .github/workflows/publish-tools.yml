@@ -38,6 +38,10 @@ on:
         description: "后台任务 ID（仅回显）"
         required: false
         default: ""
+      allow_shrink:
+        description: "允许榜单缩减（1=允许）。批量下榜必须开，否则增量发布会把删掉的条目当成数据缺失而中止"
+        required: false
+        default: "0"
 
 concurrency:
   group: publish-tools
@@ -82,6 +86,8 @@ jobs:
           if [ "${{ inputs.drops }}" = "1" ]; then ARGS="$ARGS --drops"; fi
           # 默认增量（只写变化的行）；显式传 patch=0 才走完整发布
           if [ "${{ inputs.patch }}" = "0" ]; then ARGS="$ARGS --full"; fi
+          # 批量下榜会让本次行数少于线上版本，护栏默认拦下，需要显式放行
+          if [ "${{ inputs.allow_shrink }}" = "1" ]; then ARGS="$ARGS --allow-shrink"; fi
           pnpm tsx scripts/admin/publish-tools.ts $ARGS
 
       - name: 重建统计快照

@@ -72,10 +72,7 @@ function normalizeDomain(raw: string): string {
 }
 
 function splitList(value: string): string[] {
-  return value
-    .split(",")
-    .map(normalizeDomain)
-    .filter(Boolean);
+  return value.split(",").map(normalizeDomain).filter(Boolean);
 }
 
 const DRY = hasFlag("dry");
@@ -108,7 +105,10 @@ if (release.length > 0 && (delist.length > 0 || blacklist.length > 0)) {
 
 /* ------------------------------ 读线上快照 ------------------------------ */
 
-async function loadSnapshots(client: ReturnType<typeof createD1Client>, keys: string[]) {
+async function loadSnapshots(
+  client: ReturnType<typeof createD1Client>,
+  keys: string[],
+) {
   const out = new Map<string, Snapshot>();
   if (keys.length === 0) return out;
 
@@ -116,7 +116,8 @@ async function loadSnapshots(client: ReturnType<typeof createD1Client>, keys: st
     "SELECT val FROM app_config WHERE key = 'config.current_version'",
   );
   const version = ver.results[0]?.val;
-  if (!version) throw new Error("读不到 config.current_version，无法确定当前线上版本");
+  if (!version)
+    throw new Error("读不到 config.current_version，无法确定当前线上版本");
 
   const marks = keys.map(() => "?").join(",");
   const listed = await client.query<{
@@ -339,13 +340,17 @@ async function main(): Promise<void> {
 
   // 3. 派发重建，否则线上要等下一次别的发布才动
   if (NO_DISPATCH) {
-    console.log("[excl] --no-dispatch：跳过重建派发，下次任意一次发布同样会排除这些域名");
+    console.log(
+      "[excl] --no-dispatch：跳过重建派发，下次任意一次发布同样会排除这些域名",
+    );
     return;
   }
 
   const runUrl = await dispatchPublish();
   if (runUrl) {
-    console.log(`[excl] 已派发 publish-tools（kind=refresh），约 20 分钟后线上消失：${runUrl}`);
+    console.log(
+      `[excl] 已派发 publish-tools（kind=refresh），约 20 分钟后线上消失：${runUrl}`,
+    );
   }
 }
 
@@ -368,7 +373,9 @@ async function dispatchPublish(): Promise<string | null> {
   const token = process.env.GITHUB_TOKEN?.trim();
   const repo = repoSlug();
   if (!token || !repo) {
-    console.warn("[excl] 缺少 GITHUB_TOKEN 或仓库名，跳过重建派发（下次发布同样会排除）");
+    console.warn(
+      "[excl] 缺少 GITHUB_TOKEN 或仓库名，跳过重建派发（下次发布同样会排除）",
+    );
     return null;
   }
 
@@ -390,6 +397,12 @@ async function dispatchPublish(): Promise<string | null> {
           drops: "0",
           kind: "refresh",
           patch: "1",
+          /*
+           * 拉黑/下榜本身就会让榜单变小。不传这个，增量发布会把被排除的
+           * 条目误判成「本次只发了部分数据」，整次发布直接中止 ——
+           * 表现是 D1 里 tool_exclusions 写进去了，线上却一条没动。
+           */
+          allow_shrink: "1",
           job_id: crypto.randomUUID(),
         },
       }),
