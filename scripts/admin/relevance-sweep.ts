@@ -137,12 +137,22 @@ async function main(): Promise<void> {
   if (flagged.length > 30)
     console.log(`  … 其余 ${flagged.length - 30} 条见清单文件`);
 
-  if (!hasFlag("--apply") || flagged.length === 0) {
+  /*
+   * 分批下榜：172 条一次性拉黑等于砍掉三成榜单，名次会整体跳变，
+   * 读者看到的是「榜单缩水」而不是「质量变好」。所以按流量分档处理，
+   * 先动影响最大、误判最少的那一档。
+   */
+  const rawVisits = Number(arg("--min-visits") ?? "");
+  const minVisits = Number.isFinite(rawVisits) && rawVisits > 0 ? rawVisits : 0;
+  const toDrop = flagged.filter((f) => (f.monthlyVisits ?? 0) >= minVisits);
+
+  if (!hasFlag("--apply") || toDrop.length === 0) {
     if (flagged.length) console.log("[sweep] 未加 --apply，榜单未改动");
     console.log(
       JSON.stringify({
         checked: targets.length,
         flagged: flagged.length,
+        droppable: toDrop.length,
         applied: 0,
       }),
     );
@@ -154,8 +164,13 @@ async function main(): Promise<void> {
    * （写 tool_exclusions、清队列、派发 publish-tools 重建版本），
    * 自己拼一套迟早会漏掉其中一步，变成「后台点了线上没动」。
    */
-  const domains = flagged.map((f) => f.domain).join(",");
-  console.log(`[sweep] 拉黑 ${flagged.length} 条并派发重建：${domains}`);
+  const domains = toDrop.map((f) => f.domain).join(",");
+  console.log(`[sweep] 拉黑 ${toDrop.length} 条并派发重建：${domains}`);
+  if (toDrop.length < flagged.length) {
+    console.log(
+      `[sweep] 另有 ${flagged.length - toDrop.length} 条低于 --min-visits，本次保留`,
+    );
+  }
   execFileSync(
     process.execPath,
     [
@@ -171,7 +186,8 @@ async function main(): Promise<void> {
     JSON.stringify({
       checked: targets.length,
       flagged: flagged.length,
-      applied: flagged.length,
+      droppable: toDrop.length,
+      applied: toDrop.length,
     }),
   );
 }
