@@ -16,6 +16,7 @@ import { Hono } from "hono";
 import type { Env } from "../env";
 import { insertJob, listJobs } from "../lib/board-jobs";
 import { dispatchWorkflow, ghConfig, missingSecrets } from "../lib/github";
+import { findDrift, pruneBatch } from "../lib/revenue-sync";
 
 export const adminRevenue = new Hono<{ Bindings: Env }>();
 
@@ -90,6 +91,39 @@ async function liveBatchId(env: Env): Promise<string | null> {
   return row?.id ?? null;
 }
 
+/**
+ * 工具榜当前版本里、收入榜没有的站。
+ *
+ * 和信息流的方向相反：新工具上榜时收入榜不会自动出现它（要重算），
+ * 后台把数量报出来，操作者才知道该点「重新计算」。
+ */
+async function countMissing(db: D1Database, batchId: string): Promise<number> {
+  /*
+   * 用「工具榜条数 − 交集」推算，而不是对 382 行逐个 NOT EXISTS。
+   *
+   * 反向写法（board_listed 出发，每行去 revenue_items 里找）在 EXPLAIN 里
+   * 只用到 (batch_id) 前缀，等于 382 × 525 行的嵌套扫描；而 revenue_items
+   * 的域名去 IN 一把 382 行的临时集合，总读量在千行级。
+   */
+  const row = await db
+    .prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM board_listed
+           WHERE board = 'tools'
+             AND version = (SELECT val FROM app_config WHERE key = 'config.current_version')) AS listed,
+         (SELECT COUNT(DISTINCT domain) FROM revenue_items
+           WHERE batch_id = ?
+             AND domain IN (
+               SELECT json_extract(card, '$.domain') FROM board_listed
+                WHERE board = 'tools'
+                  AND version = (SELECT val FROM app_config WHERE key = 'config.current_version')
+             )) AS overlap`,
+    )
+    .bind(batchId)
+    .first<{ listed: number; overlap: number }>();
+  return Math.max(0, (row?.listed ?? 0) - (row?.overlap ?? 0));
+}
+
 /** 后台首页：当前线上、最新草稿、最近批次、最近任务，一次取全 */
 adminRevenue.get("/status", async (c) => {
   const env = c.env;
@@ -123,6 +157,13 @@ adminRevenue.get("/status", async (c) => {
        FROM tool_payments`,
   ).first<{ n: number; with_provider: number }>();
 
+  // 两个方向的对齐情况，后台一进来就能看见：
+  //   drift   还在展示、但已经下榜/拉黑的站（该删）
+  //   missing 新上榜、但收入榜里没有的站（该重新计算）
+  const drift = live
+    ? { ...(await findDrift(env.DB, live.id)), missing: await countMissing(env.DB, live.id) }
+    : { domains: 0, scale: 0, growth: 0, sample: [] as string[], missing: 0 };
+
   return c.json({
     ok: true,
     live: live ? shape(live) : null,
@@ -130,6 +171,7 @@ adminRevenue.get("/status", async (c) => {
       scale: rowCounts.results.find((r) => r.board === "scale")?.n ?? 0,
       growth: rowCounts.results.find((r) => r.board === "growth")?.n ?? 0,
     },
+    drift,
     draft: draft ? shape(draft) : null,
     batches: batches.results.map(shape),
     jobs,
@@ -200,6 +242,31 @@ adminRevenue.post("/payments", async (c) => {
     await insertJob(env, "revenue-payments", { staleDays: stale }, null, msg);
     return c.json({ ok: false, error: msg }, 502);
   }
+});
+
+/**
+ * 对齐工具榜：把已下榜/拉黑的站从批次里删掉，并重排名次。
+ *
+ * 这是唯一会改「已发布批次内容」的接口（publish 只切指针），所以单独做成
+ * 一个动作、不混在发布里：删掉的行不可撤回，得是操作者明确点的。
+ */
+adminRevenue.post("/sync", async (c) => {
+  const env = c.env;
+  const body = await c.req
+    .json<{ batch?: string }>()
+    .catch(() => ({}) as { batch?: string });
+
+  const batchId = body.batch ?? (await liveBatchId(env));
+  if (!batchId) return c.json({ ok: false, error: "还没有线上批次" }, 400);
+
+  const batch = await readBatch(env, "id = ?", batchId);
+  if (!batch) return c.json({ ok: false, error: "批次不存在" }, 404);
+
+  const result = await pruneBatch(env.DB, batch.id);
+  if (result.removed > 0) {
+    await insertJob(env, "revenue-sync", { batch: batch.id, ...result }, null, null);
+  }
+  return c.json({ ok: true, batch: batch.id, ...result });
 });
 
 /** 发布：把草稿切成线上。只切指针，不改任何行 */

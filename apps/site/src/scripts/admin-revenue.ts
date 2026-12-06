@@ -42,6 +42,16 @@ interface Job {
   updated_at: number;
 }
 
+interface Drift {
+  /** 已下榜/拉黑、但还在这一期里展示的域名数 */
+  domains: number;
+  scale: number;
+  growth: number;
+  sample: string[];
+  /** 新上榜、但还没进这一期的域名数 */
+  missing: number;
+}
+
 interface StatusRes {
   ok: boolean;
   live: Batch | null;
@@ -50,6 +60,7 @@ interface StatusRes {
   batches: Batch[];
   jobs: Job[];
   payments: { checked: number; withProvider: number };
+  drift: Drift;
   secretsMissing: string[];
 }
 
@@ -222,7 +233,18 @@ function renderJobs(res: StatusRes): void {
   box.innerHTML = res.jobs
     .map((j) => {
       const label = j.kind.replace("revenue-", "");
-      const name = label === "recompute" ? "重新计算" : label === "payments" ? "收款检测" : label === "publish" ? "发布" : label === "rollback" ? "回滚" : label;
+      const name =
+        label === "recompute"
+          ? "重新计算"
+          : label === "payments"
+            ? "收款检测"
+            : label === "publish"
+              ? "发布"
+              : label === "rollback"
+                ? "回滚"
+                : label === "sync"
+                  ? "同步下架"
+                  : label;
       return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
           ${chip(j.status)}
@@ -241,9 +263,62 @@ function renderJobs(res: StatusRes): void {
     .join("");
 }
 
+/**
+ * 与 AI 工具榜的对齐状态。
+ *
+ * 两个方向要分开说，因为处理动作不一样：
+ *   已经下榜但还在展示 → 删（sync，改的是线上批次内容）
+ *   新上榜但还没进来   → 重算（recompute，产出新草稿）
+ */
+function renderDrift(res: StatusRes): void {
+  const box = $("rev-drift");
+  const d = res.drift;
+
+  if (!res.live) {
+    box.innerHTML = "";
+    return;
+  }
+
+  if (d.domains === 0 && d.missing === 0) {
+    box.innerHTML = `<p class="text-xs text-emerald-400">名册与 AI 工具榜一致。</p>`;
+    return;
+  }
+
+  const stale =
+    d.domains > 0
+      ? `<div class="rounded-xl border border-danger/40 bg-danger/5 px-3 py-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs text-danger">
+                ${fmtNum(d.domains)} 个站已下榜/拉黑，这一期仍在展示（规模榜 ${fmtNum(d.scale)} 条 · 增长榜 ${fmtNum(d.growth)} 条）
+              </p>
+              ${d.sample.length > 0 ? `<p class="mt-1 text-[11px] text-ink-muted">例如 ${esc(d.sample.join("、"))}</p>` : ""}
+            </div>
+            <button
+              type="button"
+              data-rev-action="sync"
+              class="shrink-0 rounded-lg border border-danger/50 px-2.5 py-1 text-[11px] font-medium text-danger transition hover:bg-danger/10"
+            >
+              一键同步下架
+            </button>
+          </div>
+        </div>`
+      : "";
+
+  const fresh =
+    d.missing > 0
+      ? `<p class="text-xs text-ink-muted">
+          ${fmtNum(d.missing)} 个新上榜的工具还没进这一期，点上面的「重新计算…」生成。
+        </p>`
+      : "";
+
+  box.innerHTML = `<div class="space-y-2">${stale}${fresh}</div>`;
+}
+
 function render(res: StatusRes): void {
   latest = res;
   renderLive(res);
+  renderDrift(res);
   renderDraft(res);
   renderBatches(res);
   renderJobs(res);
@@ -370,6 +445,34 @@ function bind(): void {
     void run(async () => {
       await apiDelete(`/revenue/draft/${encodeURIComponent(draft.id)}`);
     }, "草稿已丢弃。");
+  });
+
+  // 漂移提示里的「同步下架」也是动态渲染的
+  $("rev-drift").addEventListener("click", (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-rev-action="sync"]');
+    if (!btn || busy) return;
+    const d = latest?.drift;
+    if (!d || d.domains === 0) return;
+    if (
+      !confirm(
+        `从线上批次里删掉 ${d.domains} 个已下榜/拉黑的站？\n规模榜 ${d.scale} 条、增长榜 ${d.growth} 条，删完会重排名次并刷新统计。\n这一期是不可逆的，只影响当前批次。`,
+      )
+    )
+      return;
+
+    setBusy(true);
+    note("正在同步…");
+    void (async () => {
+      try {
+        const r = await apiPost<{ removed: number; reindexed: number }>("/revenue/sync", {});
+        note(`已删掉 ${r.removed} 行、重排 ${r.reindexed} 行。`, "ok");
+        await load();
+      } catch (e) {
+        note(e instanceof Error ? e.message : String(e), "err");
+      } finally {
+        setBusy(false);
+      }
+    })();
   });
 
   // 历史批次里的按钮是动态渲染的，用事件委托，避免每次重渲染都重绑

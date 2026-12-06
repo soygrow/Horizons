@@ -47,6 +47,7 @@ import {
 } from "../lib/board-items";
 import { readReport } from "../lib/reports";
 import { listExclusions, removeExclusion, saveExclusion } from "../lib/tool-exclusions";
+import { syncLiveAfterExclusion } from "../lib/revenue-sync";
 
 const tools = new Hono<{ Bindings: Env }>();
 
@@ -2254,12 +2255,17 @@ tools.post("/blacklist", async (c) => {
   const run = onList.length > 0 ? await republishAfterExclusion(c, `加入黑名单 ${keys.length} 个`, id) : null;
   await recordExclusionJob(c, id, "blacklist", keys, run).catch(() => undefined);
 
+  // 收入榜是独立批次的快照（0028），下榜动作不会自动传导过去：这里顺手把
+  // 线上批次里对应的行删掉，两个榜的名册保持一致
+  const synced = await syncLiveAfterExclusion(c.env, keys, "blacklist");
+
   return c.json({
     added: keys.length,
     cleared,
     listed: onList.length,
     republishing: Boolean(run),
     runUrl: run?.html_url ?? null,
+    revenueSynced: synced?.removed ?? 0,
   });
 });
 
@@ -2305,11 +2311,15 @@ tools.post("/delist", async (c) => {
   const run = await republishAfterExclusion(c, `下榜 ${onList.length} 个`, id);
   await recordExclusionJob(c, id, "delist", keys, run).catch(() => undefined);
 
+  // 同 blacklist：收入榜不会自己跟着变，把线上批次里的对应行一起摘掉
+  const synced = await syncLiveAfterExclusion(c.env, keys, "delist");
+
   return c.json({
     removed: onList.length,
     skipped: keys.length - onList.length,
     republishing: Boolean(run),
     runUrl: run?.html_url ?? null,
+    revenueSynced: synced?.removed ?? 0,
   });
 });
 
