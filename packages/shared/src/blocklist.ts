@@ -35,6 +35,17 @@ export const AI_FIT_BLOCKLIST: readonly string[] = [
   "deepseek.com", // 同上：模型厂商官方站
   "jotform.com", // 表单工具，AI 只是附加功能（与 1password 同类）
   "gitbook.com", // 文档工具，AI 只是附加功能
+  /*
+   * 以下 5 条是 2026-12-06 线上抽查出来的：都能跑通 A1 关键词粗筛
+   * （tagline 里有 AI 或者压根没有 AI 词），但产品本体与 AI 无关。
+   * 它们已经通过 apply-exclusions 从线上榜单下榜，这里写死是为了
+   * 防止下一轮采集再把它们原样抓回来。
+   */
+  "coddy.tech", // 在线代码练习与工具站，没有 AI 能力
+  "pasteapp.io", // 剪贴板管理工具（跨设备同步），与 AI 无关
+  "openseo.so", // 开源 SEO 平台：关键词、外链、排名追踪
+  "bitrise.io", // 移动 DevOps 平台：构建、测试、发布
+  "joinkudos.com", // 信用卡组合优化与返利
 ];
 
 /**
@@ -62,6 +73,7 @@ export const OFFTOPIC_BLOCKLIST: readonly string[] = [
   "squarespace.com", // 建站平台，受众要的是工具不是在它上面搭站
   "wix.com",
   "weebly.com",
+  "webflow.com", // 无代码建站平台；之前靠「AI 搜索优化」这条描述混进来的
   "shopify.com", // 电商平台，同理
 ];
 

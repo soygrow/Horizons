@@ -48,6 +48,11 @@ import {
 } from "../fetch/apply-vortex";
 import { probeAll, fetchSiteMeta } from "./probe";
 import { aiRelevanceOf, type AiRelevance } from "../fetch/ai-relevance";
+import {
+  assessRelevanceBatch,
+  relevanceReasonOf,
+  type RelevanceVerdict,
+} from "../fetch/relevance-llm";
 import { translateInPlace } from "../fetch/translate";
 import { createD1Client, d1Configured } from "./d1-client";
 import { readListedTools } from "./hydrate-tools";
@@ -1643,6 +1648,33 @@ async function main(): Promise<void> {
       "[staging] vortex 本轮一条访问量都没拿到，按「未查流量」处理，不筛无流量条目",
     );
   }
+  /*
+   * L3 语义复核：关键词判不准的那批，再问一次模型。
+   *
+   * 只跑两类：
+   *   - manual：人工点名的站 A1 一律不判通过，但审核员需要一条像样的理由；
+   *   - suspect：蹭了弱 AI 词却命中品类负向词（"AI-powered hosting"），
+   *     关键词只能把它降到观察区，语义层才能确认它到底是不是 AI 产品。
+   * hit 已是强信号、miss 已被剔除，都不必再花钱。
+   *
+   * 模型不可用 / 超时就跳过，判定退回关键词结论 —— 这一层是增强，不是阻塞。
+   * 每轮上限默认 30 条，防止某天源站批量产出 suspect 时把预算打穿。
+   */
+  const llmTargets = fresh.filter((t) => {
+    const rel = relevance.get(t.domain.toLowerCase());
+    return manual || rel?.kind === "suspect";
+  });
+  let llmVerdicts = new Map<string, RelevanceVerdict>();
+  if (!has("no-llm") && llmTargets.length > 0) {
+    const rawLimit = Number(arg("--llm-limit") ?? "");
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 30;
+    llmVerdicts = await assessRelevanceBatch(llmTargets, { limit });
+    console.log(
+      `[staging] L3 语义复核 ${llmVerdicts.size}/${llmTargets.length} 条` +
+        `（上限 ${limit}，--no-llm 可关闭）`,
+    );
+  }
+
   const noTraffic: string[] = [];
   const items: StagingItem[] = fresh.map((t) => {
     const rel = relevance.get(t.domain.toLowerCase()) ?? {
@@ -1666,6 +1698,24 @@ async function main(): Promise<void> {
         a1Reason: a1 ? undefined : a1ReasonOf(rel),
       },
     );
+    /*
+     * 语义层判死时以它为准：关键词只能证明「像不像」，模型看的是
+     * 「抽掉 AI 之后核心流程还成不成立」。
+     *
+     * 置信度门槛 0.7：模型自己拿不准时宁可放行到观察区，也不替审核员判死。
+     * 人工指定的站仍只降级不拒绝 —— 那是审核员明确要看的一条。
+     */
+    const gated = llmVerdicts.get(t.domain.toLowerCase());
+    if (gated && !gated.isAi && gated.confidence >= 0.7) {
+      const reason = relevanceReasonOf(gated);
+      verdict = manual
+        ? {
+            tier: "watch",
+            reason: `${reason}（人工指定，待确认）`,
+            checks: { ...verdict.checks, a1: false },
+          }
+        : { tier: "reject", reason, checks: { ...verdict.checks, a1: false } };
+    }
     const askedTraffic =
       admission?.checked.has(t.domain.toLowerCase()) ?? false;
     if (
