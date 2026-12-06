@@ -92,7 +92,15 @@ export interface RevenueStats {
   ri?: { min?: number; p10?: number; p50?: number; p90?: number; max?: number };
   source?: { origin?: string; version?: string; tools?: number };
   payments?: { checked?: number; withProvider?: number };
-  byCategory?: Record<string, { count: number; median: number; max: number; payment: Record<string, number> }>;
+  byCategory?: Record<
+    string,
+    {
+      count: number;
+      median: number;
+      max: number;
+      payment: Record<string, number>;
+    }
+  >;
 }
 
 /** 只用到的那几个 D1 方法，不引 workers-types 的全局声明 */
@@ -129,7 +137,9 @@ export async function getLiveBatchId(db: D1Like): Promise<string | null> {
   if (cfg?.val) return cfg.val;
 
   const latest = await db
-    .prepare("SELECT id FROM revenue_batches WHERE status = 'published' ORDER BY published_at DESC LIMIT 1")
+    .prepare(
+      "SELECT id FROM revenue_batches WHERE status = 'published' ORDER BY published_at DESC LIMIT 1",
+    )
     .bind()
     .first<{ id: string }>()
     .catch(() => null);
@@ -139,18 +149,31 @@ export async function getLiveBatchId(db: D1Like): Promise<string | null> {
 /** 最新草稿：后台预览用 */
 export async function getDraftBatchId(db: D1Like): Promise<string | null> {
   const row = await db
-    .prepare("SELECT id FROM revenue_batches WHERE status = 'draft' ORDER BY created_at DESC LIMIT 1")
+    .prepare(
+      "SELECT id FROM revenue_batches WHERE status = 'draft' ORDER BY created_at DESC LIMIT 1",
+    )
     .bind()
     .first<{ id: string }>()
     .catch(() => null);
   return row?.id ?? null;
 }
 
-export async function getBatch(db: D1Like, id: string): Promise<RevenueBatch | null> {
+export async function getBatch(
+  db: D1Like,
+  id: string,
+): Promise<RevenueBatch | null> {
   const row = await db
-    .prepare("SELECT id, status, stats, created_at, published_at FROM revenue_batches WHERE id = ?")
+    .prepare(
+      "SELECT id, status, stats, created_at, published_at FROM revenue_batches WHERE id = ?",
+    )
     .bind(id)
-    .first<{ id: string; status: string; stats: string; created_at: number; published_at: number | null }>()
+    .first<{
+      id: string;
+      status: string;
+      stats: string;
+      created_at: number;
+      published_at: number | null;
+    }>()
     .catch(() => null);
   if (!row) return null;
 
@@ -221,7 +244,16 @@ export async function getSiteRows(
          FROM revenue_items WHERE batch_id = ? AND domain = ?`,
     )
     .bind(batchId, domain)
-    .all<{ board: string; domain: string; name: string; category: string | null; rank: number; signal: number; tier: string; card: string }>()
+    .all<{
+      board: string;
+      domain: string;
+      name: string;
+      category: string | null;
+      rank: number;
+      signal: number;
+      tier: string;
+      card: string;
+    }>()
     .catch(() => ({ results: [] }));
 
   let scale: RevenueItem | null = null;
@@ -256,22 +288,56 @@ function parseList(raw: string | null): string[] {
 }
 
 /**
- * 工具详情用的整张卡（board_listed 最新 tools 版）。
+ * 线上工具榜版本号。
+ *
+ * 不能写成 `version = (SELECT MAX(version) FROM board_listed ...)`：
+ * 那条子查询没有可用的索引前缀（version 是第一列，board 是第二列），
+ * 每次都要沿 idx_listed_rank 扫完整个榜 —— 而它被调用 575 次，
+ * 一次扫 488 行，就是 28 万行读（D1 insights 排名第 2，占 16%）。
+ *
+ * 换成 app_config 点查（1 行）+ 30 秒模块缓存：
+ * 版本只在发布时变，晚 30 秒看到新版本没有影响。
+ */
+let toolsVersionCache: { version: string | null; at: number } | null = null;
+const TOOLS_VERSION_TTL = 30_000;
+
+export async function getToolsVersion(db: D1Like): Promise<string | null> {
+  const now = Date.now();
+  if (toolsVersionCache && now - toolsVersionCache.at < TOOLS_VERSION_TTL)
+    return toolsVersionCache.version;
+
+  const row = await db
+    .prepare("SELECT val FROM app_config WHERE key = 'config.current_version'")
+    .bind()
+    .first<{ val: string }>()
+    .catch(() => null);
+
+  toolsVersionCache = { version: row?.val ?? null, at: now };
+  return toolsVersionCache.version;
+}
+
+/**
+ * 工具详情用的整张卡（board_listed 当前线上 tools 版）。
  *
  * 收入页的「流量情况」「这门生意」两个分区直接复用 AI 工具详情页的组件，
  * 需要完整的 AITool 结构，所以这里不做字段裁剪。一行 20KB 左右，
  * 比把 400 多个站的详情打进 worker 便宜得多，也不会因为收入批次旧而缺字段。
  */
-export async function getToolCard(db: D1Like, domain: string): Promise<Record<string, any> | null> {
+export async function getToolCard(
+  db: D1Like,
+  domain: string,
+): Promise<Record<string, any> | null> {
   const key = domain.toLowerCase();
+  const version = await getToolsVersion(db);
+  if (!version) return null;
+
   const row = await db
     .prepare(
       `SELECT card FROM board_listed
-        WHERE board = 'tools' AND item_key = ?
-          AND version = (SELECT MAX(version) FROM board_listed WHERE board = 'tools')
+        WHERE version = ? AND board = 'tools' AND item_key = ?
         LIMIT 1`,
     )
-    .bind(key)
+    .bind(version, key)
     .first<{ card: string | null }>()
     .catch(() => null);
   if (!row?.card) return null;
@@ -299,19 +365,23 @@ export async function getCompetitorSignals(
   domains: string[],
 ): Promise<Map<string, CompetitorSignal>> {
   const out = new Map<string, CompetitorSignal>();
-  const keys = [...new Set(domains.map((d) => d.toLowerCase()).filter(Boolean))];
+  const keys = [
+    ...new Set(domains.map((d) => d.toLowerCase()).filter(Boolean)),
+  ];
   if (keys.length === 0) return out;
 
   const marks = keys.map(() => "?").join(",");
+  // 与 getToolCard 同一个坑：子查询 MAX(version) 每次扫全榜（482 次 × 494 行）
+  const version = await getToolsVersion(db);
+  if (!version) return out;
 
   const [named, signaled] = await Promise.all([
     db
       .prepare(
         `SELECT item_key, name FROM board_listed
-          WHERE board = 'tools' AND item_key IN (${marks})
-            AND version = (SELECT MAX(version) FROM board_listed WHERE board = 'tools')`,
+          WHERE version = ? AND board = 'tools' AND item_key IN (${marks})`,
       )
-      .bind(...keys)
+      .bind(version, ...keys)
       .all<{ item_key: string; name: string }>()
       .catch(() => ({ results: [] })),
     db
@@ -325,11 +395,17 @@ export async function getCompetitorSignals(
   ]);
 
   for (const r of named.results) {
-    out.set(r.item_key.toLowerCase(), { name: r.name || r.item_key, signal: null });
+    out.set(r.item_key.toLowerCase(), {
+      name: r.name || r.item_key,
+      signal: null,
+    });
   }
   for (const r of signaled.results) {
     const key = r.domain.toLowerCase();
-    out.set(key, { name: r.name || out.get(key)?.name || key, signal: r.signal });
+    out.set(key, {
+      name: r.name || out.get(key)?.name || key,
+      signal: r.signal,
+    });
   }
   return out;
 }
