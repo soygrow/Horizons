@@ -159,12 +159,16 @@ export function dataDayOf(card: unknown): string | null {
 }
 
 /** 某个榜要从 card 里提成列的标量；没有就是 7 个 null（顺序同 LISTED_SPEC 尾部） */
-export function cardColumns(board: Board, card: unknown): Array<string | number | null> {
+export function cardColumns(
+  board: Board,
+  card: unknown,
+): Array<string | number | null> {
   if (board !== "github") return [null, null, null, null, null, null, null];
   const c = (card ?? {}) as Record<string, unknown>;
   const num = (v: unknown) =>
     typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null;
-  const str = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
+  const str = (v: unknown) =>
+    typeof v === "string" && v.length > 0 ? v : null;
   const score = (c.productScore ?? {}) as Record<string, unknown>;
   return [
     num(c.stars),
@@ -189,7 +193,16 @@ const ITEMS_SPEC: UpsertSpec = {
  */
 const CHANGES_SPEC: UpsertSpec = {
   table: "board_changes",
-  columns: ["version", "board", "item_key", "action", "diff", "applied", "actor", "created_at"],
+  columns: [
+    "version",
+    "board",
+    "item_key",
+    "action",
+    "diff",
+    "applied",
+    "actor",
+    "created_at",
+  ],
 };
 
 /**
@@ -242,14 +255,22 @@ interface ChangeRow extends ReadonlyArray<unknown> {}
 function diffRanks(
   input: PublishInput,
   now: number,
-): { rows: ChangeRow[]; entered: number; exited: number; up: number; down: number } {
+): {
+  rows: ChangeRow[];
+  entered: number;
+  exited: number;
+  up: number;
+  down: number;
+} {
   const prev = new Map((input.previous ?? []).map((p) => [p.key, p.rank]));
   /*
    * 别名不占名次，必须排除在增减统计之外：
    * 它们的 rank 是继承代表词的，混进来会每个别名都记一条 add/update，
    * 后台「新进榜 120 个」——而实际上榜的还是那 367 个词。
    */
-  const next = new Map(input.rows.filter((r) => !r.variantOf).map((r) => [r.key, r]));
+  const next = new Map(
+    input.rows.filter((r) => !r.variantOf).map((r) => [r.key, r]),
+  );
   const rows: ChangeRow[] = [];
 
   let entered = 0;
@@ -261,7 +282,16 @@ function diffRanks(
     const from = prev.get(key);
     if (from === undefined) {
       entered++;
-      rows.push([input.version, input.board, key, "add", null, 0, input.actor, now]);
+      rows.push([
+        input.version,
+        input.board,
+        key,
+        "add",
+        null,
+        0,
+        input.actor,
+        now,
+      ]);
       continue;
     }
     if (from !== row.rank) {
@@ -283,7 +313,16 @@ function diffRanks(
   for (const key of prev.keys()) {
     if (next.has(key)) continue;
     exited++;
-    rows.push([input.version, input.board, key, "drop", null, 0, input.actor, now]);
+    rows.push([
+      input.version,
+      input.board,
+      key,
+      "drop",
+      null,
+      0,
+      input.actor,
+      now,
+    ]);
   }
 
   return { rows, entered, exited, up, down };
@@ -340,7 +379,9 @@ export async function publishBoard(
     }
 
     // 版本号撞车但本榜是空的：指针已经指向这个版本，只能往里补数据
-    console.log(`[publish] 版本 ${version} 已被其他榜占用，本榜数据补写进同一版本`);
+    console.log(
+      `[publish] 版本 ${version} 已被其他榜占用，本榜数据补写进同一版本`,
+    );
   }
 
   /* 1) 登记版本（applied=0，此时读者不可见） */
@@ -444,7 +485,9 @@ export async function publishBoard(
     r.batch ?? null,
   ]);
   await client.batch(
-    chunkForSpec(LISTED_SPEC, cardRows, client.statementByteLimit).map((part) => buildUpsert(LISTED_SPEC, part)),
+    chunkForSpec(LISTED_SPEC, cardRows, client.statementByteLimit).map((part) =>
+      buildUpsert(LISTED_SPEC, part),
+    ),
   );
 
   /* 4) 详情：先瘦身（github 去掉 readme），再写 —— 体积直接决定构建要搬多少字节 */
@@ -453,26 +496,38 @@ export async function publishBoard(
     return [version, board, r.key, detail, byteLength(detail)];
   });
   await client.batch(
-    chunkForSpec(DETAIL_SPEC, detailRows, client.statementByteLimit).map((part) => buildUpsert(DETAIL_SPEC, part)),
+    chunkForSpec(DETAIL_SPEC, detailRows, client.statementByteLimit).map(
+      (part) => buildUpsert(DETAIL_SPEC, part),
+    ),
   );
 
   /* 5) 永久名单：只存 key+rank+name，回答「上期第 37 名是谁」。
    * 别名不进：名单是名次表，下次发布要用它算进出榜基准。 */
-  const itemRows = rows.filter((r) => !r.variantOf).map((r) => [version, board, r.key, r.rank, r.tier, r.name]);
+  const itemRows = rows
+    .filter((r) => !r.variantOf)
+    .map((r) => [version, board, r.key, r.rank, r.tier, r.name]);
   await client.batch(
-    chunkForSpec(ITEMS_SPEC, itemRows, client.statementByteLimit).map((part) => buildUpsert(ITEMS_SPEC, part)),
+    chunkForSpec(ITEMS_SPEC, itemRows, client.statementByteLimit).map((part) =>
+      buildUpsert(ITEMS_SPEC, part),
+    ),
   );
 
   /* 6) 变更审计 */
   const changes = diffRanks(input, now);
   await client.batch(
-    chunkForSpec(CHANGES_SPEC, changes.rows, client.statementByteLimit).map((part) => buildUpsert(CHANGES_SPEC, part)),
+    chunkForSpec(CHANGES_SPEC, changes.rows, client.statementByteLimit).map(
+      (part) => buildUpsert(CHANGES_SPEC, part),
+    ),
   );
 
   /* 7) 回填统计并标记生效（数据已全，但指针还没动） */
   // stats / board_scope 都按本版本实际含有的榜来写，继承来的榜也要算进去，
   // 否则后台会以为这个版本只有 github 一个榜
-  const counts = await client.query<{ board: string; n: number; d: string | null }>(
+  const counts = await client.query<{
+    board: string;
+    n: number;
+    d: string | null;
+  }>(
     "SELECT board, COUNT(*) AS n, MAX(data_day) AS d FROM board_listed WHERE version = ? GROUP BY board",
     [version],
   );
@@ -493,7 +548,13 @@ export async function publishBoard(
    */
   if (counts.results.length > 0) {
     const marks = counts.results.map(() => "(?, ?, ?, ?, ?)").join(", ");
-    const params = counts.results.flatMap((r) => [r.board, version, r.n, r.d ?? null, now]);
+    const params = counts.results.flatMap((r) => [
+      r.board,
+      version,
+      r.n,
+      r.d ?? null,
+      now,
+    ]);
     await client.query(
       `INSERT INTO board_version_index (board, version, total, data_at, created_at)
        VALUES ${marks}
@@ -502,10 +563,10 @@ export async function publishBoard(
       params,
     );
   }
-  await client.query("UPDATE board_changes SET applied = 1 WHERE version = ? AND board = ?", [
-    version,
-    board,
-  ]);
+  await client.query(
+    "UPDATE board_changes SET applied = 1 WHERE version = ? AND board = ?",
+    [version, board],
+  );
 
   /* 8) 切指针 —— 唯一真正原子的一步，也是唯一对外可见的瞬间 */
   await client.query(
@@ -635,11 +696,20 @@ const PATCH_MIN_RATIO = 0.9;
 const DIGEST_PATCH_MIN_RATIO = 0.5;
 
 /** 删除语句里一次带多少个 key（避免 SQL 过长、参数过多） */
-const DELETE_KEYS_PER_STATEMENT = 200;
+/*
+ * 每条 DELETE 最多带几个 key：D1 单条查询的绑定参数上限是 100，
+ * 这里还要占掉 version、board 两个位置，所以只能到 98。
+ *
+ * 之前写 200，靠的是「下榜从来不会超过几十条」这个隐含前提。批量清洗一次性
+ * 下架 110 条时，第一批就是 2 + 100 个参数，D1 直接回
+ * 「too many SQL variables」——而本地 sqlite 上限 32766，演练时看不出来。
+ */
+const DELETE_KEYS_PER_STATEMENT = 90;
 
 function chunkKeys<T>(items: readonly T[], size: number): T[][] {
   const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  for (let i = 0; i < items.length; i += size)
+    out.push(items.slice(i, i + size));
   return out;
 }
 
@@ -670,7 +740,10 @@ function sameCardContent(oldJson: string | null, next: unknown): boolean {
   return cardBody(oldJson) === cardBody(nextJson);
 }
 
-export async function patchBoard(client: D1Client, input: PatchInput): Promise<PatchResult> {
+export async function patchBoard(
+  client: D1Client,
+  input: PatchInput,
+): Promise<PatchResult> {
   const { board, rows, actor } = input;
   const now = Date.now();
 
@@ -681,7 +754,9 @@ export async function patchBoard(client: D1Client, input: PatchInput): Promise<P
   );
   const version = cur.results[0]?.val;
   if (!version) {
-    throw new Error("库里还没有任何生效版本，无法增量发布。先跑一次完整发布（--full）。");
+    throw new Error(
+      "库里还没有任何生效版本，无法增量发布。先跑一次完整发布（--full）。",
+    );
   }
 
   /*
@@ -705,8 +780,13 @@ export async function patchBoard(client: D1Client, input: PatchInput): Promise<P
   const prevRows = new Map(listed.results.map((r) => [r.item_key, r]));
   const prevSize = new Map(sizes.results.map((r) => [r.item_key, r.n]));
 
-  const minRatio = board === "digest" ? DIGEST_PATCH_MIN_RATIO : PATCH_MIN_RATIO;
-  if (!input.allowShrink && prevRows.size > 0 && rows.length < prevRows.size * minRatio) {
+  const minRatio =
+    board === "digest" ? DIGEST_PATCH_MIN_RATIO : PATCH_MIN_RATIO;
+  if (
+    !input.allowShrink &&
+    prevRows.size > 0 &&
+    rows.length < prevRows.size * minRatio
+  ) {
     throw new Error(
       `[${board}] 本次只有 ${rows.length} 条，当前版本在榜 ${prevRows.size} 条，` +
         `按增量发布会把其余 ${prevRows.size - rows.length} 条当作下榜删掉。\n` +
@@ -773,8 +853,8 @@ export async function patchBoard(client: D1Client, input: PatchInput): Promise<P
       r.batch ?? null,
     ]);
     await client.batch(
-      chunkForSpec(LISTED_SPEC, cardRows, client.statementByteLimit).map((part) =>
-        buildUpsert(LISTED_SPEC, part),
+      chunkForSpec(LISTED_SPEC, cardRows, client.statementByteLimit).map(
+        (part) => buildUpsert(LISTED_SPEC, part),
       ),
     );
 
@@ -783,8 +863,8 @@ export async function patchBoard(client: D1Client, input: PatchInput): Promise<P
       return [version, board, r.key, detail, byteLength(detail)];
     });
     await client.batch(
-      chunkForSpec(DETAIL_SPEC, detailRows, client.statementByteLimit).map((part) =>
-        buildUpsert(DETAIL_SPEC, part),
+      chunkForSpec(DETAIL_SPEC, detailRows, client.statementByteLimit).map(
+        (part) => buildUpsert(DETAIL_SPEC, part),
       ),
     );
 
@@ -792,8 +872,8 @@ export async function patchBoard(client: D1Client, input: PatchInput): Promise<P
       .filter((r) => !r.variantOf)
       .map((r) => [version, board, r.key, r.rank, r.tier, r.name]);
     await client.batch(
-      chunkForSpec(ITEMS_SPEC, itemRows, client.statementByteLimit).map((part) =>
-        buildUpsert(ITEMS_SPEC, part),
+      chunkForSpec(ITEMS_SPEC, itemRows, client.statementByteLimit).map(
+        (part) => buildUpsert(ITEMS_SPEC, part),
       ),
     );
   }
@@ -846,8 +926,8 @@ export async function patchBoard(client: D1Client, input: PatchInput): Promise<P
   }
   if (changeRows.length > 0) {
     await client.batch(
-      chunkForSpec(CHANGES_SPEC, changeRows, client.statementByteLimit).map((part) =>
-        buildUpsert(CHANGES_SPEC, part),
+      chunkForSpec(CHANGES_SPEC, changeRows, client.statementByteLimit).map(
+        (part) => buildUpsert(CHANGES_SPEC, part),
       ),
     );
   }
@@ -928,7 +1008,8 @@ export async function pruneVersions(
       "SELECT val FROM app_config WHERE key = 'config.current_version'",
     );
     const currentVersion = cur.results[0]?.val;
-    if (currentVersion && !keepList.includes(currentVersion)) keepList.push(currentVersion);
+    if (currentVersion && !keepList.includes(currentVersion))
+      keepList.push(currentVersion);
 
     const ph = keepList.map(() => "?").join(", ");
     const doomed = await client.query<{ version: string }>(
@@ -944,18 +1025,36 @@ export async function pruneVersions(
 
   const marks = all.map(() => "?").join(", ");
   const stmts = [
-    { sql: `DELETE FROM board_listed_details WHERE version IN (${marks})`, params: all },
-    { sql: `DELETE FROM board_listed WHERE version IN (${marks})`, params: all },
-    { sql: `DELETE FROM board_version_index WHERE version IN (${marks})`, params: all },
+    {
+      sql: `DELETE FROM board_listed_details WHERE version IN (${marks})`,
+      params: all,
+    },
+    {
+      sql: `DELETE FROM board_listed WHERE version IN (${marks})`,
+      params: all,
+    },
+    {
+      sql: `DELETE FROM board_version_index WHERE version IN (${marks})`,
+      params: all,
+    },
   ];
 
   /* 草稿从未上线：发布记录、审计、名单都是半截数据，一并清掉 */
   if (draftList.length > 0) {
     const dmarks = draftList.map(() => "?").join(", ");
     stmts.push(
-      { sql: `DELETE FROM board_changes WHERE version IN (${dmarks})`, params: draftList },
-      { sql: `DELETE FROM board_release_items WHERE version IN (${dmarks})`, params: draftList },
-      { sql: `DELETE FROM board_releases WHERE version IN (${dmarks})`, params: draftList },
+      {
+        sql: `DELETE FROM board_changes WHERE version IN (${dmarks})`,
+        params: draftList,
+      },
+      {
+        sql: `DELETE FROM board_release_items WHERE version IN (${dmarks})`,
+        params: draftList,
+      },
+      {
+        sql: `DELETE FROM board_releases WHERE version IN (${dmarks})`,
+        params: draftList,
+      },
     );
   }
 
