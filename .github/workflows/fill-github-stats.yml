@@ -21,6 +21,14 @@ on:
         description: "轮次：每轮每个仓库只探一次，没就绪的等 15 秒再来"
         required: false
         default: "3"
+      prune:
+        description: "把已 404 的仓库下架（改名/删库，数据永远补不上）"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
 
 # 与发布共用一把锁：两边都会整榜写回 D1，不能同时跑
 concurrency:
@@ -61,9 +69,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          pnpm exec tsx scripts/fetch/fill-github-stats.ts \
-            --limit "${{ inputs.limit }}" \
-            --rounds "${{ inputs.rounds }}"
+          ARGS="--limit ${{ inputs.limit }} --rounds ${{ inputs.rounds }}"
+          if [ "${{ inputs.prune }}" = "true" ]; then ARGS="$ARGS --prune-gone"; fi
+          echo "参数：$ARGS"
+          pnpm exec tsx scripts/fetch/fill-github-stats.ts $ARGS
 
       # 脚本改的是文件，推回库才算真的补上
       - name: 回写 D1

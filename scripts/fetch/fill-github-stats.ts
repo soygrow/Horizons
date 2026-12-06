@@ -17,7 +17,12 @@ import { fetchCommitActivity } from "./github-utils";
  *
  *   pnpm tsx scripts/fetch/fill-github-stats.ts
  *   pnpm tsx scripts/fetch/fill-github-stats.ts --limit 600 --rounds 3
+ *   pnpm tsx scripts/fetch/fill-github-stats.ts --prune-gone      # 顺手下架 404
  *   GITHUB_TOKEN=ghp_xxx pnpm tsx scripts/fetch/fill-github-stats.ts   # 配额 5000/h
+ *
+ * --prune-gone：仓库本体已经 404（改名 / 删库）的，从榜里删掉。这类永远补不上
+ * 数据，留着就是详情页一条死链。只删 404 的，403 限流 / 5xx 一律当「待下轮补」，
+ * 不会误伤。删完仍需 publish --repost（workflow 里已串好）线上才真正消失。
  *
  * 只补字段，不重算 productScore、不重排 —— 分数参与排名，整榜重排是下一次
  * 正式发布（publish 的 merge 步骤）的事，不该被一次补数据顺手改掉。
@@ -35,6 +40,8 @@ const LIMIT = Math.max(0, parseInt(arg("--limit", "600"), 10) || 0);
 const ROUNDS = Math.max(1, parseInt(arg("--rounds", "3"), 10) || 1);
 /* 每轮之间等多久让 GitHub 把队列里的统计算完 */
 const WAIT_MS = Math.max(0, parseInt(arg("--wait", "15"), 10) || 0) * 1000;
+/* 404 的仓库顺手下架（只在探测到仓库本体 404 时才动手） */
+const PRUNE_GONE = argv.includes("--prune-gone");
 
 const headers = (): Record<string, string> => {
   const h: Record<string, string> = {
@@ -119,25 +126,41 @@ async function main() {
     }
   }
 
-  fs.writeFileSync(JSON_PATH, JSON.stringify(board, null, 2) + "\n", "utf-8");
-
   const stillMissing = repos.filter((r) => !r.commitActivity?.length);
-  if (!stillMissing.length) {
-    console.log(`[stats] 本次补上 ${filled} 个，全榜已补齐`);
-    return;
-  }
 
-  /* 剩下的分两种：仓库已经 404（改名/删库，永远补不上）和还在算（下次再跑） */
+  /*
+   * 剩下的一定是「补不上」的：GitHub 那边 404（改名/删库）或始终 202。
+   * 逐个探测仓库本体区分 —— 只探这几条，不可能对全榜 1500 个都发请求。
+   */
   const gone: string[] = [];
   for (const r of stillMissing) {
     if (await isGone(r.fullName)) gone.push(r.fullName);
   }
+
+  if (PRUNE_GONE && gone.length) {
+    const goneKeys = new Set(gone.map((n) => n.toLowerCase()));
+    board.repos = repos.filter((r) => !goneKeys.has(r.fullName.toLowerCase()));
+  }
+
+  fs.writeFileSync(JSON_PATH, JSON.stringify(board, null, 2) + "\n", "utf-8");
+
+  if (!stillMissing.length) {
+    console.log(`[stats] 本次补上 ${filled} 个，全榜已补齐`);
+    return;
+  }
   console.log(
     `[stats] 本次补上 ${filled} 个，仍缺 ${stillMissing.length} 个：` +
-      `${gone.length} 个仓库已 404（建议从榜里清掉）、` +
+      `${gone.length} 个仓库已 404、` +
       `${stillMissing.length - gone.length} 个待下轮补`,
   );
-  if (gone.length) console.log(`[stats] 404：${gone.join(", ")}`);
+  if (gone.length) {
+    console.log(`[stats] 404：${gone.join(", ")}`);
+    console.log(
+      PRUNE_GONE
+        ? `[stats] 已从榜里移除这 ${gone.length} 条：回写 D1 后线上页面消失`
+        : "[stats] 要一并下架请加 --prune-gone",
+    );
+  }
 }
 
 main().catch((e) => {
