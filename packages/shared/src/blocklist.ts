@@ -37,11 +37,48 @@ export const AI_FIT_BLOCKLIST: readonly string[] = [
   "gitbook.com", // 文档工具，AI 只是附加功能
 ];
 
+/**
+ * A1：品类级排除 —— 主营是主机 / 域名 / 建站这类通用服务的站。
+ *
+ * 为什么单列一组：这些站流量极高（simply.com 月访问 166 万），一不小心就会
+ * 直接判进主榜，而它们的文案常蹭一句 "AI-powered"，关键词粗筛根本挡不住。
+ * 域名级写死比关键词可靠 —— 不依赖采到多少文字，也不怕文案改版。
+ *
+ * 只收「整品类不可能是独立 AI 产品」的域名。AI 建站（如 Durable）不在此列，
+ * 它们的设计本体就是 AI 生成，交给 A1 关键词与人工确认。
+ */
+export const OFFTOPIC_BLOCKLIST: readonly string[] = [
+  "simply.com", // 丹麦虚拟主机/域名商，AI 只是建站功能里的一个开关
+  "hostinger.com",
+  "bluehost.com",
+  "namecheap.com",
+  "godaddy.com",
+  "one.com",
+  "ionos.com",
+  "siteground.com",
+  "kinsta.com",
+  "wpengine.com",
+  "hostgator.com",
+  "squarespace.com", // 建站平台，受众要的是工具不是在它上面搭站
+  "wix.com",
+  "weebly.com",
+  "shopify.com", // 电商平台，同理
+];
+
 /** 判断域名是否命中任一黑名单（含子域，如 learn.microsoft.com） */
 export function isBlockedDomain(domain: string): boolean {
   const d = (domain || "").toLowerCase().trim();
   if (!d) return true;
-  return [...PLATFORM_BLOCKLIST, ...AI_FIT_BLOCKLIST].some(
-    (b) => d === b || d.endsWith(`.${b}`),
-  );
+  return [
+    ...PLATFORM_BLOCKLIST,
+    ...AI_FIT_BLOCKLIST,
+    ...OFFTOPIC_BLOCKLIST,
+  ].some((b) => d === b || d.endsWith(`.${b}`));
+}
+
+/** 是否属于「品类级排除」（A1 主机/域名/建站），用于给出准确的拒绝理由 */
+export function isOffTopicHost(domain: string): boolean {
+  const d = (domain || "").toLowerCase().trim();
+  if (!d) return false;
+  return OFFTOPIC_BLOCKLIST.some((b) => d === b || d.endsWith(`.${b}`));
 }

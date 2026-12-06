@@ -24,7 +24,10 @@ import { pathToFileURL } from "node:url";
 import { getDomain } from "tldts";
 import type { AITool } from "@horizons/shared";
 import { config } from "../fetch/config"; // 顺带加载 .env.local
-import { fetchProductHuntTools, closePHBrowser } from "../fetch/sources/productHunt";
+import {
+  fetchProductHuntTools,
+  closePHBrowser,
+} from "../fetch/sources/productHunt";
 import { fetchHackerNewsTools } from "../fetch/sources/hackerNews";
 import { fetchFuturepediaTools } from "../fetch/sources/futurepedia";
 import { loadExisting } from "../fetch/dedupe";
@@ -44,7 +47,7 @@ import {
   type VortexSnapshot,
 } from "../fetch/apply-vortex";
 import { probeAll, fetchSiteMeta } from "./probe";
-import { looksLikeAiProduct } from "../fetch/ai-relevance";
+import { aiRelevanceOf, type AiRelevance } from "../fetch/ai-relevance";
 import { translateInPlace } from "../fetch/translate";
 import { createD1Client, d1Configured } from "./d1-client";
 import { readListedTools } from "./hydrate-tools";
@@ -57,6 +60,7 @@ import {
 } from "./board-items";
 import {
   judge,
+  isExcludedHost,
   visitsOf,
   MIN_VISITS_WATCH,
   WATCH_PH_UPVOTES,
@@ -150,6 +154,50 @@ function isTrafficReason(reason: string): boolean {
 }
 
 /**
+ * A1 不通过时的后台理由。
+ *
+ * 必须把「命中了什么」写出来：后台只显示一句话，写「不像 AI 产品」而
+ * 不写「主营为 web hosting」，审核员还得自己点开站点核一遍才知道该不该恢复。
+ */
+function a1ReasonOf(rel: AiRelevance): string {
+  if (rel.kind === "suspect") {
+    return `A1 疑似非 AI 产品（主营 ${rel.offtopic}，仅命中弱 AI 词 ${rel.signal}）`;
+  }
+  return rel.offtopic
+    ? `A1 非 AI 产品（主营 ${rel.offtopic}）`
+    : "A1 不像 AI 产品（名称/简介无 AI 相关词）";
+}
+
+/**
+ * 重判/重查路径的 A1 结论。
+ *
+ * 拒绝池里的卡片是历史数据：name 可能还是域名、description 为空。
+ * 这类 no-data 不能判 A1 不通过 —— 采集失败和「不是 AI 产品」是两件事，
+ * 混为一谈会让重查永远修不好一条站。
+ *
+ * 判定结果一律降级不拒绝：条目已经在池子里，重判的目的是把理由写准，
+ * 而不是再判死一次（判死会把它推到「A1 拒绝」，从此不进复活队列）。
+ */
+function a1Of(t: AITool): { a1: boolean; reason?: string; downgrade: boolean } {
+  const rel = aiRelevanceOf(t);
+  /*
+   * 只认「有明确品类证据」的判定。
+   *
+   * 池里 1400 多条拒绝记录的卡片是历史数据，description 常常为空或残缺，
+   * 光凭「没读到 AI 词」判死，会把 Brand（品牌名）+ 一句泛泛的英文 tagline
+   * 的真产品永久锁在拒绝池里 —— 那种卡片本来就判不出 A1。
+   * 所以重判只在命中品类负向词（hosting/domain/vpn…）时否掉，
+   * 其余交给流量结论。
+   */
+  const blocked = rel.kind !== "hit" && Boolean(rel.offtopic);
+  return {
+    a1: !blocked,
+    reason: blocked ? a1ReasonOf(rel) : undefined,
+    downgrade: blocked,
+  };
+}
+
+/**
  * 判定理由：优先读 `judge` 列，再回退卡片里的 verdict。
  *
  * 必须先读 judge —— 后台「因流量被拒」的计数就是拿它算的（json_extract(judge)），
@@ -184,7 +232,9 @@ async function loadListedForDedupe(): Promise<AITool[]> {
   if (!d1Configured()) return local;
   try {
     const { version, tools } = await readListedTools();
-    console.log(`[staging] 在榜基线：D1 版本 ${version} 共 ${tools.length} 条（用于跳过重复）`);
+    console.log(
+      `[staging] 在榜基线：D1 版本 ${version} 共 ${tools.length} 条（用于跳过重复）`,
+    );
     return tools;
   } catch (e) {
     // 读库失败不该让采集整体失败，但必须喊出来：回退到本地文件后重复会明显变多
@@ -215,10 +265,13 @@ async function loadBlacklist(): Promise<Set<string>> {
       "SELECT item_key FROM tool_exclusions WHERE board = 'tools' AND kind = 'blacklisted'",
     );
     const set = new Set(results.map((r) => r.item_key.toLowerCase()));
-    if (set.size > 0) console.log(`[staging] 黑名单 ${set.size} 个域名，采集直接跳过`);
+    if (set.size > 0)
+      console.log(`[staging] 黑名单 ${set.size} 个域名，采集直接跳过`);
     return set;
   } catch (e) {
-    console.warn(`[staging] 读取黑名单失败，本次不跳过：${String(e).slice(0, 160)}`);
+    console.warn(
+      `[staging] 读取黑名单失败，本次不跳过：${String(e).slice(0, 160)}`,
+    );
     return new Set();
   }
 }
@@ -275,7 +328,12 @@ function parseDomains(raw: string | undefined): string[] {
 function setGithubOutput(pairs: Record<string, string | number>): void {
   const file = process.env.GITHUB_OUTPUT;
   if (!file) return;
-  fs.appendFileSync(file, Object.entries(pairs).map(([k, v]) => `${k}=${v}`).join("\n") + "\n");
+  fs.appendFileSync(
+    file,
+    Object.entries(pairs)
+      .map(([k, v]) => `${k}=${v}`)
+      .join("\n") + "\n",
+  );
 }
 
 /** 候选池只有 D1 一处，写不进去就等于白跑，宁可失败也不要静默成功 */
@@ -376,7 +434,11 @@ async function collectAdmission(
   const pending: AITool[] = [];
   for (const tool of budget) {
     if (!opts.force) {
-      const hit = await getRaw<SimilarwebItem>(tool.domain, "vortex_base", period);
+      const hit = await getRaw<SimilarwebItem>(
+        tool.domain,
+        "vortex_base",
+        period,
+      );
       if (hit?.ok && hit.payload) {
         const snap = parseVortexBase(hit.payload, hit.period || period);
         applyVortexAdmission(tool, snap);
@@ -402,15 +464,30 @@ async function collectAdmission(
     snap: VortexSnapshot | null;
     error?: string;
   };
-  const fetched = await runPool<AITool, Fetched>(pending, VORTEX_CONCURRENCY, async (tool) => {
-    const r = await fetchVortexMode(tool.domain, "base_data");
-    if (!r.item) return { tool, item: null, snap: null, error: r.error ?? "Actor 返回空数组" };
-    const snap = parseVortexBase(r.item, period);
-    if (snap.monthlyVisits === undefined) {
-      return { tool, item: r.item, snap: null, error: "vortex 未返回月访问量" };
-    }
-    return { tool, item: r.item, snap };
-  });
+  const fetched = await runPool<AITool, Fetched>(
+    pending,
+    VORTEX_CONCURRENCY,
+    async (tool) => {
+      const r = await fetchVortexMode(tool.domain, "base_data");
+      if (!r.item)
+        return {
+          tool,
+          item: null,
+          snap: null,
+          error: r.error ?? "Actor 返回空数组",
+        };
+      const snap = parseVortexBase(r.item, period);
+      if (snap.monthlyVisits === undefined) {
+        return {
+          tool,
+          item: r.item,
+          snap: null,
+          error: "vortex 未返回月访问量",
+        };
+      }
+      return { tool, item: r.item, snap };
+    },
+  );
 
   /* ③ 串行落库 + 写回 AITool */
   let spent = 0;
@@ -433,7 +510,9 @@ async function collectAdmission(
       });
       // 注意：这个站仍会落进候选池，之后的采集会因「已见过」而跳过。
       // 要补数据得在后台点「重判」，或把它放进 --domains 手动重抓。
-      console.warn(`[staging] vortex 无数据：${domain}（${f.error ?? "未知"}）`);
+      console.warn(
+        `[staging] vortex 无数据：${domain}（${f.error ?? "未知"}）`,
+      );
       continue;
     }
 
@@ -448,7 +527,9 @@ async function collectAdmission(
       via: "admission",
     });
     // 一次写入返回的全部月份：vortex 每次给 3 个月，采两次就能填满 6 格趋势图
-    await saveTrafficMonths(domain, f.snap.months, { snapshotDate: snapshotDateOf() });
+    await saveTrafficMonths(domain, f.snap.months, {
+      snapshotDate: snapshotDateOf(),
+    });
 
     applyVortexAdmission(f.tool, f.snap);
     f.tool.collectedAt = new Date().toISOString();
@@ -607,7 +688,9 @@ function withReviveStamp(
 async function recollectAsNew(
   tools: AITool[],
 ): Promise<{ tools: AITool[]; alive: Map<string, boolean | null> }> {
-  const metas = await Promise.all(tools.map((t) => fetchSiteMeta(t.url || `https://${t.domain}`)));
+  const metas = await Promise.all(
+    tools.map((t) => fetchSiteMeta(t.url || `https://${t.domain}`)),
+  );
 
   let refreshed = 0;
   const rebuilt: AITool[] = tools.map((t, i) => {
@@ -651,7 +734,10 @@ async function recollectAsNew(
  * 判定口径复用 judge()，alive 传 null（没探活）：流量够的条目进待确认后由人工审核，
  * 那时再探活也不迟。
  */
-async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<ReviveResult> {
+async function reviveBatch(
+  picks: RevivePick[],
+  opts: ReviveOptions,
+): Promise<ReviveResult> {
   const total: ReviveResult = emptyRevive();
   // --no-enrich 是「别花钱」的开关，复活这条线同样不能买流量
   if (!opts.enrich || picks.length === 0) return total;
@@ -667,7 +753,9 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
   const placeholderCount = picks.filter((p) => p.placeholder).length;
   const force = opts.force || placeholderCount > 0;
   if (placeholderCount > 0 && !opts.force) {
-    console.log(`[staging] 本批含 ${placeholderCount} 个只有占位行的条目，自动按「强制采集」处理`);
+    console.log(
+      `[staging] 本批含 ${placeholderCount} 个只有占位行的条目，自动按「强制采集」处理`,
+    );
   }
 
   for (let i = 0; i < picks.length; i += REVIVE_CHUNK) {
@@ -701,7 +789,8 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
     }
 
     const back: Array<{ key: string; kind?: string; card: StagingItem }> = [];
-    const stillCards: Array<{ key: string; kind?: string; card: StagingItem }> = [];
+    const stillCards: Array<{ key: string; kind?: string; card: StagingItem }> =
+      [];
 
     tools.forEach((t, idx) => {
       const key = chunk[idx].itemKey;
@@ -720,7 +809,16 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
          * 非强制采集时原样保留：这一轮只补流量，没有新证据支持改判。
          */
         const refreshed = force
-          ? judge(t, alive.get(t.domain) ?? null, true, snapshots.get(t.domain.toLowerCase()))
+          ? (() => {
+              const a1 = a1Of(t);
+              return judge(
+                t,
+                alive.get(t.domain) ?? null,
+                a1.a1,
+                snapshots.get(t.domain.toLowerCase()),
+                { a1Downgrade: true, a1Reason: a1.reason },
+              );
+            })()
           : (t as StagingItem).verdict;
         stillCards.push({
           key,
@@ -735,12 +833,53 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
         return;
       }
       /*
-       * a1 传 true：当初能进到流量这一步，说明已经过了 A1 粗筛。
+       * A1 不能再传 true：当初能进到流量这一步只说明它过了「有没有 AI 词」
+       * 那道白名单，simply.com 这类主机商正是靠蹭一句 AI 混过粗筛的。
+       * 这里用当前卡片重新判一次，不过也只降级不拒绝（条目已在池里，
+       * 重判的目的是把理由写准，不是再判死一次）。
        *
        * alive 只有强制重采时才有值 —— 那一轮真的探过活，已经打不开的站就该判 A3，
        * 不能因为历史上曾有过流量数字就把它放回待确认让审核员白点一次。
        */
-      const verdict = judge(t, alive.get(t.domain) ?? null, true, snapshots.get(t.domain.toLowerCase()));
+      const a1 = a1Of(t);
+      /*
+       * A1 不过的条目即使这次拿回了流量，也不该进待确认。
+       *
+       * 它不是「流量够了、待复核」，而是「根本不是 AI 产品」—— 放进待确认
+       * 只会让审核队列重新长出一批主机商和 VPN。写在拒绝池里、理由写清楚，
+       * 后台按 A1 筛一遍就能批量处理。
+       *
+       * 人工点名除外：审核员明确要看这一条，就放回待确认让他自己决定。
+       */
+      if (!a1.a1 && !opts.manual) {
+        const rejected = judge(
+          t,
+          alive.get(t.domain) ?? null,
+          false,
+          snapshots.get(t.domain.toLowerCase()),
+          {
+            a1Reason: a1.reason,
+          },
+        );
+        stillCards.push({
+          key,
+          kind: chunk[idx].kind,
+          card: withReviveStamp(
+            { ...(t as StagingItem), verdict: rejected },
+            "auto",
+            !!force,
+            "still",
+          ),
+        });
+        return;
+      }
+      const verdict = judge(
+        t,
+        alive.get(t.domain) ?? null,
+        a1.a1,
+        snapshots.get(t.domain.toLowerCase()),
+        { a1Downgrade: a1.downgrade, a1Reason: a1.reason },
+      );
       if (verdict.tier === "reject") {
         /*
          * 人工点名的场景下，A1/A2/A3 这类「与流量无关」的拒绝要放回待确认：
@@ -764,13 +903,20 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
           });
           return;
         }
-        console.log(`[staging] ${key} 流量已拿到，但判定仍为「${verdict.reason}」→ 交人工确认`);
+        console.log(
+          `[staging] ${key} 流量已拿到，但判定仍为「${verdict.reason}」→ 交人工确认`,
+        );
       }
       back.push({
         key,
         kind: chunk[idx].kind,
         card: {
-          ...withReviveStamp(t, opts.manual ? "manual" : "auto", !!force, "revived"),
+          ...withReviveStamp(
+            t,
+            opts.manual ? "manual" : "auto",
+            !!force,
+            "revived",
+          ),
           verdict,
           stage: "candidate",
         },
@@ -782,7 +928,10 @@ async function reviveBatch(picks: RevivePick[], opts: ReviveOptions): Promise<Re
         (back.length > 0
           ? `（${back
               .slice(0, 5)
-              .map((b) => `${b.card.name} 月访问 ${visitsOf(b.card)?.toLocaleString() ?? "无"}`)
+              .map(
+                (b) =>
+                  `${b.card.name} 月访问 ${visitsOf(b.card)?.toLocaleString() ?? "无"}`,
+              )
               .join("、")}）`
           : ""),
     );
@@ -881,7 +1030,9 @@ async function reviveRejected(
      */
     const rejected = pool.filter((d) => d.status === "rejected");
     const withCard = rejected.filter((d) => d.card).length;
-    const withReason = rejected.filter((d) => reasonOf(d.judge, d.card) !== "").length;
+    const withReason = rejected.filter(
+      (d) => reasonOf(d.judge, d.card) !== "",
+    ).length;
     console.warn(
       `[staging] 自动重查挑不出条目：拒绝池 ${rejected.length} 条｜有卡片 ${withCard} 条｜` +
         `带判定理由 ${withReason} 条｜因流量被拒 0 条。` +
@@ -963,7 +1114,12 @@ async function reviveTargets(
      */
     const card = row.card ?? placeholderCard(row.itemKey, row.updatedAt);
     if (!row.card) placeholder.push(row.itemKey);
-    picks.push({ itemKey: row.itemKey, kind: row.kind, card, placeholder: !row.card });
+    picks.push({
+      itemKey: row.itemKey,
+      kind: row.kind,
+      card,
+      placeholder: !row.card,
+    });
   }
   if (placeholder.length > 0) {
     console.log(
@@ -973,11 +1129,15 @@ async function reviveTargets(
     );
   }
   if (skipped.length > 0) {
-    console.log(`[staging] 跳过 ${skipped.length} 个指定域名：\n  - ${skipped.join("\n  - ")}`);
+    console.log(
+      `[staging] 跳过 ${skipped.length} 个指定域名：\n  - ${skipped.join("\n  - ")}`,
+    );
   }
   if (picks.length === 0) return emptyRevive();
 
-  console.log(`[staging] 人工重查 ${picks.length} 个：${picks.map((p) => p.itemKey).join("、")}`);
+  console.log(
+    `[staging] 人工重查 ${picks.length} 个：${picks.map((p) => p.itemKey).join("、")}`,
+  );
   return reviveBatch(picks, { ...opts, manual: true });
 }
 
@@ -1019,7 +1179,9 @@ async function fetchAllSources(
       );
       out.push(...ph);
     } catch (e) {
-      console.warn(`[staging] Product Hunt 抓取失败：${e instanceof Error ? e.message : e}`);
+      console.warn(
+        `[staging] Product Hunt 抓取失败：${e instanceof Error ? e.message : e}`,
+      );
     } finally {
       await closePHBrowser();
     }
@@ -1040,17 +1202,25 @@ async function fetchAllSources(
       );
       out.push(...hn.items);
     } catch (e) {
-      console.warn(`[staging] HN 抓取失败：${e instanceof Error ? e.message : e}`);
+      console.warn(
+        `[staging] HN 抓取失败：${e instanceof Error ? e.message : e}`,
+      );
     }
   }
 
   // 补位：Futurepedia 一个请求就能拿完
   if (out.length < count) {
     try {
-      const fp = await fetchFuturepediaTools(count - out.length, existingNames, seen);
+      const fp = await fetchFuturepediaTools(
+        count - out.length,
+        existingNames,
+        seen,
+      );
       out.push(...fp.items);
     } catch (e) {
-      console.warn(`[staging] Futurepedia 抓取失败：${e instanceof Error ? e.message : e}`);
+      console.warn(
+        `[staging] Futurepedia 抓取失败：${e instanceof Error ? e.message : e}`,
+      );
     }
   }
 
@@ -1102,7 +1272,9 @@ async function buildManualTools(domains: string[]): Promise<AITool[]> {
 
   for (let i = 0; i < domains.length; i += META_CONCURRENCY) {
     const chunk = domains.slice(i, i + META_CONCURRENCY);
-    const metas = await Promise.all(chunk.map((d) => fetchSiteMeta(`https://${d}`)));
+    const metas = await Promise.all(
+      chunk.map((d) => fetchSiteMeta(`https://${d}`)),
+    );
     chunk.forEach((domain, idx) => {
       const meta = metas[idx];
       const name = nameFromTitle(meta?.title) ?? nameFromDomain(domain);
@@ -1127,7 +1299,9 @@ async function buildManualTools(domains: string[]): Promise<AITool[]> {
         sourceUrl: url,
       });
     });
-    console.log(`[staging] 站点信息 ${Math.min(i + META_CONCURRENCY, domains.length)}/${domains.length}`);
+    console.log(
+      `[staging] 站点信息 ${Math.min(i + META_CONCURRENCY, domains.length)}/${domains.length}`,
+    );
   }
 
   return out;
@@ -1139,7 +1313,8 @@ async function main(): Promise<void> {
   const dryRun = has("dry");
   const enrich = !has("no-enrich");
   const count = intArg("count", config.maxPerRun);
-  const order = arg("order") === "newest" ? ("NEWEST" as const) : ("VOTES" as const);
+  const order =
+    arg("order") === "newest" ? ("NEWEST" as const) : ("VOTES" as const);
   const topic = arg("topic") ?? config.productHunt.topicSlugs[0];
   /** 时间窗（天，PH 与 HN 共用）。0 表示不限，一般没必要——见 fetchProductHuntTools 的注释 */
   const days = intArg("days", 30, MAX_DAYS);
@@ -1197,7 +1372,12 @@ async function main(): Promise<void> {
   if (reviveOnly) {
     const res = manualDomains.length
       ? await reviveTargets(manualDomains, pool, { dryRun, enrich, force })
-      : await reviveRejected(pool, { dryRun, enrich, force, count: reviveCount });
+      : await reviveRejected(pool, {
+          dryRun,
+          enrich,
+          force,
+          count: reviveCount,
+        });
     const rejectedBefore = pool.filter((d) => d.status === "rejected").length;
     console.log(
       `[staging] 重查结束：放回待确认 ${res.revived}｜仍不合格 ${res.still}｜流量源异常未判定 ${res.broken}` +
@@ -1270,12 +1450,21 @@ async function main(): Promise<void> {
      *     card 覆盖掉富化结果与审核进度。
      */
     const published = new Set(existing.map((t) => t.domain.toLowerCase()));
-    const poolStatus = new Map(pool.map((p) => [p.itemKey.toLowerCase(), p.status]));
+    const poolStatus = new Map(
+      pool.map((p) => [p.itemKey.toLowerCase(), p.status]),
+    );
     const blocked: string[] = [];
     const todo: string[] = [];
     for (const d of manualDomains) {
-      // 黑名单最先判断：名单里的站不管在线上还是池里，都不再采
-      if (BLACKLIST.has(d)) {
+      /*
+       * 黑名单最先判断：名单里的站不管在线上还是池里，都不再采。
+       *
+       * isExcludedHost 查的是代码里的共享黑名单（大厂主站 + 主机/域名/建站品类），
+       * BLACKLIST 查的是库里的 tool_exclusions。两者都要挡在前面 —— 挡在
+       * buildManualTools 之前才省钱：那一步之后就是探活、翻译和 vortex 流量，
+       * simply.com 当初就是这么白买了一次 166 万访问量的查询。
+       */
+      if (BLACKLIST.has(d) || isExcludedHost(d)) {
         blocked.push(`${d}（黑名单，不采集）`);
         continue;
       }
@@ -1291,13 +1480,26 @@ async function main(): Promise<void> {
       todo.push(d);
     }
     if (blocked.length) {
-      console.log(`[staging] 跳过 ${blocked.length} 个：\n  - ${blocked.join("\n  - ")}`);
+      console.log(
+        `[staging] 跳过 ${blocked.length} 个：\n  - ${blocked.join("\n  - ")}`,
+      );
     }
     fresh = await buildManualTools(todo);
-    console.log(`[staging] 指定网站 ${manualDomains.length} 个 → 待处理 ${fresh.length} 个`);
+    console.log(
+      `[staging] 指定网站 ${manualDomains.length} 个 → 待处理 ${fresh.length} 个`,
+    );
   } else {
-    fresh = await fetchAllSources(count, order, topic, existingNames, seen, days);
-    console.log(`[staging] 新增候选 ${fresh.length}/${count} 个（跳过原因见上方 [fetch] 日志）`);
+    fresh = await fetchAllSources(
+      count,
+      order,
+      topic,
+      existingNames,
+      seen,
+      days,
+    );
+    console.log(
+      `[staging] 新增候选 ${fresh.length}/${count} 个（跳过原因见上方 [fetch] 日志）`,
+    );
   }
 
   /*
@@ -1338,22 +1540,49 @@ async function main(): Promise<void> {
         ? { revived: 0, still: 0 }
         : await reviveRejected(pool, { dryRun, enrich });
     console.log(
-      JSON.stringify({ added: 0, enriched: 0, revived: revive.revived, total: pool.length }),
+      JSON.stringify({
+        added: 0,
+        enriched: 0,
+        revived: revive.revived,
+        total: pool.length,
+      }),
     );
     setGithubOutput({ added: 0, judged: revive.revived, total: pool.length });
     return;
   }
 
-  // A1 粗筛：HN 和 Futurepedia 也会混进非 AI 的东西（硬件、通用 SaaS）。
-  // 先按名称+简介过滤，省掉这些条目的流量查询与探活开销。
-  // 指定网站不筛：审核员点名要看的站，不该被关键词规则挡在门外；
-  // 这类条目只有首页 title/description，英文关键词匹配本来就不如源站 tagline 可靠。
+  /*
+   * A1 粗筛：HN 和 Futurepedia 也会混进非 AI 的东西（硬件、通用 SaaS）。
+   * 先按名称+简介过滤，省掉这些条目的流量查询与探活开销。
+   *
+   * 指定网站不再整体跳过 —— simply.com 就是这么进来的：后台贴了一个主机商
+   * 域名，A1 被跳过之后判定的唯一输入只剩月访问量，1,665,773 直接判主榜，
+   * 后台看到的理由就是「月访问 1,665,773 ≥ 10,000」，完全看不出它不是 AI 产品。
+   *
+   * 现在人工指定只跳过「剔除」，不跳过「判定」：A1 不过的照样进池、照样采集，
+   * 但降到观察区并在理由里写明命中了什么，审核员一眼能看见问题。
+   */
   const manual = manualDomains.length > 0;
-  const relevant = manual ? fresh : fresh.filter((t) => looksLikeAiProduct(t));
-  const relevantDomains = new Set(relevant.map((t) => t.domain));
+  const relevance = new Map(
+    fresh.map((t) => [t.domain.toLowerCase(), aiRelevanceOf(t)] as const),
+  );
+  const relevant = manual
+    ? fresh
+    : fresh.filter(
+        (t) => relevance.get(t.domain.toLowerCase())!.kind !== "miss",
+      );
   const offTopic = fresh.length - relevant.length;
   if (offTopic > 0) {
-    console.log(`[staging] A1 粗筛剔除 ${offTopic} 个（名称/简介无 AI 相关词）`);
+    const samples = fresh
+      .filter((t) => relevance.get(t.domain.toLowerCase())!.kind === "miss")
+      .slice(0, 5)
+      .map(
+        (t) =>
+          `${t.domain}（${relevance.get(t.domain.toLowerCase())!.offtopic ?? "无 AI 词"}）`,
+      );
+    console.log(
+      `[staging] A1 粗筛剔除 ${offTopic} 个（名称/简介无 AI 相关词）：${samples.join("、")}`,
+    );
   }
 
   // 准入即采集：vortex base_data 是全链路唯一付费的流量来源。
@@ -1361,7 +1590,9 @@ async function main(): Promise<void> {
   const admission = enrich ? await collectAdmission(relevant) : null;
   const snapshots = admission?.snapshots ?? new Map<string, VortexSnapshot>();
   if (enrich) {
-    console.log(`[staging] 流量判定字段就绪 ${snapshots.size}/${relevant.length}`);
+    console.log(
+      `[staging] 流量判定字段就绪 ${snapshots.size}/${relevant.length}`,
+    );
   }
 
   // 第二阶段之前的「判定」：只靠 A1–A4 必需字段定 tier，
@@ -1379,7 +1610,9 @@ async function main(): Promise<void> {
       });
   const skippedProbe = relevant.length - needProbe.length;
   if (skippedProbe > 0) {
-    console.log(`[staging] 跳过探活 ${skippedProbe} 个（流量与 PH 票均不足，A4 已可判定）`);
+    console.log(
+      `[staging] 跳过探活 ${skippedProbe} 个（流量与 PH 票均不足，A4 已可判定）`,
+    );
   }
   const aliveMap: Map<string, boolean | null> = needProbe.length
     ? await probeAll(needProbe)
@@ -1403,7 +1636,8 @@ async function main(): Promise<void> {
    * 落库时仍按 rejected 写（不进待确认）。之后由 reviveRejected() 每轮捞几个
    * 重查流量，真长起来了还能回来 —— 正好是「先不收，以后再说」。
    */
-  const trafficLookupBroken = admission !== null && admission.ok === 0 && admission.checked.size > 0;
+  const trafficLookupBroken =
+    admission !== null && admission.ok === 0 && admission.checked.size > 0;
   if (trafficLookupBroken) {
     console.warn(
       "[staging] vortex 本轮一条访问量都没拿到，按「未查流量」处理，不筛无流量条目",
@@ -1411,15 +1645,29 @@ async function main(): Promise<void> {
   }
   const noTraffic: string[] = [];
   const items: StagingItem[] = fresh.map((t) => {
+    const rel = relevance.get(t.domain.toLowerCase()) ?? {
+      kind: "no-data" as const,
+    };
+    /*
+     * 只有 hit 才算 A1 通过；no-data（占位卡，没采到名称/简介）不否决 ——
+     * 采集失败不等于不是 AI 产品，那种情况该由流量结论说话。
+     */
+    const a1 = rel.kind === "hit" || rel.kind === "no-data";
     // 第 4 个参数带 Similarweb 可信度：样本不足的站即使数够主榜也进观察区。
     // 超出准入上限、本轮没采到的站没有快照，judge 走原有的 PH 票兜底逻辑。
     let verdict = judge(
       t,
       aliveMap.get(t.domain) ?? null,
-      relevantDomains.has(t.domain),
+      a1,
       snapshots.get(t.domain.toLowerCase()),
+      // 人工指定与 suspect 只降级不拒绝：池子里的条目宁可由人看一眼，也不静默丢弃
+      {
+        a1Downgrade: manual || rel.kind === "suspect",
+        a1Reason: a1 ? undefined : a1ReasonOf(rel),
+      },
     );
-    const askedTraffic = admission?.checked.has(t.domain.toLowerCase()) ?? false;
+    const askedTraffic =
+      admission?.checked.has(t.domain.toLowerCase()) ?? false;
     if (
       !manual &&
       !trafficLookupBroken &&
@@ -1434,7 +1682,11 @@ async function main(): Promise<void> {
         reason: `无流量数据（Similarweb 未收录），暂不收录 · PH ${t.phUpvotes ?? 0} 票`,
       };
     }
-    return { ...t, verdict, stage: verdict.tier === "reject" ? "rejected" : "candidate" };
+    return {
+      ...t,
+      verdict,
+      stage: verdict.tier === "reject" ? "rejected" : "candidate",
+    };
   });
   if (noTraffic.length > 0) {
     console.log(
@@ -1482,7 +1734,9 @@ async function main(): Promise<void> {
 
   // 没有文件兜底了：写不全就是后台缺数据，必须让这一步红掉
   if (saved !== items.length) {
-    throw new Error(`候选池写入不完整：${saved}/${items.length}，已中止以免后台缺条目`);
+    throw new Error(
+      `候选池写入不完整：${saved}/${items.length}，已中止以免后台缺条目`,
+    );
   }
 
   /*
@@ -1493,7 +1747,10 @@ async function main(): Promise<void> {
     ? { revived: 0, still: 0 }
     : await reviveRejected(pool, { dryRun, enrich });
 
-  const total = new Set([...pool.map((d) => d.itemKey), ...items.map((t) => t.domain)]).size;
+  const total = new Set([
+    ...pool.map((d) => d.itemKey),
+    ...items.map((t) => t.domain),
+  ]).size;
   console.log(
     `[staging] 已写入 D1 候选池｜本次 ${saved} 条（新增 ${fresh.length}），队列 ${total} 条` +
       (revive.revived > 0 ? `｜复活 ${revive.revived} 条` : ""),
@@ -1529,7 +1786,10 @@ async function main(): Promise<void> {
  * 开 Chromium 抓 Product Hunt、逐个探活、再按站买 vortex —— 每一样都是真金白银
  * 和几分钟起步的耗时。只想过一遍语法检查的人不该付出这个代价。
  */
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   main().catch((e) => {
     console.error("[staging] 失败：", e);
     process.exit(1);
