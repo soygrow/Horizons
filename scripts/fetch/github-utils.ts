@@ -155,3 +155,49 @@ export function tidyZhDeep<T>(o: T): [T, number] {
   }
   return [o, 0];
 }
+
+/* ------------------------------- GitHub API ------------------------------- */
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * 近 52 周每周提交数。
+ *
+ * `/stats/commit_activity` 对没被缓存过的仓库返回 **202 + 空 body**：GitHub 在
+ * 后台异步统计，算完才给 200。实测同一个仓库 1 秒到 15 秒不等。
+ *
+ * 以前四个采集脚本各写一份，都是「重试几次 202，然后 if (res.ok) 就 res.json()」。
+ * 202 也属于 ok，于是继续往下走拿到 `{}`，再调 `.map` 抛 TypeError 被空
+ * `catch {}` 吞掉 —— 字段静默消失，日志里毫无痕迹。全榜 1505 条里 527 条
+ * 缺这一项，而同一批的贡献者数都在（那个接口不走异步统计）。
+ *
+ * 现在按状态码分流：202 继续等，200 必须是数组才算拿到（`[]` 表示确实没提交）。
+ *
+ * @param opts.retries 202 之后最多再等几轮
+ * @param opts.delayMs 每轮间隔；批量采集传 0 轮或短间隔，别把整轮拖死
+ */
+export async function fetchCommitActivity(
+  fullName: string,
+  headers: Record<string, string>,
+  opts: { retries?: number; delayMs?: number } = {},
+): Promise<number[] | undefined> {
+  const { retries = 6, delayMs = 3000 } = opts;
+  const [owner, repo] = fullName.split("/");
+  const url = `https://api.github.com/repos/${owner}/${repo}/stats/commit_activity`;
+
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url, { headers });
+      if (res.status !== 202) {
+        if (!res.ok) return undefined;
+        const j = (await res.json()) as unknown;
+        return Array.isArray(j) ? j.map((w) => (w as { total?: number }).total ?? 0) : undefined;
+      }
+      /* 202：还在算，等下一轮 */
+    } catch {
+      /* 网络抖动，有次数就继续 */
+    }
+    if (i < retries) await sleep(delayMs);
+  }
+  return undefined;
+}

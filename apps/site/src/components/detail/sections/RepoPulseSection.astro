@@ -29,6 +29,27 @@ const hasSampledGrowth = growth7 !== null || growth30 !== null;
 
 const commitRecent = commit.slice(-4).reduce((a, b) => a + b, 0);
 const commitPeak = commit.length ? Math.max(...commit) : 0;
+
+/*
+ * 三种「没有柱子」的情况要分开说，不能一律写「暂无数据」：
+ *  - 字段根本没采到（GitHub /stats 返回 202，后台还在算）→ 用最近推送时间说明是待同步，
+ *    否则读起来像这个仓库不活跃；
+ *  - 采到了但 52 周全是 0 → 确实没提交；
+ *  - 连 pushedAt 都没有 → 才是真的没数据。
+ */
+const hasCommit = commit.length > 0;
+const hasCommitValue = commit.some((v) => v > 0);
+const pushedDaysAgo = (() => {
+  if (!repo.pushedAt) return null;
+  const t = new Date(repo.pushedAt).getTime();
+  if (Number.isNaN(t)) return null;
+  return Math.max(0, Math.floor((Date.now() - t) / 86_400_000));
+})();
+const commitEmptyText = (() => {
+  if (pushedDaysAgo === null) return "暂无数据";
+  if (pushedDaysAgo <= 1) return "提交数据待同步 · 最近有推送";
+  return `提交数据待同步 · 最近一次推送在 ${pushedDaysAgo} 天前`;
+})();
 ---
 
 <RepoSection no="02" title="星标和活跃度" desc="星标走势看热度有没有在涨，提交节奏看它还在不在维护">
@@ -82,7 +103,7 @@ const commitPeak = commit.length ? Math.max(...commit) : 0;
       </div>
       <div class="mt-3 flex flex-1 flex-col">
         {
-          commit.length ? (
+          hasCommitValue ? (
             <div class="flex h-32 items-end gap-[2px]">
               {commit.map((v) => (
                 <div
@@ -94,14 +115,16 @@ const commitPeak = commit.length ? Math.max(...commit) : 0;
             </div>
           ) : (
             /* 撑满剩余高度后居中：原来只有 py-8，卡片被拉高时这段字会贴在顶上 */
-            <div class="flex flex-1 items-center justify-center">
-              <span class="text-[13px] text-ink-muted">暂无数据</span>
+            <div class="flex flex-1 items-center justify-center px-4 text-center">
+              <span class="text-[13px] text-ink-muted">
+                {hasCommit ? "近 52 周没有提交记录" : commitEmptyText}
+              </span>
             </div>
           )
         }
       </div>
       {
-        commit.length ? (
+        hasCommitValue ? (
           <p class="mt-2 text-xs leading-relaxed text-ink-muted">
             每周一根柱，最高一周 {commitPeak} 次提交。
           </p>

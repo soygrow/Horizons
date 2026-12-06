@@ -1,28 +1,45 @@
 import fs from "node:fs";
 import path from "node:path";
-import { compareByScore, computeProductScore } from "@horizons/shared";
-import type { GitHubRepo } from "@horizons/shared";
 import "./config";
 import { config } from "./config";
+import { fetchCommitActivity } from "./github-utils";
 
 /**
- * 补全 GitHub 榜缺失的统计字段（贡献者数、近 52 周提交活跃）。
+ * 补全 GitHub 榜缺失的统计字段（当前主要是「近 52 周提交活跃」）。
  *
- * 匿名调用只有 60 次/小时，所以脚本会：读当前配额 → 只做到配额用完为止 →
- * 下次再跑会自动跳过已补齐的项目，直到全部补完。
+ * 缺口怎么来的：`/stats/commit_activity` 对新仓库返回 202，GitHub 后台异步算，
+ * 采集端当时等不到就把字段丢了。全榜 1505 条里 527 条缺这一项，而同一批的
+ * 贡献者数都在 —— 那个接口不走异步统计。
+ *
+ * 补法按轮次来，不是逐条死等：一轮里每个仓库只试一次，没就绪的攒起来，
+ * 等 15 秒再来一轮。GitHub 那边是批量算的，等待期间别的仓库也在算好，
+ * 比对着单个仓库 sleep 十几次快一个数量级。
  *
  *   pnpm tsx scripts/fetch/fill-github-stats.ts
- *   GITHUB_TOKEN=ghp_xxx pnpm tsx scripts/fetch/fill-github-stats.ts   # 一次补完
+ *   pnpm tsx scripts/fetch/fill-github-stats.ts --limit 600 --rounds 3
+ *   GITHUB_TOKEN=ghp_xxx pnpm tsx scripts/fetch/fill-github-stats.ts   # 配额 5000/h
+ *
+ * 只补字段，不重算 productScore、不重排 —— 分数参与排名，整榜重排是下一次
+ * 正式发布（publish 的 merge 步骤）的事，不该被一次补数据顺手改掉。
  */
 
 const JSON_PATH = path.resolve(process.cwd(), "content/github.json");
 const TOKEN = process.env.GITHUB_TOKEN;
 
-const headers = (extra?: Record<string, string>) => {
+const argv = process.argv.slice(2);
+const arg = (name: string, fallback: string): string => {
+  const i = argv.indexOf(name);
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
+};
+const LIMIT = Math.max(0, parseInt(arg("--limit", "600"), 10) || 0);
+const ROUNDS = Math.max(1, parseInt(arg("--rounds", "3"), 10) || 1);
+/* 每轮之间等多久让 GitHub 把队列里的统计算完 */
+const WAIT_MS = Math.max(0, parseInt(arg("--wait", "15"), 10) || 0) * 1000;
+
+const headers = (): Record<string, string> => {
   const h: Record<string, string> = {
     "User-Agent": config.userAgent,
     Accept: "application/vnd.github+json",
-    ...extra,
   };
   if (TOKEN) h.Authorization = `Bearer ${TOKEN}`;
   return h;
@@ -37,85 +54,90 @@ async function remaining(): Promise<number> {
   return d.resources?.core?.remaining ?? 0;
 }
 
-async function contributors(full: string): Promise<number | undefined> {
-  const [owner, repo] = full.split("/");
-  const res = await fetch(
-    `https://api.github.com/repos/${owner}/${repo}/contributors?per_page=1&anon=false`,
-    { headers: headers() },
-  );
-  if (!res.ok) return undefined;
-  const link = res.headers.get("link") ?? "";
-  const m = link.match(/page=(\d+)>;\s*rel="last"/);
-  if (m) return parseInt(m[1], 10);
-  const list = (await res.json()) as unknown[];
-  return Array.isArray(list) ? list.length : undefined;
-}
+type Board = { repos?: { fullName: string; commitActivity?: number[] }[] };
 
-async function commitActivity(full: string): Promise<number[] | undefined> {
+/** 仓库本体是否已经不存在（改名或删库）—— 这类补多少次都补不上，得单独报出来 */
+async function isGone(full: string): Promise<boolean> {
   const [owner, repo] = full.split("/");
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/stats/commit_activity`, {
-    headers: headers(),
-  });
-  if (!res.ok) return undefined;
-  const j = (await res.json()) as { total?: number }[];
-  return Array.isArray(j) ? j.map((w) => w.total ?? 0) : undefined;
-}
-
-async function languages(full: string): Promise<Record<string, number> | undefined> {
-  const [owner, repo] = full.split("/");
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/languages`, {
-    headers: headers(),
-  });
-  if (!res.ok) return undefined;
-  const j = (await res.json()) as Record<string, number>;
-  return Object.keys(j).length ? j : undefined;
+  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers: headers() });
+  return res.status === 404;
 }
 
 async function main() {
-  const data = JSON.parse(fs.readFileSync(JSON_PATH, "utf-8")) as { repos: GitHubRepo[] };
-  const repos = data.repos ?? [];
-  const todo = repos.filter(
-    (r) => r.contributorsCount === undefined || !r.commitActivity?.length || !r.languages,
-  );
-  console.log(`[stats] 待补 ${todo.length} 个 / 共 ${repos.length} 个`);
+  if (!fs.existsSync(JSON_PATH)) {
+    throw new Error(`读不到 ${JSON_PATH}：先跑 hydrate-github 从库里还原现榜`);
+  }
+  const board = JSON.parse(fs.readFileSync(JSON_PATH, "utf-8")) as Board;
+  const repos = board.repos ?? [];
 
-  let left = await remaining();
-  console.log(`[stats] 当前配额剩余 ${left}${TOKEN ? "（带 token）" : "（匿名 60/小时）"}`);
-
-  let done = 0;
-  for (const r of todo) {
-    if (left <= 2) {
-      console.log(`[stats] 配额即将用尽，停在 ${done} 个，稍后重跑本脚本继续`);
-      break;
-    }
-    if (r.contributorsCount === undefined) {
-      r.contributorsCount = await contributors(r.fullName);
-      left--;
-    }
-    if (!r.commitActivity?.length && left > 2) {
-      r.commitActivity = await commitActivity(r.fullName);
-      left--;
-    }
-    if (!r.languages && left > 2) {
-      r.languages = await languages(r.fullName);
-      left--;
-    }
-    done++;
-    console.log(
-      `[stats] (${done}/${todo.length}) ${r.fullName} · 贡献者 ${r.contributorsCount ?? "—"} · 提交周数 ${
-        r.commitActivity?.length ?? 0
-      } · 语言 ${Object.keys(r.languages ?? {}).length}`,
-    );
-    await sleep(250);
+  const missing = repos.filter((r) => !r.commitActivity?.length);
+  const todo = LIMIT > 0 ? missing.slice(0, LIMIT) : missing;
+  console.log(`[stats] 缺提交活跃 ${missing.length} 个 / 全榜 ${repos.length} 个，本次处理 ${todo.length} 个`);
+  if (!todo.length) {
+    console.log("[stats] 无需补全");
+    return;
   }
 
-  const scored = repos
-    .map((r) => ({ ...r, productScore: computeProductScore(r) }))
-    .sort(compareByScore);
-  fs.writeFileSync(JSON_PATH, JSON.stringify({ ...data, repos: scored }, null, 2) + "\n", "utf-8");
+  let left = await remaining();
+  console.log(
+    `[stats] 配额剩余 ${left}` + (TOKEN ? "（带 token）" : "（匿名 60/小时，建议设 GITHUB_TOKEN）"),
+  );
+  if (left <= 5) {
+    console.log("[stats] 配额不足，先不跑");
+    return;
+  }
 
-  const stillMissing = scored.filter((r) => r.contributorsCount === undefined).length;
-  console.log(`[stats] 已补 ${done} 个，剩余未补 ${stillMissing} 个`);
+  let filled = 0;
+  let pending = todo;
+  for (let round = 1; round <= ROUNDS && pending.length; round++) {
+    if (left <= 5) {
+      console.log(`[stats] 配额用尽，停在 ${filled} 个`);
+      break;
+    }
+    const still: typeof pending = [];
+    for (const r of pending) {
+      if (left <= 5) {
+        still.push(r);
+        continue;
+      }
+      left -= 1;
+      /* retries: 0 —— 这一轮只探一次，没就绪的统一进下一轮 */
+      const ca = await fetchCommitActivity(r.fullName, headers(), { retries: 0 });
+      if (ca) {
+        r.commitActivity = ca;
+        filled += 1;
+      } else {
+        still.push(r);
+      }
+      await sleep(200);
+    }
+    pending = still;
+    console.log(`[stats] 第 ${round} 轮：累计补上 ${filled} 个，未就绪 ${pending.length} 个`);
+    if (pending.length && round < ROUNDS) {
+      console.log(`[stats] 等 ${WAIT_MS / 1000}s 让 GitHub 算完，再试剩下的 ${pending.length} 个`);
+      await sleep(WAIT_MS);
+    }
+  }
+
+  fs.writeFileSync(JSON_PATH, JSON.stringify(board, null, 2) + "\n", "utf-8");
+
+  const stillMissing = repos.filter((r) => !r.commitActivity?.length);
+  if (!stillMissing.length) {
+    console.log(`[stats] 本次补上 ${filled} 个，全榜已补齐`);
+    return;
+  }
+
+  /* 剩下的分两种：仓库已经 404（改名/删库，永远补不上）和还在算（下次再跑） */
+  const gone: string[] = [];
+  for (const r of stillMissing) {
+    if (await isGone(r.fullName)) gone.push(r.fullName);
+  }
+  console.log(
+    `[stats] 本次补上 ${filled} 个，仍缺 ${stillMissing.length} 个：` +
+      `${gone.length} 个仓库已 404（建议从榜里清掉）、` +
+      `${stillMissing.length - gone.length} 个待下轮补`,
+  );
+  if (gone.length) console.log(`[stats] 404：${gone.join(", ")}`);
 }
 
 main().catch((e) => {

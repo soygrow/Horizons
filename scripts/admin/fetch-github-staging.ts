@@ -37,7 +37,7 @@ import type {
   StagingUpdate,
 } from "@horizons/shared";
 import { config } from "../fetch/config"; // 顺带加载 .env.local
-import { heatFromStars, mapCategories } from "../fetch/github-utils";
+import { fetchCommitActivity, heatFromStars, mapCategories } from "../fetch/github-utils";
 import { QUERIES } from "../fetch/github-queries";
 import {
   RANKING_RULES,
@@ -312,20 +312,7 @@ async function fetchContributors(full: string): Promise<number | undefined> {
   }
 }
 
-async function fetchCommitActivity(full: string): Promise<number[] | undefined> {
-  const [owner, repo] = full.split("/");
-  try {
-    const res = await fetch(
-      `https://api.github.com/repos/${owner}/${repo}/stats/commit_activity`,
-      { headers: headers() },
-    );
-    if (!res.ok) return undefined;
-    const d = (await res.json()) as Array<{ total?: number }>;
-    return Array.isArray(d) ? d.map((w) => w.total ?? 0) : undefined;
-  } catch {
-    return undefined;
-  }
-}
+
 
 /** 现榜数据整份读进来：2000 条的 README + 情报是有成本的，不能重新生成 */
 function loadBoard(): { repos: GitHubRepo[]; updatedAt?: string } {
@@ -671,7 +658,11 @@ async function main(): Promise<void> {
     }
     if (!repo.commitActivity && budget.left > 0) {
       budget.left--;
-      repo.commitActivity = await fetchCommitActivity(repo.fullName);
+      /* 批量采集，每条只探一次：202 的先留着，后面 fill-github-stats 会补 */
+      repo.commitActivity = await fetchCommitActivity(repo.fullName, headers(), {
+        retries: 1,
+        delayMs: 1500,
+      });
     }
     repo.productScore = computeProductScore(repo);
     if ((i + 1) % 50 === 0) {

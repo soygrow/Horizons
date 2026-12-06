@@ -427,8 +427,9 @@ export function computeProductScore(repo: GitHubRepo): ProductScore {
     if (pushedDays <= 30) activePts += 3;
     else if (pushedDays <= 90) activePts += 1.5;
   }
-  /* commitActivity 缺失（约 1/3 项目未抓到 /stats/participation）按中性计，
-     否则这些项目会被当成「近 4 周零提交」白扣分 */
+  /* commitActivity 缺失按中性计，否则这些项目会被当成「近 4 周零提交」白扣分。
+     历史遗留：采集端曾把 /stats 的 202（后台异步统计）当成功，全榜 527/1505 条
+     丢了这个字段；现在采集侧已修，存量由 fill-github-stats 补。 */
   const hasCommitStats = Array.isArray(repo.commitActivity) && repo.commitActivity.length > 0;
   const recentCommits = hasCommitStats
     ? (repo.commitActivity as number[]).slice(-4).reduce((a, b) => a + b, 0)

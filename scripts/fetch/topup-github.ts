@@ -4,7 +4,13 @@ import { compareByScore, computeProductScore } from "@horizons/shared";
 import type { GitHubRepo } from "@horizons/shared";
 import "./config"; // 副作用导入：加载 .env.local
 import { config } from "./config";
-import { backfillHistory, heatFromStars, mapCategories, readmeSummary } from "./github-utils";
+import {
+  backfillHistory,
+  fetchCommitActivity,
+  heatFromStars,
+  mapCategories,
+  readmeSummary,
+} from "./github-utils";
 import { RANKING_RULES, RANKING_RULE_VERSION, checkRankable, type RankItem } from "./github-ranking-rules";
 
 /**
@@ -230,19 +236,7 @@ async function fetchContributors(full: string): Promise<number | undefined> {
   }
 }
 
-async function fetchCommitActivity(full: string): Promise<number[] | undefined> {
-  const [owner, repo] = full.split("/");
-  try {
-    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/stats/commit_activity`, {
-      headers: headers(),
-    });
-    if (!res.ok) return undefined;
-    const j = (await res.json()) as { total?: number }[];
-    return Array.isArray(j) ? j.map((w) => w.total ?? 0) : undefined;
-  } catch {
-    return undefined;
-  }
-}
+
 
 async function main() {
   console.log(
@@ -310,7 +304,7 @@ async function main() {
     r.readme = await fetchReadme(r.fullName, budget);
     if (r.readme) r.readmeSummary = readmeSummary(r.readme);
     r.contributorsCount = await fetchContributors(r.fullName);
-    r.commitActivity = await fetchCommitActivity(r.fullName);
+    r.commitActivity = await fetchCommitActivity(r.fullName, headers());
     console.log(
       `[topup] (${i + 1}/${pool.length}) ${r.fullName} · README ${r.readme ? "✓" : "×"} · 贡献者 ${
         r.contributorsCount ?? "—"

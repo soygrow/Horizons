@@ -4,7 +4,13 @@ import { compareByScore, computeProductScore } from "@horizons/shared";
 import type { GitHubRepo, GitHubSnapshot } from "@horizons/shared";
 import "./config";
 import { config } from "./config";
-import { backfillHistory, heatFromStars, mapCategories, readmeSummary } from "./github-utils";
+import {
+  backfillHistory,
+  fetchCommitActivity,
+  heatFromStars,
+  mapCategories,
+  readmeSummary,
+} from "./github-utils";
 
 /**
  * GitHub 榜单采集：从 GitHub 官方 API 拉取开源 AI 项目的真实元数据（stars/forks/语言/license/topics/readme），
@@ -284,7 +290,8 @@ async function fetchStats(
       });
       tries++;
     }
-    if (cr.ok) {
+    // 202 = GitHub 还在算分页，此时没有 Link 头，不能当「没有贡献者」
+    if (cr.status === 200) {
       const link = cr.headers.get("link") ?? "";
       const m = link.match(/page=(\d+)>;\s*rel="last"/);
       if (m) out.contributorsCount = parseInt(m[1], 10);
@@ -293,22 +300,9 @@ async function fetchStats(
     /* ignore */
   }
 
-  // 近 52 周提交活跃
-  try {
-    let ca = await fetch(`https://api.github.com/repos/${owner}/${repo}/stats/commit_activity`, { headers });
-    let tries = 0;
-    while (ca.status === 202 && tries < 5) {
-      await sleep(2000);
-      ca = await fetch(`https://api.github.com/repos/${owner}/${repo}/stats/commit_activity`, { headers });
-      tries++;
-    }
-    if (ca.ok) {
-      const j = (await ca.json()) as { total: number }[];
-      out.commitActivity = j.map((w) => w.total);
-    }
-  } catch {
-    /* ignore */
-  }
+  // 近 52 周提交活跃（202 要等，规则见 github-utils）
+  const ca = await fetchCommitActivity(`${owner}/${repo}`, headers);
+  if (ca) out.commitActivity = ca;
 
   return out;
 }
