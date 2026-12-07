@@ -238,6 +238,44 @@ function categoryZh(category: string): string {
 }
 
 /**
+ * 仓库简介的第一句。GitHub 条目的 title 只有「owner/repo」，标题里只放名字
+ * 读者不知道这是什么，所以降级稿把简介并进标题；超长就截断，别把整段
+ * README 搬上去。
+ */
+function blurbOf(desc: string): string {
+  const flat = desc.replace(/\s+/g, " ").trim();
+  // 在第一个句子边界断开，但跳过括号内的句点 ——「(e.g. Claude Code…)」
+  // 否则会被劈成「(e.g」；断点太靠前（「v1. x」）也不断，免得只剩两个字
+  const re = /[。！？；!?]|\.\s/g;
+  let cut = -1;
+  for (let m = re.exec(flat); m; m = re.exec(flat)) {
+    const head = flat.slice(0, m.index);
+    const open = (head.match(/[（(]/g) ?? []).length;
+    const close = (head.match(/[）)]/g) ?? []).length;
+    if (open !== close || m.index <= 10) continue;
+    cut = m.index;
+    break;
+  }
+  const first = cut > 0 ? flat.slice(0, cut) : flat;
+  if (first.length <= 70) return first.trim();
+
+  // 截断落在词中间、或落进没闭合的括号里都不好看：退回最近的空格，
+  // 括号不闭合就整段丢掉，宁可少说一句也不留「(e.g」这种残片
+  const tail = /[\s,，、;；:：-]+$/;
+  let out = first.slice(0, 70);
+  const sp = out.lastIndexOf(" ");
+  if (sp > 40) out = out.slice(0, sp);
+  out = out.replace(tail, "");
+  const open = (out.match(/[（(]/g) ?? []).length;
+  const close = (out.match(/[）)]/g) ?? []).length;
+  if (open > close) {
+    const paren = out.lastIndexOf("(");
+    if (paren > 20) out = out.slice(0, paren).replace(tail, "");
+  }
+  return `${out}…`;
+}
+
+/**
  * 没有 LLM 或调用失败时的降级口径。不编造分析，只用代码可核实的事实
  * （分类 / 来源 / Star / HN 分数）拼一个能看懂的中文结构；正文摘要保留原文，
  * 但明确标注「原文」，不再让读者看到一堆裸英文却不知道是什么。
@@ -268,8 +306,11 @@ function fallbackOut(ev: Event, category: string, _tier: ItemTier): Omit<Analyze
     desc ? `原文简介：${desc}` : "",
   ].filter(Boolean).join("\n");
 
+  const blurb = primary.source === "github" ? blurbOf(desc) : "";
+  const titleText = blurb ? `${primary.title}：${blurb}` : primary.title;
+
   return {
-    headline: `${catZh}｜${primary.title}`,
+    headline: `${catZh}｜${titleText}`,
     detail: {
       background: "",
       coreEvent,
