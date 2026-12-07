@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-07T08:20:47.085Z",
-  "total": 44,
-  "itemsWithIssues": 4,
+  "generatedAt": "2026-12-07T10:54:02.796Z",
+  "total": 108,
+  "itemsWithIssues": 15,
   "dimensions": [
     {
       "key": "description",
@@ -9,16 +9,52 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 2,
-      "invalidRatio": 5,
+      "invalid": 11,
+      "invalidRatio": 10,
       "invalidSamples": [
         {
-          "domain": "glass.health",
-          "reason": "简介过短（17 字）"
+          "domain": "marketmuse.com",
+          "reason": "简介过短（19 字）"
+        },
+        {
+          "domain": "mymap.ai",
+          "reason": "简介过短（7 字）"
+        },
+        {
+          "domain": "napkin.ai",
+          "reason": "简介过短（10 字）"
+        },
+        {
+          "domain": "scenario.com",
+          "reason": "简介过短（10 字）"
+        },
+        {
+          "domain": "scholarcy.com",
+          "reason": "简介过短（11 字）"
+        },
+        {
+          "domain": "scispace.com",
+          "reason": "简介过短（10 字）"
+        },
+        {
+          "domain": "seaart.ai",
+          "reason": "简介过短（8 字）"
+        },
+        {
+          "domain": "shortsfaceless.com",
+          "reason": "简介过短（16 字）"
+        },
+        {
+          "domain": "sider.ai",
+          "reason": "简介过短（7 字）"
         },
         {
           "domain": "dreamstudio.ai",
           "reason": "简介过短（19 字）"
+        },
+        {
+          "domain": "glass.health",
+          "reason": "简介过短（17 字）"
         }
       ]
     },
@@ -45,9 +81,13 @@
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 3,
+      "missingRatio": 3,
+      "missingDomains": [
+        "julius.ai",
+        "scholarcy.com",
+        "senja.io"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -55,9 +95,34 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 4,
-      "missingRatio": 9,
+      "missing": 29,
+      "missingRatio": 27,
       "missingDomains": [
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
@@ -70,9 +135,34 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 4,
-      "missingRatio": 9,
+      "missing": 29,
+      "missingRatio": 27,
       "missingDomains": [
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
@@ -85,9 +175,34 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 4,
-      "missingRatio": 9,
+      "missing": 29,
+      "missingRatio": 27,
       "missingDomains": [
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
@@ -100,53 +215,59 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 44,
+      "missing": 108,
       "missingRatio": 100,
       "missingDomains": [
-        "gptzero.me",
-        "grain.com",
-        "goblin.tools",
-        "gizmo.ai",
-        "gitmind.com",
-        "glass.health",
-        "glasp.co",
-        "getimg.ai",
-        "freepik.com",
-        "frase.io",
-        "getgenie.ai",
-        "fotor.com",
-        "formula.dog",
-        "folk.app",
-        "flowith.io",
-        "flick.social",
-        "finchat.io",
-        "flair.ai",
-        "fiscal.ai",
-        "feedhive.com",
-        "fedica.com",
-        "feathery.io",
-        "finalroundai.com",
-        "fathom.video",
-        "explainpaper.com",
-        "eightify.app",
-        "elephas.app",
-        "eraser.io",
-        "enhancv.com",
-        "elicit.com",
-        "dreamstudio.ai",
-        "dubverse.ai",
-        "dropmagic.ai",
-        "docus.ai",
-        "documind.chat",
-        "dorik.com",
-        "decktopus.com",
-        "devin.ai",
-        "designs.ai",
-        "descript.com",
-        "granola.ai",
-        "gravitywrite.com",
-        "greptile.com",
-        "gumloop.com"
+        "mendable.ai",
+        "mnml.ai",
+        "missinglettr.com",
+        "mindshow.fun",
+        "mindsera.com",
+        "mindmac.app",
+        "maxai.me",
+        "meshy.ai",
+        "mem.ai",
+        "marketmuse.com",
+        "mapify.so",
+        "make.com",
+        "maket.ai",
+        "mailmeteor.com",
+        "magicschool.ai",
+        "leonardo.ai",
+        "letterdrop.com",
+        "layla.ai",
+        "landr.com",
+        "krisp.ai",
+        "koala.sh",
+        "klap.app",
+        "kleo.so",
+        "kittl.com",
+        "kickresume.com",
+        "kits.ai",
+        "kerlig.com",
+        "jobscan.co",
+        "kick.co",
+        "kapwing.com",
+        "kapa.ai",
+        "junia.ai",
+        "julius.ai",
+        "imgupscaler.com",
+        "jina.ai",
+        "jasper.ai",
+        "invideo.io",
+        "immersivetranslate.com",
+        "insmind.com",
+        "interiorai.com",
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -155,9 +276,34 @@
     {
       "key": "observations.competitors",
       "label": "竞品",
-      "missing": 4,
-      "missingRatio": 9,
+      "missing": 29,
+      "missingRatio": 27,
       "missingDomains": [
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
@@ -170,17 +316,51 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 12,
-      "missingRatio": 27,
+      "missing": 46,
+      "missingRatio": 43,
       "missingDomains": [
-        "goblin.tools",
-        "gizmo.ai",
-        "glasp.co",
-        "finchat.io",
-        "fiscal.ai",
+        "mendable.ai",
+        "mindshow.fun",
+        "meshy.ai",
+        "mem.ai",
+        "landr.com",
+        "kapa.ai",
+        "jina.ai",
+        "immersivetranslate.com",
+        "insmind.com",
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
         "feathery.io",
         "eightify.app",
         "dreamstudio.ai",
+        "finchat.io",
+        "fiscal.ai",
+        "gizmo.ai",
+        "glasp.co",
+        "goblin.tools",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
@@ -193,28 +373,53 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 9,
-      "missingRatio": 20,
+      "missing": 38,
+      "missingRatio": 35,
       "missingDomains": [
-        "glasp.co",
-        "freepik.com",
+        "meshy.ai",
+        "leonardo.ai",
+        "jobscan.co",
+        "julius.ai",
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
+        "eightify.app",
         "finchat.io",
         "fiscal.ai",
-        "eightify.app",
+        "freepik.com",
+        "glasp.co",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
         "gumloop.com"
       ],
-      "invalid": 4,
-      "invalidRatio": 9,
+      "invalid": 5,
+      "invalidRatio": 5,
       "invalidSamples": [
         {
-          "domain": "glass.health",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "flair.ai",
+          "domain": "mindshow.fun",
           "reason": "页面结构缺 H1"
         },
         {
@@ -224,15 +429,48 @@
         {
           "domain": "documind.chat",
           "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "flair.ai",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "glass.health",
+          "reason": "页面结构缺 H1"
         }
       ]
     },
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 4,
-      "missingRatio": 9,
+      "missing": 29,
+      "missingRatio": 27,
       "missingDomains": [
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
@@ -245,14 +483,43 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 9,
-      "missingRatio": 20,
+      "missing": 38,
+      "missingRatio": 35,
       "missingDomains": [
-        "glasp.co",
-        "freepik.com",
+        "meshy.ai",
+        "leonardo.ai",
+        "jobscan.co",
+        "julius.ai",
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
+        "eightify.app",
         "finchat.io",
         "fiscal.ai",
-        "eightify.app",
+        "freepik.com",
+        "glasp.co",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
@@ -265,9 +532,34 @@
     {
       "key": "aiInsight",
       "label": "AI 叙事",
-      "missing": 4,
-      "missingRatio": 9,
+      "missing": 29,
+      "missingRatio": 27,
       "missingDomains": [
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
@@ -280,53 +572,57 @@
     {
       "key": "performanceInsight",
       "label": "AI 判断",
-      "missing": 4,
-      "missingRatio": 9,
+      "missing": 29,
+      "missingRatio": 27,
       "missingDomains": [
+        "moises.ai",
+        "mokker.ai",
+        "monica.im",
+        "murf.ai",
+        "mymap.ai",
+        "mymind.com",
+        "n8n.io",
+        "namelix.com",
+        "napkin.ai",
+        "naturalreaders.com",
+        "saner.ai",
+        "scalenut.com",
+        "scenario.com",
+        "scholarcy.com",
+        "schoolai.com",
+        "scispace.com",
+        "seaart.ai",
+        "senja.io",
+        "seowriting.ai",
+        "sheetai.app",
+        "shortsfaceless.com",
+        "sider.ai",
+        "sitegpt.ai",
+        "snipd.com",
+        "socialbu.com",
         "granola.ai",
         "gravitywrite.com",
         "greptile.com",
         "gumloop.com"
       ],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 1,
+      "invalidSamples": [
+        {
+          "domain": "missinglettr.com",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "gptzero.me",
-      "name": "AI Detector",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 23246989,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "grain.com",
-      "name": "Grain",
+      "domain": "mendable.ai",
+      "name": "Mendable",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 174166,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "goblin.tools",
-      "name": "Home",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 738478,
+      "monthlyVisits": 3969,
       "gapCount": 2,
       "gaps": [
         "keywords",
@@ -336,216 +632,47 @@
       "issues": []
     },
     {
-      "domain": "gizmo.ai",
-      "name": "Gizmo",
+      "domain": "mnml.ai",
+      "name": "Mnml",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 9273984,
-      "gapCount": 2,
+      "monthlyVisits": 292719,
+      "gapCount": 1,
       "gaps": [
-        "keywords",
-        "pricing"
+        "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "gitmind.com",
-      "name": "GitMind",
+      "domain": "missinglettr.com",
+      "name": "Missinglettr",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 522639,
+      "monthlyVisits": 7165,
       "gapCount": 1,
       "gaps": [
         "keywords"
       ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "glass.health",
-      "name": "Glass",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 41068,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 2,
+      "issueCount": 1,
       "issues": [
         {
-          "key": "description",
-          "label": "简介",
-          "reason": "简介过短（17 字）"
-        },
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
         }
       ]
     },
     {
-      "domain": "glasp.co",
-      "name": "Glasp",
+      "domain": "mindshow.fun",
+      "name": "MindShow官网",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 889564,
-      "gapCount": 4,
+      "monthlyVisits": 6264,
+      "gapCount": 2,
       "gaps": [
         "keywords",
-        "pricing",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "getimg.ai",
-      "name": "The ultimate AI creative platform",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 280345,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "freepik.com",
-      "name": "Freepik",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 962978,
-      "gapCount": 3,
-      "gaps": [
-        "keywords",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "frase.io",
-      "name": "Frase",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 106236,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "getgenie.ai",
-      "name": "Getgenie",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 41716,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "fotor.com",
-      "name": "Fotor",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 5818661,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "formula.dog",
-      "name": "Formula.dog",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 3152,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "folk.app",
-      "name": "The AI CRM for your entire sales motion",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 226232,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "flowith.io",
-      "name": "Flowith 3.0",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 324679,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "flick.social",
-      "name": "Flick: Social Media Marketing Platform",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 144183,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "finchat.io",
-      "name": "Finchat",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 9221,
-      "gapCount": 4,
-      "gaps": [
-        "keywords",
-        "pricing",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "flair.ai",
-      "name": "AI Product Photo Generator & Editor",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 121777,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
+        "pricing"
       ],
       "issueCount": 1,
       "issues": [
@@ -557,11 +684,50 @@
       ]
     },
     {
-      "domain": "fiscal.ai",
-      "name": "Fiscal",
+      "domain": "mindsera.com",
+      "name": "AI Journal for Mental Wellbeing",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 39785,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "mindmac.app",
+      "name": "MindMac",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 663808,
+      "monthlyVisits": 3590,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "maxai.me",
+      "name": "Maxai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 11546,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "meshy.ai",
+      "name": "Meshy",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 19518099,
       "gapCount": 4,
       "gaps": [
         "keywords",
@@ -573,11 +739,44 @@
       "issues": []
     },
     {
-      "domain": "feedhive.com",
-      "name": "FeedHive",
-      "tier": "watch",
+      "domain": "mem.ai",
+      "name": "Mem",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 19030,
+      "monthlyVisits": 137457,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "marketmuse.com",
+      "name": "MarketMuse is now part of Siteimprove.ai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 45373,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（19 字）"
+        }
+      ]
+    },
+    {
+      "domain": "mapify.so",
+      "name": "Mapify",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 491737,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -586,14 +785,1015 @@
       "issues": []
     },
     {
-      "domain": "fedica.com",
-      "name": "Fedica",
+      "domain": "make.com",
+      "name": "AI Workflow Automation Software & Tools",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 169964,
+      "monthlyVisits": 5163985,
       "gapCount": 1,
       "gaps": [
         "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "maket.ai",
+      "name": "Maket",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 228890,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "mailmeteor.com",
+      "name": "Mailmeteor",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1560891,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "magicschool.ai",
+      "name": "AI Platform for School Districts",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2874288,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "leonardo.ai",
+      "name": "Leonardo",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 7633018,
+      "gapCount": 3,
+      "gaps": [
+        "keywords",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "letterdrop.com",
+      "name": "See Who's Evaluating Your Competitors",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 4705,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "layla.ai",
+      "name": "Meet Layla: AI Trip Planner 2026",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 213836,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "landr.com",
+      "name": "Landr",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1885312,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "krisp.ai",
+      "name": "Krisp",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 650414,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "koala.sh",
+      "name": "Koala",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 69594,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "klap.app",
+      "name": "Klap",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 443388,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kleo.so",
+      "name": "Kleo",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 78338,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kittl.com",
+      "name": "Kittl",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1956722,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kickresume.com",
+      "name": "Kickresume",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 904227,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kits.ai",
+      "name": "Kits AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 691420,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kerlig.com",
+      "name": "Kerlig",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 26474,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "jobscan.co",
+      "name": "Jobscan",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1173511,
+      "gapCount": 3,
+      "gaps": [
+        "keywords",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kick.co",
+      "name": "Kick",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 78993,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kapwing.com",
+      "name": "Kapwing: Make a Video About Anything",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4265531,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kapa.ai",
+      "name": "AI Support Agent for Technical Products",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 83288,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "junia.ai",
+      "name": "Junia",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 132458,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "julius.ai",
+      "name": "Julius",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 665487,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "imgupscaler.com",
+      "name": "Free AI Image Upscaler",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2260270,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "jina.ai",
+      "name": "Jina AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 280782,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "jasper.ai",
+      "name": "Put AI agents to work for marketing",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 372951,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "invideo.io",
+      "name": "invideo Editor",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 6893591,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "immersivetranslate.com",
+      "name": "Immersive Translate",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2392414,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "insmind.com",
+      "name": "Insmind",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 640112,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "interiorai.com",
+      "name": "Interior AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 63951,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "moises.ai",
+      "name": "Moises App: The Musician&#x27;s App",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 4486503,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "mokker.ai",
+      "name": "Mokker AI",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 21898,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "monica.im",
+      "name": "Monica",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 4512775,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "murf.ai",
+      "name": "Murf",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 519643,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "mymap.ai",
+      "name": "Mymap",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 206056,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（7 字）"
+        }
+      ]
+    },
+    {
+      "domain": "mymind.com",
+      "name": "mymind is the extension for your mind.",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 221816,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "n8n.io",
+      "name": "AI Workflow Automation Platform",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 4522449,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "namelix.com",
+      "name": "Business Name Generator",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 677565,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "napkin.ai",
+      "name": "Napkin AI",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 1029978,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（10 字）"
+        }
+      ]
+    },
+    {
+      "domain": "naturalreaders.com",
+      "name": "AI Voices",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 3249984,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "saner.ai",
+      "name": "Saner.AI",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 184423,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "scalenut.com",
+      "name": "Scalenut",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 83206,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "scenario.com",
+      "name": "Scenario",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 402492,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（10 字）"
+        }
+      ]
+    },
+    {
+      "domain": "scholarcy.com",
+      "name": "Scholarcy",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 195058,
+      "gapCount": 12,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（11 字）"
+        }
+      ]
+    },
+    {
+      "domain": "schoolai.com",
+      "name": "SchoolAI",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 383195,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "scispace.com",
+      "name": "Scispace",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 4464111,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（10 字）"
+        }
+      ]
+    },
+    {
+      "domain": "seaart.ai",
+      "name": "Seaart",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 15683904,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（8 字）"
+        }
+      ]
+    },
+    {
+      "domain": "senja.io",
+      "name": "Senja",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 71099,
+      "gapCount": 12,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "seowriting.ai",
+      "name": "Seowriting",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 58406,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "sheetai.app",
+      "name": "SheetAI",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 33653,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "shortsfaceless.com",
+      "name": "Shortsfaceless",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 7265,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（16 字）"
+        }
+      ]
+    },
+    {
+      "domain": "sider.ai",
+      "name": "Sider",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 2644740,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（7 字）"
+        }
+      ]
+    },
+    {
+      "domain": "sitegpt.ai",
+      "name": "SiteGPT",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 164579,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "snipd.com",
+      "name": "Snipd",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 111446,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "socialbu.com",
+      "name": "Socialbu",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 131234,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
       ],
       "issueCount": 0,
       "issues": []
@@ -860,6 +2060,296 @@
       "tier": "core",
       "stage": "enriched",
       "monthlyVisits": 3267817,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "fedica.com",
+      "name": "Fedica",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 169964,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "feedhive.com",
+      "name": "FeedHive",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 19030,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "finchat.io",
+      "name": "Finchat",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 9221,
+      "gapCount": 4,
+      "gaps": [
+        "keywords",
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "fiscal.ai",
+      "name": "Fiscal",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 663808,
+      "gapCount": 4,
+      "gaps": [
+        "keywords",
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "flair.ai",
+      "name": "AI Product Photo Generator & Editor",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 121777,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "flick.social",
+      "name": "Flick: Social Media Marketing Platform",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 144183,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "flowith.io",
+      "name": "Flowith 3.0",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 324679,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "folk.app",
+      "name": "The AI CRM for your entire sales motion",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 226232,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "fotor.com",
+      "name": "Fotor",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 5818661,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "frase.io",
+      "name": "Frase",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 106236,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "freepik.com",
+      "name": "Freepik",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 962978,
+      "gapCount": 3,
+      "gaps": [
+        "keywords",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "getgenie.ai",
+      "name": "Getgenie",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 41716,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "getimg.ai",
+      "name": "The ultimate AI creative platform",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 280345,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gitmind.com",
+      "name": "GitMind",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 522639,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gizmo.ai",
+      "name": "Gizmo",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 9273984,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "glasp.co",
+      "name": "Glasp",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 889564,
+      "gapCount": 4,
+      "gaps": [
+        "keywords",
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "glass.health",
+      "name": "Glass",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 41068,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 2,
+      "issues": [
+        {
+          "key": "description",
+          "label": "简介",
+          "reason": "简介过短（17 字）"
+        },
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "goblin.tools",
+      "name": "Home",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 738478,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gptzero.me",
+      "name": "AI Detector",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 23246989,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "grain.com",
+      "name": "Grain",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 174166,
       "gapCount": 1,
       "gaps": [
         "keywords"
