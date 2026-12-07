@@ -1493,10 +1493,11 @@ function renderStaging(data: StagingResp): void {
               }
               <button type="button" data-tool-open="${esc(row.domain)}" class="text-xs text-ink-muted hover:text-primary hover:underline">详情</button>
               ${
-                // 发布中/已发榜的条目不给拒绝入口：状态是流水线写的，直接拒会打架
+                // 发布中/已发榜的条目不给拒绝/拉黑入口：状态是流水线写的，直接改会打架
                 locked
                   ? ""
-                  : `<button type="button" data-tool-reject="${esc(row.domain)}" data-tool-rejected="${row.rejected}" class="ml-3 text-xs text-ink-muted transition hover:text-danger">${row.rejected ? "恢复" : "拒绝"}</button>`
+                  : `<button type="button" data-tool-reject="${esc(row.domain)}" data-tool-rejected="${row.rejected}" class="ml-3 text-xs text-ink-muted transition hover:text-danger">${row.rejected ? "恢复" : "拒绝"}</button>
+                     <button type="button" data-tool-blacklist="${esc(row.domain)}" class="ml-3 text-xs text-ink-muted transition hover:text-danger" title="不是 AI 工具站：采集直接跳过、连流量都不买，永不上榜；会同时把它从后台队列移除">拉黑</button>`
               }
             </td>
           </tr>`;
@@ -2106,6 +2107,40 @@ function bind(): void {
         .catch((e) => {
           done.removeAttribute("disabled");
           window.alert(`操作失败：${e instanceof Error ? e.message : String(e)}`);
+        });
+      return;
+    }
+
+    /*
+     * 行内「拉黑」：待发布阶段就看出不合适（不是 AI 工具站、采集质量太差），
+     * 直接进黑名单。比「拒绝」彻底 —— 拒绝只是这次不发榜，黑名单是连流量
+     * 都不再买，采集侧以后直接跳过。
+     */
+    const blacklist = target.closest<HTMLElement>("[data-tool-blacklist]");
+    if (blacklist?.dataset.toolBlacklist) {
+      const domain = blacklist.dataset.toolBlacklist;
+      if (
+        !window.confirm(
+          `把「${domain}」加入黑名单？\n\n` +
+            `加入后：采集直接跳过（连流量都不买）、从后台队列移除、永不上榜。\n` +
+            `以后要恢复，去「黑名单」页签释放。`,
+        )
+      ) {
+        return;
+      }
+      blacklist.setAttribute("disabled", "true");
+      void apiPost<{ added: number; cleared: number; listed: number }>("/tools/blacklist", {
+        domains: [domain],
+      })
+        .then(() => {
+          void loadStaging();
+          void loadPreview();
+          void loadOverview();
+          void loadJobs();
+        })
+        .catch((e) => {
+          blacklist.removeAttribute("disabled");
+          window.alert(`加入黑名单失败：${e instanceof Error ? e.message : String(e)}`);
         });
       return;
     }
