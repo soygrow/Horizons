@@ -568,7 +568,7 @@ function renderJobs(jobs: DailyJob[]): void {
 
   syncJobsMeta(jobs);
   if (!jobs.length) {
-    box.innerHTML = `<p class="px-4 py-4 text-xs text-ink-muted">还没有运行记录。点「生成」或等每天 05:00 的定时任务。</p>`;
+    box.innerHTML = `<p class="px-4 py-4 text-xs text-ink-muted">还没有运行记录。点「生成」或等每天 08:00 的定时任务。</p>`;
     pollJobs(false);
     return;
   }

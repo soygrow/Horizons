@@ -36,7 +36,7 @@ export interface RssSource {
 export const dailyConfig = {
   /** 时区固定为北京时间，日报按这个时区的「今天」归档 */
   timezone: "Asia/Shanghai",
-  /** 回看窗口：覆盖前一晚，避免 05:00 跑任务时漏掉欧美白天发布的内容 */
+  /** 回看窗口：覆盖前一晚，避免 08:00 跑任务时漏掉欧美白天发布的内容 */
   lookbackHours: 30,
   /** 单期最多保留候选条数，防止免费接口被过度使用 */
   maxCandidates: 500,

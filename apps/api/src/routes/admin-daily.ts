@@ -78,7 +78,7 @@ const RUN_TITLE_RE = /^情报\s+([a-z]+)(?:\s+(\d{4}-\d{2}-\d{2}))?/;
 
 /**
  * 定时任务没有期号 input：期号就是 run 开始时刻的 UTC+8 日历日。
- * cron 是 21:00 UTC = 次日 05:00（UTC+8），换算后正好是「今天这一期」。
+ * cron 是 00:00 UTC = 08:00（UTC+8），换算后正好是「今天这一期」。
  */
 function issueDateOf(run: WorkflowRun): string {
   const t = Date.parse(run.run_started_at ?? run.created_at ?? "");

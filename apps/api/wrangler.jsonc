@@ -10,11 +10,11 @@
       "zone_name": "horizons.tools"
     }
   ],
-  // 定时任务：每天 21:00 UTC = 北京次日 05:00，派发 GitHub 的 daily workflow（mode=all）。
+  // 定时任务：每天 00:00 UTC = 北京 08:00，派发 GitHub 的 daily workflow（mode=all）。
   // 这里只做「到点触发」，采集 / 成稿 / 落库 / 发榜逻辑仍在 .github/workflows/daily.yml 一份，
   // 保证定时与手动两条链路走同一套生成逻辑，不会分叉。
   "triggers": {
-    "crons": ["0 21 * * *"]
+    "crons": ["0 0 * * *"]
   },
   // 非敏感配置；密钥用 `wrangler secret put` 写（PADDLE_API_KEY / PADDLE_WEBHOOK_SECRET /
   // PADDLE_PRICE_MONTH / PADDLE_PRICE_YEAR）。切正式环境把 PADDLE_ENV 改成 production。

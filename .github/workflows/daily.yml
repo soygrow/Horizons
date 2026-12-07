@@ -7,7 +7,7 @@ name: Daily Digest
 # GitHub 的机器上执行，后台 /admin → 每日情报 只负责触发与核对。
 #
 # 触发：
-#   - 定时：Cloudflare Cron Triggers 每天 21:00 UTC（= 次日 05:00 UTC+8）派发 all，
+#   - 定时：Cloudflare Cron Triggers 每天 00:00 UTC（= 08:00 UTC+8）派发 all，
 #     入口在 apps/api/src/scheduled.ts；此处不再设 GitHub schedule，避免双闹钟重复触发。
 #   - 手动：后台按钮 / Actions 页，可选 mode 与日期
 #
@@ -35,7 +35,7 @@ name: Daily Digest
 run-name: 情报 ${{ inputs.mode || 'all' }} ${{ inputs.date || '今天' }}
 
 on:
-  # 定时已迁到 Cloudflare Cron Triggers（apps/api/src/scheduled.ts 每天 21:00 UTC 派发 all）。
+  # 定时已迁到 Cloudflare Cron Triggers（apps/api/src/scheduled.ts 每天 00:00 UTC 派发 all）。
   # 这里只留手动触发，不再设 schedule，避免与 CF 双闹钟重复跑。
   workflow_dispatch:
     inputs:
