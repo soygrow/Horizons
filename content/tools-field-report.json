@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T06:59:36.191Z",
-  "total": 12,
+  "generatedAt": "2026-12-07T01:47:12.692Z",
+  "total": 5,
   "itemsWithIssues": 2,
   "dimensions": [
     {
@@ -29,11 +29,15 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 1,
-      "invalidRatio": 8,
+      "invalid": 2,
+      "invalidRatio": 40,
       "invalidSamples": [
         {
-          "domain": "second.com",
+          "domain": "agentsky.co",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "domain": "wandesk.ai",
           "reason": "月访问量为 0 或负数"
         }
       ]
@@ -42,9 +46,9 @@
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
       "missing": 1,
-      "missingRatio": 8,
+      "missingRatio": 20,
       "missingDomains": [
-        "second.com"
+        "velozity.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -63,10 +67,11 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 1,
-      "missingRatio": 8,
+      "missing": 2,
+      "missingRatio": 40,
       "missingDomains": [
-        "second.com"
+        "agentsky.co",
+        "wandesk.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -75,10 +80,11 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 1,
-      "missingRatio": 8,
+      "missing": 2,
+      "missingRatio": 40,
       "missingDomains": [
-        "second.com"
+        "agentsky.co",
+        "wandesk.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -87,21 +93,14 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 12,
+      "missing": 5,
       "missingRatio": 100,
       "missingDomains": [
-        "slashspace.ai",
-        "wellows.com",
-        "skyvern.com",
+        "velozity.ai",
+        "agentsky.co",
         "simplai.ai",
-        "skydive.com",
-        "simular.ai",
-        "sendbird.com",
-        "simply.com",
-        "seedance20.com",
-        "scrumball.com",
-        "seedream.ai",
-        "second.com"
+        "popcraft.ai",
+        "wandesk.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -121,10 +120,10 @@
       "key": "pricing",
       "label": "定价",
       "missing": 2,
-      "missingRatio": 17,
+      "missingRatio": 40,
       "missingDomains": [
-        "scrumball.com",
-        "second.com"
+        "agentsky.co",
+        "wandesk.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -133,16 +132,14 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 1,
-      "missingRatio": 8,
-      "missingDomains": [
-        "second.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 1,
-      "invalidRatio": 8,
+      "invalidRatio": 20,
       "invalidSamples": [
         {
-          "domain": "skydive.com",
+          "domain": "wandesk.ai",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -150,11 +147,9 @@
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 1,
-      "missingRatio": 8,
-      "missingDomains": [
-        "second.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -162,11 +157,9 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 1,
-      "missingRatio": 8,
-      "missingDomains": [
-        "second.com"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -187,56 +180,48 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 1,
-      "invalidRatio": 8,
-      "invalidSamples": [
-        {
-          "domain": "skydive.com",
-          "reason": "四要素缺 1 项"
-        }
-      ]
+      "invalid": 0,
+      "invalidRatio": 0,
+      "invalidSamples": []
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "slashspace.ai",
-      "name": "slashspace.ai",
+      "domain": "velozity.ai",
+      "name": "Velozity",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1116,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agentsky.co",
+      "name": "Agentsky",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 1063,
-      "gapCount": 1,
+      "monthlyVisits": 0,
+      "gapCount": 4,
       "gaps": [
-        "keywords"
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "pricing"
       ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "wellows.com",
-      "name": "Wellows 2.0",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 49971,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "skyvern.com",
-      "name": "skyvern.com",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 64314,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
     },
     {
       "domain": "simplai.ai",
@@ -252,35 +237,11 @@
       "issues": []
     },
     {
-      "domain": "skydive.com",
-      "name": "Skydive",
+      "domain": "popcraft.ai",
+      "name": "Popcraft",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 62599,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 2,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "key": "performanceInsight",
-          "label": "AI 判断",
-          "reason": "四要素缺 1 项"
-        }
-      ]
-    },
-    {
-      "domain": "simular.ai",
-      "name": "Simular",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 227359,
+      "monthlyVisits": 25723,
       "gapCount": 1,
       "gaps": [
         "keywords"
@@ -289,94 +250,29 @@
       "issues": []
     },
     {
-      "domain": "sendbird.com",
-      "name": "sendbird.com",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 203550,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "simply.com",
-      "name": "Webhosting, WordPress and domains",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 1665773,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "seedance20.com",
-      "name": "seedance20.com",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 15736,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "scrumball.com",
-      "name": "scrumball.com",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 42579,
-      "gapCount": 2,
-      "gaps": [
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "seedream.ai",
-      "name": "Seedream AI Image Generator",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 2527,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "second.com",
-      "name": "second.com",
+      "domain": "wandesk.ai",
+      "name": "Wandesk",
       "tier": "watch",
       "stage": "enriched",
       "monthlyVisits": 0,
-      "gapCount": 8,
+      "gapCount": 4,
       "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
         "trafficMetrics.organicSearchVisits",
         "geoDistribution",
         "keywords",
-        "pricing",
-        "pageStructure",
-        "screenshotDesktopUrl",
-        "siteAudit"
+        "pricing"
       ],
-      "issueCount": 1,
+      "issueCount": 2,
       "issues": [
         {
           "key": "trafficMetrics.monthlyVisits",
           "label": "月访问量",
           "reason": "月访问量为 0 或负数"
+        },
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
         }
       ]
     }
