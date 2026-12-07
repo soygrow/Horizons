@@ -25,11 +25,11 @@
  *   - 仍是英文的标题过一遍 LLM 翻成中文（降级模板稿会留下英文原标题）；
  *     没配 LLM 或调用失败就保留原文，不影响推送
  */
-import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createD1Client, d1Configured } from "../../admin/d1-client";
 import { chatJSON, hasLLM, llmModel } from "../sources/llm";
+import { postText } from "./notify";
 import type { Digest, DigestItem, ModuleKey } from "./types";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -192,66 +192,6 @@ export function titlesOf(issue: Digest): string[] {
   return [...out];
 }
 
-/** 按字节切分：企微单条 2048 字节，留出头部与余量 */
-function chunk(text: string, limit: number): string[] {
-  if (Buffer.byteLength(text, "utf-8") <= limit) return [text];
-  const out: string[] = [];
-  let cur: string[] = [];
-  const size = (ls: string[]) => Buffer.byteLength(ls.join("\n"), "utf-8");
-  for (const line of text.split("\n")) {
-    if (cur.length && size([...cur, line]) > limit) {
-      out.push(cur.join("\n"));
-      cur = [];
-    }
-    cur.push(line);
-  }
-  if (cur.length) out.push(cur.join("\n"));
-  return out;
-}
-
-/**
- * 钉钉加签：`timestamp + "\n" + secret` 做 HMAC-SHA256，base64 后拼到 URL。
- * 只对钉钉生效；飞书与企微的 webhook 本身带密钥，不需要这一步。
- */
-function signDingTalk(url: string, secret: string): string {
-  const timestamp = Date.now();
-  const sign = createHmac("sha256", secret)
-    .update(`${timestamp}\n${secret}`)
-    .digest("base64");
-  const u = new URL(url);
-  u.searchParams.set("timestamp", String(timestamp));
-  u.searchParams.set("sign", sign);
-  return u.toString();
-}
-
-async function post(url: string, text: string, secret?: string): Promise<void> {
-  const dingtalk = /oapi\.dingtalk\.com/.test(url);
-  const wecom = /qyapi\.weixin\.qq\.com/.test(url);
-  // 企微 2048、钉钉 20000、飞书 30000 字节；都留点余量
-  const parts = chunk(text, wecom ? 1900 : dingtalk ? 18000 : 20000);
-  const target = dingtalk && secret ? signDingTalk(url, secret) : url;
-  for (const [i, part] of parts.entries()) {
-    const body = JSON.stringify({ msgtype: "text", text: { content: part } });
-    const res = await fetch(target, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
-    });
-    const raw = await res.text();
-    let errcode: number | undefined;
-    try {
-      const json = JSON.parse(raw) as { code?: number; errcode?: number };
-      errcode = json.errcode ?? json.code;
-    } catch {
-      // 非 JSON 响应：交给下面的状态码判断
-    }
-    if (!res.ok || (errcode !== undefined && errcode !== 0)) {
-      throw new Error(`webhook 返回失败（第 ${i + 1}/${parts.length} 段）：${res.status} ${raw.slice(0, 200)}`);
-    }
-  }
-  console.log(`已推送 ${parts.length} 条消息`);
-}
-
 async function main(): Promise<void> {
   const date = arg("date") ?? new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
   const issue = await loadIssue(date);
@@ -287,7 +227,7 @@ async function main(): Promise<void> {
     if (!url) {
       throw new Error("缺少 webhook：--webhook= 或环境变量 DIGEST_WEBHOOK");
     }
-    await post(url, text, arg("secret") ?? process.env.DIGEST_WEBHOOK_SECRET);
+    await postText(url, text, arg("secret") ?? process.env.DIGEST_WEBHOOK_SECRET);
   }
 }
 

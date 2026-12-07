@@ -136,6 +136,7 @@ jobs:
           done
 
       - name: 成稿
+        id: compose
         if: env.MODE == 'all' || env.MODE == 'build' || env.MODE == 'compose'
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
@@ -143,7 +144,10 @@ jobs:
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
-        run: pnpm exec tsx scripts/fetch/daily/build.ts --date=${{ steps.issue.outputs.date }}
+        run: |
+          set -o pipefail
+          pnpm exec tsx scripts/fetch/daily/build.ts --date=${{ steps.issue.outputs.date }} 2>&1 \
+            | tee "/tmp/digest-成稿.log"
 
       # 速览：把当期所有大标题按模块顺序推到手机（飞书 / 企微 / 钉钉群机器人）。
       # 内容只有序号 + 标题，不带链接，方便长按复制转发。
@@ -153,6 +157,7 @@ jobs:
       # LLM_* 只为把残留的英文标题译成中文（降级模板稿会有），
       # 同一个网关同样走 TRENDS_PROXY 出口；没配就保留英文，推送照发。
       - name: 推送标题速览
+        id: push
         if: env.MODE == 'all' || env.MODE == 'compose'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -169,8 +174,10 @@ jobs:
             echo "未配置 DIGEST_WEBHOOK，跳过推送"
             exit 0
           fi
+          set -o pipefail
           pnpm exec tsx scripts/fetch/daily/heads.ts \
-            --date=${{ steps.issue.outputs.date }} --post
+            --date=${{ steps.issue.outputs.date }} --post 2>&1 \
+            | tee "/tmp/digest-推送标题速览.log"
 
       # 落库：整期 JSON 进 digest_issues，成为这一期的主副本（页面读它）。
       # publish 不走这一步 —— 那一期的 payload 已经在库里，重新落库只会把
@@ -180,6 +187,7 @@ jobs:
       # 会真的失败（D1 免费额度每天 10 万行写入，被采集/富化/发榜挤掉过一次），
       # 失败即中断后续步骤 —— 先推送，手机上至少还有当天的情报。
       - name: 落库
+        id: save
         if: env.MODE == 'all' || env.MODE == 'compose'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -187,12 +195,15 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: |
+          set -o pipefail
           pnpm exec tsx scripts/admin/publish-digest.ts \
-            --date ${{ steps.issue.outputs.date }} --issues-only
+            --date ${{ steps.issue.outputs.date }} --issues-only 2>&1 \
+            | tee "/tmp/digest-落库.log"
 
       # 发榜：只认库里已有的这一期。预览期在后台改过的 summary / why 就在
       # payload 里，所以这里绝不能重新成稿，否则改完发布等于白改。
       - name: 发榜
+        id: publish
         if: env.MODE == 'all' || env.MODE == 'publish'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -200,13 +211,16 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: |
+          set -o pipefail
           FLAGS="--date ${{ steps.issue.outputs.date }} --from-d1"
           if [ "$FULL" = "true" ]; then FLAGS="$FLAGS --full"; fi
-          pnpm exec tsx scripts/admin/publish-digest.ts $FLAGS
+          pnpm exec tsx scripts/admin/publish-digest.ts $FLAGS 2>&1 \
+            | tee "/tmp/digest-发榜.log"
 
       # 重新生成：只重跑指定条目（或补采 N 条）的深度分析，其余条不动。
       # 只写 digest_issues、不发榜 —— 发不发榜是「发布本期」那一步的事。
       - name: 重新生成
+        id: regen
         if: env.MODE == 'regen'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -218,10 +232,12 @@ jobs:
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: |
+          set -o pipefail
           FLAGS="--date ${{ steps.issue.outputs.date }}"
           if [ -n "${{ inputs.ids }}" ]; then FLAGS="$FLAGS --ids ${{ inputs.ids }}"; fi
           if [ -n "${{ inputs.count }}" ]; then FLAGS="$FLAGS --count ${{ inputs.count }}"; fi
-          pnpm exec tsx scripts/fetch/daily/regen.ts $FLAGS
+          pnpm exec tsx scripts/fetch/daily/regen.ts $FLAGS 2>&1 \
+            | tee "/tmp/digest-重新生成.log"
 
       # 期文件不再提交：情报的唯一真源是 D1 的 digest_issues，构建前由
       # scripts/admin/hydrate-digest.ts 还原成 content/digest/<date>.json。
@@ -251,3 +267,27 @@ jobs:
             -d '{"ref":"main"}' | head -c 400
           echo
           echo "::notice::已请求 Deploy Site（若未开始，请检查 ADMIN_BOT_TOKEN 权限）"
+
+      # 失败告警：任何一步红了都往同一个 webhook 发一条，别等人自己刷后台发现。
+      # 12-07 那次 D1 额度用尽后页面停了一整天，手机上却只有「速览」照常到达 ——
+      # 一半成功最难察觉，所以这条消息必须发出去。
+      #
+      # 各步骤把输出 tee 到 /tmp/digest-<步骤名>.log，告警里会带上失败那一步
+      # 日志尾巴上的一行错误（例如「D1 每日写入行数已用尽」），比只说「落库失败」有用。
+      # 放在最后：前面的步骤被跳过时它也能跑到；取消（concurrency 挤掉）不算失败，不告警。
+      - name: 失败告警
+        if: failure()
+        env:
+          DIGEST_WEBHOOK: ${{ secrets.DIGEST_WEBHOOK }}
+          DIGEST_WEBHOOK_SECRET: ${{ secrets.DIGEST_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$DIGEST_WEBHOOK" ]; then
+            echo "未配置 DIGEST_WEBHOOK，跳过失败告警"
+            exit 0
+          fi
+          pnpm exec tsx scripts/fetch/daily/notify.ts \
+            --date="${{ steps.issue.outputs.date }}" \
+            --mode="${{ env.MODE }}" \
+            --steps="成稿=${{ steps.compose.outcome }} 推送标题速览=${{ steps.push.outcome }} 落库=${{ steps.save.outcome }} 发榜=${{ steps.publish.outcome }} 重新生成=${{ steps.regen.outcome }}" \
+            --run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --log-dir=/tmp
