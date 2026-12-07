@@ -161,9 +161,33 @@ async function main(): Promise<void> {
   /*
    * 落库只在「源是文件」时做：--from-d1 的 payload 本来就是从库里读出来的，
    * 再写一遍只会把 updated_at 刷成现在，掩盖这一期真正成稿 / 改稿的时间。
+   *
+   * 写失败必须让这一步红：站点每期都是从 digest_issues 还原的，写不进去就等于
+   * 页面还停在上一次；而 runner 上的期文件是临时的，重跑不会自动修复。
+   * 之前这里只告警（saveDigestIssue 内部 catch 成 false），于是出现过「钉钉收到
+   * 新的、网页还是旧的、工作流全绿」的情况 —— 回读校验顺带把这个漏洞补上。
    */
   if (!fromD1) {
-    await saveDigestIssue(digest as unknown as DigestIssueLike);
+    const saved = await saveDigestIssue(digest as unknown as DigestIssueLike);
+    if (!saved) {
+      console.error(
+        `[digest] ${date} 落库失败：站点会继续显示上一版，本次按失败处理（看上面的告警原因）`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    const back = await readFromD1(date);
+    const [want, got] = [JSON.stringify(digest), JSON.stringify(back)];
+    if (want !== got) {
+      console.error(
+        `[digest] ${date} 回读与写入不一致（库里 ${got.length} 字节 / 本地 ${want.length} 字节）` +
+          `：可能被并发写入覆盖，或写入只成功了一部分`,
+      );
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`[digest] ${date} 已落库并回读校验通过（${got.length} 字节）`);
   }
 }
 

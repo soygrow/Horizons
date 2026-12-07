@@ -244,8 +244,10 @@ async function main(): Promise<void> {
   console.log(
     ok
       ? `[regen] 已写回 digest_issues（${date}，共 ${digest.modules.reduce((n, m) => n + m.items.length, 0)} 条）`
-      : `[regen] 未配置 D1 通道，未落库`,
+      : `[regen] 写回 digest_issues 失败：页面仍是旧内容`,
   );
+  // 重生成的全部价值就在这次写入：没写进去还报成功，等于让人以为页面已经变了
+  if (!ok) process.exitCode = 1;
   if (digest.brief) {
     console.log(`本期总结：${digest.brief.lead}`);
   }
