@@ -176,6 +176,30 @@ function splitStatements(
 
 /* ------------------------------ REST 通道 ------------------------------ */
 
+/**
+ * 把 Cloudflare 的 400 错误翻译成人话。
+ *
+ * 最常见的是 7500「每日写入行数用尽」：免费计划 10 万行/天，采集 + 富化 + 发榜
+ * 一天点几轮就能吃掉，于是当天的落库/发布全被拒。原文是一整段 JSON，
+ * 夹在堆栈里根本看不出是「额度」而不是「SQL 写错了」。
+ */
+function explainD1Error(body: string): string {
+  try {
+    const j = JSON.parse(body) as { errors?: { code?: number; message?: string }[] };
+    const err = j.errors?.[0];
+    if (err?.code === 7500) {
+      return (
+        "D1 每日写入行数已用尽（免费计划 10 万行/天，UTC 零点重置）：写库被拒，" +
+        "页面会停在上一次。北京时间 08:00 之后重跑，或升级 Workers Paid 解除日上限"
+      );
+    }
+    if (err?.message) return `${err.code ?? "-"} ${err.message}`;
+  } catch {
+    // 不是 JSON（网关 5xx 的 HTML 之类），退回原文
+  }
+  return body.slice(0, 300);
+}
+
 function createRestClient(token: string, accountId: string): D1Client {
   const databaseId = process.env.D1_DATABASE_ID || DEFAULT_DATABASE_ID;
   const url = `${API_BASE}/accounts/${accountId}/d1/database/${databaseId}/query`;
@@ -210,7 +234,7 @@ function createRestClient(token: string, accountId: string): D1Client {
 
     if (!res.ok) {
       const body = await res.text();
-      throw new Error(`D1 HTTP ${res.status}：${body.slice(0, 500)}`);
+      throw new Error(`D1 HTTP ${res.status}：${explainD1Error(body)}`);
     }
 
     const body = (await res.json()) as CfEnvelope<T>;
