@@ -139,8 +139,10 @@ jobs:
           pnpm exec tsx scripts/admin/publish-digest.ts \
             --date ${{ steps.issue.outputs.date }} --issues-only
 
-      # 速览：把当期所有大标题按模块顺序推到手机（飞书 / 企微群机器人）。
+      # 速览：把当期所有大标题按模块顺序推到手机（飞书 / 企微 / 钉钉群机器人）。
       # 内容只有序号 + 标题，不带链接，方便长按复制转发。
+      # 钉钉选「加签」安全设置时，另配 DIGEST_WEBHOOK_SECRET（机器人密钥）；
+      # 选「自定义关键词」则留空，关键词填「每日情报」即可。
       # 没配 DIGEST_WEBHOOK 时静默跳过，不影响出稿链路。
       - name: 推送标题速览
         if: env.MODE == 'all' || env.MODE == 'compose'
@@ -149,6 +151,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           DIGEST_WEBHOOK: ${{ secrets.DIGEST_WEBHOOK }}
+          DIGEST_WEBHOOK_SECRET: ${{ secrets.DIGEST_WEBHOOK_SECRET }}
         run: |
           if [ -z "$DIGEST_WEBHOOK" ]; then
             echo "未配置 DIGEST_WEBHOOK，跳过推送"

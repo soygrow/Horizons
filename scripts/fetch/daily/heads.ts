@@ -5,9 +5,12 @@
  * 在手机上只需要先知道「今天有什么」，而且这段文字要能直接复制转发 ——
  * 所以这里不带链接、不带 Markdown，只有序号 + 标题。
  *
- * 推送通道用群机器人 webhook：飞书与企微的文本消息体完全一致
- * （`{"msgtype":"text","text":{"content":"…"}}`），一个实现覆盖两种。
- * 企微单条上限 2048 字节，超了自动按行拆成几条；飞书上限大得多，一次发完。
+ * 推送通道用群机器人 webhook：飞书、企微、钉钉的文本消息体完全一致
+ * （`{"msgtype":"text","text":{"content":"…"}}`），一个实现覆盖三家。
+ * 差异只在两处：
+ *   - 长度：企微 2048 字节，超了按行拆成几条；钉钉 20000、飞书 30000，一次发完。
+ *   - 鉴权：钉钉若选了「加签」安全设置，URL 要带 timestamp + sign，
+ *     由 DIGEST_WEBHOOK_SECRET 提供密钥；选「自定义关键词」时留空即可。
  *
  * 用法：
  *   pnpm exec tsx scripts/fetch/daily/heads.ts --date=2026-12-07
@@ -17,6 +20,7 @@
  * 数据来源：本地有 `content/digest/<date>.json` 就读它，否则读 D1 的
  * digest_issues（CI 里期文件不入库，只有 D1 有）。
  */
+import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createD1Client, d1Configured } from "../../admin/d1-client";
@@ -112,13 +116,30 @@ function chunk(text: string, limit: number): string[] {
   return out;
 }
 
-async function post(url: string, text: string): Promise<void> {
-  // 企微 2048 字节上限；飞书给到 30KB，这里按 20KB 一段发
+/**
+ * 钉钉加签：`timestamp + "\n" + secret` 做 HMAC-SHA256，base64 后拼到 URL。
+ * 只对钉钉生效；飞书与企微的 webhook 本身带密钥，不需要这一步。
+ */
+function signDingTalk(url: string, secret: string): string {
+  const timestamp = Date.now();
+  const sign = createHmac("sha256", secret)
+    .update(`${timestamp}\n${secret}`)
+    .digest("base64");
+  const u = new URL(url);
+  u.searchParams.set("timestamp", String(timestamp));
+  u.searchParams.set("sign", sign);
+  return u.toString();
+}
+
+async function post(url: string, text: string, secret?: string): Promise<void> {
+  const dingtalk = /oapi\.dingtalk\.com/.test(url);
   const wecom = /qyapi\.weixin\.qq\.com/.test(url);
-  const parts = chunk(text, wecom ? 1900 : 20000);
+  // 企微 2048、钉钉 20000、飞书 30000 字节；都留点余量
+  const parts = chunk(text, wecom ? 1900 : dingtalk ? 18000 : 20000);
+  const target = dingtalk && secret ? signDingTalk(url, secret) : url;
   for (const [i, part] of parts.entries()) {
     const body = JSON.stringify({ msgtype: "text", text: { content: part } });
-    const res = await fetch(url, {
+    const res = await fetch(target, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body,
@@ -153,7 +174,7 @@ async function main(): Promise<void> {
     if (!url) {
       throw new Error("缺少 webhook：--webhook= 或环境变量 DIGEST_WEBHOOK");
     }
-    await post(url, text);
+    await post(url, text, arg("secret") ?? process.env.DIGEST_WEBHOOK_SECRET);
   }
 }
 
