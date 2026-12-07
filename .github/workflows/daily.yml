@@ -116,6 +116,25 @@ jobs:
         if: env.MODE == 'all' || env.MODE == 'fetch' || env.MODE == 'compose'
         run: pnpm exec tsx scripts/fetch/daily/run.ts --date=${{ steps.issue.outputs.date }}
 
+      # 成稿要调 LLM，而 runner 在境外：到国内网关（阿里云 token-plan）的 TCP
+      # 建连会 ETIMEDOUT，且这个套餐的 key 不认公共 dashscope 端点（401），
+      # 只能走一条能访问大陆的出口。与 Trends / 富化共用同一条隧道
+      # （scripts/fetch/proxy.ts）；不配则回退直连，代价就是这一步继续不通。
+      - name: 端点连通性自检
+        if: env.MODE == 'all' || env.MODE == 'build' || env.MODE == 'compose'
+        continue-on-error: true
+        env:
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+        run: |
+          url="${LLM_BASE_URL:-https://api.deepseek.com}"
+          url="${url%/}/models"
+          echo "自检地址：$url"
+          for i in 1 2 3; do
+            curl -4 -sS -o /dev/null \
+              -w "第 $i 次：dns=%{time_namelookup}s conn=%{time_connect}s tls=%{time_appconnect}s http=%{http_code}\n" \
+              --max-time 20 "$url" || echo "第 $i 次：连不上"
+          done
+
       - name: 成稿
         if: env.MODE == 'all' || env.MODE == 'build' || env.MODE == 'compose'
         env:
@@ -123,6 +142,7 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: pnpm exec tsx scripts/fetch/daily/build.ts --date=${{ steps.issue.outputs.date }}
 
       # 落库：整期 JSON 进 digest_issues，成为这一期的主副本（页面预览读它）。
@@ -186,6 +206,7 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: |
           FLAGS="--date ${{ steps.issue.outputs.date }}"
           if [ -n "${{ inputs.ids }}" ]; then FLAGS="$FLAGS --ids ${{ inputs.ids }}"; fi
