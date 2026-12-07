@@ -11,6 +11,7 @@ import { admin } from "./routes/admin";
 import { publicBoards } from "./routes/boards";
 import { fcPublic } from "./routes/fc";
 import { icon } from "./routes/icon";
+import { revenueSignal } from "./routes/revenue";
 import { runScheduledDaily } from "./scheduled";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -27,6 +28,8 @@ app.route("/api/boards", publicBoards);
 app.route("/api/fc", fcPublic);
 // 站点图标代理：读者侧只请求本站，避免第三方图标服务在大陆不可达
 app.route("/api/icon", icon);
+// 收入信号：AI 工具详情页是静态页，靠这条接口补当前批次的信号与近 3 个月历史
+app.route("/api/revenue", revenueSignal);
 // 顺序无关：/doing/counts 与 /:slug/doing 不会互相吞掉（前者无 :slug 段）
 app.route("/api/opportunity", opportunity);
 app.route("/api/favorites", favorites);

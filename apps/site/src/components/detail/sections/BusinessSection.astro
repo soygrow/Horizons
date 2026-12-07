@@ -11,13 +11,31 @@ interface Props {
   no?: string;
   title?: string;
   desc?: string;
+  /**
+   * 右栏那一格展示什么：
+   * - `signal`（默认）：AI 工具详情页用，画近 3 个月收款信号曲线；
+   * - `facts`：收入榜详情页用 —— 那一页 02 区已经有完整曲线，
+   *   这里再画一遍是重复，只留官网可验证的收款线索。
+   */
+  paymentMode?: "signal" | "facts";
 }
 
 const dict = getDict("zh");
 const t = dict.opportunity;
-const { tool, no, title, desc } = Astro.props;
+const { tool, no, title, desc, paymentMode = "signal" } = Astro.props;
 const mb = tool.monetizationBlueprint;
 const gp = tool.growthPlaybook;
+
+/**
+ * 收款渠道只作为「信号」的补充，不再当作主体。
+ *
+ * 采集侧 paymentDetected 里经常塞的是一整句解释（「paymentDetected 为空数据：…」），
+ * 直接渲染成徽章就是截图里那一大块看不出重点的灰字。这里只留短标签，
+ * 长的、带冒号说明的一律丢掉 —— 主体交给收入信号曲线。
+ */
+const paymentTags = (Array.isArray(mb?.paymentDetected) ? (mb.paymentDetected as unknown[]) : [])
+  .map((p) => String(p ?? "").trim())
+  .filter((p) => p.length > 0 && p.length <= 24 && !p.includes("：") && !p.includes(":"));
 ---
 
 <section id="business" class="flex scroll-mt-36 flex-col gap-10">
@@ -62,23 +80,46 @@ const gp = tool.growthPlaybook;
               </div>
               <div class="rounded-xl bg-surface-2 px-4 py-3">
                 {/*
-                  这里不渲染收入数字：同一份估算在不同页面上口径不一致时，
-                  读者会把最像「营收」的那个当真。收入信号统一放到收入信号榜，
-                  本页只留收款方式这一事实。
+                  收款方式原本是一列服务商徽章，但采集侧一大半站都拿不到（收银台
+                  要登录、或点了付费档才加载），于是那一栏常常是空的或者一整句
+                  解释。改成「收款信号」：有没有人付钱、量级和趋势才是读者要判断的，
+                  服务商名字退成一行小字备注。
                 */}
-                <span class="text-xs text-ink-muted">{t.payment}</span>
-                {mb.paymentDetected?.length ? (
-                  <div class="mt-1.5 flex flex-wrap gap-2">
-                    {mb.paymentDetected.map((p: string) => (
-                      <Badge>{p}</Badge>
-                    ))}
-                  </div>
+                {paymentMode === "signal" ? (
+                  <>
+                    <div class="flex items-baseline justify-between gap-2">
+                      <span class="text-xs text-ink-muted">{t.payment}</span>
+                      <a
+                        href={`/revenue/${tool.domain}`}
+                        class="shrink-0 text-[11px] text-primary hover:underline"
+                        title="这个工具在收入信号榜上的完整数据"
+                      >
+                        收入信号详情 →
+                      </a>
+                    </div>
+                    <div data-revenue-signal={tool.domain} class="mt-1">
+                      <p class="text-sm text-ink-muted">正在读取收入信号…</p>
+                    </div>
+                    {paymentTags.length ? (
+                      <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
+                        官网可验证的收款线索：{paymentTags.join(" · ")}
+                      </p>
+                    ) : null}
+                  </>
                 ) : (
-                  <p class="mt-1 text-sm text-ink-muted">未检测到</p>
+                  <>
+                    <span class="text-xs text-ink-muted">{t.paymentFacts}</span>
+                    {paymentTags.length ? (
+                      <div class="mt-1.5 flex flex-wrap gap-2">
+                        {paymentTags.map((p) => (
+                          <Badge>{p}</Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <p class="mt-1 text-sm text-ink-muted">未检测到</p>
+                    )}
+                  </>
                 )}
-                <a href="/revenue" class="mt-2 inline-block text-xs text-primary hover:underline">
-                  在收入信号榜看它的相对位置 →
-                </a>
               </div>
             </div>
             {mb.tiers?.length ? (

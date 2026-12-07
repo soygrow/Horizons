@@ -326,7 +326,8 @@ const stats8: { label: string; value?: string; title?: string; tone?: string }[]
   <TrafficSection tool={tool ?? {}} no="02" />
 
   {/* ---------------- 03 这门生意：同上 ---------------- */}
-  <BusinessSection tool={tool ?? {}} no="03" />
+  <!-- 02 区已经画过完整信号曲线，这里只留官网可验证的收款线索，避免同一张图出现两次 -->
+  <BusinessSection tool={tool ?? {}} no="03" paymentMode="facts" />
 
   {/* ---------------- 04 竞品 ---------------- */}
   <section id="competitors" class="flex scroll-mt-28 flex-col gap-8">

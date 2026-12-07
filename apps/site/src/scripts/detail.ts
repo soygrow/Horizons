@@ -1,5 +1,5 @@
 /**
- * 工具详情页交互：复制 Markdown、收藏、截屏放大。
+ * 工具详情页交互：复制 Markdown、收藏、截屏放大、收款信号曲线。
  * 收藏：登录后写 D1（跨设备），未登录先存 localStorage，登录时自动合并。
  */
 import {
@@ -10,6 +10,7 @@ import {
   removeFavorite,
   writeLocalFavorites,
 } from "../lib/favorites";
+import { initRevenueSignal } from "./revenue-signal";
 
 const FAV_OFF =
   "inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink";
@@ -17,6 +18,9 @@ const FAV_ON =
   "inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-primary bg-primary-soft px-4 text-sm font-medium text-primary transition";
 
 export function initToolDetail() {
+  // 收款信号：静态页读不到 D1，这里补一次接口把曲线画进「变现蓝图」
+  initRevenueSignal();
+
   // 复制 Markdown
   document.querySelectorAll<HTMLButtonElement>("[data-copy-markdown]").forEach((btn) => {
     const label = btn.textContent || "复制数据";
