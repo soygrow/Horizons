@@ -425,6 +425,20 @@ interface JobRow {
 }
 
 
+/**
+ * 名单变更任务（blacklist / delist）的标记：params.action。
+ *
+ * 这类任务只在榜上有条目时才派发流水线，没有 run id 本身不代表派发失败。
+ */
+function listActionOf(rawParams: string): string | null {
+  try {
+    const p = JSON.parse(rawParams) as { action?: unknown };
+    return typeof p.action === "string" && p.action ? p.action : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 没有 run id 的行，留多久还算「刚派发」；超过就判死（run 偶尔建得慢） */
 const ORPHAN_GRACE_MS = 2 * 60 * 1000;
 
@@ -439,6 +453,21 @@ async function refreshJob(env: Env, cfg: GhConfig | null, row: JobRow): Promise<
   if (!row.gh_run_id) {
     if (Date.now() - row.created_at < ORPHAN_GRACE_MS) return row;
     const now = Date.now();
+
+    /*
+     * 名单变更（拉黑/下榜）的老任务带 action 但没有 run id：那些域名本来就不在榜上，
+     * 当时根本没有派发流水线（旧代码仍写了 queued）。把它们判成 dispatch_unconfirmed
+     * 会让后台凭空多出一次「发布失败」，而黑名单早已生效 —— 直接落 success。
+     */
+    if (listActionOf(row.params)) {
+      await env.DB.prepare(
+        "UPDATE tool_jobs SET status = 'success', error = NULL, updated_at = ? WHERE id = ?",
+      )
+        .bind(now, row.id)
+        .run();
+      return { ...row, status: "success", error: null, updated_at: now };
+    }
+
     const error = "dispatch_unconfirmed";
     await env.DB.prepare(
       "UPDATE tool_jobs SET status = 'failure', error = ?, updated_at = ? WHERE id = ?",
@@ -2265,12 +2294,20 @@ async function dropQueueRows(env: Env, keys: string[]): Promise<number> {
  * 不直接删 board_listed：它是版本快照，删了当前版本，下次发布从基线重建
  * 又会写回来。正确做法是让 publish-tools 在合并时排除名单里的域名，
  * 由它生成一个「少了这几条」的新版本并触发站点构建。
+ *
+ * 失败不再吞成 `null`：调用方要能分清「不需要重建」和「重建派发失败」，
+ * 否则两者都会写出一条 gh_run_id 为空的任务，两分钟后被 refreshJob 判成
+ * dispatch_unconfirmed —— 后台因此凭空出现一次「发布失败」，而名单其实早生效了。
  */
-async function republishAfterExclusion(c: Ctx, note: string, jobId: string): Promise<WorkflowRun | null> {
+async function republishAfterExclusion(
+  c: Ctx,
+  note: string,
+  jobId: string,
+): Promise<{ run: WorkflowRun | null; error: string | null }> {
   const cfg = ghConfig(c.env);
-  if (!cfg) return null;
+  if (!cfg) return { run: null, error: "missing_secrets" };
   try {
-    return await dispatchWorkflow(cfg, PUBLISH_WORKFLOW, {
+    const run = await dispatchWorkflow(cfg, PUBLISH_WORKFLOW, {
       note,
       job_id: jobId,
       domains: "",
@@ -2278,31 +2315,48 @@ async function republishAfterExclusion(c: Ctx, note: string, jobId: string): Pro
       kind: "refresh",
       patch: "1",
     });
+    return { run, error: null };
   } catch (e) {
     // 派发失败不影响名单本身：下次任意一次发布同样会把它排除掉
-    console.warn("[tools] 名单变更后触发重建失败：", e);
-    return null;
+    const msg = e instanceof Error ? e.message : String(e);
+    console.warn("[tools] 名单变更后触发重建失败：", msg);
+    return { run: null, error: msg };
   }
 }
 
+/**
+ * 记一条名单变更任务。
+ *
+ * 三种落法，别混：
+ *   - 确实派发了：按运行状态记，带 run id/url；
+ *   - 本来就不需要重建（域名不在榜上）：直接 success，没有流水线可看不是失败；
+ *   - 需要重建但派发失败：failure + 真实错误码，让人看得见也能重试。
+ */
 async function recordExclusionJob(
   c: Ctx,
   id: string,
   action: string,
   domains: string[],
-  run: WorkflowRun | null,
+  note: string,
+  outcome: { run: WorkflowRun | null; error: string | null; needed: boolean },
 ): Promise<void> {
   const now = Date.now();
+  const status = outcome.run
+    ? mapStatus(outcome.run, "queued")
+    : outcome.needed
+      ? "failure"
+      : "success";
   await c.env.DB.prepare(
-    `INSERT INTO tool_jobs (id, kind, status, params, gh_run_id, run_url, created_at, updated_at)
-     VALUES (?, 'publish', ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO tool_jobs (id, kind, status, params, gh_run_id, run_url, error, created_at, updated_at)
+     VALUES (?, 'publish', ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
-      run ? mapStatus(run, "queued") : "queued",
-      JSON.stringify({ action, domains }),
-      run?.id ?? null,
-      run?.html_url ?? null,
+      status,
+      JSON.stringify({ action, domains, note }),
+      outcome.run?.id ?? null,
+      outcome.run?.html_url ?? null,
+      outcome.run ? null : outcome.error,
       now,
       now,
     )
@@ -2365,10 +2419,21 @@ tools.post("/blacklist", async (c) => {
   }
 
   const cleared = await dropQueueRows(c.env, keys);
+  /*
+   * 只有榜上的条目才需要重建：拉黑的站如果本来就不在榜，发布一次什么都不会变，
+   * 也就不该派发 —— 之前无条件记一条 publish 任务，gh_run_id 为空，两分钟后
+   * 被 refreshJob 判成 dispatch_unconfirmed，后台就凭空多出一次「发布失败」。
+   */
   const onList = keys.filter((k) => snaps.get(k)?.listed === true);
   const id = crypto.randomUUID();
-  const run = onList.length > 0 ? await republishAfterExclusion(c, `加入黑名单 ${keys.length} 个`, id) : null;
-  await recordExclusionJob(c, id, "blacklist", keys, run).catch(() => undefined);
+  const jobNote = `加入黑名单 ${keys.length} 个`;
+  const needed = onList.length > 0;
+  const outcome = needed
+    ? await republishAfterExclusion(c, jobNote, id)
+    : { run: null, error: null };
+  await recordExclusionJob(c, id, "blacklist", keys, jobNote, { ...outcome, needed }).catch(
+    () => undefined,
+  );
 
   // 收入榜是独立批次的快照（0028），下榜动作不会自动传导过去：这里顺手把
   // 线上批次里对应的行删掉，两个榜的名册保持一致
@@ -2378,8 +2443,8 @@ tools.post("/blacklist", async (c) => {
     added: keys.length,
     cleared,
     listed: onList.length,
-    republishing: Boolean(run),
-    runUrl: run?.html_url ?? null,
+    republishing: Boolean(outcome.run),
+    runUrl: outcome.run?.html_url ?? null,
     revenueSynced: synced?.removed ?? 0,
   });
 });
@@ -2423,8 +2488,12 @@ tools.post("/delist", async (c) => {
 
   await dropQueueRows(c.env, keys);
   const id = crypto.randomUUID();
-  const run = await republishAfterExclusion(c, `下榜 ${onList.length} 个`, id);
-  await recordExclusionJob(c, id, "delist", keys, run).catch(() => undefined);
+  const jobNote = `下榜 ${onList.length} 个`;
+  // 走到这里 onList 一定非空（上面 not_listed 已挡掉），所以重建是必须的
+  const outcome = await republishAfterExclusion(c, jobNote, id);
+  await recordExclusionJob(c, id, "delist", keys, jobNote, { ...outcome, needed: true }).catch(
+    () => undefined,
+  );
 
   // 同 blacklist：收入榜不会自己跟着变，把线上批次里的对应行一起摘掉
   const synced = await syncLiveAfterExclusion(c.env, keys, "delist");
@@ -2432,8 +2501,8 @@ tools.post("/delist", async (c) => {
   return c.json({
     removed: onList.length,
     skipped: keys.length - onList.length,
-    republishing: Boolean(run),
-    runUrl: run?.html_url ?? null,
+    republishing: Boolean(outcome.run),
+    runUrl: outcome.run?.html_url ?? null,
     revenueSynced: synced?.removed ?? 0,
   });
 });

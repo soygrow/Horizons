@@ -1370,6 +1370,14 @@ function renderJobs(jobs: Job[]): void {
           if (job.kind === "audit") {
             return `${p.traffic ? "刷新流量" : "不刷流量"} · ${p.probe ? "探活" : "不探活"}`;
           }
+          /*
+           * 名单变更也会落一条 publish 任务（改完榜单要重建），但它不是「发布」。
+           * 之前一律落到下面的兜底文案，后台看起来就像有人连点了好几次发布。
+           */
+          if (typeof p.action === "string" && p.action) {
+            const n = Array.isArray(p.domains) ? p.domains.length : 0;
+            return `${p.action === "delist" ? "下榜" : "加入黑名单"} ${n} 个`;
+          }
           return typeof p.note === "string" && p.note ? p.note : "合并待发布 → 榜单";
         } catch {
           return kindLabelOf(job.kind);
