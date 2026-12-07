@@ -30,7 +30,7 @@ const BIG_ORGS = [
 /**
  * 具体模型 / 产品名：区分「泛泛谈 AI」与「提到了能立刻用的东西」。
  *
- * 与 AI_CORE_EN 的分工不同：那一组只回答「是不是 AI」，因此必须收
+ * 与 AI_SUBJECT_EN 的分工不同：那一组只回答「是不是 AI」，因此必须收
  * llm / inference / multimodal 这类抽象词；这里回答「读者能不能马上试」，
  * 只收确定的实体名。一条只说「多模态推理很重要」的文章不该和
  * 「Gemini 3 开放 API」拿同样的相关性分。
@@ -97,43 +97,185 @@ const ACTION_RE = buildWordRe(ACTION_HINTS);
 const MONETIZE_RE = buildWordRe(MONETIZE_HINTS);
 
 /**
- * 强相关词表：这条到底是不是 AI 情报。
+ * 主体词：命中即说明「这条讲的就是 AI / 智能体 / 技术本身」。
  *
  * 与 config 里 keywordGroups 的分工不同 —— 那一组是「发现候选」的宽关键词，
- * 命中只能说明可能有关；这里是准入闸门，只在标题与摘要里找明确信号。
+ * 命中只能说明可能有关；这里是准入闸门。
  *
  * 刻意不收 model / training / token / agent 这类泛词：商业文章里的
  * 「business model」、招聘里的「training」都会误判成 AI。
  * 要放也只放带修饰的形态（language model / model weights / ai agent）。
  */
-const AI_CORE_EN = [
+const AI_SUBJECT_EN = [
   "openai", "anthropic", "claude", "gemini", "gemma", "llama", "qwen", "deepseek",
   "kimi", "glm", "zhipu", "mistral", "grok", "hugging face", "huggingface",
   "cohere", "perplexity", "midjourney", "sora", "veo", "whisper", "flux",
   "stable diffusion", "text-to-image", "text-to-video", "image generation",
   "llm", "language model", "foundation model", "model weights", "open-weight",
   "neural network", "transformer", "diffusion", "embedding", "fine-tuning",
-  "finetune", "inference", "prompt engineering", "rag", "mcp", "ai agent",
+  "fine-tuned", "model training", "post-trained",
+  // 复数要单列：词边界匹配下 "ai agent" 不会命中 "ai agents"，
+  // 「Where scientists draw the line on AI agents」曾因此被判无关。
+  "ai agent", "ai agents", "llms",
   "agentic", "multimodal", "machine learning", "deep learning", "copilot",
-  "chatbot", "gpt", "ai model", "artificial intelligence",
-  // 算力与通用 AI 语境：单独出现的 "AI"、AI 框架/芯片、GPU、算力。
-  // 「Nvidia 暂停芯片出货」「ARTEX AI framework」「AI bet」此前被判「无关」误丢。
-  "ai", "ai framework", "ai chip", "ai chips", "gpu", "gpus", "chip", "chips", "compute",
+  "chatbot", "gpt", "ai model", "ai models", "artificial intelligence",
+  // 算力与硬件：AI 框架、AI 芯片、GPU、算力本身就是技术题材，
+  // 「Nvidia 暂停芯片出货」「ARTEX AI framework」靠它们入闸。
+  "ai framework", "ai chip", "ai chips", "gpu", "gpus", "chip", "chips", "compute",
+  // 机器人算科技题材；标题里没有 AI 字样时靠它入闸
+  "robot", "robots", "robotics",
+  // 以 AI 为主业的公司与产品名：标题不必再写 AI
+  //（「Sierra ... with Codex」「Taiwan's Gigabyte says Nvidia servers ...」）。
+  "codex", "vibe coding", "vibe-coding", "windsurf",
+  "nvidia", "英伟达",
+  // AI 顶会：投稿/录用新闻标题里常只有会名
+  "aaai", "neurips", "icml", "iclr", "cvpr", "acl",
 ];
 
-const AI_CORE_CN = [
-  "模型", "大模型", "智能体", "人工智能", "微调", "提示词", "上下文",
-  "开源模型", "推理加速", "训练数据", "多模态",
-  "芯片", "算力", "显卡", "框架", "推理引擎", "参数",
+const AI_SUBJECT_CN = [
+  "模型", "大模型", "基础模型", "开源模型", "智能体", "人工智能", "机器学习",
+  "微调", "提示词", "上下文", "推理加速", "训练数据", "多模态", "模型权重",
+  "芯片", "算力", "显卡", "推理引擎", "机器人",
+  // 「框架」「参数」单独出现会撞建筑与配置单，只收带修饰的形态
+  "训练框架", "推理框架", "参数规模", "参数量",
 ];
 
-/** 英文词表预编译成一条正则：逐词 new RegExp 在几百条候选上太慢 */
-const AI_CORE_RE = new RegExp(
-  `(^|[^a-z0-9])(?:${AI_CORE_EN.map((w) =>
-    w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-  ).join("|")})([^a-z0-9]|$)`,
+const AI_SUBJECT_RE = buildWordRe(AI_SUBJECT_EN);
+
+/**
+ * 模型名常把版本号紧贴在后面写（Qwen4-35B-A3B、Llama3-8B、Gemma3），
+ * 而 buildWordRe 要求词前后都是非字母数字 —— 「Qwen4」里的 qwen
+ * 会被判成不命中，模型发布稿因此被当成无关内容丢掉。
+ * 这里允许紧跟数字，只禁止紧跟字母（「llamasoft」不算模型名）。
+ */
+const AI_MODEL_RE =
+  /(^|[^a-z0-9])(?:qwen|llama|gemma|deepseek|kimi|glm|mistral|grok|phi|doubao|minimax)(?![a-z])/i;
+
+/**
+ * 泛词："AI" 只表明这条提到了 AI，不区分它在句子里是主语还是定语 ——
+ * 定语的情况正是漏进汽车稿的原因：
+ * 「东风本田 2027 款英仕派上市，搭载 13 寸 AI 智能屏与 360° 全景影像」
+ * 靠一个 AI 形容词过闸门，再按「上市」归到商业类，占掉「钱与机会」的席位。
+ *
+ * 它仍然保留为「标题级信号」：标题里出现 AI，说明事件本身在讲 AI；
+ * 标题里连 AI 都没有、只有摘要顺带一提的，交给下面的主体词兜底。
+ */
+const AI_GENERIC_EN = ["ai"];
+const AI_GENERIC_RE = buildWordRe(AI_GENERIC_EN);
+
+/**
+ * 受众词：独立开发者 / 一人公司 / 科技爱好者 / AI 使用者关心的话题。
+ *
+ * 站点的定位不是「只发 AI」——《关于我们》写的是「第三方 AI 工具与公开市场
+ * 数据的索引」，读者是准备动手做产品的人。所以他们关心的开发工具、开源项目、
+ * 独立开发与变现、芯片与云基础设施，都属于情报范围；而汽车上市、楼盘、
+ * 综艺、民生消费不属于。
+ *
+ * 这一组只收「必须靠它才认得出题材」的词，不收云、框架、接口这类会撞车的
+ * 单字：「云南」「政策框架」「充电接口」都会误判。
+ */
+const AUDIENCE_EN = [
+  // 开发与工程
+  "developer", "developers", "programmer", "programmers", "coding",
+  "open source", "open-source", "sdk", "api", "apis", "cli", "ide",
+  "plugin", "plugins", "editor", "database", "postgres", "sqlite", "mysql",
+  "redis", "docker", "kubernetes", "linux", "serverless", "self-hosted",
+  "webhook", "typescript", "python", "golang", "rust-lang", "next.js",
+  "svelte", "tailwind", "vllm", "ollama", "langchain", "gradio",
+  // 独立开发与生意
+  "indie hacker", "indie hackers", "indie", "solopreneur", "bootstrapped",
+  "saas", "mrr", "churn", "pricing", "subscription", "monetization",
+  "startup", "startups",
+  // 科技产业与基础设施
+  "semiconductor", "data center", "datacenter", "server", "cloud", "nand", "dram",
+  "hbm", "wafer", "foundry", "chipmaker",
+  // Web 平台与安全（浏览器、协议、加密的变动直接影响开发者）
+  "web", "browser", "browsers", "chrome", "firefox", "safari", "encryption",
+  "tls", "dns", "cdn", "privacy", "surveillance",
+  // 云与托管
+  "aws", "azure", "gcp", "sagemaker", "bedrock", "cloudflare", "vercel", "npm",
+  // 大厂：科技新闻的主体，标题常常只写公司名
+  "google", "alphabet", "microsoft", "apple", "amazon", "meta", "intel", "amd",
+  "samsung", "qualcomm", "tsmc",
+];
+
+const AUDIENCE_CN = [
+  // 开发与工程
+  "开发者", "程序员", "编程", "代码", "开源", "插件", "编辑器", "开发工具",
+  "开发框架", "数据库", "部署", "服务器", "云服务", "云计算", "云端",
+  "无服务器", "容器", "微服务", "命令行", "终端", "无代码", "低代码", "爬虫",
+  // 独立开发与生意
+  "独立开发", "独立开发者", "个人开发者", "一人公司", "副业", "出海", "变现",
+  "订阅制", "定价", "付费", "冷启动", "获客", "转化率",
+  // 科技产业与基础设施
+  "创业公司", "创业", "融资", "收购", "半导体", "数据中心", "台积电",
+  "闪存", "晶圆", "光刻", "制程", "存储芯片", "操作系统", "鸿蒙",
+  // Web 平台与安全
+  "浏览器", "加密", "漏洞", "隐私",
+  // 大厂：科技新闻的主体
+  "谷歌", "微软", "苹果", "亚马逊", "英特尔", "三星", "高通", "华为",
+  "腾讯", "阿里", "字节", "百度", "小米",
+];
+
+const AUDIENCE_RE = buildWordRe([...AUDIENCE_EN, ...AUDIENCE_CN]);
+
+/**
+ * 明确不属于 AI / 智能体 / 科技的情报题材。
+ *
+ * 命中这些词但标题没有点名 AI 主体时直接出局：汽车上市稿、楼盘、综艺、
+ * 体育、消费日用品的评测，哪怕正文里提了一句 AI，也不是本站该发的内容。
+ * 汽车行业的「自动驾驶大模型」这类真 AI 新闻标题里一定有主体词，不会被误伤。
+ */
+const OFF_DOMAIN_WORDS = [
+  // 汽车：新车上市 / 配置参数 / 终端价格 / 交付量
+  "车型", "新车", "车展", "试驾", "车主", "购车", "提车", "座舱",
+  "变速箱", "轴距", "马力", "扭矩", "续航", "油耗", "轮毂", "汽车",
+  "电动车", "纯电", "混动", "增程", "车企", "整车", "交付量", "万辆",
+  "进气格栅", "全景影像", "权益价", "万元起", "4s店", "经销商",
+  // 房产 / 家居
+  "楼盘", "房价", "楼市", "房贷", "拿地",
+  // 医疗 / 健康（AI 医疗自有主体词兜底）
+  "医院", "门诊", "药品", "减肥", "养生",
+  // 娱乐 / 体育
+  "综艺", "票房", "演唱会", "联赛", "球队", "世界杯", "奥运",
+  // 消费 / 日常（不收「空调」：AI 机房液冷是科技产业新闻）
+  "冰箱", "洗衣机", "护肤品", "美食", "餐厅", "酒店", "机票", "旅游",
+  "餐饮", "食品", "美妆", "服装", "母婴",
+];
+
+/**
+ * 车企名单独一组：品牌名不等于题材。
+ *
+ * 「小米发布自驾大模型技术报告」是真 AI 新闻，标题里有主体词，不该因为
+ * 带品牌名就出局；而「本田 CR-V 上市，18.99 万起」这种只有品牌的，出局。
+ *
+ * 不收「特斯拉」：它同时是 AI/机器人公司，「马斯克称 AI 领域赢家寥寥」
+ * 这种稿子会因为品牌名被误判成汽车题材。
+ */
+const AUTO_BRAND_WORDS = [
+  "本田", "丰田", "奥迪", "宝马", "奔驰", "比亚迪", "蔚来", "极氪", "荣威",
+  "问界", "智己", "领克", "阿维塔", "零跑", "埃安", "岚图", "五菱", "吉利",
+  "奇瑞", "长安", "小鹏", "理想汽车", "小米汽车", "红旗", "别克",
+];
+
+/** 「2027 款」「2026款」这类年度车型写法，单字「款」太泛，不能单独收 */
+const PRODUCT_TITLE_RE = new RegExp(
+  `(?:${buildWordRe(OFF_DOMAIN_WORDS).source})|\\d{4}\\s*款|\\d+(?:\\.\\d+)?\\s*万(?:元)?起`,
   "i",
 );
+const AUTO_BRAND_RE = buildWordRe(AUTO_BRAND_WORDS);
+
+/**
+ * 合辑式标题：早报/晚报、或三条以上新闻用「；」拼在一行。
+ * 它不是「一个事件」，深度分析必然跑偏（实测「奥迪工厂产能…；Anthropic 套现…；
+ * 小鹏智驾订阅…」被当成一条头条发了出去）。
+ */
+const ROUNDUP_TITLE_RE = /(早报|午报|晚报|要闻速览|一周要闻|新闻汇总)/;
+
+function isRoundup(title: string): boolean {
+  if (ROUNDUP_TITLE_RE.test(title)) return true;
+  return (title.match(/[；;]/g) ?? []).length >= 2;
+}
 
 function textOf(item: RawItem): string {
   const description = typeof item.raw.description === "string" ? item.raw.description : "";
@@ -148,8 +290,17 @@ function hit(text: string, words: string[]): boolean {
 /**
  * 相关性硬门槛：不相关的直接不进候选，连分数都不必算。
  *
+ * 判据不是「有没有出现 AI 这个词」，而是「这条对本站读者有没有用」——
+ * 读者是独立开发者、一人公司、科技爱好者与 AI 使用者，他们要靠这些信息
+ * 决定用什么工具、做什么产品、往哪个方向下注。所以：
+ *
+ *   收：AI 模型 / 智能体 / AI 编程、开发工具与开源项目、独立开发与变现、
+ *       芯片与云基础设施、科技公司的产品与商业动作。
+ *   不收：汽车上市、楼盘、医疗养生、综艺票房、民生消费 —— 哪怕正文里
+ *         提了一句 AI，那也只是配置单或卖点。
+ *
  * 扩头条席位到 10 条之后，原来只靠分数排序的软相关性把房地产新闻、
- * 漏洞悬赏公告一起放进了头条 —— 分数够，但不是 AI 情报。
+ * 漏洞悬赏公告一起放进了头条 —— 分数够，但不是这份情报该有的内容。
  *
  * 仓库不参与判断：采集时已按 llm / mcp / ai-coding 等 topic 取过，
  * 再要求标题命中反而会漏掉描述写得很朴素的真仓库。
@@ -160,8 +311,46 @@ function hit(text: string, words: string[]): boolean {
 export function isOnTopic(ev: Event): boolean {
   const primary = ev.items[0];
   if (primary.source === "github") return true;
+
+  const title = primary.title;
+  // Show HN / Launch HN：独立开发者自己发布的小产品，正是本站读者的日常
+  if (/^(show|launch) hn\b/i.test(title)) return true;
+
+  // 合辑不是事件：拆不开，也就无法写出「这件事为什么重要」
+  if (isRoundup(title)) return false;
+
   const text = ev.items.map(textOf).join(" ");
-  return AI_CORE_RE.test(text) || hit(text, AI_CORE_CN);
+  // 标题点名了 AI 主体、或讲的是受众关心的技术/开发/独立开发/产业话题
+  const audienceInTitle =
+    AI_SUBJECT_RE.test(title) ||
+    AI_MODEL_RE.test(title) ||
+    hit(title, AI_SUBJECT_CN) ||
+    AUDIENCE_RE.test(title);
+
+  // 标题本身就是产品稿（新车上市、价格配置、楼市、综艺…）：直接出局，
+  // 哪怕写着「AI 智能屏」「AI 座舱」—— 那只是配置单上的形容词。
+  if (PRODUCT_TITLE_RE.test(title)) return false;
+
+  // 只有汽车品牌、没有别的题材信号时按汽车稿处理：
+  // 「本田 CR-V 上市」出局，「小鹏发布自驾大模型技术报告」留。
+  if (AUTO_BRAND_RE.test(title) && !audienceInTitle) return false;
+
+  if (audienceInTitle) return true;
+
+  // 标题里有「AI」：事件本身在讲 AI（外媒与 HN 的常规写法）
+  if (AI_GENERIC_RE.test(title)) return true;
+
+  // 科技热点兜底：HN 高分说明技术圈正在讨论，标题里没有关键词也算。
+  // 只认互动数、不认多源转载 —— 汽车楼盘的转载同样会多源，不能当热点信号。
+  const hot = ev.items.some(
+    (it) => it.source === "hackernews" && (it.signals?.points ?? 0) >= 150,
+  );
+  if (hot) return true;
+
+  // 标题里连关键词都没有：只有正文点名 AI 主体才算。
+  // 「《绝地求生》创始人工厂破产」正是因为摘要里提了一句「生成式 AI」
+  // 才被发进「立即行动」，这条规则把它挡住。
+  return AI_SUBJECT_RE.test(text) || AI_MODEL_RE.test(text) || hit(text, AI_SUBJECT_CN);
 }
 
 /** 独立出处：RSS 按 feed 区分，github 按 owner，HN 按帖子 —— 交叉印证要数「家」，不是数「类型」 */
@@ -219,7 +408,7 @@ export interface Scored {
   missing?: string;
   category: string;
   rank: number;
-  /** 是否与 AI 主题相关；false 的条目根本不参与分配 */
+  /** 是否在受众范围内（AI / 技术 / 独立开发 / 科技产业）；false 的不参与分配 */
   onTopic: boolean;
 }
 
@@ -454,7 +643,7 @@ export function allocate(scored: Scored[]): Allocation {
   /**
    * 头条必须点名「谁的事」。
    *
-   * onTopic 放得很松（全文命中任一 AI 词即可），那是准入闸门该有的宽容；
+   * onTopic 只管「题材对不对」，不管「值不值得当头条」；
    * 但头条要回答「今天最需要知道什么」，标题里连公司名、模型名都没有的稿子
    * —— 教育政策评论、七层框架白皮书 —— 读者无从判断与自己是否相关。
    */

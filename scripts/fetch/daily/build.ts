@@ -37,7 +37,7 @@ function argValue(name: string): string | undefined {
 
 /** 未采用的原因：先给结构性否决，再给分数与配额，避免把「配额满」误读成「不重要」 */
 function dropReason(s: Scored): string {
-  if (!s.onTopic) return "与 AI 主题无关";
+  if (!s.onTopic) return "超出受众范围（AI / 技术 / 独立开发 / 科技产业）";
   if (s.evidence === "rumor") return "未证实（未达高热度或未验证配额已满）";
   if (s.ev.items[0].repeat) return "旧闻，此前已出现过";
   if (s.score < 45) return `分数 ${s.score} < 45`;
@@ -129,7 +129,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `\n采用 ${total} 条，未采用 ${allocation.dropped} 条（分数不足 / 今日重复 / 非 AI 内容 ${allocation.offTopic} 条）`,
+    `\n采用 ${total} 条，未采用 ${allocation.dropped} 条（分数不足 / 今日重复 / 超出受众范围 ${allocation.offTopic} 条）`,
   );
   if (process.argv.includes("--review")) {
     const n = Number(argValue("--review") ?? 20) || 20;
