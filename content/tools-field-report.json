@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-07T01:47:12.692Z",
-  "total": 5,
-  "itemsWithIssues": 2,
+  "generatedAt": "2026-12-07T07:35:37.276Z",
+  "total": 43,
+  "itemsWithIssues": 3,
   "dimensions": [
     {
       "key": "description",
@@ -29,26 +29,17 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 2,
-      "invalidRatio": 40,
-      "invalidSamples": [
-        {
-          "domain": "agentsky.co",
-          "reason": "月访问量为 0 或负数"
-        },
-        {
-          "domain": "wandesk.ai",
-          "reason": "月访问量为 0 或负数"
-        }
-      ]
+      "invalid": 0,
+      "invalidRatio": 0,
+      "invalidSamples": []
     },
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
       "missing": 1,
-      "missingRatio": 20,
+      "missingRatio": 2,
       "missingDomains": [
-        "velozity.ai"
+        "anyword.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -57,9 +48,15 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 5,
+      "missingRatio": 12,
+      "missingDomains": [
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -67,11 +64,14 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 2,
-      "missingRatio": 40,
+      "missing": 5,
+      "missingRatio": 12,
       "missingDomains": [
-        "agentsky.co",
-        "wandesk.ai"
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -80,11 +80,14 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 2,
-      "missingRatio": 40,
+      "missing": 5,
+      "missingRatio": 12,
       "missingDomains": [
-        "agentsky.co",
-        "wandesk.ai"
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -93,14 +96,52 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 5,
+      "missing": 43,
       "missingRatio": 100,
       "missingDomains": [
-        "velozity.ai",
-        "agentsky.co",
-        "simplai.ai",
-        "popcraft.ai",
-        "wandesk.ai"
+        "auphonic.com",
+        "askyourpdf.com",
+        "audo.ai",
+        "attio.com",
+        "artbreeder.com",
+        "artisan.co",
+        "articlefiesta.com",
+        "artflow.ai",
+        "archistar.ai",
+        "alterhq.com",
+        "arcwise.app",
+        "apollo.io",
+        "apify.com",
+        "anyword.com",
+        "alpha-sense.com",
+        "adcreative.ai",
+        "agentops.ai",
+        "aiva.ai",
+        "akool.com",
+        "11x.ai",
+        "coderabbit.ai",
+        "activepieces.com",
+        "2short.ai",
+        "clearscope.io",
+        "cleanvoice.ai",
+        "cockatoo.com",
+        "clipdrop.co",
+        "chatbase.co",
+        "chatboxai.app",
+        "clay.com",
+        "chatexcel.com",
+        "captions.ai",
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "byword.ai",
+        "chanjing.cc",
+        "castmagic.io",
+        "brandmark.io",
+        "browse.ai",
+        "botpress.com",
+        "browserless.io"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -109,9 +150,15 @@
     {
       "key": "observations.competitors",
       "label": "竞品",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 5,
+      "missingRatio": 12,
+      "missingDomains": [
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -119,11 +166,23 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 2,
-      "missingRatio": 40,
+      "missing": 14,
+      "missingRatio": 33,
       "missingDomains": [
-        "agentsky.co",
-        "wandesk.ai"
+        "artisan.co",
+        "artflow.ai",
+        "arcwise.app",
+        "alpha-sense.com",
+        "11x.ai",
+        "clipdrop.co",
+        "chatexcel.com",
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "chanjing.cc",
+        "brandmark.io",
+        "browserless.io"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -132,14 +191,24 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
-      "invalid": 1,
-      "invalidRatio": 20,
+      "missing": 5,
+      "missingRatio": 12,
+      "missingDomains": [
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
+      ],
+      "invalid": 2,
+      "invalidRatio": 5,
       "invalidSamples": [
         {
-          "domain": "wandesk.ai",
+          "domain": "artbreeder.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "chatexcel.com",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -147,9 +216,15 @@
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 5,
+      "missingRatio": 12,
+      "missingDomains": [
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -157,9 +232,15 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 5,
+      "missingRatio": 12,
+      "missingDomains": [
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -167,9 +248,15 @@
     {
       "key": "aiInsight",
       "label": "AI 叙事",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 5,
+      "missingRatio": 12,
+      "missingDomains": [
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -177,22 +264,217 @@
     {
       "key": "performanceInsight",
       "label": "AI 判断",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "missing": 5,
+      "missingRatio": 12,
+      "missingDomains": [
+        "granola.ai",
+        "gravitywrite.com",
+        "greptile.com",
+        "gumloop.com",
+        "browserless.io"
+      ],
+      "invalid": 1,
+      "invalidRatio": 2,
+      "invalidSamples": [
+        {
+          "domain": "askyourpdf.com",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "velozity.ai",
-      "name": "Velozity",
+      "domain": "auphonic.com",
+      "name": "Auphonic",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 975307,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "askyourpdf.com",
+      "name": "Askyourpdf",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 1116,
+      "monthlyVisits": 127733,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "audo.ai",
+      "name": "Audo",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 178228,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "attio.com",
+      "name": "Attio: The CRM for agentic revenue",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1652928,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "artbreeder.com",
+      "name": "Artbreeder",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 274458,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "artisan.co",
+      "name": "Artisan",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 100079,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "articlefiesta.com",
+      "name": "Article Fiesta",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1835,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "artflow.ai",
+      "name": "Artflow AI, 2021 to 2026",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 193479,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "archistar.ai",
+      "name": "Archistar",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 76747,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "alterhq.com",
+      "name": "Alter",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 11743,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "arcwise.app",
+      "name": "Arcwise",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 843,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "apollo.io",
+      "name": "The AI GTM System for Go-to-Market Teams",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 8031960,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "apify.com",
+      "name": "Apify",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4147762,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "anyword.com",
+      "name": "AI Writing That Delivers",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 39295,
       "gapCount": 2,
       "gaps": [
         "trafficMetrics.monthlyVisitsGrowth",
@@ -202,79 +484,443 @@
       "issues": []
     },
     {
-      "domain": "agentsky.co",
-      "name": "Agentsky",
-      "tier": "watch",
+      "domain": "alpha-sense.com",
+      "name": "AlphaSense",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 0,
-      "gapCount": 4,
+      "monthlyVisits": 855521,
+      "gapCount": 2,
       "gaps": [
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "adcreative.ai",
+      "name": "Adcreative",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 402701,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agentops.ai",
+      "name": "AgentOps",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 18925,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "aiva.ai",
+      "name": "AIVA, the AI Music Generation Assistant",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 112849,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "akool.com",
+      "name": "Premium AI Video Suite",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 920608,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "11x.ai",
+      "name": "11x",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 86128,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "coderabbit.ai",
+      "name": "CodeRabbit",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1048880,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "activepieces.com",
+      "name": "Activepieces: unify your team&#x27;s AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 258553,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "2short.ai",
+      "name": "2short.ai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 125440,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "clearscope.io",
+      "name": "Clearscope",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 43202,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "cleanvoice.ai",
+      "name": "Cleanvoice AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 913998,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "cockatoo.com",
+      "name": "AI Transcription: Audio & Video to Text",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 73359,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "clipdrop.co",
+      "name": "Clipdrop",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 456718,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chatbase.co",
+      "name": "Chatbase",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 396383,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chatboxai.app",
+      "name": "Chatboxai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 567170,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "clay.com",
+      "name": "Clay",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 1267465,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chatexcel.com",
+      "name": "元空ChatExcel-AI处理表格数据与生成PPT",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 189973,
+      "gapCount": 2,
+      "gaps": [
         "keywords",
         "pricing"
       ],
       "issueCount": 1,
       "issues": [
         {
-          "key": "trafficMetrics.monthlyVisits",
-          "label": "月访问量",
-          "reason": "月访问量为 0 或负数"
-        }
-      ]
-    },
-    {
-      "domain": "simplai.ai",
-      "name": "SimplAI",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 7624,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "popcraft.ai",
-      "name": "Popcraft",
-      "tier": "core",
-      "stage": "enriched",
-      "monthlyVisits": 25723,
-      "gapCount": 1,
-      "gaps": [
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "wandesk.ai",
-      "name": "Wandesk",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 0,
-      "gapCount": 4,
-      "gaps": [
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 2,
-      "issues": [
-        {
-          "key": "trafficMetrics.monthlyVisits",
-          "label": "月访问量",
-          "reason": "月访问量为 0 或负数"
-        },
-        {
           "key": "pageStructure",
           "label": "页面结构",
           "reason": "页面结构缺 H1"
         }
       ]
+    },
+    {
+      "domain": "captions.ai",
+      "name": "Captions",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 698558,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "granola.ai",
+      "name": "Granola",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 2940965,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gravitywrite.com",
+      "name": "Gravitywrite",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 197536,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "greptile.com",
+      "name": "AI Code Review",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 316411,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gumloop.com",
+      "name": "Gumloop",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 379557,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "byword.ai",
+      "name": "Byword",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 23055,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chanjing.cc",
+      "name": "蝉镜AI",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 100195,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "castmagic.io",
+      "name": "Castmagic",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 182879,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "brandmark.io",
+      "name": "Brandmark Logo Maker",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 350465,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "browse.ai",
+      "name": "Browse",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 166260,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "botpress.com",
+      "name": "AI Agent Platform for Customer Support",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 251200,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "browserless.io",
+      "name": "The Browser Your AI Agents Run On",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 185543,
+      "gapCount": 11,
+      "gaps": [
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
     }
   ]
 }
