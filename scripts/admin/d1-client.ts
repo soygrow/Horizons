@@ -187,7 +187,12 @@ function explainD1Error(body: string): string {
   try {
     const j = JSON.parse(body) as { errors?: { code?: number; message?: string }[] };
     const err = j.errors?.[0];
-    if (err?.code === 7500) {
+    /*
+     * code 7500 同时被「额度用尽」和一部分 SQLite 错误占着
+     * （实测 `too many terms in compound SELECT` 也是 7500），
+     * 所以必须再看文案，否则 SQL 写错了会被报成「额度用尽」，排查方向直接跑偏。
+     */
+    if (err?.code === 7500 && /write limit|exceeded/i.test(err.message ?? "")) {
       return (
         "D1 每日写入行数已用尽（免费计划 10 万行/天，UTC 零点重置）：写库被拒，" +
         "页面会停在上一次。北京时间 08:00 之后重跑，或升级 Workers Paid 解除日上限"
