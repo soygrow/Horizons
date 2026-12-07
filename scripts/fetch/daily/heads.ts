@@ -19,11 +19,17 @@
  *
  * 数据来源：本地有 `content/digest/<date>.json` 就读它，否则读 D1 的
  * digest_issues（CI 里期文件不入库，只有 D1 有）。
+ *
+ * 手机上看的东西要能直接转发，所以这里做两道清洗：
+ *   - 去掉模型分类前缀（「模型发布｜」「商业动态｜」），那段标签对读者没信息量
+ *   - 仍是英文的标题过一遍 LLM 翻成中文（降级模板稿会留下英文原标题）；
+ *     没配 LLM 或调用失败就保留原文，不影响推送
  */
 import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createD1Client, d1Configured } from "../../admin/d1-client";
+import { chatJSON, hasLLM, llmModel } from "../sources/llm";
 import type { Digest, DigestItem, ModuleKey } from "./types";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -67,15 +73,89 @@ function dateLabel(date: string): string {
   return `${Number(m)}月${Number(d)}日`;
 }
 
+/**
+ * 降级模板稿的标题形如「模型发布｜OpenAI …」：前半截是模型自己打的分类，
+ * 模块标题已经把归属讲清楚了，转发时这段标签只是噪音。
+ *
+ * 只削已知的分类标签，或形如「XX 动态 / XX 发布」的短前缀 ——
+ * 标题里正常用的全角竖线（如「实测｜三个开源工具」）不动。
+ */
+const CATEGORY_LABELS = [
+  "模型发布",
+  "商业动态",
+  "生钱之道",
+  "AI 智能体",
+  "产品上线",
+  "开源项目",
+  "AI 编程工具",
+  "AI 动态",
+];
+
+function stripLabel(headline: string): string {
+  const m = /^(.{1,10})｜\s*(.+)$/.exec(headline);
+  if (!m) return headline;
+  const [, prefix, rest] = m;
+  const known = CATEGORY_LABELS.includes(prefix) || /动态|发布|上线|开源|工具|智能体|之道|机会/.test(prefix);
+  return known && rest.trim().length >= 6 ? rest.trim() : headline;
+}
+
 function headlineOf(item: DigestItem): string {
-  return (item.headline || item.title || "").trim();
+  return stripLabel((item.headline || item.title || "").trim());
+}
+
+/** 一个标题是否仍是英文（中文字太少、拉丁字母够多） */
+function needsZh(title: string): boolean {
+  const cjk = (title.match(/[\u4e00-\u9fa5]/g) ?? []).length;
+  const latin = (title.match(/[A-Za-z]/g) ?? []).length;
+  return cjk < 6 && latin >= 12;
+}
+
+/**
+ * 批量翻译：一条请求翻完所有英文标题，按顺序返回。
+ *
+ * 标题之间没有上下文依赖，逐条请求既慢又费钱；失败就原样返回，
+ * 宁可看到英文，也不要因为翻译挂了就整条推送失败。
+ */
+async function translateTitles(titles: string[]): Promise<string[]> {
+  if (!titles.length || !hasLLM()) return titles;
+  try {
+    const out = await chatJSON<unknown>(
+      "你是科技媒体的中文编辑。把用户给的英文标题逐条译成简洁的简体中文标题：" +
+        "保留公司名、产品名、模型名、人名的原文（如 OpenAI、Gemini 4、geohot），" +
+        "不要加引号、不要补充原文没有的信息、不要按自己的判断改写事实。" +
+        '只输出 {"titles":["…"]} 形式的 JSON，数组长度与顺序和输入完全一致，不要任何解释。',
+      JSON.stringify(titles),
+      Math.min(4000, 300 + titles.length * 200),
+      0.2,
+    );
+    const arr = Array.isArray(out)
+      ? out
+      : Array.isArray((out as { titles?: unknown })?.titles)
+        ? ((out as { titles: unknown[] }).titles as unknown[])
+        : null;
+    if (!arr || arr.length !== titles.length) {
+      console.warn(`[heads] 翻译返回条数不对（${arr?.length ?? 0}/${titles.length}），保留原文`);
+      return titles;
+    }
+    return titles.map((t, i) => {
+      const zh = typeof arr[i] === "string" ? (arr[i] as string).trim() : "";
+      return zh || t;
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.warn(`[heads] 翻译失败，保留原文：${msg}`);
+    return titles;
+  }
 }
 
 /**
  * 排版：日期 + 总数打头，模块分段，序号全程连续 ——
  * 转发出去后对方说「第 23 条」就能对上，不用再报模块名。
+ *
+ * `zh` 是「原文 → 中文」的映射，由 translateTitles 在推送前准备好；
+ * 不传就按原样输出（本地预览不联网也能看排版）。
  */
-export function buildText(issue: Digest): string {
+export function buildText(issue: Digest, zh?: Map<string, string>): string {
   const blocks: string[] = [];
   let n = 0;
   let total = 0;
@@ -91,12 +171,25 @@ export function buildText(issue: Digest): string {
 
   for (const { label, items } of sections) {
     if (!items.length) continue;
-    const lines = items.map((h) => `${++n}. ${h}`);
+    const lines = items.map((h) => `${++n}. ${(zh?.get(h) ?? h)}`);
     blocks.push(`【${label}】${items.length} 条\n${lines.join("\n")}`);
   }
 
   const head = `📰 每日情报 · ${dateLabel(issue.date)}（共 ${total} 条）`;
   return [head, ...blocks].join("\n\n");
+}
+
+/** 当前会进正文的全部标题（已去前缀、已去重），翻译只针对这一批 */
+export function titlesOf(issue: Digest): string[] {
+  const out = new Set<string>();
+  for (const { key } of MODULES) {
+    for (const it of issue.modules.find((m) => m.key === key)?.items ?? []) {
+      if (it.status === "discarded") continue;
+      const h = headlineOf(it);
+      if (h) out.add(h);
+    }
+  }
+  return [...out];
 }
 
 /** 按字节切分：企微单条 2048 字节，留出头部与余量 */
@@ -166,7 +259,27 @@ async function main(): Promise<void> {
     throw new Error(`没有找到 ${date} 这一期：本地与 D1 都没有`);
   }
 
-  const text = buildText(issue);
+  // 只翻仍带大量英文的那些；已经是中文的标题一个 token 都不花
+  const english = titlesOf(issue).filter(needsZh);
+  const zh = new Map<string, string>();
+  if (english.length) {
+    if (!hasLLM()) {
+      console.warn(`[heads] ${english.length} 条英文标题未翻译（没配 LLM_API_KEY）`);
+    } else {
+      const translated = await translateTitles(english);
+      english.forEach((t, i) => {
+        if (translated[i] && translated[i] !== t) zh.set(t, translated[i]);
+      });
+      // 只报真的换掉了多少条：翻译整体失败时 translateTitles 原样返回，
+      // 这里若报「已译」就会掩盖问题
+      if (zh.size) console.log(`[heads] ${zh.size}/${english.length} 条英文标题已译为中文（${llmModel()}）`);
+      if (zh.size < english.length) {
+        console.warn(`[heads] 其余 ${english.length - zh.size} 条保留英文原文`);
+      }
+    }
+  }
+
+  const text = buildText(issue, zh);
   console.log(text);
 
   if (process.argv.includes("--post")) {

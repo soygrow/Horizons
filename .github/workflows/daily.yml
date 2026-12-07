@@ -164,6 +164,8 @@ jobs:
       # 钉钉选「加签」安全设置时，另配 DIGEST_WEBHOOK_SECRET（机器人密钥）；
       # 选「自定义关键词」则留空，关键词填「每日情报」即可。
       # 没配 DIGEST_WEBHOOK 时静默跳过，不影响出稿链路。
+      # LLM_* 只为把残留的英文标题译成中文（降级模板稿会有），
+      # 同一个网关同样走 TRENDS_PROXY 出口；没配就保留英文，推送照发。
       - name: 推送标题速览
         if: env.MODE == 'all' || env.MODE == 'compose'
         env:
@@ -172,6 +174,10 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           DIGEST_WEBHOOK: ${{ secrets.DIGEST_WEBHOOK }}
           DIGEST_WEBHOOK_SECRET: ${{ secrets.DIGEST_WEBHOOK_SECRET }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: |
           if [ -z "$DIGEST_WEBHOOK" ]; then
             echo "未配置 DIGEST_WEBHOOK，跳过推送"
