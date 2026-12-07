@@ -84,12 +84,24 @@ function chart(points: SignalPoint[]): string {
 
   const values = points.map((p) => p.signal);
   const max = Math.max(...values, 0);
-  // 全平时给一个固定跨度，避免除以 0；顶部留 12% 空间给圆点
-  const top = max > 0 ? max * 1.12 : 1;
+  const min = Math.min(...values, max);
+
+  /*
+   * y 轴按区间缩放，不从 0 起。
+   *
+   * 卡片宽 300px、只有 3 个点，若从 0 起，Suno 这种 11.9M → 12.1M → 12.3M
+   * 会画成一条贴顶的直线（变化 3%，肉眼为零），图就白画了；绝对量级已经由
+   * 顶部那行大字给出，这里的职责只有「往上走还是往下走」。
+   * 为避免缩放造成误读，曲线下方固定标注「纵轴按区间缩放」。
+   */
+  const span = max - min;
+  const pad = span > 0 ? span * 0.25 : Math.max(max * 0.08, 1);
+  const top = max + pad;
+  const bottom = Math.max(0, min - pad);
 
   const x = (i: number) =>
     PAD.left + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
-  const y = (v: number) => PAD.top + (1 - v / top) * innerH;
+  const y = (v: number) => PAD.top + (1 - (v - bottom) / (top - bottom)) * innerH;
   const baseY = PAD.top + innerH;
 
   const line = points
@@ -142,6 +154,19 @@ function render(host: HTMLElement, data: SignalPayload): void {
     return;
   }
 
+  /*
+   * 信号为 0 的站是真的在榜（规模榜按访问量也能排进去），但没测到任何收款入口。
+   * 这种情况不能画成「0 美元/月 + 一条贴底的线」—— 那看着像「确认零收入」，
+   * 而我们知道的只是「没抓到」，两者对读者的判断完全相反。
+   */
+  if ((data.signal as number) <= 0) {
+    host.innerHTML = `
+      <p class="mt-1 text-sm leading-relaxed text-ink-muted">
+        已进收入信号榜${data.tier ? `（${esc(data.tier)} 档）` : ""}，但公开页面还没测到可验证的收款信号。
+      </p>`;
+    return;
+  }
+
   const signal = data.signal as number;
   const tierText = data.tier ? `${data.tier} 档` : "";
   const mom = momLabel(data.mom);
@@ -162,7 +187,12 @@ function render(host: HTMLElement, data: SignalPayload): void {
       }
       <div data-rs-tip
            class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface px-2 py-1 text-[11px] leading-tight opacity-0 shadow-sm transition-opacity duration-100"></div>
-    </div>`;
+    </div>
+    ${
+      history.length >= 2
+        ? `<p class="mt-0.5 text-[10px] text-ink-muted">纵轴按区间缩放 · 悬停看各月信号</p>`
+        : ""
+    }`;
 }
 
 function bindHover(host: HTMLElement, points: SignalPoint[]): void {
