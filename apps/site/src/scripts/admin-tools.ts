@@ -518,7 +518,9 @@ function renderRevive(data: ReviveResp, opts: { keepJob?: boolean } = {}): void 
   const jobLine = describeReviveJob(reviveState.job);
   $("tools-revive-meta").textContent =
     `拒绝池 ${data.total} 条 · 其中可重查 ${data.trafficTotal} 条（含从未采集的占位行）· 快照月份 ${data.period}` +
-    (jobLine ? ` · ${jobLine}` : "");
+    (jobLine ? ` · ${jobLine}` : "") +
+    // 这里只解决「重查」，浏览/放回是「拒绝」页签的事，说清楚免得来回找
+    " · 完整列表在「拒绝」页签";
 
   /*
    * 勾选只保留仍然存在的域名：别人刚审核/发布掉的，这次提交会被服务端拒掉。

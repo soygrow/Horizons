@@ -674,9 +674,12 @@ function bind(): void {
         .forEach((b) => b.dataset.active = String(b === btn));
       $("tools-view-fetch").hidden = view !== "fetch";
       $("tools-view-listed").hidden = view !== "listed";
+      $("tools-view-rejected").hidden = view !== "rejected";
       $("tools-view-blacklist").hidden = view !== "blacklist";
       if (view === "listed") void refreshAll();
       if (view === "blacklist") void loadBlacklist();
+      // 每次切进来都重拉：别的地方刚拒/刚放回的条目，缓存里那份已经不准了
+      if (view === "rejected") void loadRejected();
     });
   });
 
@@ -700,6 +703,54 @@ function bind(): void {
     const key = (event.target as HTMLElement).closest<HTMLElement>("[data-blacklist-release]")
       ?.dataset.blacklistRelease;
     if (key) void releaseBlacklist(key);
+  });
+
+  /* ---- 拒绝列表 ---- */
+  $("tools-rejected-search").addEventListener(
+    "input",
+    debounce(() => {
+      rejectedState.q = ($("tools-rejected-search") as HTMLInputElement).value.trim();
+      rejectedState.page = 1;
+      rejectedState.picked.clear();
+      void loadRejected();
+    }, 200),
+  );
+
+  $("tools-rejected-select-all").addEventListener("change", (event) => {
+    const all = (event.target as HTMLInputElement).checked;
+    for (const r of rejectedState.items) {
+      if (all) rejectedState.picked.add(r.domain);
+      else rejectedState.picked.delete(r.domain);
+    }
+    renderRejected();
+  });
+
+  // 行内勾选是动态渲染的，统一走事件委托
+  $("tools-rejected-body").addEventListener("change", (event) => {
+    const box = (event.target as HTMLElement).closest<HTMLInputElement>("[data-rejected-select]");
+    const domain = box?.dataset.rejectedSelect;
+    if (!box || !domain) return;
+    if (box.checked) rejectedState.picked.add(domain);
+    else rejectedState.picked.delete(domain);
+    syncRejectedControls();
+  });
+
+  $("tools-rejected-body").addEventListener("click", (event) => {
+    const domain = (event.target as HTMLElement).closest<HTMLElement>("[data-rejected-restore]")
+      ?.dataset.rejectedRestore;
+    if (domain) void restoreRejected([domain]);
+  });
+
+  $("tools-rejected-pager").addEventListener("click", (event) => {
+    const btn = (event.target as HTMLElement).closest<HTMLElement>("[data-rejected-page]");
+    const page = Number(btn?.dataset.rejectedPage);
+    if (!btn || !Number.isFinite(page) || page < 1) return;
+    rejectedState.page = page;
+    void loadRejected();
+  });
+
+  $("tools-rejected-restore").addEventListener("click", () => {
+    void restoreRejected([...rejectedState.picked]);
   });
 
   $("tools-listed-status").addEventListener("change", () => {
@@ -1095,6 +1146,187 @@ async function delistDomains(domains: string[]): Promise<void> {
     window.alert(`下榜失败：${e instanceof Error ? e.message : String(e)}`);
   } finally {
     btn.disabled = state.picked.size === 0;
+  }
+}
+
+/* ------------------------------ 拒绝列表 ------------------------------ */
+
+/**
+ * 拒绝列表的一行。
+ *
+ * 与「拒绝池重查」同一个来源（GET /tools/rejected），只取用得上的字段：
+ * 这个页签回答的是「哪些被拒了、要不要放回去」，不看重查次数和快照月份。
+ */
+interface RejectedRow {
+  domain: string;
+  name: string;
+  url: string | null;
+  description: string | null;
+  monthlyVisits: number | null;
+  tier: string | null;
+  reason: string | null;
+  kind: string;
+  updatedAt: number;
+  /** 只有 item_key 的占位行：从来没被采集过 */
+  untouched?: boolean;
+}
+
+const REJECTED_PAGE_SIZE = 50;
+
+const rejectedState = {
+  page: 1,
+  q: "",
+  total: 0,
+  items: [] as RejectedRow[],
+  picked: new Set<string>(),
+  /** 请求序号：搜索框连续输入时丢掉过期响应，否则慢的那次会把新结果盖回去 */
+  seq: 0,
+};
+
+async function loadRejected(): Promise<void> {
+  const body = $("tools-rejected-body");
+  const meta = $("tools-rejected-meta");
+  const seq = ++rejectedState.seq;
+  meta.textContent = "正在读取…";
+
+  const params = new URLSearchParams({
+    page: String(rejectedState.page),
+    pageSize: String(REJECTED_PAGE_SIZE),
+    // 刚被拒的排前面：会来这个页签，多半是「刚才拒错了想捞回来」
+    sort: "newest",
+  });
+  if (rejectedState.q) params.set("q", rejectedState.q);
+
+  try {
+    const resp = await apiGet<{ total: number; items: RejectedRow[] }>(
+      `/tools/rejected?${params.toString()}`,
+    );
+    // 晚到的旧响应：直接扔掉，别把新一页的数据覆盖掉
+    if (seq !== rejectedState.seq) return;
+
+    rejectedState.total = resp.total;
+    rejectedState.items = resp.items;
+    // 勾选只保留当前页还存在的：放回或别人处理掉的不能继续算在「放回 N 个」里
+    const visible = new Set(resp.items.map((r) => r.domain));
+    for (const d of [...rejectedState.picked]) if (!visible.has(d)) rejectedState.picked.delete(d);
+
+    meta.textContent = resp.total
+      ? `共 ${resp.total} 条被拒：放回只退回「待发布候选 · 已确认」，不重新采集`
+      : rejectedState.q
+        ? "没有匹配的条目"
+        : "拒绝列表是空的：审核时点过「拒绝」的条目会出现在这里";
+    renderRejected();
+  } catch (e) {
+    meta.textContent = "读取失败";
+    body.innerHTML = `<tr><td colspan="7" class="px-3 py-8 text-center text-danger">${esc(
+      e instanceof Error ? e.message : String(e),
+    )}</td></tr>`;
+  }
+}
+
+function renderRejected(): void {
+  const body = $("tools-rejected-body");
+  const rows = rejectedState.items;
+
+  if (rows.length === 0) {
+    body.innerHTML = `<tr><td colspan="7" class="px-3 py-8 text-center text-ink-muted">没有符合条件的条目</td></tr>`;
+  } else {
+    body.innerHTML = rows
+      .map((r) => {
+        const checked = rejectedState.picked.has(r.domain) ? " checked" : "";
+        const shown = (r.url ?? `https://${r.domain}`).replace(/^https?:\/\//, "").replace(/\/$/, "");
+        const untouched = r.untouched
+          ? `<span class="ml-1 rounded bg-surface-2 px-1 py-0.5 text-[10px] text-ink-muted" title="库里只有域名，从没采到过卡片：放回后会按待富化处理">未采集</span>`
+          : "";
+        return `<tr class="align-top">
+          <td class="px-3 py-2.5">
+            <input type="checkbox" data-rejected-select="${esc(r.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked} aria-label="选择 ${esc(r.name)}" />
+          </td>
+          <td class="px-3 py-2.5">
+            <div class="max-w-[210px] truncate font-medium">${esc(r.name)}</div>
+            ${
+              r.description
+                ? `<div class="mt-0.5 max-w-[210px] truncate text-[11px] text-ink-muted" title="${esc(r.description)}">${esc(r.description)}</div>`
+                : ""
+            }
+          </td>
+          <td class="px-3 py-2.5">
+            <a href="${esc(r.url ?? `https://${r.domain}`)}" target="_blank" rel="noopener"
+               class="block max-w-[190px] truncate text-primary hover:underline"
+               title="${esc(r.url ?? r.domain)}">${esc(shown)}</a>
+            ${untouched}
+          </td>
+          <td class="px-3 py-2.5">
+            <div class="max-w-[260px] truncate text-[11px] text-ink-muted" title="${esc(r.reason ?? "")}">${esc(r.reason ?? "—")}</div>
+          </td>
+          <td class="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-ink-secondary">${fmtVisits(r.monthlyVisits)}</td>
+          <td class="whitespace-nowrap px-3 py-2.5 text-ink-muted">${esc(fmtTime(r.updatedAt))}</td>
+          <td class="whitespace-nowrap px-3 py-2.5">
+            <button type="button" data-rejected-restore="${esc(r.domain)}"
+                    class="rounded-md border border-border px-2 py-1 text-[11px] text-ink-secondary transition hover:border-border-strong hover:bg-surface-2 hover:text-ink"
+                    title="不重新采集，直接退回「待发布候选 · 已确认」，之后可被富化">放回待富化</button>
+          </td>
+        </tr>`;
+      })
+      .join("");
+  }
+
+  const selectAll = $<HTMLInputElement>("tools-rejected-select-all");
+  selectAll.checked = rows.length > 0 && rows.every((r) => rejectedState.picked.has(r.domain));
+  selectAll.disabled = rows.length === 0;
+
+  const pages = Math.max(1, Math.ceil(rejectedState.total / REJECTED_PAGE_SIZE));
+  $("tools-rejected-pager").innerHTML = `<span>第 ${rejectedState.page} / ${pages} 页 · 共 ${rejectedState.total} 条</span>
+      <span class="flex gap-3">
+        <button type="button" data-rejected-page="${rejectedState.page - 1}" ${
+          rejectedState.page <= 1
+            ? 'class="cursor-not-allowed opacity-40" disabled'
+            : 'class="text-primary hover:underline"'
+        }>上一页</button>
+        <button type="button" data-rejected-page="${rejectedState.page + 1}" ${
+          rejectedState.page >= pages
+            ? 'class="cursor-not-allowed opacity-40" disabled'
+            : 'class="text-primary hover:underline"'
+        }>下一页</button>
+      </span>`;
+
+  syncRejectedControls();
+}
+
+/** 批量按钮的文案就是勾选数：点之前就知道会动几条 */
+function syncRejectedControls(): void {
+  const btn = $<HTMLButtonElement>("tools-rejected-restore");
+  const n = rejectedState.picked.size;
+  btn.textContent = n ? `放回待富化 ${n} 个` : "放回待富化";
+  btn.disabled = n === 0;
+}
+
+/**
+ * 放回待富化：只改 board_items.status（rejected → approved）。
+ *
+ * 不派发任何任务、不花钱 —— 富化本身就是人工点「开始富化」才跑，
+ * 所以这里也没有「已提交，等 20 分钟」那套话术。
+ */
+async function restoreRejected(domains: string[]): Promise<void> {
+  if (domains.length === 0) return;
+  const btn = $<HTMLButtonElement>("tools-rejected-restore");
+  btn.disabled = true;
+  btn.textContent = "放回中…";
+  try {
+    const resp = await apiPost<{ changed: number; skipped: number }>("/tools/rejected/restore", {
+      domains,
+    });
+    for (const d of domains) rejectedState.picked.delete(d);
+    window.alert(
+      `已放回待富化 ${resp.changed} 个` +
+        (resp.skipped > 0 ? `，${resp.skipped} 个已不在拒绝列表里（可能刚被处理过）` : "") +
+        "。\n\n它们现在在「数据抓取 → 待发布候选」的「已确认」里，点「开始富化」才会真正跑。",
+    );
+    await loadRejected();
+  } catch (e) {
+    window.alert(`放回失败：${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    syncRejectedControls();
   }
 }
 

@@ -808,6 +808,9 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 class="ml-1 hidden rounded-full bg-danger-soft px-1.5 py-0.5 text-[10px] font-semibold text-danger"
               ></span>
             </button>
+            <button type="button" data-tools-view="rejected" class="admin-subtab">
+              拒绝
+            </button>
             <button type="button" data-tools-view="blacklist" class="admin-subtab">
               黑名单
             </button>
@@ -1316,6 +1319,66 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                     下一页
                   </button>
                 </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- 拒绝：审核时被判死的条目。与黑名单不同 —— 拒绝只代表这次不上榜，
+               采集链路仍会周期性重查；这里可以逐条或批量放回「待富化」。 -->
+          <div id="tools-view-rejected" hidden class="space-y-4">
+            <article class="rounded-2xl border border-border bg-surface">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+                <div>
+                  <h2 class="text-sm font-semibold">拒绝列表</h2>
+                  <p id="tools-rejected-meta" class="mt-1 text-xs text-ink-muted">正在读取…</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input
+                    id="tools-rejected-search"
+                    type="search"
+                    placeholder="搜索名称或域名"
+                    class="w-44 rounded-lg border border-border bg-surface px-2 py-1.5 text-xs outline-none focus:border-primary"
+                  />
+                  <button
+                    id="tools-rejected-restore"
+                    type="button"
+                    disabled
+                    class="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    放回待富化
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[920px] text-xs">
+                  <thead class="border-b border-border bg-surface-2/30 text-left text-ink-muted">
+                    <tr>
+                      <th class="w-8 px-3 py-2.5">
+                        <input
+                          id="tools-rejected-select-all"
+                          type="checkbox"
+                          class="h-3.5 w-3.5 rounded border-border"
+                          aria-label="全选当前页"
+                        />
+                      </th>
+                      <th class="w-52 px-3 py-2.5 font-medium">工具站名称</th>
+                      <th class="w-48 px-3 py-2.5 font-medium">域名</th>
+                      <th class="px-3 py-2.5 font-medium">当初判定</th>
+                      <th class="w-24 px-3 py-2.5 text-right font-medium">月访问</th>
+                      <th class="w-32 px-3 py-2.5 font-medium">最近更新</th>
+                      <th class="w-28 px-3 py-2.5 font-medium">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tools-rejected-body" class="divide-y divide-border/70"></tbody>
+                </table>
+              </div>
+              <div
+                id="tools-rejected-pager"
+                class="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-ink-muted"
+              ></div>
+              <div class="border-t border-border p-4 text-xs leading-relaxed text-ink-muted">
+                放回只把条目退回「待发布候选 · 已确认」，不重新采集、不重新判定；之后点「开始富化」才会真正跑。
+                想验证是不是流量查不出来被误杀，去「数据抓取」里的「拒绝池重查」。
               </div>
             </article>
           </div>

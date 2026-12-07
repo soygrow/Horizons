@@ -756,6 +756,58 @@ tools.get("/rejected", async (c) => {
   });
 });
 
+/**
+ * 拒绝 → 待富化：把拒绝列表里的条目直接放回富化队列。
+ *
+ * 与「重查」是两条出口，别混：
+ *   - 重查：花钱买一次流量，够线才自动放回「待确认」，用来救「其实是 vortex 查不到」的误杀；
+ *   - 放回（这里）：不花钱、不重采，只把 status 从 rejected 改回 approved，
+ *     条目立刻出现在「待发布候选」的「已确认」里，下次点「开始富化」就会被挑走。
+ *
+ * 不复用 /staging/approve：那条路对任意状态都生效，而拒绝列表随时可能过期，
+ * 拿旧名单点一下不该把正在富化、已发布的条目打回 approved。所以这里把
+ * status='rejected' 写进 WHERE，只有真的还在拒绝池里的才会被改。
+ */
+tools.post("/rejected/restore", async (c) => {
+  let body: { domains?: unknown };
+  try {
+    body = (await c.req.json()) as { domains?: unknown };
+  } catch {
+    return c.json({ error: "invalid_json" }, 400);
+  }
+
+  const raw = Array.isArray(body.domains) ? body.domains : [body.domains];
+  const domains = raw
+    .filter((d): d is string => typeof d === "string" && d.length > 0)
+    .map((d) => d.toLowerCase())
+    .slice(0, 200);
+  if (domains.length === 0) return c.json({ error: "empty_domains" }, 400);
+
+  const holes = domains.map(() => "?").join(",");
+  const now = Date.now();
+  const res = await c.env.DB.prepare(
+    `UPDATE board_items SET status = 'approved', updated_at = ?
+      WHERE board = 'tools' AND status = 'rejected' AND item_key IN (${holes})`,
+  )
+    .bind(now, ...domains)
+    .run();
+  const changed = res.meta.changes ?? 0;
+  if (changed === 0) {
+    return c.json({ error: "not_in_rejected_pool", domains }, 400);
+  }
+
+  const counts = await countWorkspaceStatuses(c.env.DB, "tools");
+  const countOf = (s: string): number =>
+    (counts.byKindStatus.get(`new|${s}`) ?? 0) + (counts.byKindStatus.get(`refresh|${s}`) ?? 0);
+  return c.json({
+    ok: true,
+    changed,
+    skipped: domains.length - changed,
+    rejected: countOf("rejected"),
+    approved: countOf("approved"),
+  });
+});
+
 tools.post("/jobs", async (c) => {
   const cfg = ghConfig(c.env);
   if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 503);
