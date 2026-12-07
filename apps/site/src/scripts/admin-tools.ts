@@ -885,6 +885,60 @@ function parseDomainsInput(): string[] {
   return out;
 }
 
+/** 提交时服务端回来的重复预检，字段与 apps/api 的 DedupeReport 对应 */
+interface DedupeReport {
+  published: string[];
+  pooled: { domain: string; status: string }[];
+  blacklisted: string[];
+  filtered: number;
+  accepted: string[];
+}
+
+/** 候选池状态的中文名，与列表里的徽章同口径 */
+const POOL_STATUS_TEXT: Record<string, string> = {
+  candidate: "待确认",
+  approved: "待富化",
+  enriching: "富化中",
+  enriched: "可发榜",
+  enrich_failed: "富化失败",
+  publishing: "发布中",
+  publish_failed: "发布失败",
+  published: "发布成功待清理",
+  discarded: "已丢弃",
+};
+
+/**
+ * 把「过滤了几个、分别是为什么」写到表单下面。
+ *
+ * 不用 alert：一次最多 50 个域名，弹窗既看不完也复制不走；而且这不算失败 ——
+ * 提交本身是成功的，只是少采了几个。真正一个都没派发时才额外说明一句。
+ */
+function renderFetchDedupe(dedupe: DedupeReport | null | undefined): void {
+  const note = $<HTMLParagraphElement>("tools-fetch-note");
+  if (!note) return;
+  if (!dedupe || dedupe.filtered === 0) {
+    note.classList.add("hidden");
+    note.textContent = "";
+    return;
+  }
+  const brief = (list: string[]): string =>
+    list.length > 6 ? `${list.slice(0, 6).join("、")} 等 ${list.length} 个` : list.join("、");
+  const parts: string[] = [];
+  if (dedupe.published.length) parts.push(`已在线上榜单：${brief(dedupe.published)}`);
+  if (dedupe.pooled.length) {
+    parts.push(
+      `已在候选池：${brief(
+        dedupe.pooled.map((p) => `${p.domain}（${POOL_STATUS_TEXT[p.status] ?? p.status}）`),
+      )}`,
+    );
+  }
+  if (dedupe.blacklisted.length) parts.push(`黑名单：${brief(dedupe.blacklisted)}`);
+  note.textContent =
+    `已过滤 ${dedupe.filtered} 个重复，实际采集 ${dedupe.accepted.length} 个 —— ${parts.join("；")}` +
+    (dedupe.accepted.length === 0 ? "。全部重复，未派发采集任务。" : "");
+  note.classList.remove("hidden");
+}
+
 /* ---------------------- Topic 检索（PH 的 slug 下拉） ---------------------- */
 
 interface PhTopic {
@@ -1018,6 +1072,8 @@ function mountTopicPicker(): void {
 function updateFetchEstimate(): void {
   const domains = parseDomainsInput();
   const manual = domains.length > 0;
+  // 名单一改，上一轮提交的「过滤了哪几个」就过期了，先收起来
+  renderFetchDedupe(null);
   // 指定网站模式下数量/排序/topic 都不参与：禁用而不是清零，
   // 这样清空输入框就能立刻回到原来的选择
   for (const id of ["tools-fetch-count", "tools-fetch-order", "tools-fetch-topic"]) {
@@ -1990,16 +2046,21 @@ function bind(): void {
     btn.disabled = true;
     btn.textContent = "提交中…";
     try {
-      await apiPost("/tools/jobs", {
-        count,
-        order,
-        topic,
-        days,
-        enrich,
-        ...(domains.length ? { domains } : {}),
-      });
-      btn.textContent = "已提交";
-      void loadJobs();
+      const res = await apiPost<{ job: { id: string } | null; dedupe?: DedupeReport | null }>(
+        "/tools/jobs",
+        {
+          count,
+          order,
+          topic,
+          days,
+          enrich,
+          ...(domains.length ? { domains } : {}),
+        },
+      );
+      // 服务端在派发前会剔掉线上已有 / 候选池已审 / 拉黑的域名，这里把结果摊开
+      renderFetchDedupe(res.dedupe);
+      btn.textContent = res.job ? "已提交" : "未派发";
+      if (res.job) void loadJobs();
       window.setTimeout(() => {
         btn.disabled = false;
         btn.textContent = "开始抓取";

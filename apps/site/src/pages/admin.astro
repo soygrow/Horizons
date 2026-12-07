@@ -922,6 +922,12 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 名字与简介取自站点首页；判定规则与常规抓取一致——大厂主站、平台域名、无流量且无热度仍会被拒。
               </span>
             </label>
+            <!-- 提交时的重复预检结果：服务端过滤掉「线上已有 / 候选池已审 / 拉黑」的域名后
+                 在这里逐条说清楚，否则一次提交看起来成功了，实际一个都没采。 -->
+            <p
+              id="tools-fetch-note"
+              class="mx-4 mb-3 hidden rounded-lg bg-accent-soft px-3 py-2 text-[11px] leading-relaxed text-ink-secondary"
+            ></p>
             <p id="tools-fetch-estimate" class="px-4 pb-4 text-[11px] leading-relaxed text-ink-muted">—</p>
           </article>
 

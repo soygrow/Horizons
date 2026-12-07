@@ -178,6 +178,109 @@ async function pickReviveCandidates(env: Env, limit: number): Promise<string[]> 
   return (results ?? []).map((r) => r.item_key);
 }
 
+/**
+ * 提交时的重复预检结果。
+ *
+ * 三类跳过的理由与采集脚本 fetch-staging.ts 的 `blocked` 一一对应，
+ * 前端靠它把「过滤了 7 个」拆成具体的域名与原因。
+ */
+interface DedupeReport {
+  /** 当前线上版本里已有（board_listed） */
+  published: string[];
+  /** 候选池里已有且状态不是 rejected */
+  pooled: { domain: string; status: string }[];
+  /** 库里的黑名单（tool_exclusions.kind = 'blacklisted'） */
+  blacklisted: string[];
+  /** 被过滤掉的条数，= 提交数 - accepted.length */
+  filtered: number;
+  /** 真正会派发出去的域名 */
+  accepted: string[];
+}
+
+/**
+ * 指定网站的重复预检。
+ *
+ * 采集脚本跑起来之后本来也会按「线上 + 候选池 + 黑名单」过滤一遍，但那是异步的：
+ * 后台点完提交只能看到任务在转，要等 GitHub Action 的日志才知道「贴的 10 个里
+ * 有 7 个早就有了」。这里把同一套判断搬到提交路径上，当场告诉人过滤了什么。
+ *
+ * 三处口径必须和脚本一致，否则会出现「后台说重复、采集照采」的自相矛盾：
+ *   - 线上：board_listed 的当前版本（与 hydrate-tools.readListedTools 同源）
+ *   - 候选池：board_items 全量；但 rejected 放行 —— 人工点名就是明确的重新评估意图
+ *   - 黑名单：tool_exclusions 里的 blacklisted（代码内的 isExcludedHost 仍由脚本兜底）
+ *
+ * 查询失败降级成「没查到重复」并告警：预检是提示，不该变成提交的单点故障。
+ */
+async function checkKnownDomains(env: Env, domains: string[]): Promise<DedupeReport> {
+  const holes = domains.map(() => "?").join(",");
+  try {
+    const [listed, pool, black] = await Promise.all([
+      // 索引以 version 打头，条件顺序跟着走，避免退化成全表扫描
+      env.DB.prepare(
+        `SELECT item_key FROM board_listed
+          WHERE version = (SELECT val FROM app_config WHERE key = 'config.current_version')
+            AND board = 'tools' AND item_key IN (${holes})`,
+      )
+        .bind(...domains)
+        .all<{ item_key: string }>(),
+      env.DB.prepare(
+        `SELECT item_key, status FROM board_items WHERE board = 'tools' AND item_key IN (${holes})`,
+      )
+        .bind(...domains)
+        .all<{ item_key: string; status: string }>(),
+      env.DB.prepare(
+        `SELECT item_key FROM tool_exclusions
+          WHERE board = 'tools' AND kind = 'blacklisted' AND item_key IN (${holes})`,
+      )
+        .bind(...domains)
+        .all<{ item_key: string }>(),
+    ]);
+
+    const publishedSet = new Set((listed.results ?? []).map((r) => r.item_key));
+    const statusOf = new Map((pool.results ?? []).map((r) => [r.item_key, r.status]));
+    const blackSet = new Set((black.results ?? []).map((r) => r.item_key));
+
+    const report: DedupeReport = {
+      published: [],
+      pooled: [],
+      blacklisted: [],
+      filtered: 0,
+      accepted: [],
+    };
+    for (const d of domains) {
+      // 与脚本同样的优先级：黑名单 > 线上 > 候选池
+      if (blackSet.has(d)) {
+        report.blacklisted.push(d);
+        continue;
+      }
+      if (publishedSet.has(d)) {
+        report.published.push(d);
+        continue;
+      }
+      const st = statusOf.get(d);
+      if (st && st !== "rejected") {
+        report.pooled.push({ domain: d, status: st });
+        continue;
+      }
+      report.accepted.push(d);
+    }
+    report.filtered = domains.length - report.accepted.length;
+    return report;
+  } catch (e) {
+    console.warn(
+      `[tools] 重复预检失败（${e instanceof Error ? e.message : e}），按无重复处理：` +
+        `脚本侧仍会过滤，只是这次提交看不到提示`,
+    );
+    return {
+      published: [],
+      pooled: [],
+      blacklisted: [],
+      filtered: 0,
+      accepted: domains,
+    };
+  }
+}
+
 /** 单条域名的终态，也就是「重查」这条状态机的落点 */
 type ReviveOutcomeList = { revived: string[]; still: string[]; broken: string[] };
 
@@ -712,7 +815,18 @@ tools.post("/jobs", async (c) => {
   }
 
   // 指定网站优先：填了名单就按名单抓，count/order/topic 由脚本忽略
-  const domains = normalizeDomainInput(body.domains);
+  const requested = normalizeDomainInput(body.domains);
+  /*
+   * 提交前预检重复：过滤掉线上已有的、候选池里有人审过的、拉黑的。
+   *
+   * 只过滤不拦截 —— 除非一个不剩。全重复时不派发 workflow：
+   * 脚本跑起来也只会打印「跳过 N 个」然后 added=0，白占一次 Action 名额。
+   */
+  const dedupe = requested.length ? await checkKnownDomains(c.env, requested) : null;
+  const domains = dedupe ? dedupe.accepted : requested;
+  if (dedupe && domains.length === 0) {
+    return c.json({ job: null, dedupe });
+  }
   const count = domains.length
     ? domains.length
     : Math.max(1, Math.min(Number(body.count ?? 60) || 60, MAX_COUNT));
@@ -766,7 +880,8 @@ tools.post("/jobs", async (c) => {
   const { results } = await c.env.DB.prepare("SELECT * FROM tool_jobs WHERE id = ?")
     .bind(id)
     .all<JobRow>();
-  return c.json({ job: results?.[0] ?? null });
+  // dedupe 只在指定网站模式下有值：自动抓取没有「人给的名单」可去重
+  return c.json({ job: results?.[0] ?? null, dedupe });
 });
 
 tools.get("/jobs/:id", async (c) => {
