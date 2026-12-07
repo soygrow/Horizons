@@ -26,7 +26,7 @@ import { compareByToolScore, computeToolScore, tierOf } from "@horizons/shared";
 import type { AITool } from "@horizons/shared";
 import { syncBoardToD1 } from "./board-sync";
 import {
-  clearCandidates,
+  deleteCandidates,
   markPublished,
   readWorkspace,
   releasePublishing,
@@ -502,8 +502,8 @@ async function main(): Promise<void> {
   /*
    * 判重复的也要算「已处理」。
    *
-   * 它们的域名本来就在线上，本轮不可能发出去；留在这里会被下面的 clearCandidates
-   * + syncCandidates 原样写回，而 stage 还是后台派发时写的 publishing —— 结果就是
+   * 它们的域名本来就在线上，本轮不可能发出去；留在这里会被下面的队列重建
+   * 原样写回，而 stage 还是后台派发时写的 publishing —— 结果就是
    * 永远停在「发布中」，既不能重发也不会消失。2026-11-27 那次 53 条里 40 条重复，
    * 全部这样卡住了。
    */
@@ -513,16 +513,22 @@ async function main(): Promise<void> {
     (i) => !handled.has(i.domain.toLowerCase()) && !blacklisted.has(i.domain.toLowerCase()),
   );
 
-  // 先标「已发榜」再重建队列，顺序不能反：clearCandidates 只删非 published 的行。
+  // 先标「已发榜」再重建队列，顺序不能反：deleteCandidates 只删非 published 的行。
   // 这些行留在库里，后台才能显示「发布成功」，等人工点「处理完成」再清掉。
   // 更新条目故意不标 published：它已经在线上，发完就该从队列消失，
   // 否则每轮更新都会在库里堆 200 多行僵尸数据。
   if (published.size) await markPublished("tools", [...published]);
 
-  // 重建 D1 工作区：只剩「没发出去的条目 + 拒绝名单」，后台看到的就是真实剩余量
+  /*
+   * 重建 D1 工作区：只剩「没发出去的条目 + 拒绝名单」，后台看到的就是真实剩余量。
+   *
+   * 这里是「只删掉真的不在了的 key，其余原地不动」，不是「清空再全量写回」。
+   * 原来的写法每轮发布要 DELETE 整个池子再 INSERT 回来一遍（池子里一千多条
+   * 「已拒绝」根本不会消失），D1 的删除同样计入行写入、还要连带维护索引，
+   * 一次发布就是上万行配额，12-07 那天直接把免费额度用尽。
+   */
   if (staging.items.length > 0 || staging.rejected.length > 0) {
-    await clearCandidates("tools");
-    await syncCandidates("tools", [
+    const desired = [
       ...remaining.map((i) => ({
         itemKey: i.domain.toLowerCase(),
         name: i.name,
@@ -542,7 +548,18 @@ async function main(): Promise<void> {
           name: d,
           status: "rejected" as const,
         })),
-    ]);
+    ];
+
+    // 发出去(markPublished)、判重复(handled)、进黑名单的条目：本轮之前都在池子里，
+    // 现在不该再留 —— 它们就是「这一轮消失的 key」。
+    const keep = new Set(desired.map((r) => r.itemKey));
+    const gone = [
+      ...staging.items.map((i) => i.domain.toLowerCase()),
+      ...staging.rejected.map((d) => d.toLowerCase()),
+    ].filter((k) => !keep.has(k));
+    if (gone.length) await deleteCandidates("tools", gone);
+
+    await syncCandidates("tools", desired);
   }
 
   /* 同步 D1：灰度期是冷备，失败不影响 JSON 发布 */

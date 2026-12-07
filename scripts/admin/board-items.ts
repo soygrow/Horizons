@@ -173,45 +173,149 @@ function keepHeat(
   return merged;
 }
 
+/** 库里现存的这一行长什么样（供 keepHeat 合并、以及「没变就不写」比对） */
+interface CurrentItem {
+  status: string;
+  kind: string | null;
+  name: string;
+  url: string | null;
+  cats: string | null;
+  judge: string | null;
+  cardRaw: string | null;
+  /** 解析后的卡片，keepHeat 要用 */
+  card: Record<string, unknown> | undefined;
+  batch: string | null;
+}
+
 /**
- * 读回一批已有条目的卡片，供 keepHeat 合并。
+ * 一次 SELECT 最多带几个 key：D1 单条语句 100 个绑定参数，还要留一个给 board。
+ * 与写入侧的 9 行/批不是一回事 —— 读只按参数个数卡。
+ */
+const SELECT_KEYS_PER_STATEMENT = 90;
+
+/**
+ * 读回这批条目在库里的现状。
  *
  * 读失败就返回空表：宁可这一轮按新值写，也不能因为一次 SELECT 没成让整批落不了库 ——
  * 落不了库的表现是「采集成功、后台一条没有」，比票数被覆盖严重得多。
+ * 空表的下游效果是「全都当成新行写」，与改造前的行为一致。
  */
-async function readCards(
+async function readCurrent(
   client: D1Client,
   board: string,
   keys: readonly string[],
-): Promise<Map<string, Record<string, unknown>>> {
-  const out = new Map<string, Record<string, unknown>>();
+): Promise<Map<string, CurrentItem>> {
+  const out = new Map<string, CurrentItem>();
   if (keys.length === 0) return out;
   try {
-    const holes = keys.map(() => "?").join(",");
-    const res = await client.query<{ item_key: string; card: string | null }>(
-      `SELECT item_key, card FROM board_items WHERE board = ? AND item_key IN (${holes})`,
-      [board, ...keys],
-    );
-    for (const r of res.results ?? []) {
-      const parsed = r.card ? safeJson(r.card) : null;
-      if (parsed && typeof parsed === "object") {
-        out.set(r.item_key, parsed as Record<string, unknown>);
+    for (let i = 0; i < keys.length; i += SELECT_KEYS_PER_STATEMENT) {
+      const chunk = keys.slice(i, i + SELECT_KEYS_PER_STATEMENT);
+      const holes = chunk.map(() => "?").join(",");
+      const res = await client.query<{
+        item_key: string;
+        status: string;
+        kind: string | null;
+        name: string;
+        url: string | null;
+        cats: string | null;
+        judge: string | null;
+        card: string | null;
+        batch: string | null;
+      }>(
+        `SELECT item_key, status, kind, name, url, cats, judge, card, batch
+           FROM board_items WHERE board = ? AND item_key IN (${holes})`,
+        [board, ...chunk],
+      );
+      for (const r of res.results ?? []) {
+        const parsed = r.card ? safeJson(r.card) : null;
+        out.set(r.item_key, {
+          status: r.status,
+          kind: r.kind,
+          name: r.name,
+          url: r.url,
+          cats: r.cats,
+          judge: r.judge,
+          cardRaw: r.card,
+          card:
+            parsed && typeof parsed === "object"
+              ? (parsed as Record<string, unknown>)
+              : undefined,
+          batch: r.batch,
+        });
       }
     }
   } catch (e) {
     console.warn(
-      "[items] 读取旧卡片失败，本轮按新值写入（票数可能被覆盖）：",
+      "[items] 读取现状失败，本轮按新值写入（票数可能被覆盖）：",
       e instanceof Error ? e.message.slice(0, 160) : e,
     );
+    return new Map();
   }
   return out;
+}
+
+/** 递归按键名排序后再序列化：同一个对象、不同拼装顺序不算变化 */
+function sortKeysDeep(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeysDeep);
+  if (value && typeof value === "object") {
+    const src = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(src).sort()) out[k] = sortKeysDeep(src[k]);
+    return out;
+  }
+  return value;
+}
+
+/**
+ * 两段 JSON 文本是不是同一个东西。
+ *
+ * 库里存的是 `JSON.stringify(对象)`，键序由当时的拼装顺序决定；这边要写的是刚
+ * 算出来的新对象。直接比字符串会把「内容一样、键序不同」判成变化而白写一遍，
+ * 所以两边都解析、按键排序后再比。解析不出来（历史脏数据）就退回原文比较 ——
+ * 判成「变了」最多多写一次，判成「没变」才会丢数据，宁可偏保守。
+ */
+function sameJson(oldRaw: string | null, nextRaw: string | null): boolean {
+  if (oldRaw === null || nextRaw === null) return oldRaw === nextRaw;
+  if (oldRaw === nextRaw) return true;
+  try {
+    return (
+      JSON.stringify(sortKeysDeep(JSON.parse(oldRaw))) ===
+      JSON.stringify(sortKeysDeep(JSON.parse(nextRaw)))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** 这一行与库里现存的行是否逐字段一致（一致就不写，见 syncCandidates 的注释） */
+function sameRow(prev: CurrentItem, row: readonly unknown[]): boolean {
+  const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+  return (
+    (prev.kind ?? "new") === str(row[2]) &&
+    prev.status === str(row[3]) &&
+    prev.name === str(row[4]) &&
+    (prev.url ?? null) === str(row[5]) &&
+    (prev.batch ?? null) === str(row[9]) &&
+    sameJson(prev.cats, str(row[6])) &&
+    sameJson(prev.judge, str(row[7])) &&
+    sameJson(prev.cardRaw, str(row[8]))
+  );
 }
 
 /**
  * 批量写入候选条目（按 (board, item_key) 覆盖）。
  *
  * 采集结束后一次性落库：新增的插入，已有的更新判定与卡片。
- * 返回实际写入的行数；没有可用通道时返回 0 并告警。
+ *
+ * **内容没变就不写。** D1 的每日额度是按「行写入」计的，而且写一行要连带维护
+ * 表上的每个索引 —— board_items 上 5 个索引，写 1 行就是 6 行配额。改造前这里
+ * 无条件覆盖，于是每次发布把整个候选池（含上千条永不变化的「已拒绝」）重写一遍，
+ * 一次发布就吃掉 1 万多行额度，12-07 那天直接把 10 万/天用尽、页面停了一整天。
+ * 现在先读回现状逐字段比一遍，一致的直接跳过（连 updated_at 也不动，否则
+ * 「复活重查」按 updated_at 轮转的顺序会被无关写入打乱）。
+ *
+ * 返回值是「这几条已经保证在库里了」的条数（写进去的 + 本来就一样的），
+ * 调用方 `saved !== items.length` 的断言因此不用改。
  */
 export async function syncCandidates(
   board: string,
@@ -226,41 +330,48 @@ export async function syncCandidates(
   }
 
   const now = Date.now();
-  let written = 0;
+  let done = 0;
+  let skipped = 0;
 
   try {
-    for (let i = 0; i < items.length; i += ROWS_PER_STATEMENT) {
-      const chunk = items.slice(i, i + ROWS_PER_STATEMENT);
-      const rows = chunk.map(() => "(?,?,?,?,?,?,?,?,?,?,?)").join(",");
-      const params: unknown[] = [];
+    // 票数只增不减：写入前先读回旧卡片合并，见 keepHeat()
+    const prev = await readCurrent(
+      client,
+      board,
+      items.map((it) => it.itemKey),
+    );
 
-      // 票数只增不减：写入前先读回旧卡片合并，见 keepHeat()
-      const prevCards = await readCards(
-        client,
+    // 先逐条算出「要写成的样子」，与库中一致的丢进跳过，剩下的才进 SQL
+    const rows: unknown[][] = [];
+    for (const it of items) {
+      const old = prev.get(it.itemKey);
+      const card = keepHeat(it.card, old?.card);
+      const row = [
         board,
-        chunk.map((it) => it.itemKey),
-      );
-
-      for (const it of chunk) {
-        const card = keepHeat(it.card, prevCards.get(it.itemKey));
-        params.push(
-          board,
-          it.itemKey,
-          it.kind ?? "new",
-          it.status ?? "candidate",
-          it.name,
-          it.url ?? null,
-          jsonOrNull(it.cats),
-          jsonOrNull(it.judge),
-          jsonOrNull(card),
-          batchOf(card),
-          now,
-        );
+        it.itemKey,
+        it.kind ?? "new",
+        it.status ?? "candidate",
+        it.name,
+        it.url ?? null,
+        jsonOrNull(it.cats),
+        jsonOrNull(it.judge),
+        jsonOrNull(card),
+        batchOf(card),
+        now,
+      ];
+      if (old && sameRow(old, row)) {
+        skipped++;
+        done++;
+        continue;
       }
+      rows.push(row);
+    }
 
+    for (let i = 0; i < rows.length; i += ROWS_PER_STATEMENT) {
+      const chunk = rows.slice(i, i + ROWS_PER_STATEMENT);
       await client.query(
         `INSERT INTO board_items (board, item_key, kind, status, name, url, cats, judge, card, batch, updated_at)
-         VALUES ${rows}
+         VALUES ${chunk.map(() => "(?,?,?,?,?,?,?,?,?,?,?)").join(",")}
          ON CONFLICT (board, item_key) DO UPDATE SET
            kind = excluded.kind,
            status = excluded.status,
@@ -271,11 +382,18 @@ export async function syncCandidates(
            card = excluded.card,
            batch = excluded.batch,
            updated_at = excluded.updated_at`,
-        params,
+        chunk.flat(),
       );
-      written += chunk.length;
+      done += chunk.length;
     }
-    return written;
+
+    if (skipped > 0) {
+      // 省下来的是「这一行 × 表上索引数」行的写配额，具体倍数看表结构，日志里只报条数
+      console.log(
+        `[items] ${board} 候选池：写入 ${rows.length} 条，跳过未变化 ${skipped} 条`,
+      );
+    }
+    return done;
   } catch (e) {
     // 后台只读 D1，写失败等于「采集成功但后台什么都没有」。
     // 这里不抛错（仓库文件仍要提交），但必须在 Actions 里留一条错误注解，
@@ -284,7 +402,7 @@ export async function syncCandidates(
     console.warn(
       `::error::[items] 写入 ${board} 候选池失败，后台看不到这批数据：${msg.slice(0, 300)}`,
     );
-    return written;
+    return done;
   }
 }
 
@@ -614,6 +732,42 @@ export async function clearCandidates(board: string): Promise<void> {
   } catch (e) {
     console.warn("[items] 清空候选池失败：", e);
   }
+}
+
+/**
+ * 只删这几个 key（发布后「这一轮真的消失了」的条目）。
+ *
+ * 与 clearCandidates 的区别是把「清空整个池子再全量写回」换成「删掉不在了的、
+ * 其余原地不动」：一次发布里真正消失的通常只有几十条，而池子里有上千条「已拒绝」
+ * 永远不会消失 —— 全清全写等于凭空多写两遍（删除也计行、连带索引）。
+ *
+ * status='published' 的行不动：那是已经上线、留给人看「发布成功」的记录，
+ * 发布流程正在同一个函数里标记它们，绝不能顺手删掉。
+ */
+export async function deleteCandidates(
+  board: string,
+  itemKeys: readonly string[],
+): Promise<number> {
+  if (itemKeys.length === 0) return 0;
+  const client = openClient();
+  if (!client) return 0;
+  // 一条语句最多 100 个参数：留一个给 board，其余塞 key
+  const KEYS_PER_STATEMENT = 90;
+  let deleted = 0;
+  for (let i = 0; i < itemKeys.length; i += KEYS_PER_STATEMENT) {
+    const chunk = itemKeys.slice(i, i + KEYS_PER_STATEMENT);
+    try {
+      const res = await client.query(
+        `DELETE FROM board_items WHERE board=? AND status<>'published'
+           AND item_key IN (${chunk.map(() => "?").join(",")})`,
+        [board, ...chunk],
+      );
+      deleted += res.changes;
+    } catch (e) {
+      console.warn(`[items] 删除候选条目失败（${chunk[0]}…）：`, e);
+    }
+  }
+  return deleted;
 }
 
 /** 库里是否已有该榜条目 —— 发布时据此决定读库还是读文件 */
