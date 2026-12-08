@@ -388,8 +388,9 @@ const REQUIRED: Array<[string, (o: Opportunity) => unknown]> = [
 /**
  * 校验一条机会。返回的问题列表 —— 空数组才算通过。
  *
- * 硬约束只查两类：schema 缺字段、证据引用不存在。风格问题（标题不够口语、
- * 分数偏低）交给人在预览里判断，机器不该替人做审美。
+ * 硬约束查三类：schema 缺字段、证据引用不存在、标题字数。风格问题（标题够不够
+ * 口语、分数偏低）交给人在预览里判断，机器不该替人做审美；标题字数不算审美，
+ * 只是「太长就会复述现象而不是给出结论」的客观兜底。
  */
 function validate(
   opp: Opportunity,
@@ -409,6 +410,10 @@ function validate(
   }
   if (opp.batch && !BATCH_RE.test(opp.batch)) {
     problems.push(`batch 格式不对：${opp.batch}`);
+  }
+  const titleLen = [...(opp.title ?? "")].length;
+  if (opp.title && (titleLen < 24 || titleLen > 40)) {
+    problems.push(`标题 ${titleLen} 字，需在 24–40 字：必须说清「什么产品 + 谁用 + 省掉什么麻烦」，别写成操作说明`);
   }
 
   const scores = opp.scores ?? {};
@@ -530,7 +535,9 @@ function systemPrompt(policy: string): string {
     "- 只输出 JSON 对象，不要任何解释文字。",
     "- 结构必须与示例完全一致，字段名不得增删改。",
     "- 全部中文，标题要像人说的话，不要营销腔。",
-    "- 标题必须是一个完整的句子（可以带逗号），禁止用冒号加副标题的形式，也不要堆名词。",
+    "- 标题 24–40 字，一句话里必须同时说清三件事：①这是个什么产品——要有明确的品类名词（监测服务 / 批注工具 / 调试器 / 体检工具 / 诊断工具等），不能只用『账本』『医生』这类隐喻代替品类；②谁会用它——写具体人群，不要笼统的「用户」；③替这个人省掉什么麻烦。",
+    "- 三件事都要有，但表达方式别固定：可以问句开头、场景起因开头、痛点前置、产品前置，或者角色名加品类词。本批已采纳的标题列在下面，新标题不要复用它们的句式。",
+    "- 不写操作步骤与耗时，输入格式和流程交给 oneLiner。禁止冒号副标题、营销腔，以及「现在没人做」「缺一个……」这类行业现状抱怨。",
     "- evidence 至少 3 条，ref 必须来自给定榜单且原样照抄；编造 ref 会让构建失败。",
     "- scores 的 5 个维度各自打分，scoreBasis 每一条都必须引用素材里的具体数字（某 tool 的月访问与环比、某 repo 的星数或评分、某 trend 的热度变化、某 model 的价格），不得只写抽象定性理由。",
     "- 整体篇幅与结构示例一致，不要展开：scoreBasis 每条一句话、只引一个具体数字，evidence 3~4 条即可，其余字段按示例的详略程度写。",
@@ -589,7 +596,7 @@ function userPrompt(options: {
       {
         slug: "sample-slug",
         batch: options.batch,
-        title: "一句人话标题",
+        title: "给自媒体运营的封面诊断工具，发出去前先知道哪里会让人划走",
         oneLiner: "两三句讲清需求从哪来、谁在疼、怎么收钱",
         audience: ["独立创作者", "播客主"],
         entryMode: "product",
