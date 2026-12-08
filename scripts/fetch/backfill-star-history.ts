@@ -87,6 +87,9 @@ interface PageInfo {
   pages: number;
   remaining: number;
   ok: boolean;
+  /** 非 2xx 的状态码与 GitHub 给的原因，用来区分「token 没权限」和「仓库没了」 */
+  status?: number;
+  message?: string;
 }
 
 /** 拿 last page 与剩余配额；403/404 单独报出来，不静默跳过 */
@@ -97,11 +100,30 @@ async function probe(full: string): Promise<PageInfo> {
     { headers: headers() },
   );
   const remaining = Number(res.headers.get("x-ratelimit-remaining") ?? 0);
-  if (res.status === 404 || res.status === 403) return { pages: 0, remaining, ok: false };
-  if (!res.ok) return { pages: 0, remaining, ok: false };
+  if (!res.ok) {
+    /* 把 GitHub 原话捞出来：403 的 message 通常直接写着
+       "Resource not accessible by personal access token" 之类，比我们自己猜准 */
+    let message = "";
+    try {
+      message = ((await res.json()) as { message?: string }).message ?? "";
+    } catch {
+      /* 非 JSON（5xx 网关页之类）就留空 */
+    }
+    return { pages: 0, remaining, ok: false, status: res.status, message };
+  }
   const link = res.headers.get("link") ?? "";
   const m = link.match(/page=(\d+)>;\s*rel="last"/);
   return { pages: m ? Number(m[1]) : 1, remaining, ok: true };
+}
+
+/** 只输出凭据的**类型前缀**，用于判断该配哪种 token；不打印 token 本身 */
+function tokenFingerprint(): string {
+  if (!TOKEN) return "未设置（匿名限流 60 次/小时，跑不完）";
+  if (TOKEN.startsWith("github_pat_")) return "fine-grained PAT（github_pat_…）";
+  if (TOKEN.startsWith("ghp_")) return "classic PAT（ghp_…）";
+  if (TOKEN.startsWith("ghs_")) return "GitHub App installation token（ghs_…，只能读安装范围内的仓库）";
+  if (TOKEN.startsWith("gho_")) return "OAuth token（gho_…）";
+  return "未知类型（既不是 ghp_ / github_pat_ / ghs_）";
 }
 
 /**
@@ -236,19 +258,27 @@ async function main() {
 
   for (const repo of todo) {
     const p = await probe(repo.fullName);
-    if (!p.ok || p.pages === 0) {
-      /* 403 若出现在第一个仓库，几乎一定是 token 权限问题（fine-grained PAT 默认
-         不给 stargazers）。这时候把全榜标 failed 没意义，直接停下来提示怎么修。 */
-      if (!done && failed === 0 && !TOKEN?.startsWith("ghp_")) {
+    if (!p.ok) {
+      /*
+       * 403 立刻停整批：GitHub 对「无权读」只给 403，不会给 404，所以每个仓库都会
+       * 撞同一堵墙 —— 继续跑只会把 500 个请求白白打光，还看不出根因。
+       * 404 才是仓库被删/改名，跳过这一个继续。
+       */
+      if (p.status === 403) {
         throw new Error(
-          "stargazers 接口返回 403，当前 token 无权读取。请检查 GitHub Secret STAR_BACKFILL_TOKEN：" +
-            "classic PAT（ghp_ 前缀，public_repo）或 fine-grained PAT（Repository access = All public repositories，" +
-            "权限 Metadata: Read）。改好后重跑，已回填的仓库会自动跳过。",
+          `stargazers 接口返回 403（${p.message || "无 message"}）。\n` +
+            `当前凭据：${tokenFingerprint()}\n` +
+            `stargazers 要求凭据能读「任意公开仓库」，只能是：\n` +
+            `  · classic PAT：勾选 public_repo（ghp_ 前缀），最省事\n` +
+            `  · fine-grained PAT：Repository access 必须选 "All public repositories"，\n` +
+            `    Permissions → Repository permissions → Metadata: Read-only\n` +
+            `  · Actions 内置 GITHUB_TOKEN、GitHub App token（ghs_）都不行 —— 它们只对本仓库有效\n` +
+            `把可用的 token 存成 Secret STAR_BACKFILL_TOKEN 后重跑，已回填的仓库会自动跳过。`,
         );
       }
       /* 失败不写 progress：否则 token 修好后这批仓库会被永久跳过，
          下次重跑就再也补不上。让它们留在待办里，把 token 修好重跑即可。 */
-      console.log(`[backfill] ${repo.fullName}：接口不可用，跳过`);
+      console.log(`[backfill] ${repo.fullName}：HTTP ${p.status}，跳过`);
       failed++;
       continue;
     }

@@ -69,6 +69,31 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
         run: pnpm exec tsx scripts/admin/hydrate-github.ts --no-snapshot
 
+      - name: 自检凭据能不能读公开仓库
+        env:
+          PROBE_TOKEN: ${{ secrets.STAR_BACKFILL_TOKEN || secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          case "$PROBE_TOKEN" in
+            github_pat_*) echo "凭据类型：fine-grained PAT（需要 Repository access = All public repositories）" ;;
+            ghp_*)        echo "凭据类型：classic PAT（需要 public_repo scope）" ;;
+            ghs_*)        echo "凭据类型：GitHub App token —— 只能读安装范围内的仓库，读不了全榜，必然 403" ;;
+            "")           echo "::error::没有任何可用凭据"; exit 1 ;;
+            *)            echo "凭据类型：未知前缀" ;;
+          esac
+          code=$(curl -sS -o /tmp/probe.json -w '%{http_code}' \
+            -H "Authorization: Bearer $PROBE_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/facebook/react/stargazers?per_page=1")
+          echo "探测 facebook/react 的 stargazers：HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::凭据读不了公开仓库的 stargazers，回填会整批 403。GitHub 返回："
+            head -c 400 /tmp/probe.json; echo
+            exit 1
+          fi
+          # classic PAT 会带 x-oauth-scopes；没有这个头基本可以断定不是 classic PAT
+          curl -sS -I -H "Authorization: Bearer $PROBE_TOKEN" https://api.github.com/user 2>/dev/null \
+            | grep -i '^x-oauth-scopes' || echo "（无 x-oauth-scopes 响应头，不是 classic PAT）"
+
       - name: 回填 90 天真实星标
         env:
           # 专用只读 token 优先：stargazers 需要能读全榜公开仓库，主力的 ADMIN_BOT_TOKEN
