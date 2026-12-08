@@ -246,12 +246,56 @@ export function digestByDate(date: string): Digest | null {
   return digests.find((d) => d.date === date) ?? null;
 }
 
-export const MODULE_META: Record<ModuleKey, { no: string; name: string }> = {
-  headline: { no: "01", name: "今日头条" },
-  tools: { no: "02", name: "即拿即用" },
-  money: { no: "03", name: "钱与机会" },
-  monetize: { no: "04", name: "生钱之道" },
-  action: { no: "05", name: "立即行动" },
+/**
+ * 五个栏目：名称、顺序、每天最多几条、以及「这一栏到底收什么」。
+ *
+ * 读者看到栏目名「钱与机会」「立即行动」时，光看名字猜不出边界（12-07 那条
+ * 诉讼新闻就因此落在了「立即行动」下），所以栏目介绍必须是页面的一部分，
+ * 而不是只写在首页的说明里。这里是唯一真源：详情页栏目头、首页模块区、
+ * 首页「每天推什么」都读它，改一处三处同步。
+ *
+ * cap 与 scripts/fetch/daily/config.ts 的 digestQuota 对齐（那是最多席位，
+ * 凑不满只告警、不降标准填数）。
+ */
+export const MODULE_META: Record<
+  ModuleKey,
+  { no: string; name: string; cap: string; audience: string; desc: string }
+> = {
+  headline: {
+    no: "01",
+    name: "今日头条",
+    cap: "最多 10 条",
+    audience: "只要一手资讯的人",
+    desc: "今天真正变的事：模型发布、产品更新、政策与事故。只收点名了公司或模型的事件，教程、观点、版本号公告不进；每条都能点回原始出处。",
+  },
+  tools: {
+    no: "02",
+    name: "即拿即用",
+    cap: "最多 5 条",
+    audience: "想低成本做出东西的人",
+    desc: "今天能直接拿来用的东西：开源项目、可自部署的工具、活跃的代码仓库。仓库连续几天在榜是常态，Star 只作参考，不是新闻。",
+  },
+  money: {
+    no: "03",
+    name: "钱与机会",
+    cap: "最多 3 条",
+    audience: "关注 AI 商业化的人",
+    desc: "钱往哪走：融资收购、估值、定价与营收变化，以及芯片算力供应链。看成本结构和谁在付钱，不收公司之外的个人机会。",
+  },
+  monetize: {
+    no: "04",
+    name: "生钱之道",
+    cap: "最多 3 条",
+    audience: "想用 AI 赚钱的人",
+    desc: "别人怎么用 AI 赚到钱：工具站、小产品、副业与独立变现。判断标准是「这件事我一个人能不能照着做一遍」。",
+  },
+  action: {
+    no: "05",
+    name: "立即行动",
+    cap: "最多 2 条",
+    audience: "想立刻动手试的人",
+    desc: "今天就能动手的一步：做什么、大概花多久、怎么算做成。读完全文找不到读者能执行的动作，这条就不发 —— 宁可少一条，也不凑。",
+  },
 };
 
 /** 采集侧的分类键是英文的，页面一律显示中文 */

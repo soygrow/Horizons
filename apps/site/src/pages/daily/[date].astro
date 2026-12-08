@@ -75,12 +75,17 @@ const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，�
       {
         rows.map((mod) => (
           <section>
-            <div class="mb-4 flex items-center gap-2.5 border-b border-border pb-3">
-              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-mono text-[11px] font-bold text-primary tabular-nums">
-                {mod.no}
-              </span>
-              <h3 class="text-base font-bold tracking-tight text-ink sm:text-lg">{mod.name}</h3>
-              <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
+            {/* 栏目名单独出现时读者猜不出边界（「立即行动」到底行动什么），
+                所以每栏都带一句「收什么」，来自 lib/digest 的 MODULE_META */}
+            <div class="mb-4 border-b border-border pb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-mono text-[11px] font-bold text-primary tabular-nums">
+                  {mod.no}
+                </span>
+                <h3 class="text-base font-bold tracking-tight text-ink sm:text-lg">{mod.name}</h3>
+                <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
+              </div>
+              <p class="mt-2 text-[12px] leading-relaxed text-ink-muted">{mod.desc}</p>
             </div>
 
             <div class="space-y-4">
