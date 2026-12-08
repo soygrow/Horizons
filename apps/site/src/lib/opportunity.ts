@@ -254,8 +254,8 @@ export function resolveEvidence(ev: OppEvidence, idx: BoardIndex): ResolvedEvide
   if (ev.board === "github") {
     const r = idx.repoRows.find((x) => x.fullName === ev.ref);
     if (!r) return null;
-    /* 增速口径与 /github 列表一致：周均优先，算不出周均（上线不足 7 天）回落日均。
-       g30 仍恒为 null（history 是 synthetic 回填点），所以不能再用它。 */
+    /* 增速口径与 /github 列表一致：周均优先，算不出周均（真实采样跨度不足 7 天）
+       回落日均。回填完成后这些值来自真实采样点，不再是恒定 null 的估算口径。 */
     const rate = r.w !== null ? { v: r.w, unit: "周" } : r.d !== null ? { v: r.d, unit: "天" } : null;
     return {
       ...base,

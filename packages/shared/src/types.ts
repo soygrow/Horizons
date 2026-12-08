@@ -885,6 +885,14 @@ export interface GitHubHistoryMeta {
   realDays: number;
   /** 真实点的来源构成，便于判断是回溯的还是日常快照 */
   source: "api" | "snapshot" | "mixed" | "none";
+  /**
+   * stargazers 回填完成的日期（YYYY-MM-DD），没回填过则为空。
+   *
+   * 只给回填脚本做幂等判断用：CI 没有持久化的工作目录，不能靠本地进度文件；
+   * 也不能靠「有没有 api 点」——第一版脚本的错误数据同样带 api 点。写了这个标记
+   * 才说明是用当前算法跑完的，重跑可以安全跳过。
+   */
+  backfilledAt?: string | null;
 }
 
 /** 面向创业者/独立开发者的一个可落地产品方向 */

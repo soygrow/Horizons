@@ -6,8 +6,11 @@ name: Backfill Star History
 # 这是「星标走势停在 10-30、而数值同步到 12-04」的根治步骤：
 # 历史里那 30 个 synthetic 估算点会被真实 api 点覆盖，前端也只画真实点。
 #
-# 可重复跑：进度写 content/cache/star-history-progress.json，撞配额下次接着做。
+# 可重复跑：完成的仓库会在 historyMeta.backfilledAt 打标记，撞配额下次自动跳过；
+# 标记 30 天后过期，允许把滚动窗口里后来的 stargazers 数据再补进来。
 # 与发布共用 publish-github 锁，避免两边同时整榜写 D1。
+#
+# 推荐分批：全榜约 6000 次请求，超过 5000/小时，分 3 次 limit=500 跑完更稳。
 on:
   workflow_dispatch:
     inputs:
@@ -24,7 +27,7 @@ on:
         required: false
         default: ""
       reset:
-        description: "清空进度重跑（已完成的会重新请求）"
+        description: "忽略回填标记强制重算（已完成的也会重新请求）"
         required: false
         default: "false"
         type: choice
@@ -68,7 +71,9 @@ jobs:
 
       - name: 回填 90 天真实星标
         env:
-          GITHUB_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          # 专用只读 token 优先：stargazers 需要能读全榜公开仓库，主力的 ADMIN_BOT_TOKEN
+          # 只授权了本仓库，读外部仓库会 403。没配 STAR_BACKFILL_TOKEN 时退回旧逻辑。
+          GITHUB_TOKEN: ${{ secrets.STAR_BACKFILL_TOKEN || secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           ARGS="--limit ${{ inputs.limit }} --days ${{ inputs.days }}"
           if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi

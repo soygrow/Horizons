@@ -16,15 +16,18 @@ import { historyMeta, upsertSnapshot } from "./github-utils";
  *
  * 关键设计：
  *  1. 从最后一页往前翻，翻到 starred_at 早于 90 天窗口就停 —— 头部仓库也不过几十页；
- *  2. 断点续跑：进度写 content/cache/star-history-progress.json，撞配额重跑不重复请求；
+ *  2. 幂等续跑：以 historyMeta.backfilledAt 为准，撞配额重跑自动跳过做完的仓库，
+ *     30 天后自动重算一次；**不依赖本地进度文件**，因为 CI 每次都是干净 checkout，
+ *     content/cache 又不在 git 里，写本地进度等于没写；
  *  3. 只改 history / historyMeta 两个字段，由调用方 repost 回 D1，不重排、不算分；
- *  4. 每天的真实存量点（source=snapshot）优先保留同日的 api 点，不覆盖。
+ *  4. 累计曲线从「窗口起点存量 = 当前 stars − 窗口内新增」起算，末端自然落到当前 stars。
+ *     旧写法从 0 开始累加，会让前 89 天全部偏低，最后一天再硬改成当前值，形成假跳变。
  *
  *   pnpm tsx scripts/fetch/backfill-star-history.ts                    # 全榜
  *   pnpm tsx scripts/fetch/backfill-star-history.ts --limit 100        # 先跑 100 个
  *   pnpm tsx scripts/fetch/backfill-star-history.ts --days 90
  *   pnpm tsx scripts/fetch/backfill-star-history.ts --only owner/repo  # 单仓库验证
- *   pnpm tsx scripts/fetch/backfill-star-history.ts --reset            # 清进度重跑
+ *   pnpm tsx scripts/fetch/backfill-star-history.ts --reset            # 忽略已完成标记，强制重算
  */
 
 const ROOT = path.resolve(process.cwd());
@@ -70,7 +73,13 @@ type Repo = {
   openIssues: number;
   stars: number;
   history?: Snapshot[];
-  historyMeta?: { lastRealAt: string | null; realDays: number; source: string };
+  historyMeta?: {
+    lastRealAt: string | null;
+    realDays: number;
+    source: string;
+    /** 回填完成标记，存在且未过期时重跑直接跳过 */
+    backfilledAt?: string | null;
+  };
 };
 type Board = { repos?: Repo[] };
 
@@ -107,7 +116,6 @@ async function collectNewStars(
   const [owner, repo] = full.split("/");
   const counts = new Map<string, number>();
   let requests = 0;
-  let oldestInWindow: string | null = null;
 
   for (let page = pages; page >= 1; page--) {
     if (requests >= 90) break; // 单仓库硬上限，防止异常仓库吃掉整晚
@@ -138,10 +146,12 @@ async function collectNewStars(
       allOld = false;
       const d = dayStr(new Date(ms));
       counts.set(d, (counts.get(d) ?? 0) + 1);
-      if (!oldestInWindow || d < oldestInWindow) oldestInWindow = d;
     }
     await sleep(120);
-    if (allOld && oldestInWindow) break; // 整页都在窗口外，前面只会更老
+    /* 整页都早于窗口就停：stargazers 按 starred_at 升序，往前只会更老。
+       只判 allOld 即可 —— 早先版本还要求「窗口内见过日期」，导致 90 天零新增的仓库
+       第一页就全是窗口外、那个标记仍为空，于是一路翻到第 1 页。 */
+    if (allOld) break;
   }
   return { counts, requests, ok: true };
 }
@@ -156,6 +166,28 @@ function loadProgress(): Record<string, string> {
 function saveProgress(p: Record<string, string>): void {
   fs.mkdirSync(path.dirname(PROGRESS_PATH), { recursive: true });
   fs.writeFileSync(PROGRESS_PATH, JSON.stringify(p, null, 2) + "\n", "utf-8");
+}
+
+/** 回填结果的有效期：过了这段时间允许重算，让滚动窗口里的 stargazers 数据更新进来 */
+const BACKFILL_TTL_DAYS = 30;
+
+/**
+ * 幂等判断：只认 historyMeta.backfilledAt。
+ *
+ * 为什么不能用「history 里有 api 点」：
+ *  - 第一版脚本从 0 累加，写进去的错误数据同样带 api 点，而且末端被强行改成了
+ *    repo.stars，所以「最大值接近当前 stars」也识别不出来 —— 会被当成已完成，
+ *    错误曲线永久留在库里；
+ *  - 90 天零新增的冷仓库回填后可能只有 1 个 api 点，用点数判断又会每次重跑。
+ *
+ * 显式标记没有这些问题：日常采集会把 backfilledAt 透传保留，只有回填脚本会写。
+ */
+function alreadyFilled(repo: Repo): boolean {
+  const at = repo.historyMeta?.backfilledAt;
+  if (!at) return false;
+  const ms = Date.parse(`${at}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return false;
+  return Date.now() - ms < BACKFILL_TTL_DAYS * 86_400_000;
 }
 
 /** 读 daily 的真实采样，作为快照点补进 history（它不是逐日历史，但都是真实存量） */
@@ -180,12 +212,16 @@ async function main() {
   const progress = RESET ? {} : loadProgress();
   const samples = dailySamples();
 
-  let todo = repos.filter((r) => !progress[r.fullName]);
+  let todo = repos.filter((r) => {
+    if (RESET) return true;
+    if (progress[r.fullName]) return false;
+    return !alreadyFilled(r);
+  });
   if (ONLY) todo = todo.filter((r) => r.fullName.toLowerCase() === ONLY.toLowerCase());
   if (LIMIT > 0) todo = todo.slice(0, LIMIT);
+  const preFilled = repos.filter(alreadyFilled).length;
   console.log(
-    `[backfill] 全榜 ${repos.length} · 已完成 ${Object.keys(progress).length} · ` +
-      `本次 ${todo.length} · 窗口 ${DAYS} 天`,
+    `[backfill] 全榜 ${repos.length} · 库内已完成 ${preFilled} · 本次 ${todo.length} · 窗口 ${DAYS} 天`,
   );
   if (!todo.length) {
     console.log("[backfill] 没有待回填的仓库");
@@ -197,7 +233,6 @@ async function main() {
   let done = 0;
   let failed = 0;
   let pointsAdded = 0;
-  let authFailed = false;
 
   for (const repo of todo) {
     const p = await probe(repo.fullName);
@@ -206,15 +241,15 @@ async function main() {
          不给 stargazers）。这时候把全榜标 failed 没意义，直接停下来提示怎么修。 */
       if (!done && failed === 0 && !TOKEN?.startsWith("ghp_")) {
         throw new Error(
-          "stargazers 接口返回 403，当前 token 无权读取。请换 classic PAT（ghp_ 前缀，含 public_repo scope）" +
-            "设为 ADMIN_BOT_TOKEN 后重跑；fine-grained token 需要在仓库设置里显式开 Stargazers:read。",
+          "stargazers 接口返回 403，当前 token 无权读取。请检查 GitHub Secret STAR_BACKFILL_TOKEN：" +
+            "classic PAT（ghp_ 前缀，public_repo）或 fine-grained PAT（Repository access = All public repositories，" +
+            "权限 Metadata: Read）。改好后重跑，已回填的仓库会自动跳过。",
         );
       }
+      /* 失败不写 progress：否则 token 修好后这批仓库会被永久跳过，
+         下次重跑就再也补不上。让它们留在待办里，把 token 修好重跑即可。 */
       console.log(`[backfill] ${repo.fullName}：接口不可用，跳过`);
       failed++;
-      authFailed = true;
-      progress[repo.fullName] = "failed";
-      saveProgress(progress);
       continue;
     }
     if (p.remaining <= 5) {
@@ -229,13 +264,26 @@ async function main() {
       continue;
     }
 
-    /* counts 是「当日新增」，从窗口起点累加成累计存量。
-       终点用真实 stars 校正：stargazers 不含已取消的，累计数可能偏小，
-       把差值补到最后一天，保证曲线末端与 Hero 上的星标数一致。 */
+    /* counts 是「当日新增」，要还原成「累计存量」才是曲线该画的东西。
+       窗口起点存量 = 当前 stars − 窗口内新增总数（stargazers 只含当前仍 star 的人，
+       所以这个差额正好是窗口起点那一刻的存量）。从它开始累加，末端自然落在 repo.stars，
+       不需要事后强行覆盖 —— 旧写法从 0 起算会让前 89 天全部偏低、末日暴涨成假跳变。 */
     let history = repo.history ?? [];
-    if (counts.size) {
-      const dates = [...counts.keys()].sort();
-      let running = 0;
+    const dates = [...counts.keys()].sort();
+    const totalNew = [...counts.values()].reduce((a, b) => a + b, 0);
+    let running = Math.max(0, repo.stars - totalNew);
+
+    if (!dates.length) {
+      /* 窗口内零新增：补一条窗口起点的平线，保证这类「冷仓库」也有两个真实点可画，
+         否则它们会永远画不出曲线、被产物断言判成不可画。 */
+      const sinceDate = dayStr(new Date(sinceMs));
+      history = upsertSnapshot(
+        history,
+        { date: sinceDate, stars: repo.stars, forks: repo.forks, openIssues: repo.openIssues },
+        "api",
+      );
+      pointsAdded++;
+    } else {
       for (const d of dates) {
         running += counts.get(d) ?? 0;
         history = upsertSnapshot(
@@ -250,11 +298,6 @@ async function main() {
         );
         pointsAdded++;
       }
-      // 末端对齐真实 stars：用当日 snapshot 点覆盖（api 与 snapshot 同日时 snapshot 会被 api 拦住，
-      // 所以这里直接按 api 的口径把最后一天改成真实存量）
-      const last = dates[dates.length - 1];
-      const i = history.findIndex((h) => h.date === last);
-      if (i >= 0) history[i] = { ...history[i], stars: repo.stars };
     }
 
     // daily 采样补成 snapshot 点（早于窗口的也收，让曲线更长）
@@ -276,7 +319,8 @@ async function main() {
     );
 
     repo.history = history;
-    repo.historyMeta = historyMeta(history);
+    /* today 同时写进 backfilledAt：重跑时据此跳过，30 天后自动重新回填 */
+    repo.historyMeta = historyMeta(history, today);
     progress[repo.fullName] = today;
     saveProgress(progress);
     done++;

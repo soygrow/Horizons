@@ -107,16 +107,26 @@ export function starTrendPoints(
   return [...weeks.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** 详情页展示用：真实采样起止日期与点数，避免把估算曲线的日期当成同步时间 */
+/**
+ * 详情页展示用：真实采样的点数、首尾日期与实际跨度。
+ *
+ * 注意区分「点数」和「天数」：回填点是逐日聚合的，日常 snapshot 可能是隔几天一个，
+ * 两者并不相等。早先把点数当天数写进标题（近 N 天），90 天里只有 3 个采样点时会
+ * 显示成「近 3 天」，是错的 —— 标题应该用 spanDays（首尾日期之差）。
+ */
 export function starHistoryInfo(history: HistoryPoint[] | undefined) {
   const real = realHistory(history);
   const estimated = [...(history ?? [])].filter((p) => !isReal(p)).length;
-  return {
-    days: real.length,
-    first: real.length ? real[0].date : null,
-    last: real.length ? real[real.length - 1].date : null,
-    estimated,
-  };
+  const first = real.length ? real[0].date : null;
+  const last = real.length ? real[real.length - 1].date : null;
+  const spanDays =
+    first && last
+      ? Math.max(
+          0,
+          Math.round((Date.parse(last + "T00:00:00Z") - Date.parse(first + "T00:00:00Z")) / 86_400_000),
+        )
+      : 0;
+  return { points: real.length, first, last, spanDays, estimated };
 }
 
 /** GitHub 返回的是各语言字节数，换算成占比后再展示（最多 6 项） */

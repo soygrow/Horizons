@@ -307,12 +307,17 @@ export function daysSincePush(pushedAt?: string | null): number | null {
 
 /**
  * 近 N 天星标增速（%）。
- * 只使用真实采样点：synthetic=true 的回填点会被剔除；
+ * 只使用真实采样点：估算点（source=estimated，或旧数据的 synthetic=true）会被剔除；
  * 剔除后不足 2 个真实点返回 null（前端显示「暂无真实历史」，不编造增速）。
+ *
+ * 注意不能只判 `!p.synthetic`：新写入的估算点只有 source="estimated"、没有 synthetic
+ * 字段，只判 synthetic 会把它们当真实点，让全榜增速一起变成匀速上涨的假数据。
  */
 export function growthPercent(history: GitHubSnapshot[] | undefined, days = 30): number | null {
   const list = (history ?? [])
-    .filter((p) => !p.synthetic)
+    .filter(
+      (p) => p.source === "api" || p.source === "snapshot" || (p.source === undefined && !p.synthetic),
+    )
     .slice()
     .sort((a, b) => a.date.localeCompare(b.date));
   if (list.length < 2) return null;

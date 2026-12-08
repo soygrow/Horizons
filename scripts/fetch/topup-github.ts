@@ -295,7 +295,7 @@ async function main() {
   const rough = passed
     .map((r) => {
       const history = backfillHistory(r);
-      return { ...r, history, historyMeta: historyMeta(history), productScore: computeProductScore(r) };
+      return { ...r, history, historyMeta: historyMeta(history, r.historyMeta?.backfilledAt), productScore: computeProductScore(r) };
     })
     .sort(compareByScore);
   const pool = rough.slice(0, DEEP_POOL);
@@ -321,7 +321,7 @@ async function main() {
   const ranked = pool
     .map((r) => {
       const history = backfillHistory(r);
-      return { ...r, history, historyMeta: historyMeta(history), productScore: computeProductScore(r) };
+      return { ...r, history, historyMeta: historyMeta(history, r.historyMeta?.backfilledAt), productScore: computeProductScore(r) };
     })
     .sort(compareByScore);
   const picked = ranked.slice(0, TOPUP);

@@ -608,7 +608,8 @@ async function main(): Promise<void> {
     if (old) {
       freshKeys.add(key);
       /* 本次采到的真实存量必须落进 history —— 这是曲线能持续更新的唯一入口。
-         同日已有 api 点（stargazers 回溯）时 upsertSnapshot 会保留它，不覆盖。 */
+         同日若已有 api 回溯点，snapshot 会覆盖它（真实存量比回溯值准），
+         这样日常发布就能把回填出来的曲线逐步修正成当天真实值。 */
       const today = (repo.lastCrawledAt ?? new Date().toISOString()).slice(0, 10);
       const history = upsertSnapshot(
         old.history,
@@ -628,7 +629,8 @@ async function main(): Promise<void> {
         heatScore: repo.heatScore,
         lastCrawledAt: repo.lastCrawledAt,
         history,
-        historyMeta: historyMeta(history),
+        /* 透传回填标记：这里是日常采集，不能让 historyMeta 重算把 backfilledAt 抹掉 */
+        historyMeta: historyMeta(history, old.historyMeta?.backfilledAt),
       };
       merged.productScore = computeProductScore(merged);
       refreshed.push(merged);

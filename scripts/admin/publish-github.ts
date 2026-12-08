@@ -275,7 +275,7 @@ async function main(): Promise<void> {
       { date: today, stars: u.stars, forks: u.forks, openIssues: u.openIssues },
       "snapshot",
     );
-    repo.historyMeta = historyMeta(repo.history);
+    repo.historyMeta = historyMeta(repo.history, repo.historyMeta?.backfilledAt);
     repo.productScore = computeProductScore(repo);
     updated++;
   }
@@ -307,7 +307,7 @@ async function main(): Promise<void> {
         },
         "snapshot",
       );
-      existing.historyMeta = historyMeta(existing.history);
+      existing.historyMeta = historyMeta(existing.history, existing.historyMeta?.backfilledAt);
       existing.productScore = computeProductScore(existing);
       continue;
     }
@@ -319,7 +319,7 @@ async function main(): Promise<void> {
       { date: today, stars: repo.stars, forks: repo.forks, openIssues: repo.openIssues },
       "snapshot",
     );
-    repo.historyMeta = historyMeta(repo.history);
+    repo.historyMeta = historyMeta(repo.history, repo.historyMeta?.backfilledAt);
     if (!repo.readme) {
       repo.readme = await fetchReadme(repo.fullName);
       if (repo.readme) readmeFetched++;

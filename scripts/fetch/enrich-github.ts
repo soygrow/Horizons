@@ -427,7 +427,7 @@ async function refreshScalars(
     heatScore: heatFromStars(d.stargazers_count ?? prev.stars),
     categories: mapCategories(topics),
     history,
-    historyMeta: historyMeta(history),
+    historyMeta: historyMeta(history, prev.historyMeta?.backfilledAt),
     lastCrawledAt: new Date().toISOString(),
   };
 }
@@ -509,7 +509,7 @@ async function main() {
   // 5) 首日回填（估算点只补空缺日期，已有真实点与 90 天历史一律保留）
   merged = merged.map((r) => {
     const history = backfillHistory(r);
-    return { ...r, history, historyMeta: historyMeta(history) };
+    return { ...r, history, historyMeta: historyMeta(history, r.historyMeta?.backfilledAt) };
   });
 
   // 6) 综合得分 + 按得分排序（insight 生成后会再算一次，以纳入「上手难度」）

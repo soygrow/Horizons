@@ -74,7 +74,10 @@ function normalizePoint(p: GitHubSnapshot): GitHubSnapshot {
  * 这是「采到的星标必须落到曲线上」的唯一入口：staging 合并、publish 更新、
  * daily 采样、stargazers 回填都走它，避免四个路径各写一份又漏掉一个。
  *
- * 同日冲突时 api（stargazers 回溯，逐日精确）优先于 snapshot（当日存量快照）。
+ * 同日冲突时 snapshot（当日真实存量）优先于 api（stargazers 回溯值）。
+ * 原因：api 点由「当前仍 star 的用户」按 starred_at 累加而成，取消星标的人不会补回，
+ * 所以它天然略低于当天真实存量；snapshot 是当天从 /repos 读到的权威值，更准。
+ * 让 snapshot 赢，日常采集才能逐步把曲线修正成真实数据。
  */
 export function upsertSnapshot(
   history: GitHubSnapshot[] | undefined,
@@ -85,14 +88,27 @@ export function upsertSnapshot(
   const i = out.findIndex((p) => p.date === point.date);
   const next: GitHubSnapshot = { ...point, source };
   if (i < 0) out.push(next);
-  else if (out[i].source === "estimated" || (out[i].source === "snapshot" && source === "api")) {
-    out[i] = next; // 真实点覆盖估算点；api 覆盖同日的 snapshot
+  else if (
+    out[i].source === "estimated" || // 真实点覆盖估算点
+    out[i].source === source || // 同源重算：回填重跑时要能把 api 值更新成最新存量
+    (source === "snapshot" && out[i].source === "api") // 真实存量优先于回溯值
+  ) {
+    out[i] = next;
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** 从 history 算出新鲜度摘要，写进 detail 供前端与发布校验读取 */
-export function historyMeta(history: GitHubSnapshot[] | undefined): import("@horizons/shared").GitHubHistoryMeta {
+/**
+ * 从 history 算出新鲜度摘要，写进 detail 供前端与发布校验读取。
+ *
+ * backfilledAt 必须由调用方透传：它是「回填脚本跑完」的标记，无法从 history 推导，
+ * 而日常采集（staging / publish）每次都会重算 meta —— 不透传就会把标记抹掉，
+ * 导致回填脚本认为没跑过、每天全量重来。
+ */
+export function historyMeta(
+  history: GitHubSnapshot[] | undefined,
+  backfilledAt?: string | null,
+): import("@horizons/shared").GitHubHistoryMeta {
   const real = (history ?? [])
     .map(normalizePoint)
     .filter(isRealSnapshot)
@@ -106,7 +122,12 @@ export function historyMeta(history: GitHubSnapshot[] | undefined): import("@hor
         : sources.has("snapshot")
           ? "snapshot"
           : "none";
-  return { lastRealAt: real.length ? real[real.length - 1].date : null, realDays: real.length, source };
+  return {
+    lastRealAt: real.length ? real[real.length - 1].date : null,
+    realDays: real.length,
+    source,
+    backfilledAt: backfilledAt ?? null,
+  };
 }
 
 /**

@@ -208,15 +208,21 @@ export function getGithubLanguages(): string[] {
   return [...set].sort();
 }
 
-/** 近 N 天 Star 增量 %；历史不足返回 null */
 /**
- * 近 N 天 Star 增量 %。
- * 只使用真实采样点：synthetic=true 是 backfillHistory 按当前星标反推的估算值，
- * 包含它们会得出「所有项目都在匀速上涨」的假结论，因此一律剔除。
+ * 真实采样点判定，与 lib/repo.ts 保持同一口径。
+ *
+ * 新数据用 source 区分来源（api / snapshot / estimated），旧数据只有 synthetic 标记。
+ * 早先这里用 `!p.synthetic` 过滤，新的 estimated 点没有 synthetic 字段，会被误当成
+ * 真实点画进 sparkline 和增速里 —— 于是「所有项目匀速上涨」的假曲线又回来了。
  */
+function isRealPoint(p: { source?: string; synthetic?: boolean }): boolean {
+  return p.source === "api" || p.source === "snapshot" || (p.source === undefined && p.synthetic !== true);
+}
+
+/** 近 N 天 Star 增量 %；历史不足返回 null */
 export function computeStarGrowth(repo: GitHubRepo, days: number): number | null {
   const h = [...(repo.history ?? [])]
-    .filter((p) => !p.synthetic)
+    .filter(isRealPoint)
     .sort((a, b) => a.date.localeCompare(b.date));
   if (h.length < 2) return null;
   const last = h[h.length - 1];
@@ -230,9 +236,10 @@ export function computeStarGrowth(repo: GitHubRepo, days: number): number | null
   return Math.round(((last.stars - prev) / prev) * 1000) / 10;
 }
 
-/** Star 趋势 sparkline 点（0-1 归一化），取最近 maxPoints 天 */
+/** Star 趋势 sparkline 点（0-1 归一化），取最近 maxPoints 个真实点 */
 export function starSparklinePoints(repo: GitHubRepo, maxPoints = 30): number[] | null {
   const h = [...(repo.history ?? [])]
+    .filter(isRealPoint)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-maxPoints);
   if (h.length < 2) return null;

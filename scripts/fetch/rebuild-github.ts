@@ -383,7 +383,7 @@ async function main() {
   const final = picked
     .map((r) => {
       const history = backfillHistory(r);
-      return { ...r, history, historyMeta: historyMeta(history), productScore: computeProductScore(r) };
+      return { ...r, history, historyMeta: historyMeta(history, r.historyMeta?.backfilledAt), productScore: computeProductScore(r) };
     })
     .sort(compareByScore);
 
