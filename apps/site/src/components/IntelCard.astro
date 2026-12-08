@@ -32,17 +32,33 @@ const detail: IntelDetail = item.detail ?? { background: "", coreEvent: "", keyC
 const why: IntelWhy = (item.why as IntelWhy) ?? { coreValue: "", industryImpact: "", trend: "", opportunity: "", action: "" };
 const full = item.tier === "headline";
 const actionMode = moduleKey === "action";
+/** 今日推荐：不是新闻，是一份「别人怎么做成的」样本，用蓝色区分开 */
+const pickMode = moduleKey === "pick";
+const pickVisits = pickMode ? Number((item.signals as Record<string, number> | undefined)?.visits ?? 0) : 0;
+const pickBadge =
+  pickVisits > 0 ? `月访问 ${pickVisits >= 10000 ? `${(pickVisits / 10000).toFixed(1)} 万` : `${Math.round(pickVisits / 1000)} 千`}` : "";
 const signals = signalText(item);
 /** 卡片默认态的一行摘要：优先「核心事件」，退而取「核心价值 / 机会 / 背景」 */
 const teaser = detail.coreEvent || why.coreValue || why.opportunity || detail.background || "";
 
-const WHY_FIELDS: Array<{ key: keyof IntelWhy; label: string }> = [
-  { key: "coreValue", label: "核心价值" },
-  { key: "industryImpact", label: "行业影响" },
-  { key: "trend", label: "趋势判断" },
-  { key: "opportunity", label: "机会洞察" },
-  { key: "action", label: "行动建议" },
-];
+/**
+ * 今日推荐问的问题不一样：新闻问「影响和机会」，工具站问「它做对了什么、
+ * 我能不能照着做」。同一份 why 结构，换一组标签就够了。
+ */
+const WHY_FIELDS: Array<{ key: keyof IntelWhy; label: string }> = pickMode
+  ? [
+      { key: "coreValue", label: "它做对了什么" },
+      { key: "industryImpact", label: "流量说明什么" },
+      { key: "trend", label: "增长趋势" },
+      { key: "opportunity", label: "我们能抄的部分" },
+    ]
+  : [
+      { key: "coreValue", label: "核心价值" },
+      { key: "industryImpact", label: "行业影响" },
+      { key: "trend", label: "趋势判断" },
+      { key: "opportunity", label: "机会洞察" },
+      { key: "action", label: "行动建议" },
+    ];
 const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
   { key: "background", label: "事件背景" },
   { key: "coreEvent", label: "核心事件" },
@@ -52,7 +68,11 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
 
 <article id={item.id} class:list={[
     "scroll-mt-24 overflow-hidden rounded-2xl border shadow-[0_1px_2px_rgba(12,31,80,0.05)] transition-colors duration-200 hover:border-border-strong",
-    actionMode ? "border-emerald-500/25 bg-emerald-500/[0.04]" : "border-border bg-surface",
+    actionMode
+      ? "border-emerald-500/25 bg-emerald-500/[0.04]"
+      : pickMode
+        ? "border-primary/25 bg-primary/[0.03]"
+        : "border-border bg-surface",
   ]}>
   <details class="group">
     <!-- 摘要：默认收起，显示标题 + 一行摘要，点击展开 -->
@@ -71,6 +91,9 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
                 </svg>
                 立即行动
               </span>
+            )}
+            {pickMode && pickBadge && (
+              <span class="rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary tabular-nums">{pickBadge}</span>
             )}
             {item.evidence === "rumor" && (
               <span class="inline-flex items-center gap-1 rounded-md border border-orange-500/30 bg-orange-500/10 px-1.5 py-0.5 font-medium text-orange-600 dark:text-orange-400">
@@ -161,7 +184,7 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
         "mt-4 rounded-xl border p-4",
         actionMode ? "border-emerald-500/15 bg-emerald-500/[0.03]" : "border-primary/15 bg-primary/[0.03]",
       ]}>
-        <p class:list={["text-[11px] font-semibold", actionMode ? "text-emerald-600 dark:text-emerald-400" : "text-primary"]}>为什么重要</p>
+        <p class:list={["text-[11px] font-semibold", actionMode ? "text-emerald-600 dark:text-emerald-400" : "text-primary"]}>{pickMode ? "这个站值得拆的地方" : "为什么重要"}</p>
         <div class="mt-2.5 space-y-2">
           {WHY_FIELDS.map((f) =>
             actionMode && f.key === "action"

@@ -34,13 +34,15 @@ import type { Digest, DigestItem, ModuleKey } from "./types";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 
-/** 顺序即读者动作：知道 → 拿来用 → 算账 → 生钱 → 动手 */
+/** 顺序即读者动作：知道 → 拿来用 → 算账 → 生钱 → 看别人怎么做 */
 const MODULES: Array<{ key: ModuleKey; label: string }> = [
   { key: "headline", label: "今日头条" },
-  { key: "tools", label: "即拿即用" },
-  { key: "money", label: "钱与机会" },
-  { key: "monetize", label: "生钱之道" },
-  { key: "action", label: "立即行动" },
+  { key: "tools", label: "开源速递" },
+  { key: "money", label: "资本动向" },
+  { key: "monetize", label: "一人生意" },
+  { key: "pick", label: "今日推荐" },
+  // 旧期还存着 action 栏，重修时按原名展示
+  { key: "action", label: "立即行动（旧）" },
 ];
 
 function arg(name: string): string | undefined {

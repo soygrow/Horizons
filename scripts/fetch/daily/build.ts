@@ -4,6 +4,7 @@ import { analyzeEvent, digestSourceOf } from "./analyze";
 import { composeBrief } from "./compose";
 import { todayInTimezone } from "./config";
 import { mergeEvents } from "./events";
+import { buildPick } from "./pick";
 import { allocate, isBusiness, scoreEvent, type Allocation, type Scored } from "./score";
 import { fetchBodies } from "./sources/body";
 import { loadRawDigest, saveDigest } from "./store";
@@ -22,9 +23,10 @@ import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
 
 const MODULE_NAME: Record<ModuleKey, string> = {
   headline: "今日头条",
-  tools: "即拿即用",
-  money: "钱与机会",
-  monetize: "生钱之道",
+  tools: "开源速递",
+  money: "资本动向",
+  monetize: "一人生意",
+  pick: "今日推荐",
   action: "立即行动",
 };
 
@@ -185,12 +187,6 @@ async function main(): Promise<void> {
         content,
         peers: peers.filter((p) => p.id !== s.ev.id).map((p) => p.peer),
       });
-      // 「立即行动」的终审：分类只看标题里的动作词，读到正文才发现没有读者能
-      // 动手的下一步（纯公司新闻、诉讼、财报）时，这个栏目少一条也比错一条好
-      if (m.key === "action" && !analysis.actionable) {
-        console.log(`  ✗ ${m.key}/${s.ev.id}：无可执行动作，已剔除「${primary.title.slice(0, 40)}」`);
-        continue;
-      }
       items.push({
         id: s.ev.id,
         status: "drafted",
@@ -213,6 +209,16 @@ async function main(): Promise<void> {
       console.log(`  ✓ ${m.key}/${s.ev.id}：${analysis.headline.slice(0, 48)}`);
     }
     modules.push({ key: m.key, items });
+  }
+
+  // 今日推荐：取自工具榜（成品工具站），不进事件池竞争，固定第 5 位。
+  // 没有合格候选就整栏不发 —— 拿大厂产品或目录站凑数比空着更糟。
+  const pick = await buildPick();
+  if (pick.item) {
+    modules.push({ key: "pick", items: [pick.item] });
+    console.log(`  ✓ pick：${pick.note}`);
+  } else {
+    console.log(`  ✗ pick：${pick.note}`);
   }
 
   const published = modules.reduce((n, m) => n + m.items.length, 0);

@@ -135,9 +135,11 @@ function materialOf(item: RawItem, content: string | null): string {
 function corroborationOf(ev: Event): string {
   const extra = ev.items.slice(1);
   if (extra.length === 0) return "";
-  return extra
-    .map((it) => `- ${sourceLabel(it)}：${it.title}`)
-    .join("\n");
+  // 合并之后一组可能有七八个来源，全塞进提示词只会稀释主材料；留 4 条 + 一行计数
+  const shown = extra.slice(0, 4);
+  const lines = shown.map((it) => `- ${sourceLabel(it)}：${it.title}`);
+  if (extra.length > shown.length) lines.push(`- 另有 ${extra.length - shown.length} 家来源报道同一事件`);
+  return lines.join("\n");
 }
 
 /* --------------------------------- 提示词 -------------------------------- */

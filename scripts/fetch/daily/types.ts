@@ -88,8 +88,13 @@ export interface Event {
  *   rumor        未发布/未证实/预告/泄露，或仅来自低权威社区且无印证
  */
 export type EvidenceLevel = "verified" | "corroborated" | "reported" | "rumor";
-/** 五个模块，顺序即读者动作：知道 → 拿来用 → 算账 → 生钱 → 动手 */
-export type ModuleKey = "headline" | "tools" | "money" | "monetize" | "action";
+/**
+ * 五个模块，顺序即读者动作：知道 → 拿来用 → 算账 → 生钱 → 看别人怎么做。
+ *
+ * action（立即行动）是历史栏目：2026-12 起换成 pick（今日推荐），
+ * 保留这个 key 只为渲染旧期（旧期数据里存的是 action）。
+ */
+export type ModuleKey = "headline" | "tools" | "money" | "monetize" | "pick" | "action";
 /**
  * 一条情报的深浅：
  *   headline —— 完整六块深度分析（标题 / 详情 / 相关信息 / 为什么重要 / 来源 / 图片）

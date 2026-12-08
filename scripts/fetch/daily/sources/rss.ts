@@ -58,6 +58,8 @@ export interface RssResult {
 
 export async function collectRss(sources: RssSource[] = dailyConfig.rss): Promise<RssResult> {
   const since = windowStartIso(dailyConfig.lookbackHours);
+  // 官方博客更新频率远低于媒体：厂商一周发两三次，30 小时窗口几乎永远为 0 条
+  const sinceFirstHand = windowStartIso(dailyConfig.firstHandLookbackHours);
   const items: RawItem[] = [];
   const seen = new Set<string>();
   const notes: string[] = [];
@@ -92,7 +94,7 @@ export async function collectRss(sources: RssSource[] = dailyConfig.rss): Promis
           categoryText: e.summary,
           raw: { feed: src.name, summary: e.summary },
         });
-        if (!withinWindow(item, since)) continue;
+        if (!withinWindow(item, src.firstHand ? sinceFirstHand : since)) continue;
         if (!isAiRelevant(`${e.title} ${e.summary}`)) continue;
         relevant++;
         if (seen.has(item.id)) continue;
@@ -101,7 +103,9 @@ export async function collectRss(sources: RssSource[] = dailyConfig.rss): Promis
         kept++;
       }
       notes.push(
-        `${src.name} ${kept}/${all.length}${src.maxItems ? `（只看前 ${src.maxItems}）` : ""}（AI 相关 ${relevant}）`,
+        `${src.name} ${kept}/${all.length}${src.maxItems ? `（只看前 ${src.maxItems}）` : ""}${
+          src.firstHand ? `（${dailyConfig.firstHandLookbackHours}h 窗口）` : ""
+        }（AI 相关 ${relevant}）`,
       );
     } catch (e) {
       notes.push(`${src.name} 失败（${e instanceof Error ? e.message : String(e)}）`);

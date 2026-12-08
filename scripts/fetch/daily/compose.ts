@@ -13,7 +13,8 @@ const CATEGORY_ZH: Record<string, string> = {
   ai_agent: "智能体",
   ai_coding: "AI 编程",
   business: "商业化",
-  monetize: "生钱之道",
+  monetize: "一人生意",
+  tool_pick: "工具站",
   other: "其他",
 };
 
@@ -50,19 +51,19 @@ export function composeBrief(modules: Array<{ key: ModuleKey; items: DigestItem[
   const tools = countOf("tools");
   const money = countOf("money");
   const monetize = countOf("monetize");
-  const action = countOf("action");
+  const pick = countOf("pick");
   const parts: string[] = [];
   if (topCats.length > 0) parts.push(`${topCats.join("、")}，是变动最集中的方向`);
-  if (tools > 0) parts.push(`${tools} 个能直接上手的项目`);
+  if (tools > 0) parts.push(`${tools} 个能直接 clone 的开源项目`);
   if (money > 0) parts.push(`${money} 条商业或定价变化`);
   if (monetize > 0) parts.push(`${monetize} 条可以复制的新赚钱机会`);
-  if (action > 0) parts.push(`${action} 个当天就能验证的动作`);
+  if (pick > 0) parts.push("1 个值得拆开的工具站");
 
   const lead =
     (opener ? `${opener}。` : "") +
     `整期 ${all.length} 条：${parts.join("；")}。每条都有一手出处，点开链接就能核对。`;
 
-  const order: ModuleKey[] = ["headline", "tools", "money", "monetize", "action"];
+  const order: ModuleKey[] = ["headline", "tools", "money", "monetize", "pick"];
   const points = order
     .flatMap((key) => modules.find((m) => m.key === key)?.items ?? [])
     .filter((i) => i.status !== "discarded")

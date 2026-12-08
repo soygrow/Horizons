@@ -404,9 +404,13 @@ function originKeyOf(item: RawItem): string {
  */
 export function gradeEvidence(ev: Event): { evidence: EvidenceLevel; missing?: string } {
   const primary = ev.items[0];
-  const text = ev.items.map(textOf).join(" ");
 
-  if (hit(text, RUMOR_HINTS)) {
+  /**
+   * 只看主条目。合并之后，一条次条目的摘要里带「reportedly」就能把整组降成
+   * rumor、直接掉出头条 —— 那是把整件事判成传闻，而主条目其实是一手材料。
+   * 传闻判定回答的是「这件事本身有没有被证实」，主条目才是这件事的陈述。
+   */
+  if (hit(textOf(primary), RUMOR_HINTS)) {
     return { evidence: "rumor", missing: "未发布或未证实，只有转述与预告" };
   }
   if (ev.items.some((it) => it.firstHand)) {
@@ -574,9 +578,23 @@ function headlinePriority(s: Scored): number {
  * HN / 个人博客的单一来源贴不进头条 —— 连第二家报道都没有，撑不起「今天最大的事」。
  * verified / corroborated 直接放行。
  */
-function headlineEligible(s: Scored): boolean {
+function headlineEligible(s: Scored, allowReported = false, allowCommunity = false): boolean {
   if (s.evidence === "rumor") return false;
-  if (s.evidence === "reported") return authorityOf(s.ev.items[0]) >= 0.8;
+  if (s.evidence === "reported") {
+    /**
+     * 兜底位（10 席的最后两名）允许「单一来源」。默认仍排除社区帖与个人博客：
+     * HN 单帖当天热、第二天就没人跟进，拿它撑头条等于拿一天的热度冒充事件。
+     * 权威媒体的一家之言至少是「有编辑部背书的报道」。
+     *
+     * 只有在连权威媒体都凑不满 10 条时（源少的日子），才退到 allowCommunity
+     * 收社区帖 —— 数量是硬指标，此时优先守住「今天有 10 件事」。
+     */
+    if (allowReported) {
+      if (allowCommunity) return true;
+      return authorityOf(s.ev.items[0]) >= 0.5 && s.ev.items[0].source !== "hackernews";
+    }
+    return authorityOf(s.ev.items[0]) >= 0.8;
+  }
   return true;
 }
 
@@ -639,20 +657,21 @@ export function allocate(scored: Scored[]): Allocation {
 
   // 头条只从新闻类来源挑：仓库 Star 数容易刷，不该决定「今天最大的事」；
   // 仓库类内容全部进开源/产品模块，两条轨道不互相挤占。
-  const headlinePool = eligible
-    .filter((s) => s.ev.items[0].source !== "github")
+  //
+  // 候选池从 30 分起，而不是沿用 eligible 的 45 分：末两席允许降标准补满 10 条，
+  // 池子必须先装得下低分候选。45 分以上的顺序不受影响（阶梯仍按分数从高到低走）。
+  const HEADLINE_FLOOR = 30;
+  const headlinePool = sorted
+    .filter(
+      (s) =>
+        s.onTopic &&
+        s.evidence !== "rumor" &&
+        !s.ev.items[0].repeat &&
+        s.ev.items[0].source !== "github" &&
+        s.score >= HEADLINE_FLOOR,
+    )
     .sort((a, b) => headlinePriority(b) - headlinePriority(a));
 
-  /**
-   * 头条兜底只降分数，不再按分类放宽。
-   *
-   * 三轮门槛：62 → 55 → 45（仅当不足 3 条）。原先第二轮就放到 45，
-   * 结果是「llm-anthropic 0.31」这种库版本公告靠兜底占掉席位 ——
-   * 重标定后 45 分只代表「勉强相关」，不足以当今日头条。
-   *
-   * 席位凑不满只告警、不填数：宁可 6 条，也不拿 45 分的公告占位。
-   * github 全程不进头条：Star 数能刷，不该决定「今天最大的事」。
-   */
   /**
    * 标题可识别的「软性内容」：案例、教程、观点、清单。
    *
@@ -662,9 +681,14 @@ export function allocate(scored: Scored[]): Allocation {
    * 而「Claude Fable 5.2」这种没有 model 字样的真新闻反被判成 other 挡在门外。
    *
    * 换成看标题句式：「How/Why/Guide/Opinion」开头的是论述，不是事件。
+   *
+   * 第二组是云厂商博客的「客户案例 / 上手教程」句式：Migrate your…、Scale your…、
+   * Join…（活动报名）。12-08 实测 AWS ML 博客一天发了 8 篇，其中 5 篇是这类
+   * 客户故事，标题里都有 AWS/Amazon 这些大厂词，分数比真新闻还高 ——
+   * 只按分数排会让一整屏头条变成一家人家的营销稿。
    */
   const SOFT_TITLE_RE =
-    /^(how|why|what|when|where|who|understanding|a guide|guide to|best practices|the case for|opinion|recipe|tutorial|lessons?)\b/i;
+    /^(how|why|what|when|where|who|understanding|a guide|guide to|best practices|the case for|opinion|recipe|tutorial|lessons?|migrate|scale|join|deploy|run|manage|secure|govern|connect|optimize|automate|accelerate|streamline|monitor|evaluate|fine-tune|integrate)\b/i;
 
   /** 纯「包名 + 版本号」标题：库更新公告，读者不需要从头条知道 */
   const VERSION_ONLY_RE = /^[a-z0-9][a-z0-9._-]*\s+v?\d+(\.\d+)+$/i;
@@ -687,43 +711,127 @@ export function allocate(scored: Scored[]): Allocation {
   }
 
   const headlineOrigin = new Map<string, number>();
-  const takeHeadline = (n: number, pick: (s: Scored) => boolean): Scored[] => {
+  /**
+   * 域名级席位上限。`perOrigin` 按 feed 计数，而同一家站点常常拆成多个 feed
+   * （aws.amazon.com 的 machine-learning / big-data 各一个），于是「同源最多 2 条」
+   * 被绕过去了 —— 12-08 实测 AWS 官方博客在 10 席里占了 3 条客户案例。
+   * 域名是更接近读者观感的单位：连读三条同一家厂商的案例，就是觉得这版被买了。
+   */
+  const headlineDomain = new Map<string, number>();
+  const hostOf = (url?: string): string => {
+    try {
+      return url ? new URL(url).host.replace(/^www\./, "") : "";
+    } catch {
+      return "";
+    }
+  };
+  const takeHeadline = (
+    n: number,
+    pick: (s: Scored) => boolean,
+    perOrigin = MAX_PER_ORIGIN_HEADLINE,
+    maxDomain = 2,
+  ): Scored[] => {
     const out: Scored[] = [];
     for (const s of headlinePool) {
       if (out.length >= n) break;
       if (used.has(s.ev.id) || !pick(s)) continue;
       const origin = originOf(s);
       const count = headlineOrigin.get(origin) ?? 0;
-      if (count >= MAX_PER_ORIGIN_HEADLINE) continue;
+      /**
+       * 官方博客（firstHand）的席位上限全程不跟着补位放宽。
+       *
+       * 媒体转述一条新闻是「报道」，两家媒体报两件事很正常；厂商博客连着发
+       * 几条客户案例，讲的是同一批产品线。补位时放宽到 3 的只给媒体，
+       * 官方源始终 2 条 —— 12-08 实测 AWS ML 博客在 10 席里占 4 条，正是
+       * 因为上限跟着放宽了。
+       */
+      const cap = s.ev.items[0].firstHand ? Math.min(perOrigin, MAX_PER_ORIGIN_HEADLINE) : perOrigin;
+      if (count >= cap) continue;
+      const host = hostOf(s.ev.items[0].url);
+      const hostCount = host ? (headlineDomain.get(host) ?? 0) : 0;
+      if (host && hostCount >= maxDomain) continue;
       headlineOrigin.set(origin, count + 1);
+      if (host) headlineDomain.set(host, hostCount + 1);
       used.add(s.ev.id);
       out.push(s);
     }
     return out;
   };
 
+  /**
+   * 头条补位阶梯：席位固定 10 条，按「让步代价从小到大」逐级放宽。
+   *
+   * 头条是本站唯一的固定席位栏目（digestQuota.headline = 10），读者打开第一屏
+   * 就该看到 10 件事，所以宁可降级也不能空着。但补位不等于抓几条凑数，
+   * 只能按下面的顺序让步：
+   *
+   *   62 分（同源 2）→ 55 分（同源 2）→ 50 分（同源 3）
+   *   → 50 分（同源 4）→ 45 分（同源 4）→ 45 分且不卡定性
+   *
+   * 先降分数，再放宽同源上限，最后才放弃「标题点名实体 / 不是教程稿」。
+   * 证据关卡（rumor 不进、单一来源需足够权威）全程不放：那是「能不能信」，
+   * 与「够不够格当头条」是两件事 —— 读者能接受一条不那么重要的新闻，
+   * 不能接受一条查不到出处的新闻。
+   *
+   * 同源上限放到 3 就停：官方博客分数天然偏高（一手材料 + 大厂词），
+   * 放开后一家厂商的内容营销稿能占掉一半席位（12-08 实测 AWS 博客在 10 席里
+   * 占了 4 席）。宁可这一家少进，也不要头条变成一家公司的产品线。
+   * github 全程不进头条：Star 数能刷，不该决定「今天最大的事」。
+   */
   const q = digestQuota;
-  const headline = takeHeadline(q.headline, (s) =>
-    s.score >= 62 && headlineEligible(s) && !isSoft(s) && hasEntity(s),
-  );
-  if (headline.length < q.headline) {
-    headline.push(
-      ...takeHeadline(q.headline - headline.length, (s) =>
-        s.score >= 55 && headlineEligible(s) && !isSoft(s) && hasEntity(s),
-      ),
-    );
+  interface Round {
+    min: number;
+    perOrigin: number;
+    /** 要求不是教程/案例、且标题点名实体 */
+    strict: boolean;
+    /** 允许「单一来源」的权威媒体（仍排除 HN 与个人博客） */
+    allowReported?: boolean;
+    /** 连社区帖也收（源少的日子用来守住 10 席） */
+    allowCommunity?: boolean;
+    /** 同一域名在头条最多占几席（正常 2；源少时逐级放开） */
+    maxDomain?: number;
   }
-  if (headline.length < 3) {
-    // 极端日子才放宽「分数与同源上限」，定性门槛（事件性 / 实体 / 证据可信度）始终保留：
-    // 宁愿少一条，也不放教程、谣言或单源社区贴凑数。
-    for (const s of headlinePool) {
-      if (headline.length >= 3) break;
-      if (used.has(s.ev.id) || s.score < 45) continue;
-      if (!headlineEligible(s) || isSoft(s) || !hasEntity(s)) continue;
-      used.add(s.ev.id);
-      headline.push(s);
+  // 正常阶梯：分数从高到低，同源上限从小放到 3，最后才放弃「点名实体 / 不是教程」
+  const headlineRounds: Round[] = [
+    { min: 62, perOrigin: MAX_PER_ORIGIN_HEADLINE, strict: true },
+    { min: 55, perOrigin: MAX_PER_ORIGIN_HEADLINE, strict: true },
+    { min: 50, perOrigin: 3, strict: true },
+    { min: 50, perOrigin: 3, strict: true },
+    { min: 45, perOrigin: 3, strict: true },
+    { min: 45, perOrigin: 3, strict: false },
+  ];
+  /**
+   * 兜底阶梯：只在前面的阶梯（含高热度传闻）仍不满 10 条时启用。
+   *
+   * 席位是硬指标，这里明确接受质量让步：允许单一来源的权威媒体，
+   * 再把分数底线从 40 放到 30。rumor 依然不进 —— 那是「查不到出处」，
+   * 与「不够重要」不是一回事。
+   */
+  const fallbackRounds: Round[] = [
+    { min: 40, perOrigin: 4, strict: false, allowReported: true, maxDomain: 3 },
+    { min: 30, perOrigin: 6, strict: false, allowReported: true, maxDomain: 4 },
+    { min: 30, perOrigin: 6, strict: false, allowReported: true, allowCommunity: true, maxDomain: 6 },
+  ];
+
+  const headline: Scored[] = [];
+  const runRounds = (rounds: Round[]): void => {
+    for (const round of rounds) {
+      if (headline.length >= q.headline) break;
+      headline.push(
+        ...takeHeadline(
+          q.headline - headline.length,
+          (s) =>
+            s.score >= round.min &&
+            headlineEligible(s, round.allowReported === true, round.allowCommunity === true) &&
+            (!round.strict || (!isSoft(s) && hasEntity(s))),
+          round.perOrigin,
+          round.maxDomain ?? MAX_PER_ORIGIN_HEADLINE,
+        ),
+      );
     }
-  }
+  };
+
+  runRounds(headlineRounds);
   /**
    * 高热度未验证新闻（rumor）：热度很高的大新闻即使还没一手证实也值得读者知道，
    * 但「未验证」是负信号，全期最多 2 条、只进头条、排在头条末尾，页面标「未验证」。
@@ -745,11 +853,16 @@ export function allocate(scored: Scored[]): Allocation {
   let rumorTaken = 0;
   for (const s of hotRumors) {
     if (rumorTaken >= MAX_RUMOR_HEADLINE) break;
+    // 头条是固定 10 席：正闻已经占满时不再补传闻，否则一天变成 12 条
+    if (headline.length >= q.headline) break;
     if (used.has(s.ev.id) || isSoft(s) || !hasEntity(s)) continue;
     used.add(s.ev.id);
     headline.push(s);
     rumorTaken++;
   }
+
+  // 正常阶梯 + 高热度传闻仍不满 10 条：降标准补满（末两席）
+  runRounds(fallbackRounds);
 
   const rest = eligible;
 
@@ -768,29 +881,54 @@ export function allocate(scored: Scored[]): Allocation {
   );
 
   // 顺序即优先级：先认「公司商业动态」（money），再认「个人赚钱机会」（monetize），
-  // 能直接用的东西走独立工具池，最后才是可执行动作。
+  // 能直接用的东西走独立工具池。
   // 否则「能直接用的」会被 Star 高的仓库占满，商业/生钱信号一条都进不来。
+  //
+  // pick（今日推荐）不在这里分：它取自工具榜（跑起来的成品站），不是新闻事件，
+  // 由 build.ts 调 pick.ts 生成后插到第 5 位。
+  /**
+   * 「开源速递」只收有仓库可看的项目。
+   *
+   * 原先的判据是分类命中 open_source / ai_agent / ai_coding，于是云厂商博客的
+   * 客户案例（「Scale your existing agent CLI with AWS Batch」）被判成 ai_agent
+   * 混了进来 —— 12-08 实测 5 个席位里 4 条是 AWS 案例稿，读者点开发现没有仓库，
+   * 栏目名就骗人了。
+   *
+   * 现在的判据：仓库来源直接算；其它来源要在标题里明说开源 / 开放权重，
+   * 或本来就被判成 open_source。教程与客户案例（isSoft）一律不算。
+   */
+  const OPEN_SOURCE_RE =
+    /open[- ]?source|open[- ]?weight|开源|self-hosted|apache[- ]?2|mit license/i;
+  function isOpenSource(s: Scored): boolean {
+    const p = s.ev.items[0];
+    if (p.source === "github") return true;
+    if (isSoft(s)) return false;
+    return OPEN_SOURCE_RE.test(p.title) || s.category === "open_source";
+  }
+
   const money = take(rest, q.money, isBusiness);
   const monetize = take(rest, q.monetize, isMonetize);
-  const tools = take(toolPool, q.tools, (s) =>
-    s.ev.items[0].source === "github" ||
-    s.category === "open_source" ||
-    s.category === "ai_agent" ||
-    s.category === "ai_coding",
-  );
-  const action = take(rest, q.action, (s) => isActionable(s) && !isBusiness(s) && !isMonetize(s));
+  const tools = take(toolPool, q.tools, isOpenSource);
 
   const modules: Array<{ key: ModuleKey; items: Scored[] }> = [
     { key: "headline", items: headline },
     { key: "tools", items: tools },
     { key: "money", items: money },
     { key: "monetize", items: monetize },
-    { key: "action", items: action },
   ];
 
   const shortfall = modules
     .filter((m) => m.items.length < q[m.key])
     .map((m) => ({ key: m.key, want: q[m.key], got: m.items.length }));
+
+  // 头条是固定席位：兜底阶梯跑完还短，说明当天候选真的不够（或关卡卡得太死），
+  // 必须在日志里喊出来，而不是悄悄少发几条。
+  const headlineShort = shortfall.find((x) => x.key === "headline");
+  if (headlineShort) {
+    console.warn(
+      `[allocate] 头条未满席 ${headlineShort.got}/${headlineShort.want}；候选池 ${headlinePool.length} 条，已用 ${headline.length}`,
+    );
+  }
 
   return {
     modules: modules.filter((m) => m.items.length > 0),

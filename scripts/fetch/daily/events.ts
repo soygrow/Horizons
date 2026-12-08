@@ -63,6 +63,26 @@ const KEY_ORGS = [
 ];
 
 /**
+ * 云平台 / 底座产品名：出现在标题里只说明「这件事跑在哪」，不说明「是谁的事」。
+ *
+ * AWS 博客同一天会发一组「XX 客户用 Bedrock 做了什么」的案例 + 一篇教程，
+ * 它们必然共享 Amazon/Bedrock/AgentCore。如果把这些当专名，
+ * 教程稿就会被当成「和客户案例说的是同一个对象」而合并进去，
+ * 让案例凭空多一个来源、抬高分数上榜。
+ */
+const PLATFORM_NAMES = new Set([
+  "bedrock", "agentcore", "sagemaker", "azure", "gcp", "aws", "vertex", "foundry",
+  "databricks", "snowflake", "cloudflare", "vercel", "supabase", "firebase", "netlify",
+  "kubernetes", "docker", "pytorch", "tensorflow", "transformers", "llamaindex",
+  "huggingface", "ollama", "langgraph", "n8n", "zapier",
+]);
+
+/** 真正的「主体名」：不是巨头机构，也不是平台/底座 */
+function isEntityName(entity: string): boolean {
+  return !KEY_ORGS.includes(entity) && !PLATFORM_NAMES.has(entity);
+}
+
+/**
  * 中文机构/地点名 → 英文规范名。同一事件的中文转述与英文原文词面几乎无交集，
  * 只有把「英伟达」和「Nvidia」「以色列」和「Israel」映射到同一 key，
  * 跨语言的两条标题才能对上同一主体。KEY_ORGS 只认英文，这里补齐中文译名。
@@ -91,15 +111,34 @@ function actionsOf(title: string): Set<string> {
   return out;
 }
 
+/**
+ * 全大写但不是「名字」的缩写。
+ *
+ * `entitiesOf` 只按「大写开头」判专名，`AI`/`API`/`GPU` 这些也会被收进来。
+ * 于是「阿里巴巴推出 AI 视频生成模型 HappyWan」与「视频生成模型 MAGI-2 API 上线」
+ * 共享一个 `ai` 锚点，词重叠又高，被当成同一件事合并 —— 两条不同的模型发布
+ * 只剩一条。这类缩写不是「主体」，不能当锚点。
+ */
+const NOT_NAMES = new Set([
+  "ai", "ml", "llm", "api", "gpu", "cpu", "hn", "ceo", "cto", "ipo", "us", "uk", "eu",
+  "app", "apps", "sdk", "cli", "ui", "ux", "db", "os", "it", "we", "our",
+]);
+
 /** 专有名词 + 已知机构名，作为「说的是不是同一个东西」的硬约束 */
 function entitiesOf(title: string): Set<string> {
   const out = new Set<string>();
   const words = title.split(/\s+/);
   words.forEach((word, i) => {
     const cleaned = word.replace(/[^A-Za-z0-9.+-]/g, "");
+    const lower = cleaned.toLowerCase();
     // 句首单词不算专有名词，否则 "Show HN:" 会让所有 Show HN 互相匹配
-    if (i > 0 && /^[A-Z][A-Za-z0-9.+-]{1,}$/.test(cleaned) && !STOP.has(cleaned.toLowerCase())) {
-      out.add(cleaned.toLowerCase());
+    if (
+      i > 0 &&
+      /^[A-Z][A-Za-z0-9.+-]{1,}$/.test(cleaned) &&
+      !STOP.has(lower) &&
+      !NOT_NAMES.has(lower)
+    ) {
+      out.add(lower);
     }
   });
   const lower = title.toLowerCase();
@@ -258,10 +297,290 @@ export function mergeEvents(rawItems: RawItem[], date: string): Event[] {
   }
 
   const pad = (n: number) => String(n).padStart(2, "0");
-  return buckets.map((bucket, i) => ({
+  const events = buckets.map((bucket, i) => ({
     id: `evt_${date.replace(/-/g, "")}_${pad(i + 1)}`,
     items: bucket.items,
     sourceCount: new Set(bucket.items.map((it) => it.source)).size,
     mergedByTitle: bucket.mergedByTitle,
   }));
+
+  // 二次收敛：上面的流式建桶只跟「桶头」比较，同一事件的不同写法一旦没跟桶头
+  // 对上，就会各自成桶、在页面上重复占席。这里在结果之上再补一层合并 ——
+  // 只增加合并、不拆散已有桶，所以事件数只减不增，不会回退现网能力。
+  // 出问题时用 CLUSTER_CONVERGE=off 一行关掉。
+  if (process.env.CLUSTER_CONVERGE === "off") return events;
+  return convergeEvents(events);
+}
+
+/* ------------------------- 二次收敛：同事件补合 ------------------------- */
+
+/**
+ * 行业泛词：任何一天都大量出现，不能当作「同一件事」的证据。
+ *
+ * 这里刻意不用「文档频率」做判据。实测 12-06 那期 `crypt` 的 df 是 10，
+ * 全期最高 —— 因为那件事报道最多；按 df 过滤会把最该合并的事件先滤掉，
+ * 方向正好相反。固定黑名单不会随事件热度变化。
+ */
+const GENERIC_TOPICS = new Set([
+  "model", "models", "agent", "agents", "data", "lab", "labs", "system", "systems",
+  "platform", "tool", "tools", "service", "services", "product", "products",
+  "feature", "features", "company", "companies", "team", "teams", "user", "users",
+  "app", "apps", "code", "coding", "prompt", "prompts", "warning", "warns",
+  "human", "humans", "open", "image", "images", "tech", "release", "releases",
+  "update", "updates", "version", "versions", "capability", "capabilities",
+  "benchmark", "benchmarks", "workflow", "solution", "solutions", "inference",
+  "training", "researcher", "researchers", "developer", "developers", "startup",
+  "startups", "scene", "role", "plan", "step", "week", "month", "year", "today",
+  "report", "reports", "announce", "announces", "announced", "launch", "launches",
+]);
+
+/**
+ * 高频道动词 / 程度词。它们在任何两句标题里都可能同时出现，
+ * 当主题词用会让「共享两个词」这条通道形同虚设：
+ * 「…models find a theoretical weakness」与「…new tests find」
+ * 就靠一个 find 被判成同一件事。
+ */
+const FILLER = new Set([
+  "find", "finds", "found", "say", "says", "said", "tell", "tells", "told",
+  "show", "shows", "shown", "make", "makes", "made", "take", "takes", "took",
+  "give", "gives", "get", "gets", "got", "come", "comes", "came", "goes", "went",
+  "put", "sets", "keep", "keeps", "help", "helps", "need", "needs", "want", "wants",
+  "use", "uses", "used", "using", "add", "adds", "added", "bring", "brings",
+  "call", "calls", "called", "become", "becomes", "lead", "leads", "join", "joins",
+  "start", "starts", "started", "begin", "begins", "work", "works", "working",
+  "think", "thinks", "know", "knows", "look", "looks", "seem", "seems", "appear",
+  "appears", "according", "could", "would", "should", "might", "must", "may",
+  "also", "even", "still", "only", "very", "much", "many", "less", "least",
+  "far", "yet", "ever", "never", "always", "often", "again", "back", "down",
+  "away", "off", "here", "there", "where", "when", "while", "because",
+]);
+
+/** 同一主题的不同写法归一到同一 key，否则「encryption」与「cryptography」永远对不上 */
+const TOPIC_ALIASES: Array<[RegExp, string]> = [
+  [/^(encrypt|crypt)/, "crypt"],
+  [/^(vulnerab|weakness|weaken)/, "vuln"],
+];
+
+/** 标题 → 主题词（已剔除泛词、已归一同义词） */
+function topicsOf(title: string): Set<string> {
+  const out = new Set<string>();
+  for (const word of titleTokens(title)) {
+    if (word.length < 4) continue;
+    const canonical = TOPIC_ALIASES.find(([re]) => re.test(word))?.[1] ?? word;
+    // 机构名已经通过 orgsOf 单独计数，不能再算一个主题词 ——
+    // 否则「Google 允许退出 AI 训练」与「Google 公布搜索流量报告」会因为
+    // 共享 google + search 两个词被判成同一件事。
+    if (
+      GENERIC_TOPICS.has(canonical) ||
+      KEY_ORGS.includes(canonical) ||
+      PLATFORM_NAMES.has(canonical) ||
+      FILLER.has(canonical)
+    ) {
+      continue;
+    }
+    out.add(canonical);
+  }
+  return out;
+}
+
+function sharedTopicCount(a: string, b: string): number {
+  const ta = topicsOf(a);
+  const tb = topicsOf(b);
+  let n = 0;
+  for (const t of ta) if (tb.has(t)) n++;
+  return n;
+}
+
+/**
+ * 两边各有对方没有的「非机构专名」→ 说的不是同一个对象。
+ *
+ * 这是拦「CNX 与 Dwight 合作」与「Nasuni 博客」的关键：两条都提到 Amazon/Bedrock，
+ * 机构锚点非空，但主角是两家不同公司。entity 里的机构名要排除，
+ * 只比客户名 / 产品名 / 人名。
+ */
+function exclusiveNames(a: string, b: string): boolean {
+  return onlyIn(a, b) && onlyIn(b, a);
+}
+
+/** a 里有没有 b 没有的主体名（单向） */
+function onlyIn(a: string, b: string): boolean {
+  const eb = entitiesOf(b);
+  for (const e of entitiesOf(a)) {
+    if (eb.has(e) || !isEntityName(e) || NOT_NAMES.has(e) || e.length <= 2) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 二次收敛判据：先过现网三道硬闸（动作 / 机构 / 数字），再过专名互斥，
+ * 最后要求「机构双锚点 + 主题词」。
+ *
+ * 单靠词面相似度不行：12-06 实测同事件的词重叠从 0.29 到 1.00 都有，
+ * 而不同事件也能到 0.44。用「机构 + 主题词」两级锚点，才能把
+ * 「OpenAI 与 Anthropic 联合披露加密漏洞」和「OpenAI 否认某人说法」分开。
+ */
+export function convergeLink(a: string, b: string): boolean {
+  // 发布会 vs 起诉、融资 vs 收购：动作不相交就不是同一件事
+  const actionsA = actionsOf(a);
+  const actionsB = actionsOf(b);
+  if (actionsA.size > 0 && actionsB.size > 0 && !intersects(actionsA, actionsB)) return false;
+
+  // GPT-5 与 GPT-6、1.0 与 2.0 是两件事
+  const numbersA = numbersOf(a);
+  const numbersB = numbersOf(b);
+  if (numbersA.size > 0 && numbersB.size > 0 && !intersects(numbersA, numbersB)) return false;
+
+  if (exclusiveNames(a, b)) return false;
+
+  const orgsA = orgsOf(a);
+  const orgsB = orgsOf(b);
+  let sharedOrgs = 0;
+  for (const o of orgsA) if (orgsB.has(o)) sharedOrgs++;
+  if (sharedOrgs === 0) return false;
+
+  const sharedTopics = sharedTopicCount(a, b);
+
+  // 两家以上机构共同出现，只要一个主题词就够（机构本身已是强锚点）
+  if (sharedOrgs >= 2) return sharedTopics >= 1 && !exclusiveNames(a, b);
+
+  /**
+   * 只有一家机构 + 两个主题词，这是最弱的一条通道，必须单向也查独占名。
+   * 否则「OpenAI 与 AWS 扩大合作」和「OpenAI 与 Salesforce 扩大合作」
+   * 会因为共享 openai + expand + partnership 被判成同一件事。
+   */
+  return sharedTopics >= 2 && !onlyIn(a, b) && !onlyIn(b, a);
+}
+
+/**
+ * 连通分量内的星型拆组。
+ *
+ * 泛教程稿（「Build an agent with Amazon Bedrock」）没有专名，能把两个不同客户的
+ * 案例桥接成一个分量。有专名的成员按「互不互斥」分簇，无专名的成员并入
+ * 主题词交集最多的那一簇 —— 既不拆散真正的同事件，也不让一篇教程把两件事粘住。
+ */
+function splitByNames(members: Array<{ ev: Event; title: string }>): Array<Array<{ ev: Event; title: string }>> {
+  const hasNameOf = (title: string): boolean =>
+    [...entitiesOf(title)].some((e) => isEntityName(e) && !NOT_NAMES.has(e));
+  const clusters: Array<Array<{ ev: Event; title: string }>> = [];
+
+  for (const member of members) {
+    const hasName = hasNameOf(member.title);
+    let placed = false;
+
+    if (!hasName) {
+      // 两边都没有专名：不存在「主体不是同一个」的问题，共享一个主题词就够。
+      // 12-06 的加密事件就是这种 —— 六条标题全是「OpenAI 与 Anthropic …」，
+      // 专名只有机构，光靠主题词 crypt 连起来。
+      const nameless = clusters.find(
+        (cluster) => cluster.every((x) => !hasNameOf(x.title)) && convergeLink(member.title, cluster[0].title),
+      );
+      if (nameless) {
+        nameless.push(member);
+        placed = true;
+      }
+    } else {
+      for (const cluster of clusters) {
+        if (!cluster.every((x) => !exclusiveNames(member.title, x.title))) continue;
+        // 簇里有没有专名的成员：它只是个泛标题（教程 / 综述），不能因为「没有冲突」
+        // 就把有专名的案例并进去 —— 也不该反过来被并进去。
+        const nameless = cluster.filter((x) => !hasNameOf(x.title));
+        if (nameless.length > 0) {
+          const shared = Math.max(...nameless.map((x) => sharedTopicCount(member.title, x.title)));
+          if (shared < 2) continue;
+        }
+        cluster.push(member);
+        placed = true;
+        break;
+      }
+    }
+
+    if (!placed && !hasName) {
+      /**
+       * 剩下唯一的路：并入「有专名」的簇。这里要求共享两个主题词 ——
+       * 只共享一个词的多半是同一天发的一组博客里的泛教程稿，并进客户案例会让它
+       * 凭空多一个来源、抬高分数上榜（12-07/08 的 AWS 系列稿就是这样）。
+       */
+      let best = -1;
+      let bestShared = 0;
+      clusters.forEach((cluster, i) => {
+        if (cluster.every((x) => !hasNameOf(x.title))) return;
+        const shared = Math.max(0, ...cluster.map((x) => sharedTopicCount(member.title, x.title)));
+        if (shared > bestShared) {
+          bestShared = shared;
+          best = i;
+        }
+      });
+      if (best >= 0 && bestShared >= 2) {
+        clusters[best].push(member);
+        placed = true;
+      }
+    }
+
+    if (!placed) clusters.push([member]);
+  }
+  return clusters;
+}
+
+export function convergeEvents(events: Event[]): Event[] {
+  const n = events.length;
+  if (n < 2) return events;
+
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (x: number): number => {
+    let r = x;
+    while (parent[r] !== r) r = parent[r];
+    while (parent[x] !== r) {
+      const next = parent[x];
+      parent[x] = r;
+      x = next;
+    }
+    return r;
+  };
+  const union = (a: number, b: number): void => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+
+  // 仓库不参与：Star 数能刷，仓库之间只认同名
+  for (let i = 0; i < n; i++) {
+    if (events[i].items[0].source === "github") continue;
+    for (let j = i + 1; j < n; j++) {
+      if (events[j].items[0].source === "github") continue;
+      if (convergeLink(events[i].items[0].title, events[j].items[0].title)) union(i, j);
+    }
+  }
+
+  const groups = new Map<number, Array<{ ev: Event; title: string }>>();
+  for (let i = 0; i < n; i++) {
+    const root = find(i);
+    const list = groups.get(root) ?? [];
+    list.push({ ev: events[i], title: events[i].items[0].title });
+    groups.set(root, list);
+  }
+
+  const out: Event[] = [];
+  for (const members of groups.values()) {
+    if (members.length === 1) {
+      out.push(members[0].ev);
+      continue;
+    }
+    for (const cluster of splitByNames(members)) {
+      if (cluster.length === 1) {
+        out.push(cluster[0].ev);
+        continue;
+      }
+      const items = cluster
+        .flatMap((m) => m.ev.items)
+        .sort((a, b) => sourceSignalScore(b) - sourceSignalScore(a));
+      out.push({
+        id: cluster[0].ev.id,
+        items,
+        sourceCount: new Set(items.map((it) => it.source)).size,
+        mergedByTitle: true,
+      });
+    }
+  }
+  return out;
 }

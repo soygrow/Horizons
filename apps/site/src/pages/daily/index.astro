@@ -19,9 +19,9 @@ import {
   latestDigest,
   digestCounts,
   MODULE_META,
+  MODULE_ORDER,
   formatDate,
   issueLabel,
-  type ModuleKey,
 } from "../../lib/digest";
 
 const latest = latestDigest;
@@ -50,8 +50,11 @@ const composition = latest
     }))
   : [];
 
-/** 栏目说明只在 lib/digest 的 MODULE_META 维护一份，避免页面上的条数与采集侧配额各写一套 */
-const modules = (Object.keys(MODULE_META) as ModuleKey[]).map((key) => MODULE_META[key]);
+/**
+ * 栏目说明只在 lib/digest 的 MODULE_META 维护一份，避免页面上的条数与采集侧配额各写一套。
+ * 顺序读 MODULE_ORDER —— 直接遍历 MODULE_META 会把已停用的 action 栏也带出来。
+ */
+const modules = MODULE_ORDER.map((key) => MODULE_META[key]);
 
 const rule = {
   title: "只发能核对的",

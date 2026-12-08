@@ -15,8 +15,20 @@ import { formatDate as formatYMD } from "./format";
 /* ------------------------------- 类型 ------------------------------- */
 
 export type EvidenceLevel = "verified" | "corroborated" | "reported" | "rumor";
-export type ModuleKey = "headline" | "tools" | "money" | "monetize" | "action";
+/**
+ * action（立即行动）是历史栏目：2026-12 起换成 pick（今日推荐），
+ * 但旧期数据里存的是 action，所以 key 保留，只在 MODULE_META 里标 legacy。
+ */
+export type ModuleKey = "headline" | "tools" | "money" | "monetize" | "pick" | "action";
 export type ItemTier = "headline" | "brief";
+
+/**
+ * 当前在用的栏目，按阅读顺序。
+ *
+ * 放在这里而不是 MODULE_META 旁边，是因为 deriveBrief 在模块初始化期
+ * （`digests` 的计算）就会读它，晚于它的 const 会撞 TDZ。
+ */
+export const MODULE_ORDER: ModuleKey[] = ["headline", "tools", "money", "monetize", "pick"];
 
 export interface DigestSource {
   type: "official" | "repo" | "community" | "media";
@@ -160,7 +172,7 @@ function deriveBrief(modules: Digest["modules"]): DailySummary {
     ai_agent: "智能体",
     ai_coding: "AI 编程",
     business: "商业化",
-    monetize: "生钱之道",
+    monetize: "一人生意",
     other: "其他",
   };
   const zh = (key: string) => ZH[key] ?? key;
@@ -184,20 +196,19 @@ function deriveBrief(modules: Digest["modules"]): DailySummary {
   const tools = countOf("tools");
   const money = countOf("money");
   const monetize = countOf("monetize");
-  const action = countOf("action");
+  const pick = countOf("pick");
   const parts: string[] = [];
   if (topCats.length > 0) parts.push(`${topCats.join("、")}，是变动最集中的方向`);
-  if (tools > 0) parts.push(`${tools} 个能直接上手的项目`);
+  if (tools > 0) parts.push(`${tools} 个能直接 clone 的开源项目`);
   if (money > 0) parts.push(`${money} 条商业或定价变化`);
   if (monetize > 0) parts.push(`${monetize} 条可以复制的新赚钱机会`);
-  if (action > 0) parts.push(`${action} 个当天就能验证的动作`);
+  if (pick > 0) parts.push("1 个值得拆开的工具站");
 
   const lead =
     (opener ? `${opener}。` : "") +
     `整期 ${all.length} 条：${parts.join("；")}。每条都有一手出处，点开链接就能核对。`;
 
-  const order: ModuleKey[] = ["headline", "tools", "money", "monetize", "action"];
-  const points = order
+  const points = MODULE_ORDER
     .flatMap((key) => modules.find((m) => m.key === key)?.items ?? [])
     .filter((i) => i.status !== "discarded")
     .slice(0, 3)
@@ -247,54 +258,65 @@ export function digestByDate(date: string): Digest | null {
 }
 
 /**
- * 五个栏目：名称、顺序、每天最多几条、以及「这一栏到底收什么」。
+ * 栏目定义：名称、顺序、席位、读者，以及「这一栏到底收什么」。
  *
- * 读者看到栏目名「钱与机会」「立即行动」时，光看名字猜不出边界（12-07 那条
- * 诉讼新闻就因此落在了「立即行动」下），所以栏目介绍必须是页面的一部分，
- * 而不是只写在首页的说明里。这里是唯一真源：详情页栏目头、首页模块区、
- * 首页「每天推什么」都读它，改一处三处同步。
+ * 读者看到栏目名时，光看名字猜不出边界（旧「立即行动」就因为语义太泛，
+ * 把一条诉讼新闻收了进去），所以栏目说明必须是页面的一部分，而不是只写在
+ * 首页的说明里。这里是唯一真源：详情页栏目头、首页模块区、首页「每天推什么」
+ * 都读它，改一处三处同步。
  *
- * cap 与 scripts/fetch/daily/config.ts 的 digestQuota 对齐（那是最多席位，
- * 凑不满只告警、不降标准填数）。
+ * cap 与 scripts/fetch/daily/config.ts 的 digestQuota 对齐：headline 与 pick
+ * 是固定席位（供给不足时用较低门槛补位），其余是三栏上限（凑不满只告警）。
+ *
+ * action 是历史栏目，新期不再产出，仅为渲染旧期保留（旧数据里存的是 action）。
  */
 export const MODULE_META: Record<
   ModuleKey,
-  { no: string; name: string; cap: string; audience: string; desc: string }
+  { no: string; name: string; cap: string; audience: string; desc: string; legacy?: boolean }
 > = {
   headline: {
     no: "01",
     name: "今日头条",
-    cap: "最多 10 条",
+    cap: "固定 10 条",
     audience: "只要一手资讯的人",
     desc: "今天真正变的事：模型发布、产品更新、政策与事故。只收点名了公司或模型的事件，教程、观点、版本号公告不进；每条都能点回原始出处。",
   },
   tools: {
     no: "02",
-    name: "即拿即用",
+    name: "开源速递",
     cap: "最多 5 条",
     audience: "想低成本做出东西的人",
-    desc: "今天能直接拿来用的东西：开源项目、可自部署的工具、活跃的代码仓库。仓库连续几天在榜是常态，Star 只作参考，不是新闻。",
+    desc: "今天能直接 clone 下来跑的东西：代码仓库、可自部署的工具、开源实现。看的是 Star 增量而不是总量，仓库连续几天在榜是常态，不算旧闻。",
   },
   money: {
     no: "03",
-    name: "钱与机会",
+    name: "资本动向",
     cap: "最多 3 条",
     audience: "关注 AI 商业化的人",
-    desc: "钱往哪走：融资收购、估值、定价与营收变化，以及芯片算力供应链。看成本结构和谁在付钱，不收公司之外的个人机会。",
+    desc: "钱在公司层面怎么流：融资收购、估值、定价与营收变化，以及芯片算力供应链。看成本结构和谁在付钱，不收个人副业。",
   },
   monetize: {
     no: "04",
-    name: "生钱之道",
+    name: "一人生意",
     cap: "最多 3 条",
     audience: "想用 AI 赚钱的人",
-    desc: "别人怎么用 AI 赚到钱：工具站、小产品、副业与独立变现。判断标准是「这件事我一个人能不能照着做一遍」。",
+    desc: "个人怎么靠 AI 赚钱：工具站、小产品、副业与独立开发。判断标准是「这件事我一个人能不能照着做一遍」，不收公司级融资收购。",
+  },
+  pick: {
+    no: "05",
+    name: "今日推荐",
+    cap: "每天 1 个",
+    audience: "想看别人怎么把工具做成生意的人",
+    desc: "每天拆一个真正跑起来的工具站：优先独立开发者和小团队，不收大厂产品。写清它做什么、月流量与收入信号，再拆它做对了什么、我们能不能照着做一遍。",
   },
   action: {
+    // 旧期存档仍会渲染这一栏，所以名称与说明保持它当年的样子，不写成「已停用」
     no: "05",
     name: "立即行动",
     cap: "最多 2 条",
     audience: "想立刻动手试的人",
-    desc: "今天就能动手的一步：做什么、大概花多久、怎么算做成。读完全文找不到读者能执行的动作，这条就不发 —— 宁可少一条，也不凑。",
+    legacy: true,
+    desc: "今天就能动手的一步：做什么、大概花多久、怎么算做成。读完全文找不到读者能执行的动作，这条就不发。",
   },
 };
 
@@ -306,7 +328,8 @@ export const CATEGORY_LABEL: Record<string, string> = {
   ai_agent: "智能体",
   ai_coding: "AI 编程",
   business: "商业",
-  monetize: "生钱之道",
+  monetize: "一人生意",
+  tool_pick: "工具站",
   other: "其他",
 };
 

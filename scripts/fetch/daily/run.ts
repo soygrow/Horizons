@@ -1,6 +1,7 @@
 import { dailyConfig, githubToken, todayInTimezone } from "./config";
 import { collectGitHub } from "./sources/github";
 import { collectHackerNews } from "./sources/hackernews";
+import { collectOfficial } from "./sources/official";
 import { collectRss } from "./sources/rss";
 import { normalizeScores, windowStartIso } from "./normalize";
 import {
@@ -44,7 +45,7 @@ function parseArgs(): Args {
   return {
     dry: argv.includes("--dry"),
     only: new Set(
-      (onlyRaw ?? "hn,github,rss")
+      (onlyRaw ?? "hn,github,rss,official")
         .split(",")
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean),
@@ -165,6 +166,13 @@ async function main(): Promise<void> {
     });
   }
   if (args.only.has("rss")) await guard("rss", collectRss);
+  if (args.only.has("official")) {
+    // 厂商官网：单独一个采集器，因为这几家都没有 RSS（见 sources/official.ts）
+    await guard("official", async () => {
+      const res = await collectOfficial();
+      return { items: res.items, note: res.notes.join("；") };
+    });
+  }
 
   // 先按源归一化（0–100），再排序：HN 分数与 Star 数量纲不同，不能直接比大小
   const ranks = normalizeScores(collected);

@@ -38,6 +38,17 @@ export const dailyConfig = {
   timezone: "Asia/Shanghai",
   /** 回看窗口：覆盖前一晚，避免 08:00 跑任务时漏掉欧美白天发布的内容 */
   lookbackHours: 30,
+  /**
+   * 官方博客（firstHand）用更宽的窗口。
+   *
+   * 30 小时窗口对媒体够用，对厂商官网远远不够：12-07 实测 openai-blog 抓回
+   * 1447 条、30 小时内 0 条新文章，deepmind/google-research/huggingface 同样为 0。
+   * 模型发布这种事一周才两三次，卡 30 小时等于把最重要的信源整批丢掉。
+   *
+   * 放宽到 96 小时（4 天）后，官方博客「这周发了什么」能稳定进入候选池；
+   * 已发过的内容由 build 的 repeat 机制挡掉，不会重复登榜。
+   */
+  firstHandLookbackHours: 96,
   /** 单期最多保留候选条数，防止免费接口被过度使用 */
   maxCandidates: 500,
 
@@ -90,6 +101,8 @@ export const dailyConfig = {
 
     // 官方博客：一手材料
     { name: "openai-blog", url: "https://openai.com/news/rss.xml", firstHand: true },
+    // 阿里 Qwen 是少数提供 RSS 的国产厂商（/research/rss），其他几家走 sources/official.ts
+    { name: "qwen-blog", url: "https://qwen.ai/research/rss", firstHand: true },
     { name: "deepmind-blog", url: "https://deepmind.google/blog/rss.xml", firstHand: true },
     { name: "google-ai-blog", url: "https://blog.google/technology/ai/rss/", firstHand: true },
     { name: "google-research", url: "https://research.google/blog/rss/", firstHand: true },
@@ -133,20 +146,27 @@ export const dailyConfig = {
 };
 
 /**
- * 各模块的席位（每天最多收几条）。
+ * 各模块的席位。
  *
- * 头条从 4 提到 10：一条情报的价值密度靠「今天有几件事值得知道」撑起来，
- * 4 条经常只覆盖到最热的两三个模型发布。提高席位后分数门槛会自然下探，
- * 见 `allocate()` 里的三级兜底。
+ * headline = 10 是**固定**席位：读者打开日报，第一屏就该是「今天有 10 件事」，
+ * 每条都是完整的六块深度分析（见 types.ts 的 ItemTier）。
  *
- * 凑不满只告警、不阻止发布 —— 宁可某天少一条，也不为了填满席位放低准入线。
+ * 为守住这个数量，`allocate()` 按「让步代价从小到大」跑六级补位阶梯：
+ * 62 → 55 → 50（同源 3）→ 50（同源 4）→ 45 → 45 且不卡定性。
+ * 证据关卡（rumor 不进、单一来源需足够权威）全程不放 —— 数量可以让步，
+ * 可信度不行。
+ *
+ * pick = 1 也是固定席位，但数据不来自新闻流：它从工具榜里挑一个跑起来的成品站
+ * （见 pick.ts），因此不参与 allocate 的事件池竞争。
+ *
+ * 其余三栏是三上限，凑不满只告警、不阻止发布。
  */
 export const digestQuota = {
   headline: 10,
   money: 3,
   monetize: 3,
   tools: 5,
-  action: 2,
+  pick: 1,
 } as const;
 
 /**

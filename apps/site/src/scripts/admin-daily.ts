@@ -86,8 +86,15 @@ interface JobsRes {
 
 /* --------------------------------- 常量 --------------------------------- */
 
-const MODULE_ORDER = ["headline", "tools", "money", "monetize", "action"] as const;
-const MODULE_LABEL: Record<string, string> = { headline: "头条", tools: "能用", money: "钱", monetize: "生钱", action: "能做" };
+const MODULE_ORDER = ["headline", "tools", "money", "monetize", "pick", "action"] as const;
+const MODULE_LABEL: Record<string, string> = {
+  headline: "头条",
+  tools: "开源",
+  money: "资本",
+  monetize: "一人",
+  pick: "推荐",
+  action: "行动（旧）",
+};
 
 /** 触发方式的说法，和「情报生成」里按钮的文字保持一致 */
 const MODE_LABEL: Record<string, string> = {
