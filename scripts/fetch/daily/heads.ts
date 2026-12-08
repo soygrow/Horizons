@@ -3,7 +3,11 @@
  *
  * 为什么单独做这一步：站点上是完整分析（详情 / 为什么重要 / 来源），但早上
  * 在手机上只需要先知道「今天有什么」，而且这段文字要能直接复制转发 ——
- * 所以这里不带链接、不带 Markdown，只有序号 + 标题。
+ * 所以正文只有序号 + 标题，不带 Markdown。
+ *
+ * 末尾单独一行「详情：<链接>」：正文里逐条挂链接会把速览变成链接列表，
+ * 转发出去也乱；但完全没有回链，读者看完标题想深读就没入口。折中是只在
+ * 最后给一个当期页面地址 —— 钉钉/飞书/企微都会把裸 URL 识别成可点链接。
  *
  * 推送通道用群机器人 webhook：飞书、企微、钉钉的文本消息体完全一致
  * （`{"msgtype":"text","text":{"content":"…"}}`），一个实现覆盖三家。
@@ -27,6 +31,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+// 详情链接的域名与站点 canonical 同源，别在这里写死字符串
+import { SITE } from "../../../apps/site/src/config/seo";
 import { createD1Client, d1Configured } from "../../admin/d1-client";
 import { chatJSON, hasLLM, llmModel } from "../sources/llm";
 import { postText } from "./notify";
@@ -150,6 +156,11 @@ async function translateTitles(titles: string[]): Promise<string[]> {
   }
 }
 
+/** 当期详情页的绝对地址：钉钉里直接点，不用自己拼域名 */
+export function detailUrl(date: string): string {
+  return `${SITE.replace(/\/+$/, "")}/daily/${date}`;
+}
+
 /**
  * 排版：日期 + 总数打头，模块分段，序号全程连续 ——
  * 转发出去后对方说「第 23 条」就能对上，不用再报模块名。
@@ -178,7 +189,7 @@ export function buildText(issue: Digest, zh?: Map<string, string>): string {
   }
 
   const head = `📰 每日情报 · ${dateLabel(issue.date)}（共 ${total} 条）`;
-  return [head, ...blocks].join("\n\n");
+  return [[head, ...blocks].join("\n\n"), `详情：${detailUrl(issue.date)}`].join("\n\n");
 }
 
 /** 当前会进正文的全部标题（已去前缀、已去重），翻译只针对这一批 */
@@ -233,7 +244,11 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((e) => {
-  console.error(e instanceof Error ? e.message : e);
-  process.exit(1);
-});
+// 同 notify.ts：buildText / detailUrl 是纯函数，别的脚本 import 它们时
+// 不该顺带读 D1、翻译标题、往群里发一条消息。只有直接当入口跑才执行 main。
+if (/heads\.tsx?$/.test(process.argv[1] ?? "")) {
+  main().catch((e) => {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
+}
