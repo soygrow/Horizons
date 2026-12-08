@@ -8,6 +8,7 @@ import {
   backfillHistory,
   fetchCommitActivity,
   heatFromStars,
+  historyMeta,
   mapCategories,
   readmeSummary,
 } from "./github-utils";
@@ -292,7 +293,10 @@ async function main() {
 
   /* 3. 粗排（尚无 README）：先削到深抓池 */
   const rough = passed
-    .map((r) => ({ ...r, history: backfillHistory(r), productScore: computeProductScore(r) }))
+    .map((r) => {
+      const history = backfillHistory(r);
+      return { ...r, history, historyMeta: historyMeta(history), productScore: computeProductScore(r) };
+    })
     .sort(compareByScore);
   const pool = rough.slice(0, DEEP_POOL);
   console.log(`[topup] 深抓池 ${pool.length} 个（最高分 ${pool[0]?.productScore?.score}）`);
@@ -315,7 +319,10 @@ async function main() {
 
   /* 5. 精排：带上 README 后再算一次分，取前 TOPUP */
   const ranked = pool
-    .map((r) => ({ ...r, history: backfillHistory(r), productScore: computeProductScore(r) }))
+    .map((r) => {
+      const history = backfillHistory(r);
+      return { ...r, history, historyMeta: historyMeta(history), productScore: computeProductScore(r) };
+    })
     .sort(compareByScore);
   const picked = ranked.slice(0, TOPUP);
   console.log(`[topup] 入选 ${picked.length} 个（最低分 ${picked[picked.length - 1]?.productScore?.score}）`);

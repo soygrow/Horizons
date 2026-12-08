@@ -866,8 +866,25 @@ export interface GitHubSnapshot {
   stars: number;
   forks: number;
   openIssues: number;
-  /** true = 由 backfillHistory 按当前星标回推的估算点，不是真实采样，不可用于计算增速 */
+  /**
+   * 数据来源。真实点才能进曲线和增速：
+   *  api      = stargazers 接口按 starred_at 聚合的每日新增（可回溯 90 天）
+   *  snapshot = 每次发布/采集时读 /repos 得到的当日真实存量
+   *  estimated= 按当前星标回推的估算值，只用于首次进榜时给个形状，不进曲线
+   */
+  source?: "api" | "snapshot" | "estimated";
+  /** @deprecated 用 source === "estimated"；保留以兼容库里已有的 synthetic 点 */
   synthetic?: boolean;
+}
+
+/** 星标历史的新鲜度：让详情卡片与发布校验都能一眼看出「采到哪天」 */
+export interface GitHubHistoryMeta {
+  /** 最近一个真实点的日期（YYYY-MM-DD），一个都没有则为 null */
+  lastRealAt: string | null;
+  /** 真实点数量 */
+  realDays: number;
+  /** 真实点的来源构成，便于判断是回溯的还是日常快照 */
+  source: "api" | "snapshot" | "mixed" | "none";
 }
 
 /** 面向创业者/独立开发者的一个可落地产品方向 */
@@ -1008,5 +1025,6 @@ export interface GitHubRepo {
   productScore?: ProductScore;
   // 日维度采集历史
   history: GitHubSnapshot[];
+  historyMeta?: GitHubHistoryMeta;
   lastCrawledAt: string;
 }

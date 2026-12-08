@@ -159,7 +159,47 @@ for (const [name, dir] of detailSamples) {
   }
 }
 
-// 6. 首页体积（防止聚合数据把首屏撑爆）
+// 6. GitHub 星标曲线新鲜度：采到了但没写进 history、写了但没展示，都在这里拦住
+const GH_DETAIL_DIR = path.join(ROOT, "content/dist/github/detail");
+if (existsSync(GH_DETAIL_DIR)) {
+  const files = readdirSync(GH_DETAIL_DIR).filter((f) => f.endsWith(".json"));
+  const isReal = (p) =>
+    p && (p.source === "api" || p.source === "snapshot" || (p.source === undefined && p.synthetic !== true));
+  const DAY_MS = 86_400_000;
+  const STALE_DAYS = 14;
+  let withCurve = 0; // >=2 个真实点，能画出曲线
+  let stale = 0; // 最近真实点距今超过 14 天
+  let mismatched = 0; // historyMeta 与 history 不一致（写入链路漏了 meta）
+  for (const f of files) {
+    let repo;
+    try {
+      repo = JSON.parse(readFileSync(path.join(GH_DETAIL_DIR, f), "utf8"));
+    } catch {
+      continue;
+    }
+    const h = Array.isArray(repo.history) ? repo.history : [];
+    const real = h.filter(isReal).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (real.length >= 2) withCurve++;
+    const last = real.length ? Date.parse(real[real.length - 1].date + "T00:00:00Z") : 0;
+    if (!last || Date.now() - last > STALE_DAYS * DAY_MS) stale++;
+    const meta = repo.historyMeta;
+    if (!meta || meta.lastRealAt !== (real.length ? real[real.length - 1].date : null)) mismatched++;
+  }
+  const ratio = files.length ? withCurve / files.length : 0;
+  if (files.length < 300) fail(`GitHub 详情文件只有 ${files.length} 个，疑似没构建`);
+  if (ratio < 0.8) {
+    fail(`只有 ${withCurve}/${files.length}（${(ratio * 100).toFixed(0)}%）仓库能画出真实星标曲线，下限 80%`);
+  }
+  if (stale > files.length * 0.2) {
+    fail(`${stale}/${files.length} 个仓库最近真实采样超过 ${STALE_DAYS} 天，曲线可能停在旧日期`);
+  }
+  if (mismatched > 0) {
+    fail(`${mismatched} 个仓库的 historyMeta 与 history 不一致，说明有写入路径漏了 meta`);
+  }
+  note(`星标曲线：${withCurve}/${files.length} 可画，${stale} 个采样偏旧`);
+}
+
+// 7. 首页体积（防止聚合数据把首屏撑爆）
 const indexPath = path.join(DIST, "index.html");
 if (existsSync(indexPath)) {
   const kb = statSync(indexPath).size / 1024;

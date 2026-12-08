@@ -9,7 +9,15 @@ import RepoEffectsSection from "../../../components/detail/sections/RepoEffectsS
 import RepoRiskSection from "../../../components/detail/sections/RepoRiskSection.astro";
 import RepoAside from "../../../components/detail/RepoAside.astro";
 import { formatCount } from "../../../lib/format";
-import { formatRate, languageShares, starGrowth, starTrendPoints, starsPerDay, starsPerWeek } from "../../../lib/repo";
+import {
+  formatRate,
+  languageShares,
+  starGrowth,
+  starHistoryInfo,
+  starTrendPoints,
+  starsPerDay,
+  starsPerWeek,
+} from "../../../lib/repo";
 
 export async function getStaticPaths() {
   const mods = import.meta.glob("../../../../../../content/dist/github/detail/*.json", {
@@ -36,7 +44,8 @@ const diffTone: "ok" | "warn" | "muted" =
 
 const growth7 = starGrowth(repo.history, 7);
 const growth30 = starGrowth(repo.history, 30);
-const points = starTrendPoints(repo.history);
+const points = starTrendPoints(repo.history, 90);
+const starInfo = starHistoryInfo(repo.history);
 const languages = languageShares(repo.languages);
 const commit: number[] = repo.commitActivity ?? [];
 
@@ -96,7 +105,14 @@ const toneClass = (tone?: string) =>
     <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div class="space-y-5">
         <RepoIdeasSection insight={ins} derivative={repo.derivative} />
-        <RepoPulseSection repo={repo} growth7={growth7} growth30={growth30} points={points} commit={commit} />
+        <RepoPulseSection
+          repo={repo}
+          growth7={growth7}
+          growth30={growth30}
+          points={points}
+          starInfo={starInfo}
+          commit={commit}
+        />
         <RepoStepsSection insight={ins} />
         <RepoEffectsSection insight={ins} />
         <RepoRiskSection insight={ins} />

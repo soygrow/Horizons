@@ -25,6 +25,7 @@ import path from "node:path";
 import { computeProductScore, diffRepoRanks, toRepoRankRow } from "@horizons/shared";
 import type { GitHubRepo, RepoRankRow, RepoStagingFile, StagingCandidate } from "@horizons/shared";
 import { config } from "../fetch/config"; // 顺带加载 .env.local
+import { historyMeta, upsertSnapshot } from "../fetch/github-utils";
 import { RANKING_RULE_VERSION } from "../fetch/github-ranking-rules";
 import { clearCandidates, listCandidates, syncCandidates } from "./board-items";
 import { syncBoardToD1 } from "./board-sync";
@@ -267,6 +268,14 @@ async function main(): Promise<void> {
      * 永远是满榜，按数据日分组也永远只有老的那一天 —— 看起来像没生效。
      */
     if (u.lastCrawledAt) repo.lastCrawledAt = u.lastCrawledAt;
+    /* 发布是写库的最后一环：这里也要落当日真实快照，否则「采了没写」照样断线 */
+    const today = (u.lastCrawledAt ?? new Date().toISOString()).slice(0, 10);
+    repo.history = upsertSnapshot(
+      repo.history,
+      { date: today, stars: u.stars, forks: u.forks, openIssues: u.openIssues },
+      "snapshot",
+    );
+    repo.historyMeta = historyMeta(repo.history);
     repo.productScore = computeProductScore(repo);
     updated++;
   }
@@ -287,10 +296,30 @@ async function main(): Promise<void> {
       existing.pushedAt = c.repo.pushedAt;
       /* 定向刷新走的是候选这条路，采集时间同样要带过来（见 StagingUpdate 注释） */
       if (c.repo.lastCrawledAt) existing.lastCrawledAt = c.repo.lastCrawledAt;
+      const today = (c.repo.lastCrawledAt ?? new Date().toISOString()).slice(0, 10);
+      existing.history = upsertSnapshot(
+        existing.history,
+        {
+          date: today,
+          stars: c.repo.stars,
+          forks: c.repo.forks,
+          openIssues: c.repo.openIssues,
+        },
+        "snapshot",
+      );
+      existing.historyMeta = historyMeta(existing.history);
       existing.productScore = computeProductScore(existing);
       continue;
     }
     const repo: GitHubRepo = { ...c.repo };
+    /* 新进榜也要有第一个真实点：候选池里的 history 是空的，不写就永远「趋势积累中」 */
+    const today = (repo.lastCrawledAt ?? new Date().toISOString()).slice(0, 10);
+    repo.history = upsertSnapshot(
+      repo.history,
+      { date: today, stars: repo.stars, forks: repo.forks, openIssues: repo.openIssues },
+      "snapshot",
+    );
+    repo.historyMeta = historyMeta(repo.history);
     if (!repo.readme) {
       repo.readme = await fetchReadme(repo.fullName);
       if (repo.readme) readmeFetched++;

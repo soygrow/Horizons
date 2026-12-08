@@ -37,7 +37,13 @@ import type {
   StagingUpdate,
 } from "@horizons/shared";
 import { config } from "../fetch/config"; // 顺带加载 .env.local
-import { fetchCommitActivity, heatFromStars, mapCategories } from "../fetch/github-utils";
+import {
+  fetchCommitActivity,
+  heatFromStars,
+  historyMeta,
+  mapCategories,
+  upsertSnapshot,
+} from "../fetch/github-utils";
 import { QUERIES } from "../fetch/github-queries";
 import {
   RANKING_RULES,
@@ -275,6 +281,7 @@ function toRepo(d: SearchItem): GitHubRepo {
     categories: mapCategories(topics),
     heatScore: heatFromStars(stars),
     history: [],
+    historyMeta: { lastRealAt: null, realDays: 0, source: "none" },
     lastCrawledAt: new Date().toISOString(),
   };
 }
@@ -600,6 +607,14 @@ async function main(): Promise<void> {
     const old = prevByKey.get(key);
     if (old) {
       freshKeys.add(key);
+      /* 本次采到的真实存量必须落进 history —— 这是曲线能持续更新的唯一入口。
+         同日已有 api 点（stargazers 回溯）时 upsertSnapshot 会保留它，不覆盖。 */
+      const today = (repo.lastCrawledAt ?? new Date().toISOString()).slice(0, 10);
+      const history = upsertSnapshot(
+        old.history,
+        { date: today, stars: repo.stars, forks: repo.forks, openIssues: repo.openIssues },
+        "snapshot",
+      );
       const merged: GitHubRepo = {
         ...old,
         stars: repo.stars,
@@ -612,6 +627,8 @@ async function main(): Promise<void> {
         categories: repo.topics.length ? repo.categories : old.categories,
         heatScore: repo.heatScore,
         lastCrawledAt: repo.lastCrawledAt,
+        history,
+        historyMeta: historyMeta(history),
       };
       merged.productScore = computeProductScore(merged);
       refreshed.push(merged);

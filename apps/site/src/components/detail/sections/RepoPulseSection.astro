@@ -9,10 +9,11 @@ interface Props {
   growth7: number | null;
   growth30: number | null;
   points: { date: string; total: number; organic: number }[];
+  starInfo: { days: number; first: string | null; last: string | null; estimated: number };
   commit: number[];
 }
 
-const { repo, growth7, growth30, points, commit } = Astro.props;
+const { repo, growth7, growth30, points, starInfo, commit } = Astro.props;
 
 const growthText = (v: number | null) => (v !== null ? `${v > 0 ? "+" : ""}${v}%` : "—");
 
@@ -57,7 +58,9 @@ const commitEmptyText = (() => {
     <!-- 星标走势 -->
     <div class="rounded-xl border border-border bg-surface-2/40 p-4">
       <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-        <h3 class="text-sm font-semibold text-ink">星标走势（近 30 天）</h3>
+        <h3 class="text-sm font-semibold text-ink">
+          星标走势{starInfo.days ? `（近 ${Math.min(90, starInfo.days)} 天真实采样）` : ""}
+        </h3>
         {
           hasSampledGrowth ? (
             <div class="flex gap-2.5 text-xs">
@@ -80,16 +83,18 @@ const commitEmptyText = (() => {
           points.length >= 2 ? (
             <TrafficTrendChart points={points} variant="stars" />
           ) : (
-            <p class="py-8 text-center text-[13px] text-ink-muted">趋势积累中</p>
+            <p class="py-8 text-center text-[13px] text-ink-muted">
+              真实采样积累中，暂不足两个点
+            </p>
           )
         }
       </div>
       {
-        /* 只在有真实采样时解释口径；没有采样时不写"曲线是反推的"这类运维备注，
-           读者看到一条走势线就够，不需要知道数据是怎么来的。 */
-        hasSampledGrowth ? (
+        starInfo.days ? (
           <p class="mt-2 text-xs leading-relaxed text-ink-muted">
-            7 天 / 30 天增速只统计每日真实采样，不含回填估算点。
+            按周聚合 · 真实采样 {starInfo.days} 天（{starInfo.first} 起）
+            {starInfo.last ? ` · 截至 ${starInfo.last}` : ""}。
+            {starInfo.estimated ? `另有 ${starInfo.estimated} 个估算点未画出。` : ""}
           </p>
         ) : null
       }

@@ -57,18 +57,69 @@ export function hashRate(name: string): number {
   return 0.0006 + ((h % 1000) / 1000) * 0.0012;
 }
 
+/** 真实点：stargazers 回溯（api）或当日快照（snapshot）。估算点永远不进曲线和增速。 */
+export function isRealSnapshot(p: GitHubSnapshot): boolean {
+  return p.source === "api" || p.source === "snapshot" || (p.source === undefined && p.synthetic !== true);
+}
+
+/** 兼容旧库里的 synthetic 点：统一成带 source 的新格式 */
+function normalizePoint(p: GitHubSnapshot): GitHubSnapshot {
+  if (p.source) return p;
+  return p.synthetic ? { ...p, source: "estimated" } : { ...p, source: "snapshot" };
+}
+
 /**
- * 首日回填：history 不足 30 点时，以「当日真实 stars」为终点反推近 30 天估算序列，
- * 让趋势图立刻有形状。
+ * 把一次真实采样写进 history，同日覆盖、按日期排序。
  *
- * 两条硬约束（pps-v3 起）：
- * 1. 已有的真实采样点必须保留，只补缺失日期——旧实现会把不足 30 条的真实点整段丢弃；
- * 2. 估算点一律标记 synthetic=true，增速等指标不得使用，前端需明示「估算」。
+ * 这是「采到的星标必须落到曲线上」的唯一入口：staging 合并、publish 更新、
+ * daily 采样、stargazers 回填都走它，避免四个路径各写一份又漏掉一个。
+ *
+ * 同日冲突时 api（stargazers 回溯，逐日精确）优先于 snapshot（当日存量快照）。
+ */
+export function upsertSnapshot(
+  history: GitHubSnapshot[] | undefined,
+  point: Omit<GitHubSnapshot, "source" | "synthetic">,
+  source: "api" | "snapshot",
+): GitHubSnapshot[] {
+  const out = (history ?? []).map(normalizePoint);
+  const i = out.findIndex((p) => p.date === point.date);
+  const next: GitHubSnapshot = { ...point, source };
+  if (i < 0) out.push(next);
+  else if (out[i].source === "estimated" || (out[i].source === "snapshot" && source === "api")) {
+    out[i] = next; // 真实点覆盖估算点；api 覆盖同日的 snapshot
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** 从 history 算出新鲜度摘要，写进 detail 供前端与发布校验读取 */
+export function historyMeta(history: GitHubSnapshot[] | undefined): import("@horizons/shared").GitHubHistoryMeta {
+  const real = (history ?? [])
+    .map(normalizePoint)
+    .filter(isRealSnapshot)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const sources = new Set(real.map((p) => p.source));
+  const source: import("@horizons/shared").GitHubHistoryMeta["source"] =
+    sources.has("api") && sources.has("snapshot")
+      ? "mixed"
+      : sources.has("api")
+        ? "api"
+        : sources.has("snapshot")
+          ? "snapshot"
+          : "none";
+  return { lastRealAt: real.length ? real[real.length - 1].date : null, realDays: real.length, source };
+}
+
+/**
+ * 首日回填：以「当日真实 stars」为终点反推近 30 天估算序列，让新进榜条目立刻有形状。
+ *
+ * 关键修正是**不再有 30 点锁死**（旧实现 `if (existing.length >= 30) return` 让 10 月那批
+ * synthetic 点永久占据 history，后面每次发布都追加不进真实点）。现在每次调用都会：
+ * 1. 保留全部已有真实点，只补最近 30 天里仍然空缺的日期；
+ * 2. 估算点标记 source=estimated，不进曲线、不参与增速；
+ * 3. 真实点一旦采到，同日估算点会被 upsertSnapshot 覆盖。
  */
 export function backfillHistory(repo: GitHubRepo): GitHubSnapshot[] {
-  const existing = [...(repo.history ?? [])].sort((a, b) => a.date.localeCompare(b.date));
-  if (existing.length >= 30) return existing;
-
+  const existing = (repo.history ?? []).map(normalizePoint);
   const today = new Date().toISOString().slice(0, 10);
   const stars = repo.stars;
   const rate = hashRate(repo.fullName);
@@ -82,7 +133,7 @@ export function backfillHistory(repo: GitHubRepo): GitHubSnapshot[] {
     const date = shiftDate(today, -(days - 1 - i));
     const real = known.get(date);
     if (real) {
-      points.push({ ...real, synthetic: false });
+      points.push(real);
       continue;
     }
     const factor = Math.pow(1 / (1 + rate), days - 1 - i); // 第 days-1 天 factor=1 → 真实当日值
@@ -92,10 +143,12 @@ export function backfillHistory(repo: GitHubRepo): GitHubSnapshot[] {
       stars: s,
       forks: Math.round(s * ratioForks),
       openIssues: Math.round(s * ratioIssues),
-      synthetic: true,
+      source: "estimated",
     });
   }
-  return points;
+  // 30 天窗口之外的点（比如已回填的 90 天真实历史）必须保留，不能截断
+  const older = existing.filter((p) => p.date < shiftDate(today, -(days - 1)));
+  return [...older, ...points].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function readmeSummary(readme: string): string {

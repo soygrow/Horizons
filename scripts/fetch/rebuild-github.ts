@@ -8,6 +8,7 @@ import {
   backfillHistory,
   fetchCommitActivity,
   heatFromStars,
+  historyMeta,
   mapCategories,
   readmeSummary,
 } from "./github-utils";
@@ -380,7 +381,10 @@ async function main() {
 
   /* 5. 历史回填 + 计分 + 排序 */
   const final = picked
-    .map((r) => ({ ...r, history: backfillHistory(r), productScore: computeProductScore(r) }))
+    .map((r) => {
+      const history = backfillHistory(r);
+      return { ...r, history, historyMeta: historyMeta(history), productScore: computeProductScore(r) };
+    })
     .sort(compareByScore);
 
   fs.writeFileSync(

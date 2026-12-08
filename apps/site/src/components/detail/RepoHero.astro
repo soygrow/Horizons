@@ -93,7 +93,9 @@ const licenseName = repo.license?.spdx ?? repo.license?.name;
       <div class="rounded-lg border border-border bg-surface-2/60 px-3 py-2 text-xs leading-relaxed text-ink-muted">
         数据来自 GitHub 官方接口
         <br />
-        最近同步 {repo.lastCrawledAt ? formatDateZh(repo.lastCrawledAt) : "—"}
+        数值同步 {repo.lastCrawledAt ? formatDateZh(repo.lastCrawledAt) : "—"}
+        <br />
+        星标采样截至 {repo.historyMeta?.lastRealAt ?? "—"}
       </div>
     </div>
   </div>

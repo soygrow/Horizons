@@ -8,8 +8,10 @@ import {
   backfillHistory,
   fetchCommitActivity,
   heatFromStars,
+  historyMeta,
   mapCategories,
   readmeSummary,
+  upsertSnapshot,
 } from "./github-utils";
 
 /**
@@ -393,16 +395,16 @@ async function refreshScalars(
   }
   const d = (await res.json()) as Record<string, any>;
   const today = new Date().toISOString().slice(0, 10);
-  const snapshot: GitHubSnapshot = {
-    date: today,
-    stars: d.stargazers_count ?? prev.stars,
-    forks: d.forks_count ?? prev.forks,
-    openIssues: d.open_issues_count ?? prev.openIssues,
-  };
-  const history = [...(prev.history ?? [])];
-  const idx = history.findIndex((h) => h.date === today);
-  if (idx >= 0) history[idx] = snapshot;
-  else history.push(snapshot);
+  const history = upsertSnapshot(
+    prev.history,
+    {
+      date: today,
+      stars: d.stargazers_count ?? prev.stars,
+      forks: d.forks_count ?? prev.forks,
+      openIssues: d.open_issues_count ?? prev.openIssues,
+    },
+    "snapshot",
+  );
 
   const topics: string[] = d.topics ?? prev.topics ?? [];
   return {
@@ -425,6 +427,7 @@ async function refreshScalars(
     heatScore: heatFromStars(d.stargazers_count ?? prev.stars),
     categories: mapCategories(topics),
     history,
+    historyMeta: historyMeta(history),
     lastCrawledAt: new Date().toISOString(),
   };
 }
@@ -503,8 +506,11 @@ async function main() {
   for (const r of refreshed) finalMap.set(r.fullName, r);
   let merged = [...finalMap.values()];
 
-  // 5) 首日回填（history < 30 才补，已累积真实点的不覆盖）
-  merged = merged.map((r) => ({ ...r, history: backfillHistory(r) }));
+  // 5) 首日回填（估算点只补空缺日期，已有真实点与 90 天历史一律保留）
+  merged = merged.map((r) => {
+    const history = backfillHistory(r);
+    return { ...r, history, historyMeta: historyMeta(history) };
+  });
 
   // 6) 综合得分 + 按得分排序（insight 生成后会再算一次，以纳入「上手难度」）
   merged = merged.map((r) => ({ ...r, productScore: computeProductScore(r) }));

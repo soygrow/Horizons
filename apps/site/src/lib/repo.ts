@@ -7,7 +7,17 @@
 interface HistoryPoint {
   date: string;
   stars: number;
+  source?: "api" | "snapshot" | "estimated";
   synthetic?: boolean;
+}
+
+/** 真实点：api（stargazers 回溯）/ snapshot（当日存量）；估算点不进曲线与增速 */
+function isReal(p: HistoryPoint): boolean {
+  return p.source === "api" || p.source === "snapshot" || (p.source === undefined && p.synthetic !== true);
+}
+
+function realHistory(history: HistoryPoint[] | undefined): HistoryPoint[] {
+  return [...(history ?? [])].filter(isReal).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /**
@@ -16,9 +26,7 @@ interface HistoryPoint {
  * 会让所有项目都呈现「匀速上涨」，是编造出来的增速。
  */
 export function starGrowth(history: HistoryPoint[] | undefined, days: number): number | null {
-  const h = [...(history ?? [])]
-    .filter((p) => !p.synthetic)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const h = realHistory(history);
   if (h.length < 2) return null;
   const last = h[h.length - 1];
   const target =
@@ -73,9 +81,42 @@ export function formatRate(v: number): string {
   return String(Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
 }
 
-/** 星标趋势折线点（total = stars，星标视图不画 organic） */
-export function starTrendPoints(history: HistoryPoint[] | undefined) {
-  return (history ?? []).map((h) => ({ date: h.date, total: h.stars, organic: 0 }));
+/**
+ * 星标趋势折线点（total = stars，星标视图不画 organic）。
+ *
+ * 只取真实点，然后按周聚合成 ~13 个点（90 天窗口）——420px 的画布上放 90 个日点，
+ * 横轴标签会挤成一团，折线也会糊。每周取最后一天的真实存量作为该周的点。
+ */
+export function starTrendPoints(
+  history: HistoryPoint[] | undefined,
+  windowDays = 90,
+): { date: string; total: number; organic: number }[] {
+  const real = realHistory(history);
+  if (!real.length) return [];
+  const cutoff = Date.now() - windowDays * 86_400_000;
+  const inWindow = real.filter((p) => Date.parse(p.date + "T00:00:00Z") >= cutoff);
+  const source = inWindow.length >= 2 ? inWindow : real.slice(-Math.min(real.length, 14));
+
+  const weeks = new Map<string, { date: string; total: number; organic: number }>();
+  for (const p of source) {
+    const ms = Date.parse(p.date + "T00:00:00Z");
+    const day = new Date(ms).getUTCDay();
+    const monday = new Date(ms - ((day + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+    weeks.set(monday, { date: monday, total: p.stars, organic: 0 });
+  }
+  return [...weeks.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** 详情页展示用：真实采样起止日期与点数，避免把估算曲线的日期当成同步时间 */
+export function starHistoryInfo(history: HistoryPoint[] | undefined) {
+  const real = realHistory(history);
+  const estimated = [...(history ?? [])].filter((p) => !isReal(p)).length;
+  return {
+    days: real.length,
+    first: real.length ? real[0].date : null,
+    last: real.length ? real[real.length - 1].date : null,
+    estimated,
+  };
 }
 
 /** GitHub 返回的是各语言字节数，换算成占比后再展示（最多 6 项） */
