@@ -5,9 +5,9 @@
  * 在手机上只需要先知道「今天有什么」，而且这段文字要能直接复制转发 ——
  * 所以正文只有序号 + 标题，不带 Markdown。
  *
- * 末尾单独一行「详情：<链接>」：正文里逐条挂链接会把速览变成链接列表，
- * 转发出去也乱；但完全没有回链，读者看完标题想深读就没入口。折中是只在
- * 最后给一个当期页面地址 —— 钉钉/飞书/企微都会把裸 URL 识别成可点链接。
+ * 这里也不带链接 —— 不是不想要，而是这条推送排在落库/发榜之前（那两步会
+ * 真的失败，先保证正文到达），此刻页面还没构建，链接点开是 404。详情链接
+ * 由 detail.ts 等页面真的可访问之后再单独补一条。
  *
  * 推送通道用群机器人 webhook：飞书、企微、钉钉的文本消息体完全一致
  * （`{"msgtype":"text","text":{"content":"…"}}`），一个实现覆盖三家。
@@ -76,7 +76,7 @@ async function loadIssue(date: string): Promise<Digest | null> {
 }
 
 /** 「2026-12-07」→「12月7日」 */
-function dateLabel(date: string): string {
+export function dateLabel(date: string): string {
   const [, m, d] = date.split("-");
   return `${Number(m)}月${Number(d)}日`;
 }
@@ -156,7 +156,7 @@ async function translateTitles(titles: string[]): Promise<string[]> {
   }
 }
 
-/** 当期详情页的绝对地址：钉钉里直接点，不用自己拼域名 */
+/** 当期详情页的绝对地址：detail.ts 用它探测与补发 */
 export function detailUrl(date: string): string {
   return `${SITE.replace(/\/+$/, "")}/daily/${date}`;
 }
@@ -189,7 +189,7 @@ export function buildText(issue: Digest, zh?: Map<string, string>): string {
   }
 
   const head = `📰 每日情报 · ${dateLabel(issue.date)}（共 ${total} 条）`;
-  return [[head, ...blocks].join("\n\n"), `详情：${detailUrl(issue.date)}`].join("\n\n");
+  return [head, ...blocks].join("\n\n");
 }
 
 /** 当前会进正文的全部标题（已去前缀、已去重），翻译只针对这一批 */

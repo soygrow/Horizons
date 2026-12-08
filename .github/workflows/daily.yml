@@ -150,7 +150,8 @@ jobs:
             | tee "/tmp/digest-成稿.log"
 
       # 速览：把当期所有大标题按模块顺序推到手机（飞书 / 企微 / 钉钉群机器人）。
-      # 内容只有序号 + 标题，不带链接，方便长按复制转发。
+      # 内容只有序号 + 标题，方便长按复制转发 —— 此刻站点还没构建，带链接也是 404，
+      # 详情链接由最后一步「补发详情链接」在页面真的能打开之后单独发。
       # 钉钉选「加签」安全设置时，另配 DIGEST_WEBHOOK_SECRET（机器人密钥）；
       # 选「自定义关键词」则留空，关键词填「每日情报」即可。
       # 没配 DIGEST_WEBHOOK 时静默跳过，不影响出稿链路。
@@ -268,6 +269,26 @@ jobs:
           echo
           echo "::notice::已请求 Deploy Site（若未开始，请检查 ADMIN_BOT_TOKEN 权限）"
 
+      # 补发详情链接：dispatch 只是排队，构建要几分钟 —— 推送速览那一刻页面还是 404，
+      # 所以这里轮询 /daily/<date> 直到 200 再发一条「详情：链接」。
+      # 日报是静态页，404→200 就等于这一期上线了；超时就不发，只让这一步红，
+      # 由下面的失败告警通知（宁可没链接，也不发点开没内容的链接）。
+      - name: 补发详情链接
+        id: detail
+        if: env.MODE == 'all' || env.MODE == 'compose'
+        env:
+          DIGEST_WEBHOOK: ${{ secrets.DIGEST_WEBHOOK }}
+          DIGEST_WEBHOOK_SECRET: ${{ secrets.DIGEST_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$DIGEST_WEBHOOK" ]; then
+            echo "未配置 DIGEST_WEBHOOK，跳过补发"
+            exit 0
+          fi
+          set -o pipefail
+          pnpm exec tsx scripts/fetch/daily/detail.ts \
+            --date=${{ steps.issue.outputs.date }} 2>&1 \
+            | tee "/tmp/digest-补发详情.log"
+
       # 失败告警：任何一步红了都往同一个 webhook 发一条，别等人自己刷后台发现。
       # 12-07 那次 D1 额度用尽后页面停了一整天，手机上却只有「速览」照常到达 ——
       # 一半成功最难察觉，所以这条消息必须发出去。
@@ -288,6 +309,6 @@ jobs:
           pnpm exec tsx scripts/fetch/daily/notify.ts \
             --date="${{ steps.issue.outputs.date }}" \
             --mode="${{ env.MODE }}" \
-            --steps="成稿=${{ steps.compose.outcome }} 推送标题速览=${{ steps.push.outcome }} 落库=${{ steps.save.outcome }} 发榜=${{ steps.publish.outcome }} 重新生成=${{ steps.regen.outcome }}" \
+            --steps="成稿=${{ steps.compose.outcome }} 推送标题速览=${{ steps.push.outcome }} 落库=${{ steps.save.outcome }} 发榜=${{ steps.publish.outcome }} 重新生成=${{ steps.regen.outcome }} 补发详情=${{ steps.detail.outcome }}" \
             --run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --log-dir=/tmp
