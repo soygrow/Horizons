@@ -181,9 +181,16 @@ async function main(): Promise<void> {
         event: s.ev,
         category: s.category,
         tier: tierOf(m.key),
+        module: m.key,
         content,
         peers: peers.filter((p) => p.id !== s.ev.id).map((p) => p.peer),
       });
+      // 「立即行动」的终审：分类只看标题里的动作词，读到正文才发现没有读者能
+      // 动手的下一步（纯公司新闻、诉讼、财报）时，这个栏目少一条也比错一条好
+      if (m.key === "action" && !analysis.actionable) {
+        console.log(`  ✗ ${m.key}/${s.ev.id}：无可执行动作，已剔除「${primary.title.slice(0, 40)}」`);
+        continue;
+      }
       items.push({
         id: s.ev.id,
         status: "drafted",

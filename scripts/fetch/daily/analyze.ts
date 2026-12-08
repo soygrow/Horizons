@@ -17,6 +17,7 @@ import type {
   IntelRelated,
   IntelWhy,
   ItemTier,
+  ModuleKey,
   RawItem,
 } from "./types";
 
@@ -205,7 +206,32 @@ interface LLMOut {
   detail?: Partial<IntelDetail>;
   why?: Partial<IntelWhy>;
   related?: IntelRelated[];
+  /** 仅「立即行动」栏目会问：读者今天是否真的能自己动手做点什么 */
+  actionable?: boolean;
 }
+
+/**
+ * 「立即行动」的额外口径。
+ *
+ * 这个栏目的标题直接展示 why.action（见 IntelCard 的 actionMode），所以那句
+ * 必须是「读者的第一步」，不能是「某类团队可以……」的旁观建议 —— 12-07 那条
+ * 「做 AI 产品合规的团队可直接研读该案未涂黑法庭文件」就是这么来的：内容本身
+ * 有价值，但放在「立即行动」下，读者只会问「谁行动、行动什么」。
+ *
+ * 也允许它自己说不：分类只看标题里的动作词，正文读完发现没有任何读者能执行的
+ * 动作（纯公司新闻、财报、人事、诉讼），就该输出 actionable=false，
+ * 让上层把这条从栏目里去掉，而不是硬编一个动作。
+ */
+const ACTION_RULES = `
+
+【这条会放进「立即行动」栏目】
+读者点这个栏目，是来找「今天自己能动手做什么」的。因此：
+1. why.action 必须具体到可执行：做什么（用哪个文件 / 接口 / 工具 / 模型）+ 大概花多久 + 怎么判断做成了。1-2 句，主语是读者本人。
+   不要写「某类团队可以……」「从业者应关注……」这种旁观句，也不要把「值得一读」当动作。
+2. headline 与 why.action 同口径：动词开头，说清「做什么 + 做完得到什么」，不要复述新闻。
+3. 除上面 JSON 外，额外输出 "actionable"：布尔值。判断标准是「一个 AI 从业者今天能不能在一小时内自己动手做完这件事」。
+   纯公司新闻、融资财报、人事变动、诉讼与监管进展、只能围观不能参与的发布会 —— 一律 false。
+   false 时 why.action 写空字符串，headline 照实写事件即可，不要为了填栏目编动作。`;
 
 /* ------------------------------- 图片 ------------------------------- */
 
@@ -336,12 +362,20 @@ export interface AnalyzeOutput {
   why: IntelWhy;
   related: IntelRelated[];
   images: IntelImage[];
+  /**
+   * 是否真的「可执行」。只有「立即行动」栏目会拿到 false —— 表示正文读完
+   * 没有读者能动手的下一步，调用方应把这条从栏目里去掉，而不是勉强登榜。
+   * 其它栏目与降级口径恒为 true。
+   */
+  actionable: boolean;
 }
 
 export interface AnalyzeContext {
   event: Event;
   category: string;
   tier: ItemTier;
+  /** 目标栏目：action 有额外的「必须能动手」口径 */
+  module: ModuleKey;
   /** 抓到的正文（可空） */
   content: string | null;
   /** 当天其它候选（用于「相关信息」的候选池），按分数降序，最多取前若干 */
@@ -378,12 +412,15 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
     `\n【当天其他候选（用于判断「相关信息」）】\n${peersText}`,
   ].join("\n");
 
-  const system = ctx.tier === "headline" ? SYSTEM_HEADLINE : SYSTEM_BRIEF;
+  const isAction = ctx.module === "action";
+  const base = ctx.tier === "headline" ? SYSTEM_HEADLINE : SYSTEM_BRIEF;
+  const system = isAction ? `${base}${ACTION_RULES}` : base;
   const maxTokens = ctx.tier === "headline" ? 3000 : 1500;
 
   if (!hasLLM()) {
+    // 降级稿没有可执行内容，但也不能因此清空栏目：交给评分与人工复核
     const out = fallbackOut(ev, ctx.category, ctx.tier);
-    return { ...out, images: imagesOf(ev, out.headline) };
+    return { ...out, images: imagesOf(ev, out.headline), actionable: true };
   }
 
   try {
@@ -417,14 +454,17 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
     // 模型偶尔返回空壳（全字段空）：按降级处理，避免出现空情报
     if (!detail.coreEvent && !why.coreValue && !headline) {
       const out = fallbackOut(ev, ctx.category, ctx.tier);
-      return { ...out, images: imagesOf(ev, out.headline) };
+      return { ...out, images: imagesOf(ev, out.headline), actionable: true };
     }
-    return { headline, detail, why, related, images: imagesOf(ev, headline) };
+    // 只有「立即行动」需要这一判断；false 表示读完全文也没有读者能动手的下一步，
+    // 由调用方丢弃，宁可这个栏目当天少一条
+    const actionable = !isAction || raw.actionable !== false;
+    return { headline, detail, why, related, images: imagesOf(ev, headline), actionable };
   } catch (e) {
     console.warn(
       `[analyze] ${ev.id} 分析失败，降级为模板：${e instanceof Error ? e.message.slice(0, 120) : e}`,
     );
     const out = fallbackOut(ev, ctx.category, ctx.tier);
-    return { ...out, images: imagesOf(ev, out.headline) };
+    return { ...out, images: imagesOf(ev, out.headline), actionable: true };
   }
 }

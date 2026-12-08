@@ -91,7 +91,9 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
           </div>
 
           <h3 class="mt-2.5 font-bold leading-snug tracking-tight text-ink text-base sm:text-lg">
-            <span>{actionMode ? (why.action || why.opportunity || (item.headline ?? item.title)) : (item.headline ?? item.title)}</span>
+            {/* 「立即行动」的标题就是那句动作；why.action 为空时退回 headline（说清做什么），
+                不再退回 opportunity —— 那是「机会洞察」，读者看不出要行动什么 */}
+            <span>{actionMode ? (why.action || (item.headline ?? item.title)) : (item.headline ?? item.title)}</span>
             <svg class="ml-1.5 inline-block h-4 w-4 shrink-0 -translate-y-px align-middle text-ink-muted/50 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
             </svg>

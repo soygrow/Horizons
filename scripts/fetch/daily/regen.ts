@@ -60,22 +60,25 @@ function signalsOf(primary: RawItem): Record<string, number> {
   return out;
 }
 
-/** 抓正文 + 深度分析，组装成一条新 DigestItem */
+/** 抓正文 + 深度分析，组装成一条新 DigestItem；返回 null 表示这条不该登榜 */
 async function analyzeItem(
   s: Scored,
   key: ModuleKey,
   bodies: Map<string, { status: string; text: string | null }>,
   peers: Array<{ title: string; url: string; label: string }>,
-): Promise<DigestItem> {
+): Promise<DigestItem | null> {
   const primary = s.ev.items[0];
   const content = bodies.get(s.ev.id)?.status === "ok" ? bodies.get(s.ev.id)!.text : null;
   const analysis = await analyzeEvent({
     event: s.ev,
     category: s.category,
     tier: tierOf(key),
+    module: key,
     content,
     peers: peers.filter((p) => p.url !== primary.url),
   });
+  // 重生成走的是「立即行动」时同样要过终审；无可执行动作返回 null 由调用方丢弃
+  if (key === "action" && !analysis.actionable) return null;
   return {
     id: s.ev.id,
     status: "drafted",
@@ -201,6 +204,10 @@ async function main(): Promise<void> {
   const freshItems: DigestItem[] = [];
   for (const t of targets) {
     const item = await analyzeItem(t.s, t.key, bodies, peers);
+    if (!item) {
+      console.log(`  ✗ ${t.key}/${t.s.ev.id}：无可执行动作，不登榜`);
+      continue;
+    }
     freshItems.push(item);
     console.log(`  ✓ ${t.key}/${item.id}：${item.headline.slice(0, 48)}`);
   }

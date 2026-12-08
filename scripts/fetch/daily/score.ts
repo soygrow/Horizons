@@ -52,12 +52,42 @@ const ACTION_HINTS = [
   // 刻意不收 release / launch / open source / 开源 / 上线 / 发布 这类「产品可用」信号：
   // 那表示「能直接用」（工具）或「新闻」，不是「能做」。混进来会让「能做」变成
   // 「能用」装不下时的溢出桶，板块内容和标题对不上。
-  "try", "try now", "trial", "sign up", "signup", "register", "apply",
-  "request access", "early access", "waitlist", "waiting list",
-  "join", "beta", "public beta", "limited beta", "invite", "open for",
-  "now open", "recruiting", "open call", "challenge", "hackathon", "bounty",
-  "试用", "尝鲜", "内测", "公测", "开放申请", "申请", "报名", "招募", "白名单",
-  "抢先体验", "限时免费", "免费试用", "开通",
+  //
+  // 也不收裸 apply / trial / challenge / invite 这类多义词：
+  // 「申请驳回诉讼」「free trial」「the trial begins」里的 trial 是三件事，
+  // 12-07 的「OpenAI 申请驳回校园枪击案诉讼」正是被裸「申请」判进了「立即行动」。
+  // 只收搭配完整的参与者信号，判定口径才能对得上栏目名。
+  //
+  // try 同理：裸 try 会被「startups try to cut costs」这类新闻命中，
+  // 「prompts to try」「try it」才是给读者的动作
+  "try now", "try this", "try it", "to try",
+  "free trial", "start trial", "trial access", "sign up", "signup",
+  "request access", "early access", "waitlist", "waiting list", "join the waitlist",
+  // join 只留原形：joins / joined 多是「加入某联盟」的公司新闻，祈使句的
+  // Join us / Join X 活动才是给读者的动作；诉讼语境由 LEGAL_RE 单独挡
+  "join",
+  "public beta", "open beta", "limited beta", "beta signup", "now open",
+  "registration open", "open for applications", "open for registration",
+  "apply for access", "apply now", "recruiting", "open call", "hackathon", "bounty",
+  "试用", "尝鲜", "内测", "公测", "开放申请", "申请试用", "申请体验", "申请加入",
+  "申请名额", "申请通道", "申请入口", "接受申请", "报名", "招募", "白名单",
+  "抢先体验", "限时免费", "免费试用", "开通申请",
+];
+
+/**
+ * 法律语境否决：这些词一出现，标题里的「申请」「trial」「challenge」讲的是
+ * 诉讼、判决或监管程序，不是读者能参与的开放动作。
+ *
+ * 「申请驳回诉讼」的「申请」和「申请试用」的「申请」在分词上没有区别，
+ * 只能靠语境挡；挡住之后这条会落回头条/未采用，由评分决定去向，
+ * 而不是硬塞进「立即行动」。
+ */
+const LEGAL_HINTS = [
+  "lawsuit", "litigation", "sue", "sues", "sued", "court", "judge", "ruling",
+  "appeal", "injunction", "settlement", "verdict", "deposition", "subpoena",
+  "plaintiff", "defendant", "attorney", "prosecutor", "indictment",
+  "诉讼", "起诉", "被诉", "驳回", "上诉", "判决", "裁定", "庭审", "听证",
+  "禁令", "和解", "诉状", "法院", "法庭", "律师", "指控", "监管处罚",
 ];
 
 /**
@@ -94,6 +124,7 @@ function buildWordRe(words: string[]): RegExp {
 
 const BUSINESS_RE = buildWordRe(BUSINESS_HINTS);
 const ACTION_RE = buildWordRe(ACTION_HINTS);
+const LEGAL_RE = buildWordRe(LEGAL_HINTS);
 const MONETIZE_RE = buildWordRe(MONETIZE_HINTS);
 
 /**
@@ -520,6 +551,9 @@ export function isActionable(s: Scored): boolean {
   // 内容与标题不匹配的根源。也不再拿「新鲜」当动作信号：新建仓库、刚发的新闻都很新鲜，
   // 但新鲜 ≠ 能做，去掉它才能让「能做」名副其实。
   if (primary.source === "github") return false;
+  // 诉讼 / 判决 / 监管程序类标题一律不进：那里的「申请」是向法院提申请，
+  // 读者没有可参与的动作。12-07「OpenAI 申请驳回校园枪击案诉讼」就是这条。
+  if (LEGAL_RE.test(primary.title)) return false;
   return ACTION_RE.test(primary.title);
 }
 
