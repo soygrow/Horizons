@@ -72,6 +72,23 @@ interface ListedResp {
   detail?: string;
 }
 
+/** 探活响应：只回异常项，没出现在里面就是 200 正常 */
+interface ProbeResp {
+  checked: number;
+  /** 404：仓库已删除 / 转私有 / 改名未跟随 */
+  dead: { fullName: string; code: number }[];
+  /** 能访问但 full_name 变了：仓库改过名 */
+  renamed: { from: string; to: string }[];
+  remaining: number;
+  rateLimited: boolean;
+}
+
+/** 单个仓库的探活标记；没记录 = 还没探过 */
+interface ProbeMark {
+  dead?: boolean;
+  renamedTo?: string;
+}
+
 interface CandidateView {
   fullName: string;
   owner: string;
@@ -236,6 +253,11 @@ const state = {
   listedDay: "",
   listedPage: 1,
   listedSelected: new Set<string>(),
+  /** 探活结果：fullName → 异常标记，没记录 = 没探过或正常 */
+  probe: new Map<string, ProbeMark>(),
+  probing: false,
+  /** 探活进度文案，渲染到工具条 */
+  probeNote: "",
 };
 
 /* -------------------------------- 小工具 -------------------------------- */
@@ -730,6 +752,7 @@ function renderListed(data: ListedResp): void {
 
   const stale7 = data.items.filter((r) => (ageDays(r.lastCrawledAt) ?? 999) >= 7).length;
   const stale30 = data.items.filter((r) => (ageDays(r.lastCrawledAt) ?? 999) >= 30).length;
+  const deadCount = data.items.filter((r) => state.probe.get(r.fullName)?.dead).length;
   /* 选了某天，标题的版本号就跟着那天走，和下面每行的时间对齐 */
   const dayLabel = state.listedDay ? state.listedDay.replace(/-/g, "") : null;
   const head = dayLabel
@@ -739,13 +762,14 @@ function renderListed(data: ListedResp): void {
     ? data.detail
     : `${head} · 共 ${fmtNum(data.total)} 条 · 7 天未更新 ${fmtNum(stale7)} · 30 天未更新 ${fmtNum(stale30)}${
         data.refreshPending ? ` · 候选池待发布 ${fmtNum(data.refreshPending)}` : ""
-      }`;
+      }${deadCount ? ` · 已失效 ${fmtNum(deadCount)}` : ""}`;
 
   const rows = visibleListed(data);
   if (!rows.length) {
     body.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-xs text-ink-muted">没有符合条件的仓库</td></tr>`;
     pager.innerHTML = "";
     syncListedHead();
+    syncProbeButtons();
     return;
   }
 
@@ -775,7 +799,15 @@ function renderListed(data: ListedResp): void {
                 ? `<span class="text-ink-secondary">${age} 天前</span>`
                 : `<span class="text-ink-muted">${age === 0 ? "今天" : `${age} 天前`}</span>`;
       const picked = state.listedSelected.has(row.fullName);
-      return `<tr class="transition hover:bg-surface-2/50">
+      const mark = state.probe.get(row.fullName);
+      const dead = !!mark?.dead;
+      /* 失效行整行泛红：1500 条里翻到它，一眼就能看出来 */
+      const probeCell = dead
+        ? `<span class="inline-flex items-center rounded-md bg-danger-soft px-1.5 py-0.5 text-[11px] font-medium text-danger" title="GitHub 返回 404：仓库已删除、转私有，或改名后旧地址失效">已 404</span>`
+        : mark?.renamedTo
+          ? `<span class="inline-flex items-center rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-medium text-primary" title="仓库已改名：库里还是旧地址，点「下榜」移除旧地址">已改名</span>`
+          : listedStage(row.staging);
+      return `<tr class="${dead ? "bg-danger-soft/40 transition hover:bg-danger-soft/60" : "transition hover:bg-surface-2/50"}">
           <td class="px-3 py-2.5">
             <input
               type="checkbox"
@@ -798,9 +830,10 @@ function renderListed(data: ListedResp): void {
             <span class="block" title="这一条最后采集的时间，就是上面选的数据日">${esc(fmtStamp(stamp))}</span>
             ${ageNote ? `<span class="text-[11px]">${ageNote}</span>` : ""}
           </td>
-          <td class="px-4 py-2.5">${listedStage(row.staging)}</td>
+          <td class="px-4 py-2.5">${probeCell}</td>
           <td class="whitespace-nowrap px-4 py-2.5 text-right">
             <span class="inline-flex items-center gap-3">
+              ${dead ? `<button type="button" data-gh-delist="${esc(row.fullName)}" class="text-xs font-medium text-danger hover:underline" title="从当前版本删掉这个仓库并触发站点重建；同时标记拒绝，避免下次发布又从候选池带回来">下榜</button>` : ""}
               <button
                 type="button"
                 data-gh-only="${esc(row.fullName)}"
@@ -824,6 +857,7 @@ function renderListed(data: ListedResp): void {
       </span>`;
 
   syncListedHead();
+  syncProbeButtons();
 }
 
 /* --------------------------------- 加载 --------------------------------- */
@@ -841,6 +875,142 @@ async function loadListed(): Promise<void> {
     renderListed(data);
   } catch (e) {
     $("gh-listed-meta").textContent = `读取失败：${e instanceof Error ? e.message : String(e)}`;
+  }
+}
+
+/* --------------------------------- 探活 --------------------------------- */
+
+/** 后端单次探活上限，必须与 admin-github.ts 的 PROBE_BATCH 一致 */
+const PROBE_BATCH = 40;
+/** 同时跑几批：3 批约 120 个在途，1502 条全榜十几秒 */
+const PROBE_PARALLEL = 3;
+
+function probeNote(text: string): void {
+  state.probeNote = text;
+  $("gh-listed-probe-note").textContent = text;
+}
+
+/** 工具栏按钮的可用状态（探活中禁用、有死链才露出批量下榜） */
+function syncProbeButtons(): void {
+  const deadNames = (state.listed?.items ?? [])
+    .filter((r) => state.probe.get(r.fullName)?.dead)
+    .map((r) => r.fullName);
+  const probeBtn = $("gh-listed-probe") as HTMLButtonElement;
+  probeBtn.disabled = state.probing;
+  probeBtn.textContent = state.probing ? "探活中…" : "一键探活";
+  const bulk = $("gh-listed-delist-dead");
+  if (deadNames.length) {
+    bulk.classList.remove("hidden");
+    bulk.textContent = `下榜 ${deadNames.length} 个已 404`;
+  } else {
+    bulk.classList.add("hidden");
+  }
+}
+
+/**
+ * 一键探活：把当前版本全部仓库分批送后端确认是否 404。
+ *
+ * 探的是整版而不是当前筛选结果 —— 筛到某一天只探那一半，很容易误以为「都好了」。
+ * 每批 40 条由 Workers 子请求上限决定；3 条并发轨道把往返延迟摊掉，
+ * 单批失败不中断（个别非法 key 不该拖停整轮）。
+ */
+async function probeAll(): Promise<void> {
+  if (state.probing) return;
+  const items = state.listed?.items?.map((i) => i.fullName) ?? [];
+  if (!items.length) {
+    probeNote("榜单还没加载完");
+    return;
+  }
+
+  state.probing = true;
+  state.probe.clear();
+  if (state.listed) renderListed(state.listed);
+  syncProbeButtons();
+
+  const batches: string[][] = [];
+  for (let i = 0; i < items.length; i += PROBE_BATCH) batches.push(items.slice(i, i + PROBE_BATCH));
+
+  let done = 0;
+  let dead = 0;
+  let renamed = 0;
+  let stopped = false;
+  let failures = 0;
+
+  const runOne = async (batch: string[]): Promise<void> => {
+    if (stopped) return;
+    try {
+      const res = await apiPost<ProbeResp>("/github/probe", { items: batch });
+      for (const d of res.dead) state.probe.set(d.fullName, { dead: true });
+      for (const r of res.renamed) state.probe.set(r.from, { renamedTo: r.to });
+      dead += res.dead.length;
+      renamed += res.renamed.length;
+      if (res.rateLimited) {
+        stopped = true;
+        probeNote(`GitHub 配额耗尽，已探 ${done} / ${items.length}，失效 ${dead}`);
+      }
+    } catch (e) {
+      /*
+       * 单批失败不中断（个别非法 key 很常见），但连续三次说明是后端未配 token
+       * 或接口挂了 —— 此时再往下探只会显示「全绿」，比直接停下更误导。
+       */
+      failures += 1;
+      if (failures >= 3) {
+        stopped = true;
+        probeNote(`探活中断：${e instanceof Error ? e.message : String(e)}`);
+      }
+      console.warn("probe batch failed", e);
+    } finally {
+      done += batch.length;
+      if (!stopped) probeNote(`探活中 ${done} / ${items.length} · 已失效 ${dead}`);
+      if (state.listed) renderListed(state.listed);
+    }
+  };
+
+  /* 固定几条轨道，谁先空谁接下一批 */
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (!stopped && cursor < batches.length) {
+      const batch = batches[cursor++];
+      await runOne(batch);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PROBE_PARALLEL, batches.length) }, worker));
+
+  state.probing = false;
+  probeNote(
+    stopped
+      ? `已停止：探完 ${done} / ${items.length}，失效 ${dead}`
+      : `完成：${items.length} 个 · 404 ${dead} 个${renamed ? ` · 改名 ${renamed} 个` : ""}`,
+  );
+  if (state.listed) renderListed(state.listed);
+  syncProbeButtons();
+}
+
+/** 下榜：单个或批量，删完重新拉榜单 */
+async function delist(names: string[]): Promise<void> {
+  if (!names.length) return;
+  const preview = names.slice(0, 8).join("\n");
+  const more = names.length > 8 ? `\n… 另外 ${names.length - 8} 个` : "";
+  const ok = window.confirm(
+    `确认把这 ${names.length} 个仓库从当前榜单删除？\n\n${preview}${more}\n\n删完会触发一次站点重建。`,
+  );
+  if (!ok) return;
+  try {
+    const res = await apiPost<{ ok: boolean; removed: number; rebuild: boolean }>("/github/delist", {
+      items: names,
+      reason: "404",
+    });
+    for (const n of names) state.probe.delete(n);
+    probeNote(
+      res.rebuild
+        ? `已下榜 ${res.removed} 个 · 站点开始重建，约 20 分钟后生效`
+        : `已下榜 ${res.removed} 个 · 未派发重建，需要手动发布一次`,
+    );
+    /* 重新拉榜单：删掉的行要从列表里消失 */
+    await loadListed();
+    syncProbeButtons();
+  } catch (e) {
+    probeNote(`下榜失败：${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
@@ -1134,6 +1304,12 @@ function bind(): void {
 
   /* 单独更新：只提交这一行，走和「更新选中」同一条 /refresh，结果进候选池 */
   $("gh-listed-body").addEventListener("click", async (event) => {
+    /* 下榜按钮在同一容器里，先拦它 —— closest 只取一个，别被 data-gh-only 抢走 */
+    const delistBtn = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-gh-delist]");
+    if (delistBtn?.dataset.ghDelist) {
+      void delist([delistBtn.dataset.ghDelist]);
+      return;
+    }
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-gh-only]");
     const fullName = btn?.dataset.ghOnly;
     if (!btn || !fullName || btn.disabled) return;
@@ -1181,6 +1357,17 @@ function bind(): void {
       else state.listedSelected.add(row.fullName);
     }
     renderListed(state.listed);
+  });
+
+  $("gh-listed-probe").addEventListener("click", () => {
+    void probeAll();
+  });
+
+  $("gh-listed-delist-dead").addEventListener("click", () => {
+    const names = (state.listed?.items ?? [])
+      .filter((r) => state.probe.get(r.fullName)?.dead)
+      .map((r) => r.fullName);
+    void delist(names);
   });
 
   $("gh-listed-refresh").addEventListener("click", async () => {

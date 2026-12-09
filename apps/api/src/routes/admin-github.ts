@@ -419,6 +419,165 @@ github.get("/listed", async (c) => {
 });
 
 /**
+ * 一键探活：批量确认榜上仓库的 GitHub 页面是否已经 404。
+ *
+ * 榜单里混进已删除 / 已转私有的仓库时，前台详情页会变成空壳 —— 用户点进去
+ * 只看到一个 404。这里用 `GET /repos/{owner}/{repo}` 逐个确认：
+ *   · 404 → 仓库确实没了（删除、改名未跟随、转私有）
+ *   · 200 但 full_name 变了 → 改名，提示「已改名」而不是判死
+ *
+ * 为什么必须分批：Workers 单次请求的子请求数有硬上限（免费版 50），
+ * 1502 条一次探完一定失败。前端按 40 条一批推进，进度可见、中途断了能续。
+ */
+const PROBE_BATCH = 40;
+/** 并发 8：40 条一批约 5 轮往返，配合前端 3 批并行，全榜约十几秒 */
+const PROBE_CONCURRENCY = 8;
+
+github.post("/probe", async (c) => {
+  const cfg = ghConfig(c.env);
+  if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
+
+  const body = await c.req
+    .json<{ items?: unknown }>()
+    .catch(() => ({}) as { items?: unknown });
+  const raw = Array.isArray(body.items) ? body.items : [];
+  const items = [
+    ...new Set(
+      raw
+        .map((r) => String(r).trim())
+        .filter((r) => /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(r)),
+    ),
+  ];
+  if (items.length === 0) return c.json({ error: "items_required" }, 400);
+  if (items.length > PROBE_BATCH) {
+    return c.json({ error: "too_many_items", limit: PROBE_BATCH }, 400);
+  }
+
+  const dead: { fullName: string; code: number }[] = [];
+  const renamed: { from: string; to: string }[] = [];
+  let remaining = -1;
+  let rateLimited = false;
+
+  for (let i = 0; i < items.length; i += PROBE_CONCURRENCY) {
+    const slice = items.slice(i, i + PROBE_CONCURRENCY);
+    await Promise.all(
+      slice.map(async (full) => {
+        let res: Response;
+        try {
+          res = await fetch(`https://api.github.com/repos/${full}`, {
+            headers: {
+              Authorization: `Bearer ${cfg.token}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "horizons-admin-probe",
+            },
+          });
+        } catch {
+          /* 网络抖动不能算「死」：宁可漏报，也不能把好仓库标成 404 */
+          return;
+        }
+        const rl = res.headers.get("x-ratelimit-remaining");
+        if (rl !== null && Number.isFinite(Number(rl))) remaining = Number(rl);
+        if (res.status === 404) {
+          dead.push({ fullName: full, code: 404 });
+          return;
+        }
+        if (res.status === 403 || res.status === 429) {
+          const text = await res.text().catch(() => "");
+          if (res.status === 429 || /rate limit/i.test(text)) rateLimited = true;
+          return;
+        }
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as { full_name?: string } | null;
+        /* 改名之后地址仍返回 200，只有 full_name 能看出变化 */
+        if (data?.full_name && data.full_name.toLowerCase() !== full.toLowerCase()) {
+          renamed.push({ from: full, to: data.full_name });
+        }
+      }),
+    );
+    if (rateLimited) break;
+  }
+
+  return c.json({ checked: items.length, dead, renamed, remaining, rateLimited });
+});
+
+/**
+ * 下榜：把指定仓库从当前生效版本里删掉。
+ *
+ * 三张表一起删，口径与 publish-board 的 dropped 分支一致 ——
+ * 只删 board_listed 会留下孤儿详情；漏了 board_release_items，
+ * 下一期名次基准还带着它，相当于没下。
+ *
+ * 同时在候选池里标 rejected：下次发布从 candidates 合并时会把死链带回来，
+ * 这是唯一能挡住它的地方。名次不重排（与发布脚本一致，下次全量发布整体重算）。
+ */
+github.post("/delist", async (c) => {
+  const body = await c.req
+    .json<{ items?: unknown; reason?: unknown }>()
+    .catch(() => ({}) as { items?: unknown; reason?: unknown });
+  const raw = Array.isArray(body.items) ? body.items : [];
+  const items = [
+    ...new Set(
+      raw
+        .map((r) => String(r).trim())
+        .filter((r) => /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(r)),
+    ),
+  ];
+  if (items.length === 0) return c.json({ error: "items_required" }, 400);
+  /* 每行要发 4 条语句（三表删除 + 审计），50 条正好 200 条语句，D1 单次 batch 扛得住 */
+  if (items.length > 50) return c.json({ error: "too_many_items", limit: 50 }, 400);
+
+  const { version } = await resolveListedVersion(c.env.DB, "github", null);
+  if (!version) return c.json({ error: "no_version" }, 400);
+
+  const marks = items.map(() => "?").join(", ");
+  const reason = typeof body.reason === "string" ? body.reason.slice(0, 80) : "404";
+  const now = Date.now();
+
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `DELETE FROM board_listed_details WHERE version = ? AND board = 'github' AND item_key IN (${marks})`,
+    ).bind(version, ...items),
+    c.env.DB.prepare(
+      `DELETE FROM board_listed WHERE version = ? AND board = 'github' AND item_key IN (${marks})`,
+    ).bind(version, ...items),
+    c.env.DB.prepare(
+      `DELETE FROM board_release_items WHERE version = ? AND board = 'github' AND item_key IN (${marks})`,
+    ).bind(version, ...items),
+    ...items.map((key) =>
+      c.env.DB.prepare(
+        "INSERT INTO board_changes (version, board, item_key, action, diff, applied, actor, created_at) " +
+          "VALUES (?, 'github', ?, 'drop', ?, 1, ?, ?)",
+      ).bind(version, key, JSON.stringify({ reason }), "admin", now),
+    ),
+  ]);
+
+  /* board_items 的 item_key 是小写（board_listed 存原样 fullName） */
+  const rejected = await setItemsStatus(
+    c.env.DB,
+    "github",
+    items.map((k) => k.toLowerCase()),
+    "rejected",
+  ).catch(() => 0);
+
+  /*
+   * 站点是静态产物，删行之后必须重建才看得到效果。
+   * 派发要等 GitHub 建 run（约 1~11 秒），别让它拖慢这个请求：
+   * 用 waitUntil 在响应发出后继续跑，失败也只影响「是否立刻可见」，不影响下榜本身。
+   */
+  const cfg = ghConfig(c.env);
+  if (cfg) {
+    c.executionCtx.waitUntil(
+      dispatchWorkflow(cfg, "deploy-site.yml", {
+        reason: `下榜 ${items.length} 个已 404 仓库`,
+      }).catch(() => undefined),
+    );
+  }
+
+  return c.json({ ok: true, version, removed: items.length, rejected, rebuild: !!cfg });
+});
+
+/**
  * 更新选中：对指定仓库做定向重采。
  *
  * 和「采集」的区别是这条路不打搜索、不重置候选池：N 个仓库就是 N 次请求，
