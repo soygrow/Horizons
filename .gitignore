@@ -68,11 +68,6 @@ content/tools-publish.json
 # 注意 content/trends-policy.json 仍然入库：那是采集侧的准入判定账本，不是榜单数据。
 content/trends.json
 
-# 机会榜：同上。唯一真源是 D1 的当前版本（board_listed 含 batch + board_listed_details），
-# 每次 `pnpm data` 由 scripts/admin/hydrate-opps.ts 还原。原来这份文件是「唯一真源」，
-# 后台发完 D1 却要靠 CI 提交文件才会更新线上，CI 一失败站点就停在上一期。
-content/opportunities.json
-
 # 模型榜 / GitHub 榜：同上。两个文件都只作为构建缓存存在，每次 `pnpm data` 由
 # scripts/admin/hydrate-models.ts / hydrate-github.ts 从库还原，不入库。
 # 采集与发布的唯一落点是 D1 —— 仓库里留一份就等于第二份真源，迟早和库分叉。
