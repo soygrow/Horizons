@@ -80,7 +80,10 @@ jobs:
             "")           echo "::error::没有任何可用凭据"; exit 1 ;;
             *)            echo "凭据类型：未知前缀" ;;
           esac
-          code=$(curl -sS -o /tmp/probe.json -w '%{http_code}' \
+          # -L 必加：仓库改名/转移时 GitHub 回 301 + Location（如 facebook/react →
+          # /repositories/10270250/...），不跟随就会把 301 误判成「没权限」。
+          # 脚本里的 fetch 默认就会跟随重定向，只有这条 curl 需要显式加。
+          code=$(curl -sSL -o /tmp/probe.json -w '%{http_code}' \
             -H "Authorization: Bearer $PROBE_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/facebook/react/stargazers?per_page=1")
