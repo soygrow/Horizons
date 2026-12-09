@@ -5,9 +5,10 @@
  * 在手机上只需要先知道「今天有什么」，而且这段文字要能直接复制转发 ——
  * 所以正文只有序号 + 标题，不带 Markdown。
  *
- * 这里也不带链接 —— 不是不想要，而是这条推送排在落库/发榜之前（那两步会
- * 真的失败，先保证正文到达），此刻页面还没构建，链接点开是 404。详情链接
- * 由 detail.ts 等页面真的可访问之后再单独补一条。
+ * 链接跟正文一起发，但不盲发：推送整体排在「触发站点构建」之后，脚本用
+ * --wait 轮询 /daily/<date>，探到 200 才带「详情：链接」，探不到就发不带
+ * 链接的正文。永远一条消息 —— 拆两条读者看不清哪条是正文，而冷冰冰的
+ * 「已上线」那条还容易踩群机器人的关键词规则。
  *
  * 推送通道用群机器人 webhook：飞书、企微、钉钉的文本消息体完全一致
  * （`{"msgtype":"text","text":{"content":"…"}}`），一个实现覆盖三家。
@@ -19,6 +20,7 @@
  * 用法：
  *   pnpm exec tsx scripts/fetch/daily/heads.ts --date=2026-12-07
  *   pnpm exec tsx scripts/fetch/daily/heads.ts --date=2026-12-07 --post
+ *   …--wait=600   （推送前最多等 10 分钟页面就绪，等不到就不带链接）
  *   DIGEST_WEBHOOK=https://open.feishu.cn/open-apis/bot/v2/hook/xxxx
  *
  * 数据来源：本地有 `content/digest/<date>.json` 就读它，否则读 D1 的
@@ -36,6 +38,7 @@ import { SITE } from "../../../apps/site/src/config/seo";
 import { createD1Client, d1Configured } from "../../admin/d1-client";
 import { chatJSON, hasLLM, llmModel } from "../sources/llm";
 import { postText } from "./notify";
+import { waitForPage } from "./page-ready";
 import type { Digest, DigestItem, ModuleKey } from "./types";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -156,7 +159,7 @@ async function translateTitles(titles: string[]): Promise<string[]> {
   }
 }
 
-/** 当期详情页的绝对地址：detail.ts 用它探测与补发 */
+/** 当期详情页的绝对地址：推送前用它探测「这一期是否已经能打开」 */
 export function detailUrl(date: string): string {
   return `${SITE.replace(/\/+$/, "")}/daily/${date}`;
 }
@@ -167,8 +170,11 @@ export function detailUrl(date: string): string {
  *
  * `zh` 是「原文 → 中文」的映射，由 translateTitles 在推送前准备好；
  * 不传就按原样输出（本地预览不联网也能看排版）。
+ *
+ * `withLink` 只在页面确实能打开时才为 true（见 page-ready.ts）—— 链接点开
+ * 有内容是硬要求，宁可这次不带链接，也不发一条 404 的。
  */
-export function buildText(issue: Digest, zh?: Map<string, string>): string {
+export function buildText(issue: Digest, zh?: Map<string, string>, withLink = false): string {
   const blocks: string[] = [];
   let n = 0;
   let total = 0;
@@ -189,7 +195,9 @@ export function buildText(issue: Digest, zh?: Map<string, string>): string {
   }
 
   const head = `📰 每日情报 · ${dateLabel(issue.date)}（共 ${total} 条）`;
-  return [head, ...blocks].join("\n\n");
+  const body = [head, ...blocks].join("\n\n");
+  // 裸 URL 单独一行：钉钉 / 飞书 / 企微都会识别成可点链接，长按也能复制
+  return withLink ? `${body}\n\n详情：${detailUrl(issue.date)}` : body;
 }
 
 /** 当前会进正文的全部标题（已去前缀、已去重），翻译只针对这一批 */
@@ -232,10 +240,23 @@ async function main(): Promise<void> {
     }
   }
 
-  const text = buildText(issue, zh);
+  const shouldPost = process.argv.includes("--post");
+
+  // 只有真的要推送、且指定了等待时长才去探页面；本地连着 `--dry-run` 或只看排版
+  // 时不联网、不等待
+  const waitSec = Number(arg("wait") ?? 0);
+  let withLink = false;
+  if (shouldPost && waitSec > 0) {
+    withLink = await waitForPage(detailUrl(date), date, waitSec * 1000);
+    if (!withLink) {
+      console.warn(`[heads] 页面在 ${waitSec}s 内未上线：本次推送不带详情链接，正文照发`);
+    }
+  }
+
+  const text = buildText(issue, zh, withLink);
   console.log(text);
 
-  if (process.argv.includes("--post")) {
+  if (shouldPost) {
     const url = arg("webhook") ?? process.env.DIGEST_WEBHOOK;
     if (!url) {
       throw new Error("缺少 webhook：--webhook= 或环境变量 DIGEST_WEBHOOK");

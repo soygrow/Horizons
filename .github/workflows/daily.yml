@@ -144,49 +144,22 @@ jobs:
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+          # 今日推荐（pick）和近 7 天去重都读 D1 —— 之前这里没配凭证，
+          # board 侧的读取全部静默失败，固定席位连续十天为空
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
         run: |
           set -o pipefail
           pnpm exec tsx scripts/fetch/daily/build.ts --date=${{ steps.issue.outputs.date }} 2>&1 \
             | tee "/tmp/digest-成稿.log"
 
-      # 速览：把当期所有大标题按模块顺序推到手机（飞书 / 企微 / 钉钉群机器人）。
-      # 内容只有序号 + 标题，方便长按复制转发 —— 此刻站点还没构建，带链接也是 404，
-      # 详情链接由最后一步「补发详情链接」在页面真的能打开之后单独发。
-      # 钉钉选「加签」安全设置时，另配 DIGEST_WEBHOOK_SECRET（机器人密钥）；
-      # 选「自定义关键词」则留空，关键词填「每日情报」即可。
-      # 没配 DIGEST_WEBHOOK 时静默跳过，不影响出稿链路。
-      # LLM_* 只为把残留的英文标题译成中文（降级模板稿会有），
-      # 同一个网关同样走 TRENDS_PROXY 出口；没配就保留英文，推送照发。
-      - name: 推送标题速览
-        id: push
-        if: env.MODE == 'all' || env.MODE == 'compose'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
-          DIGEST_WEBHOOK: ${{ secrets.DIGEST_WEBHOOK }}
-          DIGEST_WEBHOOK_SECRET: ${{ secrets.DIGEST_WEBHOOK_SECRET }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
-          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
-          LLM_MODEL: ${{ vars.LLM_MODEL }}
-          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
-        run: |
-          if [ -z "$DIGEST_WEBHOOK" ]; then
-            echo "未配置 DIGEST_WEBHOOK，跳过推送"
-            exit 0
-          fi
-          set -o pipefail
-          pnpm exec tsx scripts/fetch/daily/heads.ts \
-            --date=${{ steps.issue.outputs.date }} --post 2>&1 \
-            | tee "/tmp/digest-推送标题速览.log"
-
       # 落库：整期 JSON 进 digest_issues，成为这一期的主副本（页面读它）。
       # publish 不走这一步 —— 那一期的 payload 已经在库里，重新落库只会把
       # updated_at 刷掉，也把「生成」和「发布」两个动作混成一次。
       #
-      # 排在推送之后是有意的：速览只读期文件，跟库里有没有这一期无关；而落库
-      # 会真的失败（D1 免费额度每天 10 万行写入，被采集/富化/发榜挤掉过一次），
-      # 失败即中断后续步骤 —— 先推送，手机上至少还有当天的情报。
+      # 推送已挪到构建之后（见文件末尾），这里失败会中断推进，但推送那步用
+      # !cancelled() 兜住 —— 正文靠 D1 里的 payload 也能发出去。
       - name: 落库
         id: save
         if: env.MODE == 'all' || env.MODE == 'compose'
@@ -269,25 +242,44 @@ jobs:
           echo
           echo "::notice::已请求 Deploy Site（若未开始，请检查 ADMIN_BOT_TOKEN 权限）"
 
-      # 补发详情链接：dispatch 只是排队，构建要几分钟 —— 推送速览那一刻页面还是 404，
-      # 所以这里轮询 /daily/<date> 直到 200 再发一条「详情：链接」。
-      # 日报是静态页，404→200 就等于这一期上线了；超时就不发，只让这一步红，
-      # 由下面的失败告警通知（宁可没链接，也不发点开没内容的链接）。
-      - name: 补发详情链接
-        id: detail
-        if: env.MODE == 'all' || env.MODE == 'compose'
+      # 速览：把当期所有大标题按模块顺序推到手机（飞书 / 企微 / 钉钉群机器人）。
+      #
+      # 为什么排在这里（构建之后）：详情链接跟正文一起发，就必须先确认页面真能打开。
+      # dispatch 只是排队，构建要几分钟，所以 --wait 会轮询 /daily/<date>，探到 200
+      # 才带「详情：链接」；探不到就发不带链接的正文 —— 永远一条消息，且链接点开
+      # 必定有内容。拆成两条会被群机器人的关键词规则拦（310000），读者也分不清
+      # 哪条才是正文。
+      #
+      # if 用 !cancelled() 而不是默认的「前面全绿才跑」：落库/发榜失败时正文仍要
+      # 送到手机上，这时页面多半也没上线，--wait 超时后自然降级成无链接版本。
+      #
+      # 钉钉选「加签」安全设置时，另配 DIGEST_WEBHOOK_SECRET（机器人密钥）；
+      # 选「自定义关键词」则留空，关键词填「每日情报」即可。
+      # 没配 DIGEST_WEBHOOK 时静默跳过，不影响出稿链路。
+      # LLM_* 只为把残留的英文标题译成中文（降级模板稿会有），
+      # 同一个网关同样走 TRENDS_PROXY 出口；没配就保留英文，推送照发。
+      - name: 推送标题速览
+        id: push
+        if: ${{ !cancelled() && (env.MODE == 'all' || env.MODE == 'compose') && steps.compose.outcome == 'success' }}
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           DIGEST_WEBHOOK: ${{ secrets.DIGEST_WEBHOOK }}
           DIGEST_WEBHOOK_SECRET: ${{ secrets.DIGEST_WEBHOOK_SECRET }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: |
           if [ -z "$DIGEST_WEBHOOK" ]; then
-            echo "未配置 DIGEST_WEBHOOK，跳过补发"
+            echo "未配置 DIGEST_WEBHOOK，跳过推送"
             exit 0
           fi
           set -o pipefail
-          pnpm exec tsx scripts/fetch/daily/detail.ts \
-            --date=${{ steps.issue.outputs.date }} 2>&1 \
-            | tee "/tmp/digest-补发详情.log"
+          pnpm exec tsx scripts/fetch/daily/heads.ts \
+            --date=${{ steps.issue.outputs.date }} --post --wait=600 2>&1 \
+            | tee "/tmp/digest-推送标题速览.log"
 
       # 失败告警：任何一步红了都往同一个 webhook 发一条，别等人自己刷后台发现。
       # 12-07 那次 D1 额度用尽后页面停了一整天，手机上却只有「速览」照常到达 ——
@@ -309,6 +301,6 @@ jobs:
           pnpm exec tsx scripts/fetch/daily/notify.ts \
             --date="${{ steps.issue.outputs.date }}" \
             --mode="${{ env.MODE }}" \
-            --steps="成稿=${{ steps.compose.outcome }} 推送标题速览=${{ steps.push.outcome }} 落库=${{ steps.save.outcome }} 发榜=${{ steps.publish.outcome }} 重新生成=${{ steps.regen.outcome }} 补发详情=${{ steps.detail.outcome }}" \
+            --steps="成稿=${{ steps.compose.outcome }} 落库=${{ steps.save.outcome }} 发榜=${{ steps.publish.outcome }} 重新生成=${{ steps.regen.outcome }} 推送标题速览=${{ steps.push.outcome }}" \
             --run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --log-dir=/tmp

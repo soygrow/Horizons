@@ -12,24 +12,13 @@
  *   3. 有付费痕迹或正增长：纯免费 + 无增长的不是「生意样本」；
  *   4. 7 天内不重复同一个域名。
  *
- * 数据来源：content/aitools.json（入库的原始工具库）。收入信号在 D1 的
- * revenue_items，日报进程拿不到 D1，所以这里只讲流量与定价，不编收入数字。
+ * 数据来源：D1 的 board_listed + board_listed_details（当前 version 的工具榜）。
+ * 收入信号在 revenue_items，这里只讲流量与定价，不编收入数字。
  */
 
-import fs from "node:fs";
-import path from "node:path";
 import { createD1Client, d1Configured } from "../../admin/d1-client";
 import { chatJSON } from "../sources/llm";
 import type { DigestItem } from "./types";
-
-/**
- * 读原始工具库而不是 content/dist/tools/index.json。
- *
- * 后者是 build 产物、不进 git（.gitignore 掉），日报在 GitHub Actions 里跑，
- * 拿不到；而 aitools.json 入过库，且 trafficMetrics 里已经带 monthlyVisits
- * 与 monthlyVisitsGrowth，够这一栏用。
- */
-const AITOOLS_PATH = path.resolve(process.cwd(), "content/aitools.json");
 
 /** 大厂与已被大厂收购的产品：月访问再漂亮也不进这一栏 */
 const BIG_RE =
@@ -50,39 +39,99 @@ interface ToolRow {
   pricing?: string | null;
 }
 
-/** content/aitools.json 里这一栏用得到的字段（其余不动） */
-interface RawTool {
-  name: string;
-  domain: string;
-  description?: string;
-  categories?: string[];
-  launchedAt?: string;
-  sourceType?: string;
-  pricingModel?: string;
-  trafficMetrics?: { monthlyVisits?: number; monthlyVisitsGrowth?: number };
-}
-
 export interface PickResult {
   item: DigestItem | null;
   note: string;
 }
 
-function readTools(): ToolRow[] {
+/**
+ * 定价字段在库里是 `[{"plan":"方案 1","price":"$14.95"}, …]`，
+ * 也有存量数据是字符串。统一压成一行给读者看，取前两档就够。
+ */
+function pricingText(raw: unknown): string | null {
+  let v = raw;
+  if (typeof v === "string") {
+    const s = v.trim();
+    if (!s.startsWith("[") && !s.startsWith("{")) return s || null;
+    try {
+      v = JSON.parse(s);
+    } catch {
+      return s || null;
+    }
+  }
+  if (Array.isArray(v)) {
+    const parts = v
+      .filter((p): p is Record<string, unknown> => !!p && typeof p === "object")
+      .map((p) => [p.plan, p.price].filter((x) => typeof x === "string" && x).join(" "))
+      .filter(Boolean);
+    return parts.length > 0 ? parts.slice(0, 2).join(" / ") : null;
+  }
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    const s = [o.model, o.type, o.plan].find((x) => typeof x === "string" && x);
+    return typeof s === "string" ? s : null;
+  }
+  return null;
+}
+
+/**
+ * 从 D1 读当前版本的工具榜。
+ *
+ * 只用 json_extract 取这一栏需要的几个字段：detail 是完整工具卡（含 siteAudit、
+ * growthPlaybook 等几十个字段），523 条整取回来是几十 MB，没必要。
+ *
+ * 「当前版本」跟 hydrate 脚本口径一致，取 app_config 里的 config.current_version ——
+ * 库里保留着多个历史版本，不加这条会读到旧榜。
+ */
+async function readTools(): Promise<ToolRow[]> {
+  if (!d1Configured()) return [];
   try {
-    const data = JSON.parse(fs.readFileSync(AITOOLS_PATH, "utf8")) as RawTool[];
-    if (!Array.isArray(data)) return [];
-    return data.map((t) => ({
-      domain: t.domain,
-      name: t.name,
-      desc: t.description,
-      cats: t.categories,
-      visits: t.trafficMetrics?.monthlyVisits ?? null,
-      mom: t.trafficMetrics?.monthlyVisitsGrowth ?? null,
-      launchedAt: t.launchedAt ?? null,
-      pricing: t.pricingModel ?? null,
+    const res = await createD1Client().query<{
+      name: string;
+      url: string | null;
+      cats: string | null;
+      domain: string | null;
+      description: string | null;
+      launchedAt: string | null;
+      pricing: string | null;
+      visits: number | null;
+      mom: number | null;
+    }>(
+      `SELECT l.name, l.url, l.cats,
+              json_extract(d.detail,'$.domain')                              AS domain,
+              json_extract(d.detail,'$.description')                         AS description,
+              json_extract(d.detail,'$.launchedAt')                          AS launchedAt,
+              json_extract(d.detail,'$.pricing')                             AS pricing,
+              json_extract(d.detail,'$.trafficMetrics.monthlyVisits')        AS visits,
+              json_extract(d.detail,'$.trafficMetrics.monthlyVisitsGrowth')  AS mom
+         FROM board_listed l
+         JOIN board_listed_details d
+           ON d.version = l.version AND d.board = l.board AND d.item_key = l.item_key
+        WHERE l.board = 'tools'
+          AND l.version = (SELECT val FROM app_config WHERE key = 'config.current_version')`,
+    );
+    return res.results.map((r) => ({
+      name: r.name,
+      domain: r.domain || hostOf(r.url) || "",
+      desc: r.description ?? undefined,
+      cats: r.cats ? (JSON.parse(r.cats) as string[]) : undefined,
+      visits: r.visits,
+      mom: r.mom,
+      launchedAt: r.launchedAt,
+      pricing: pricingText(r.pricing),
     }));
-  } catch {
+  } catch (e) {
+    console.warn(`[pick] 读 D1 工具榜失败：${e instanceof Error ? e.message : e}`);
     return [];
+  }
+}
+
+function hostOf(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).host.replace(/^www\./, "");
+  } catch {
+    return null;
   }
 }
 
@@ -145,37 +194,25 @@ function pickDomainsOf(payload: unknown, out: Set<string>): void {
 /**
  * 近 7 天推过的域名：避免同一周反复推同一个站。
  *
- * 两条通道都要读：本地期文件只在开发机上有，GitHub Actions 里期文件不入库，
- * 只剩 D1 的 digest_issues。只读本地的话，线上每天都可能推回同一个站。
+ * 只读 D1 的 digest_issues —— 期文件不入库，CI 里根本不存在，本地能读到、
+ * 线上读不到，等于线上从来没有去重。
  */
 async function recentDomains(): Promise<Set<string>> {
   const out = new Set<string>();
-  // ① 本地期文件（开发时）
+  if (!d1Configured()) return out;
   try {
-    const dir = path.resolve(process.cwd(), "content/digest");
-    for (const f of fs.readdirSync(dir)) {
-      if (!f.endsWith(".json")) continue;
-      pickDomainsOf(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")), out);
-    }
-  } catch {
-    /* 本地没有期文件是常态 */
-  }
-  // ② D1（CI 里唯一的历史来源）
-  if (d1Configured()) {
-    try {
-      const res = await createD1Client().query<{ payload: string }>(
-        "SELECT payload FROM digest_issues ORDER BY date DESC LIMIT 7",
-      );
-      for (const row of res.results) {
-        try {
-          pickDomainsOf(JSON.parse(row.payload), out);
-        } catch {
-          /* 单期 payload 坏了不影响选品 */
-        }
+    const res = await createD1Client().query<{ payload: string }>(
+      "SELECT payload FROM digest_issues ORDER BY date DESC LIMIT 7",
+    );
+    for (const row of res.results) {
+      try {
+        pickDomainsOf(JSON.parse(row.payload), out);
+      } catch {
+        /* 单期 payload 坏了不影响选品 */
       }
-    } catch (e) {
-      console.warn(`[pick] 读 D1 历史失败，本次只按本地去重：${e instanceof Error ? e.message : e}`);
     }
+  } catch (e) {
+    console.warn(`[pick] 读 D1 历史失败，本次不去重：${e instanceof Error ? e.message : e}`);
   }
   return out;
 }
@@ -233,9 +270,12 @@ async function copyOf(t: ToolRow): Promise<PickCopy> {
  * 也不拿一个大厂产品或者目录站凑数。
  */
 export async function buildPick(): Promise<PickResult> {
-  const tools = readTools();
+  const tools = await readTools();
   if (tools.length === 0) {
-    return { item: null, note: "工具索引为空（content/aitools.json 读不到）" };
+    // 这一栏是固定席位，空了一定要喊出来 —— 之前只 return note，CI 日志里
+    // 一行「工具索引为空」混在几百行输出里，连续十天没人发现
+    console.warn("[pick] 工具榜为空：D1 读不到当前版本的 tools（检查 D1 凭证与 config.current_version）");
+    return { item: null, note: "工具榜为空（D1 board_listed 读不到当前版本）" };
   }
 
   const seen = await recentDomains();
@@ -265,6 +305,7 @@ export async function buildPick(): Promise<PickResult> {
   }
 
   if (pool.length === 0) {
+    console.warn("[pick] 没有合格候选（宽松口径下也不存在），今日推荐将缺席");
     return { item: null, note: "没有合格候选（宽松口径下也不存在）" };
   }
 
