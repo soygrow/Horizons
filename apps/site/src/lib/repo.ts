@@ -29,13 +29,31 @@ export function starGrowth(history: HistoryPoint[] | undefined, days: number): n
   const h = realHistory(history);
   if (h.length < 2) return null;
   const last = h[h.length - 1];
-  const target =
-    h.find((p) => (Date.parse(last.date) - Date.parse(p.date)) / 86_400_000 >= days - 1) ?? h[0];
-  const prev = target.stars;
-  if (prev <= 0) return null;
+
+  /*
+   * 从后往前找第一个「距末点 ≥ days 天」的点。
+   *
+   * 早先是从前往后 find：第一个满足条件的必然落在窗口最左端，于是 7 天和
+   * 30 天取到同一个点、显示同一个涨幅（页面上两个数字永远雷同）。
+   * 找不到就返回 null —— 历史不足 N 天时宁可不显示，也不拿窗口外的点冒充。
+   */
+  let target: HistoryPoint | null = null;
+  for (let i = h.length - 1; i >= 0; i -= 1) {
+    if ((Date.parse(last.date) - Date.parse(h[i].date)) / 86_400_000 >= days - 1) {
+      target = h[i];
+      break;
+    }
+  }
+  if (!target || target.stars <= 0) return null;
+
   const span = (Date.parse(last.date) - Date.parse(target.date)) / 86_400_000;
-  if (span < 7) return null;
-  return Math.round(((last.stars - prev) / prev) * 1000) / 10;
+  /*
+   * 数据有洞时最近的可用点可能只覆盖半个窗口、也可能远早于窗口。
+   * 两头都卡住：span 只有 12 天却标成「30 天」，或 22 天前才有一个点却标成
+   * 「7 天」，都是同一类失真 —— 宁可返回 null 让页面退回周均口径。
+   */
+  if (span < days * 0.6 || span > days * 2) return null;
+  return Math.round(((last.stars - target.stars) / target.stars) * 1000) / 10;
 }
 
 /** 项目已上线多少天；createdAt 缺失或非法时返回 null */
