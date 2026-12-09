@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import "./config";
 import { config } from "./config";
@@ -126,6 +127,52 @@ function tokenFingerprint(): string {
   return "未知类型（既不是 ghp_ / github_pat_ / ghs_）";
 }
 
+/** token 的 sha256 前 8 位：用于确认「自检」和「脚本」用的是不是同一个凭据，不泄露原值 */
+function tokenHash(): string {
+  return TOKEN ? createHash("sha256").update(TOKEN).digest("hex").slice(0, 8) : "-";
+}
+
+/**
+ * 启动自检：向 /user 发一次请求，把凭据的真实身份打出来。
+ *
+ * 这一步是必要的，不是装饰：上一轮 500 个仓库全 404，日志里没有任何一处能证明
+ * 「到底是谁在请求」。而 x-ratelimit-limit 能直接区分匿名（60）与认证（5000），
+ * x-oauth-scopes 能直接说明有没有 public_repo —— 比逐个仓库试错快得多。
+ */
+async function verifyToken(): Promise<void> {
+  if (!TOKEN) return;
+  console.log(
+    `[backfill] 凭据：${tokenFingerprint()} · 长度 ${TOKEN.length} · 指纹 ${tokenHash()}`,
+  );
+  /* 尾部空白是常见的手填 Secret 事故：GitHub 会原样保存，拼进 Authorization 就成了无效值 */
+  if (TOKEN !== TOKEN.trim()) {
+    console.warn("[backfill] 警告：token 首尾有空白字符，可能是粘贴时带进来的");
+  }
+  const res = await fetch("https://api.github.com/user", { headers: headers() });
+  let login = "-";
+  try {
+    login = ((await res.json()) as { login?: string }).login ?? "-";
+  } catch {
+    /* 非 JSON 响应就保持占位 */
+  }
+  const scopes = res.headers.get("x-oauth-scopes") ?? "(无此响应头：fine-grained PAT 或 App token 不会带)";
+  const quota = res.headers.get("x-ratelimit-limit") ?? "?";
+  console.log(
+    `[backfill] /user → HTTP ${res.status} · login=${login} · scopes=${scopes} · 小时限额=${quota}`,
+  );
+  if (res.status === 401) {
+    throw new Error(
+      `凭据被 GitHub 拒绝（401），token 无效或被撤销。指纹 ${tokenHash()}。\n` +
+        `请确认 Secret 里存的是完整 token 值（不是名字），且没有多余空白。`,
+    );
+  }
+  if (quota === "60") {
+    throw new Error(
+      `请求按匿名处理（小时限额 60），说明 Authorization 头没生效。指纹 ${tokenHash()}。`,
+    );
+  }
+}
+
 /**
  * 从最后一页往前拉，收集窗口内每条 starred_at 的日期。
  * 返回 date -> 当日新增数。翻页到早于窗口就停。
@@ -229,6 +276,7 @@ async function main() {
   if (!TOKEN) {
     console.warn("[backfill] 没设 GITHUB_TOKEN，匿名 60/h 跑不完；强烈建议带 token");
   }
+  await verifyToken();
   const board = JSON.parse(fs.readFileSync(JSON_PATH, "utf-8")) as Board;
   const repos = board.repos ?? [];
   const progress = RESET ? {} : loadProgress();
@@ -255,6 +303,25 @@ async function main() {
   let done = 0;
   let failed = 0;
   let pointsAdded = 0;
+  /* 连续失败计数：用来判断「是这批仓库有问题」还是「凭据/接口整体挂了」 */
+  let consecutiveFail = 0;
+  const noteFail = (reason: string): void => {
+    failed++;
+    consecutiveFail++;
+    /*
+     * 连续 5 个都失败就不再往下跑。
+     * 上一轮就是没有这道闸：500 个仓库全 404，脚本照样跑完并「正常结束」，
+     * 既烧了配额，也让人以为只是榜单脏数据 —— 实际是凭据读不了这些仓库。
+     */
+    if (consecutiveFail >= 5) {
+      throw new Error(
+        `连续 ${consecutiveFail} 个仓库请求失败（最近一个 ${reason}）。\n` +
+          `这通常不是「仓库都不存在」，而是凭据或接口层面的问题；已中止，避免把配额烧在剩余 ${todo.length - done - failed} 个仓库上。\n` +
+          `当前凭据：${tokenFingerprint()} · 指纹 ${tokenHash()} · 本次已成功 ${done} 个。\n` +
+          `先用同一个 token 手动验证：curl -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/lobehub/lobe-icons/stargazers?per_page=1`,
+      );
+    }
+  };
 
   for (const repo of todo) {
     const p = await probe(repo.fullName);
@@ -287,13 +354,15 @@ async function main() {
           );
         }
         console.log(`[backfill] ${repo.fullName}：403 ${msg || ""}，跳过`);
-        failed++;
+        noteFail(`${repo.fullName} 403`);
         continue;
       }
       /* 失败不写 progress：否则 token 修好后这批仓库会被永久跳过，
          下次重跑就再也补不上。让它们留在待办里，把 token 修好重跑即可。 */
-      console.log(`[backfill] ${repo.fullName}：HTTP ${p.status}，跳过`);
-      failed++;
+      console.log(
+        `[backfill] ${repo.fullName}：HTTP ${p.status}${p.message ? ` ${p.message}` : ""}，跳过`,
+      );
+      noteFail(`${repo.fullName} ${p.status}`);
       continue;
     }
     if (p.remaining <= 5) {
@@ -304,7 +373,7 @@ async function main() {
     const { counts, ok } = await collectNewStars(repo.fullName, p.pages, sinceMs);
     if (!ok) {
       console.log(`[backfill] ${repo.fullName}：翻页失败，跳过`);
-      failed++;
+      noteFail(`${repo.fullName} 翻页失败`);
       continue;
     }
 
@@ -368,6 +437,7 @@ async function main() {
     progress[repo.fullName] = today;
     saveProgress(progress);
     done++;
+    consecutiveFail = 0;
     if (done % 25 === 0) {
       console.log(`[backfill] 进度 ${done}/${todo.length}，新增 ${pointsAdded} 点`);
       fs.writeFileSync(JSON_PATH, JSON.stringify(board, null, 2) + "\n", "utf-8");

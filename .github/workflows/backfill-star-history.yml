@@ -75,6 +75,8 @@ jobs:
           HAS_DEDICATED: ${{ secrets.STAR_BACKFILL_TOKEN != '' }}
         run: |
           echo "专用 Secret STAR_BACKFILL_TOKEN 已配置：$HAS_DEDICATED"
+          # 指纹只用于比对「自检」和「回填脚本」是否同一个 token，无法还原原值
+          echo "token 指纹：$(printf '%s' "$PROBE_TOKEN" | sha256sum | cut -c1-8)"
           case "$PROBE_TOKEN" in
             github_pat_*) echo "凭据类型：fine-grained PAT（需要 Repository access = All public repositories）" ;;
             ghp_*)        echo "凭据类型：classic PAT（需要 public_repo scope）" ;;
