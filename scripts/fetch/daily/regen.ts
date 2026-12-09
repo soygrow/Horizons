@@ -2,7 +2,7 @@ import { analyzeEvent, digestSourceOf } from "./analyze";
 import { composeBrief } from "./compose";
 import { todayInTimezone } from "./config";
 import { mergeEvents } from "./events";
-import { allocate, isActionable, isBusiness, isMonetize, scoreEvent, type Scored } from "./score";
+import { allocate, isActionable, isBusiness, isMonetizeCandidate, scoreEvent, type Scored } from "./score";
 import { fetchBodies } from "./sources/body";
 import { loadRawDigest } from "./store";
 import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
@@ -35,7 +35,8 @@ function tierOf(key: ModuleKey): ItemTier {
 /** 补采时给新事件定模块：复用 allocate 的判断口径（简化版） */
 function moduleOf(s: Scored): ModuleKey {
   if (isBusiness(s)) return "money";
-  if (isMonetize(s)) return "monetize";
+  // 与 allocate 同一口径：首发榜来源算「一人生意」，不靠标题关键词
+  if (isMonetizeCandidate(s)) return "monetize";
   const primary = s.ev.items[0];
   if (
     primary.source === "github" ||

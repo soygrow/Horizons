@@ -546,6 +546,35 @@ export function isMonetize(s: Scored): boolean {
   return MONETIZE_RE.test(s.ev.items[0].title);
 }
 
+/**
+ * 「一人生意」的供给源：新品首发榜。
+ *
+ * 关键词判据在这一栏上恒为 0 —— 12-09 实测 RSS 全量 92 条候选，标题和摘要
+ * 都命中不到一个生钱词。真正能抄的东西不写在新闻标题里，而在「今天有人发布了
+ * 什么、卖多少钱」里：Product Hunt 的条目形如「产品名 — 一句话说明 + $10/月」，
+ * 标题永远不含独立开发/副业这类词，所以判据要换成「来源 + 形态」。
+ *
+ * 另：`isAiRelevant` 会把 PH 整批判成无关（实测 0/50），采集层用
+ * `skipRelevance` 豁免了这个源 —— 源本身已经按 AI 分类，不需要再猜一遍。
+ */
+const MONETIZE_FEEDS = new Set(["producthunt-ai"]);
+
+/**
+ * 「一人生意」的独立门槛（20 分），不能复用 `eligible` 的 45。
+ *
+ * PH 条目只有「产品名 + 一句话」，没有大厂词、没有融资/模型发布这类事件信号，
+ * 实测分数上限 28 —— 卡 45 等于这一栏永远空着。但门槛也不能没有：
+ * 20 分以下的基本是纯 tagline 噪音。
+ */
+const MONETIZE_FLOOR = 20;
+
+/** 是不是「一人生意」的候选：首发榜来源直接算，其余仍按关键词 */
+export function isMonetizeCandidate(s: Scored): boolean {
+  const feed = typeof s.ev.items[0].raw.feed === "string" ? (s.ev.items[0].raw.feed as string) : "";
+  if (MONETIZE_FEEDS.has(feed)) return true;
+  return isMonetize(s);
+}
+
 export function isActionable(s: Scored): boolean {
   if (s.evidence === "rumor") return false;
   const primary = s.ev.items[0];
@@ -922,6 +951,9 @@ export function allocate(scored: Scored[]): Allocation {
   // 能直接用的东西走独立工具池。
   // 否则「能直接用的」会被 Star 高的仓库占满，商业/生钱信号一条都进不来。
   //
+  // 三个栏目各有各的池：money 从新闻池里挑，monetize 从首发榜挑（见下），
+  // tools 从工具池里挑 —— 它们不再互相抢名额。
+  //
   // pick（今日推荐）不在这里分：它取自工具榜（跑起来的成品站），不是新闻事件，
   // 由 build.ts 调 pick.ts 生成后插到第 5 位。
   /**
@@ -945,7 +977,29 @@ export function allocate(scored: Scored[]): Allocation {
   }
 
   const money = take(rest, q.money, isBusiness);
-  const monetize = take(rest, q.monetize, isMonetize);
+
+  /**
+   * 「一人生意」用独立池，不挤 `eligible`（45 分）。
+   *
+   * 这一栏的内容是「新品首发」而不是新闻：PH 条目只有产品名和一句话，
+   * 分数天然在 20–28 之间，和头条/钱/工具抢同一池等于永远抢不到 ——
+   * 12-09 之前连续 10 期 0 条就是这么来的。所以给它单独的门槛和来源判据，
+   * 但仍然保留同一条底线：不重复、不是传闻、题材得对。
+   */
+  const monetizePool = sorted.filter(
+    (s) =>
+      s.onTopic &&
+      s.evidence !== "rumor" &&
+      !s.ev.items[0].repeat &&
+      s.score >= MONETIZE_FLOOR &&
+      isMonetizeCandidate(s) &&
+      // 大厂在首发榜上发的模型/服务不是「一个人能抄的生意」：
+      // 实测 PH 里排头的「Cohere Transcribe 2」是开放权重的 ASR 模型，
+      // 放进这一栏读者只会觉得栏目跑偏了。
+      !hit(s.ev.items[0].title.toLowerCase(), BIG_ORGS),
+  );
+  const monetize = take(monetizePool, q.monetize, isMonetizeCandidate);
+
   const tools = take(toolPool, q.tools, isOpenSource);
 
   const modules: Array<{ key: ModuleKey; items: Scored[] }> = [
@@ -966,6 +1020,18 @@ export function allocate(scored: Scored[]): Allocation {
     console.warn(
       `[allocate] 头条未满席 ${headlineShort.got}/${headlineShort.want}；候选池 ${headlinePool.length} 条，` +
         `因超过 ${HEADLINE_MAX_AGE_HOURS}h 被挡 ${stale} 条，已用 ${headline.length}`,
+    );
+  }
+
+  /*
+   * 其余三栏凑不满只告警、不阻止发布 —— 但「一人生意」得喊出来：
+   * 它曾经连续 10 期 0 条而没人发现，空栏目比少一条更伤可信度。
+   */
+  const monetizeShort = shortfall.find((x) => x.key === "monetize");
+  if (monetizeShort) {
+    console.warn(
+      `[allocate] 一人生意未满席 ${monetizeShort.got}/${monetizeShort.want}；` +
+        `首发池 ${monetizePool.length} 条（门槛 ${MONETIZE_FLOOR} 分），请检查 producthunt-ai 源的产出`,
     );
   }
 

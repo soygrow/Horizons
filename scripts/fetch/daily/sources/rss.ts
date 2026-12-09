@@ -98,7 +98,9 @@ export async function collectRss(sources: RssSource[] = dailyConfig.rss): Promis
           raw: { feed: src.name, summary: e.summary },
         });
         if (!withinWindow(item, sinceThis)) continue;
-        if (!isAiRelevant(`${e.title} ${e.summary}`)) continue;
+        // 源本身已按 AI 分类时不再逐条猜（见 config.RssSource.skipRelevance）：
+        // PH 的标题只有产品名，猜一遍等于整批丢掉
+        if (!src.skipRelevance && !isAiRelevant(`${e.title} ${e.summary}`)) continue;
         relevant++;
         if (seen.has(item.id)) continue;
         seen.add(item.id);

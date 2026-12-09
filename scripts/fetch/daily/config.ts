@@ -39,6 +39,15 @@ export interface RssSource {
    * 形如 `web:horizons.tools:v0.1 (by /u/xxx)`。沿用通用机器人 UA 反而更容易被拦。
    */
   userAgent?: string;
+  /**
+   * 跳过 `isAiRelevant` 逐条过滤。
+   *
+   * 只给「取数时已经按 AI 分类」的源用：Product Hunt 的 AI 频道、r/LocalLLaMA
+   * 本来就不会混进非 AI 内容，而它们的标题往往只有产品名或模型名，
+   * 逐条猜相关性只会整批误杀 —— 12-09 实测 producthunt-ai 50 条被判 AI 相关 0 条，
+   * 「一人生意」栏因此连续 10 期空着。
+   */
+  skipRelevance?: boolean;
 }
 
 export const dailyConfig = {
@@ -152,7 +161,24 @@ export const dailyConfig = {
       maxItems: 60,
       userAgent: "web:horizons.tools:v0.1 (by /u/horizons_tools)",
     },
-    { name: "producthunt-ai", url: "https://www.producthunt.com/feed?category=artificial-intelligence", authority: 0.6, maxItems: 40 },
+    /*
+     * Product Hunt 是「一人生意」唯一的稳定供给：读者能抄的不是新闻，
+     * 而是「最近有人发布了什么、卖多少钱」。它的标题永远不含 AI 关键词
+     * （形如「产品名 — 一句话说明」），所以豁免相关性过滤，由
+     * score.ts 的独立门槛（MONETIZE_FLOOR）决定去留。
+     *
+     * 窗口放宽到 96 小时：这个 feed 给的是「最近在涨的产品」而不是「今天上线的产品」
+     * （实测 50 条里发布时间横跨 10 天，只有 2 条落在 30 小时内），
+     * 而栏目讲的是「可抄的新品」，不必是当天发布。已发过的由 repeat 挡掉。
+     */
+    {
+      name: "producthunt-ai",
+      url: "https://www.producthunt.com/feed?category=artificial-intelligence",
+      authority: 0.6,
+      maxItems: 40,
+      lookbackHours: 96,
+      skipRelevance: true,
+    },
   ] as RssSource[],
 };
 
