@@ -1,35 +1,21 @@
 ---
 /**
- * 收入信号榜（线上）。
+ * 收入信号榜（线上首页）。
  *
- * 按需渲染：每次请求读 D1 的当前发布批次。发布新一期只切一个指针，
- * 页面立刻换榜，不需要重建静态站——这也是后台「重算 → 预览 → 发布」
- * 三步能闭环的原因。
+ * 静态构建：数据来自 D1 的当前发布批次，构建期经
+ * `hydrate-revenue.ts → artifacts.ts` 固化成 `content/dist/revenue/index.json`。
+ * 页面不再读 D1 —— 每次 PV 不再产生行读取，发布后由重建生效，
+ * 与 AI 工具榜 / GitHub 榜 / 趋势词榜完全同构。
+ *
+ * 筛选与翻页在浏览器完成（scripts/revenue-filter.ts），首屏只输出 20 行：
+ * 351 行全量渲染会产生 MB 级 HTML，那是 1102 的来源。
  *
  * 口径只在视图里说一次：信号反映收入的相对大小，不是真实收入金额。
  * 页面上任何地方都不出现货币符号，也不出现「月入 / 营收」这类词。
  */
-export const prerender = false;
-
 import Base from "../../layouts/Base.astro";
-import RevenueListView from "../../components/revenue/RevenueListView.astro";
-import { env } from "cloudflare:workers";
-import { getLiveBatchId, getBoardRows, type D1Like, type RevenueItem } from "../../lib/revenue-db";
-
-const db = (env as { DB?: D1Like }).DB;
-
-let scale: RevenueItem[] = [];
-let growth: RevenueItem[] = [];
-
-if (db) {
-  const batchId = await getLiveBatchId(db);
-  if (batchId) {
-    [scale, growth] = await Promise.all([
-      getBoardRows(db, batchId, "scale"),
-      getBoardRows(db, batchId, "growth"),
-    ]);
-  }
-}
+import RevenuePageContent from "../../components/revenue/RevenuePageContent.astro";
+import { revenueIndex } from "../../lib/dataset";
 
 const title = "收入信号榜 · 规模与增长排行 - Horizons";
 const description =
@@ -37,5 +23,5 @@ const description =
 ---
 
 <Base title={title} description={description}>
-  <RevenueListView scale={scale} growth={growth} basePath="/revenue" />
+  <RevenuePageContent index={revenueIndex} page={1} />
 </Base>

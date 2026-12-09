@@ -1,0 +1,256 @@
+---
+/**
+ * 收入榜静态列表（线上页专用）。
+ *
+ * 与 AI 工具榜完全同构：
+ *   - 首屏 20 行在构建期由 `revenueRowHtml` 预渲染成字符串，`set:html` 直出；
+ *   - 之后的筛选与翻页全部在浏览器完成（scripts/revenue-filter.ts），
+ *     数据来自 `/data/revenue.json`，服务端不参与；
+ *   - 行模板只有一份（lib/row-html.ts），首屏与客户端拼出来的 DOM 必然一致。
+ *
+ * 后台预览页不走这里：它需要看未发布的草稿批次，继续用服务端筛选的
+ * `RevenueListView`（数据来自 D1，不能用线上那份 JSON）。
+ */
+import Pagination from "../Pagination.astro";
+import { categoryLabel } from "../../lib/labels";
+import { GRID_GROWTH, GRID_SCALE } from "../../lib/revenue-labels";
+import { PAGE_SIZE } from "../../lib/dataset";
+import type { RevenueIndex, RevenueRow } from "../../lib/types";
+
+interface Props {
+  index: RevenueIndex;
+  /** 当前页（1 起）：/revenue 为 1，/revenue/page/N 为 N。不执行 JS 也能翻页 */
+  page?: number;
+}
+
+const { index, page = 1 } = Astro.props;
+const { scale, growth, filters } = index;
+
+/* 构建期按路由切页：URL 上的 ?page= 只在客户端接管后才生效，
+   和工具榜一样——每一页必须是不执行 JS 也能看的那一页。 */
+const first: RevenueRow[] = scale.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+const totalPages = Math.max(1, Math.ceil(scale.length / PAGE_SIZE));
+
+const CAT_ALL = "";
+
+const tierOpts = [["", "全部档位"], ...filters.tiers.map((t) => [t.value, t.value] as const)];
+const modelOpts = [
+  ["", "全部付费方式"],
+  ["subscription", "订阅"],
+  ["credit", "按次 / 点数"],
+  ["one-time", "买断"],
+  ["none", "无付费入口"],
+] as const;
+const payOpts = [
+  ["", "全部收款方式"],
+  ...filters.providers.map((p) => [p.value, p.value] as const),
+  ["self-serve", "自助结账"],
+  ["contact", "销售成单"],
+] as const;
+const visitOpts = [
+  ["", "全部流量"],
+  ["10000", "1 万+"],
+  ["100000", "10 万+"],
+  ["500000", "50 万+"],
+  ["1000000", "100 万+"],
+] as const;
+
+const pill = "rounded-full px-3 py-1.5 text-sm transition";
+const pillOn = "bg-primary text-white";
+const pillOff = "border border-border bg-surface text-ink-secondary hover:text-ink";
+const field = "flex items-center gap-2 text-xs text-ink-muted";
+const fieldLabel = "shrink-0 whitespace-nowrap font-medium";
+const sel =
+  "h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 text-sm text-ink-secondary transition focus:border-primary focus:outline-none";
+---
+
+{scale.length === 0 && growth.length === 0 ? (
+  <div class="mt-10 rounded-xl border border-border bg-surface px-6 py-16 text-center">
+    <p class="text-sm font-medium text-ink">榜单正在生成</p>
+    <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+      这一期还没有发布。稍后再来看看，或者先看看
+      <a href="/tools" class="text-primary underline underline-offset-2">AI 工具榜</a>。
+    </p>
+  </div>
+) : (
+  <>
+    {/* 筛选条：结构对齐 AI 工具榜，全部是客户端控件（不发请求、不改 URL 参数名） */}
+    <div class="mt-6 space-y-4" data-revenue-filters>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="group relative w-full max-w-md">
+          <svg
+            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition group-focus-within:text-primary"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
+              clip-rule="evenodd"></path>
+          </svg>
+          <input
+            type="search"
+            data-q
+            placeholder="搜索站名或域名"
+            aria-label="搜索站点"
+            autocomplete="off"
+            class="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-4 text-sm text-ink transition placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+
+        <button
+          type="button"
+          data-reset
+          class="ml-auto hidden text-xs text-ink-muted transition hover:text-ink"
+        >
+          重置筛选
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5" data-cats>
+        <button type="button" data-cat={CAT_ALL} class:list={[pill, pillOn]}>全部</button>
+        {
+          filters.categories.map((c) => (
+            <button type="button" data-cat={c.value} class:list={[pill, pillOff]}>
+              {categoryLabel(c.value)}
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <label class={field}>
+          <span class={fieldLabel}>信号档位</span>
+          <select data-f="tier" class={sel}>
+            {tierOpts.map(([v, label]) => <option value={v}>{label}</option>)}
+          </select>
+        </label>
+
+        <label class={field}>
+          <span class={fieldLabel}>付费方式</span>
+          <select data-f="models" class={sel}>
+            {modelOpts.map(([v, label]) => <option value={v}>{label}</option>)}
+          </select>
+        </label>
+
+        <label class={field}>
+          <span class={fieldLabel}>收款方式</span>
+          <select data-f="pay" class={sel}>
+            {payOpts.map(([v, label]) => <option value={v}>{label}</option>)}
+          </select>
+        </label>
+
+        <label class={field}>
+          <span class={fieldLabel}>月访问量</span>
+          <select data-f="visits" class={sel}>
+            {visitOpts.map(([v, label]) => <option value={v}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="mt-6">
+      {/* 两榜切换：同一份数据、同一套读数口径，只是排序不同 */}
+      <div
+        role="tablist"
+        aria-label="收入榜视图"
+        class="inline-flex rounded-lg border border-border bg-surface p-1"
+        data-boards
+      >
+        <button
+          type="button"
+          role="tab"
+          data-board="scale"
+          aria-selected="true"
+          class="rounded-md bg-ink px-3 py-1.5 text-sm text-surface transition"
+        >
+          规模榜
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-board="growth"
+          aria-selected="false"
+          class="rounded-md px-3 py-1.5 text-sm text-ink-secondary transition hover:text-ink"
+        >
+          增长榜
+        </button>
+      </div>
+
+      <p class="mt-4 text-sm text-ink-muted" id="list-meta">
+        显示 {first.length} 项，共 {scale.length} 项 / {totalPages} 页
+      </p>
+
+      <div class="mt-3 overflow-x-auto rounded-xl border border-border bg-surface">
+        <div class="md:min-w-[1120px]">
+          {/* 桌面列头：两份，切换榜单时整块换掉。列宽模板必须与行同源 */}
+          <div
+            data-head="scale"
+            class:list={[
+              "hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid md:px-5",
+              GRID_SCALE,
+            ]}
+          >
+            <span class="text-center">序号</span>
+            <span>工具</span>
+            <span>描述</span>
+            <span>标签</span>
+            <span class="text-center">收入信号</span>
+            <span class="whitespace-nowrap text-center">近 3 个月收入信号</span>
+            <span class="text-center">档位</span>
+            <span class="text-center">月访问量</span>
+            <span class="text-center">付费方式</span>
+            <span class="text-center">收款渠道</span>
+          </div>
+
+          <div
+            data-head="growth"
+            class:list={[
+              "hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:px-5 md:grid",
+              GRID_GROWTH,
+            ]}
+            hidden
+          >
+            <span class="text-center">序号</span>
+            <span>工具</span>
+            <span>描述</span>
+            <span>标签</span>
+            <span class="text-center">收入信号</span>
+            <span class="text-center">增长信号</span>
+            <span class="text-center">增速</span>
+            <span class="text-center">月访问量</span>
+            <span class="text-center">规模榜名次</span>
+            <span class="text-center">收款渠道</span>
+          </div>
+
+          <div id="list-rows">
+            {first.map((r) => <Fragment set:html={r.h} />)}
+          </div>
+
+          <div id="list-empty" class="hidden px-6 py-20 text-center">
+            <p class="text-sm font-medium text-ink">没有符合条件的站</p>
+            <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
+              放宽一下筛选条件，或者
+              <button type="button" data-reset class="text-primary underline underline-offset-2">
+                清空筛选
+              </button>。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6" id="list-pager" data-base-path="/revenue" data-page-size={PAGE_SIZE}>
+        {
+          totalPages > 1 && (
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              buildHref={(p) => (p === 1 ? "/revenue" : `/revenue/page/${p}`)}
+            />
+          )
+        }
+      </div>
+    </div>
+  </>
+)}

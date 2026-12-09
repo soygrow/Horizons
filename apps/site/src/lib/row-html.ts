@@ -17,7 +17,8 @@ import {
 import { gradeTone, priceText, priceTone } from "./model-score";
 import { formatRate } from "./repo";
 import { vendorIconUrl } from "./vendor-logos";
-import type { ModelRow, RepoRow, ToolRow, TrendRow } from "./types";
+import { GRID_GROWTH, GRID_SCALE } from "./revenue-labels";
+import type { ModelRow, RepoRow, RevenueRow, ToolRow, TrendRow } from "./types";
 
 /** 排名占位符：筛选后序号会变，由渲染方调用 fillRank 填入 */
 export const RANK_TOKEN = "%R%";
@@ -454,4 +455,170 @@ export function modelRowHtml(m: ModelRow): string {
       : "") +
     `</a>`
   );
+}
+
+/* ------------------------------ 收款渠道徽标 ------------------------------ */
+
+/**
+ * 收款渠道徽标的唯一实现。
+ *
+ * 列表行、详情页、后台预览都调这一个函数，不存在第二份判定，
+ * 不会出现「列表显示 Stripe、详情显示未识别」。
+ *
+ * key 为小写去空格的服务商名；cls 必须是完整字面量，Tailwind 才扫得到。
+ */
+const PAY_BRANDS: Record<string, { label: string; mark: string; cls: string }> = {
+  stripe: { label: "Stripe", mark: "S", cls: "bg-[#635BFF] text-white" },
+  paddle: { label: "Paddle", mark: "P", cls: "bg-[#FDDD35] text-[#0B0B0B]" },
+  lemonsqueezy: { label: "Lemon Squeezy", mark: "L", cls: "bg-[#FFC233] text-[#0B0B0B]" },
+  creem: { label: "Creem", mark: "V", cls: "bg-white text-[#0B0B0B] ring-1 ring-black/10" },
+  polar: { label: "Polar", mark: "P", cls: "bg-[#0062FF] text-white" },
+  gumroad: { label: "Gumroad", mark: "G", cls: "bg-[#FF90E8] text-[#0B0B0B]" },
+  paypal: { label: "PayPal", mark: "P", cls: "bg-[#003087] text-white" },
+  square: { label: "Square", mark: "S", cls: "bg-[#0B0B0B] text-white" },
+  chargebee: { label: "Chargebee", mark: "C", cls: "bg-[#FF7846] text-white" },
+  braintree: { label: "Braintree", mark: "B", cls: "bg-[#0B0B0B] text-white" },
+  recurly: { label: "Recurly", mark: "R", cls: "bg-[#0E7C66] text-white" },
+  fastspring: { label: "FastSpring", mark: "F", cls: "bg-[#0A2540] text-white" },
+  appsumo: { label: "AppSumo", mark: "A", cls: "bg-[#1F1F1F] text-white" },
+};
+
+const PAY_CHECKOUT_FALLBACK: Record<string, { label: string; tone: string }> = {
+  "self-serve": { label: "自助结账", tone: "bg-primary/10 text-primary" },
+  "sales-led": { label: "销售成单", tone: "bg-accent/10 text-accent" },
+  unknown: { label: "未识别", tone: "bg-surface-2 text-ink-muted" },
+};
+
+const CHECKOUT_ICON: Record<string, string> = {
+  "sales-led":
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-2.5 w-2.5" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-4.6A8.4 8.4 0 1 1 21 11.5Z" /></svg>',
+  "self-serve":
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-2.5 w-2.5" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="M2 10h20" /></svg>',
+  unknown:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-2.5 w-2.5" aria-hidden="true"><path d="M5 12h14" /></svg>',
+};
+
+export function payBadgeHtml(
+  payment: string[] | null | undefined,
+  checkout: string | null | undefined,
+  max = 1,
+): string {
+  const providers = (payment ?? [])
+    .filter((p): p is string => typeof p === "string" && p.trim() !== "")
+    .slice(0, Math.max(1, max));
+  const first = providers[0];
+  const brand = first ? PAY_BRANDS[first.toLowerCase().replace(/\s+/g, "")] : undefined;
+  const fallback = PAY_CHECKOUT_FALLBACK[checkout ?? "unknown"] ?? PAY_CHECKOUT_FALLBACK.unknown;
+
+  // 什么都没看到时显示短横：绝大多数站的收银台登录后才出现，写「未识别」会落到 80% 的行上
+  if (!brand && !first && (checkout ?? "unknown") === "unknown") {
+    return '<span class="text-xs text-ink-muted/70" title="未在公开页面检测到收款入口">—</span>';
+  }
+
+  const label = brand?.label ?? first ?? fallback.label;
+  const markCls = brand?.cls ?? fallback.tone;
+  const isSemantic = !brand && !first;
+  const mark = isSemantic
+    ? (CHECKOUT_ICON[checkout ?? "unknown"] ?? CHECKOUT_ICON.unknown)
+    : esc(first ? first.charAt(0).toUpperCase() : "");
+  const title = providers.length > 0 ? esc(providers.join(" · ")) : esc(fallback.label);
+
+  return (
+    `<span class="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 py-0.5 pl-1 pr-2.5 text-[11px] text-ink-secondary" title="${title}">` +
+    `<span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] text-[10px] font-bold leading-none ${markCls}">${mark}</span>` +
+    `<span class="min-w-0 truncate">${esc(label)}</span>` +
+    `</span>`
+  );
+}
+
+/* ------------------------------ 收入榜行 ------------------------------ */
+
+/**
+ * 收入榜一行（桌面 + 移动两段），行 HTML 的唯一真源。
+ *
+ * 首屏由 `set:html` 直出，客户端筛选只拼接这份字符串，不接受第二套模板；
+ * board 决定后半段的列，因此同一行的 scale / growth 两个版本分别预渲染。
+ *
+ * 排名不参与筛选后的重排：收入榜名次就是信号名次，筛选只决定「显示哪些」，
+ * 不会让第 300 名变成第 1 名。
+ */
+export function revenueRowHtml(
+  r: RevenueRow,
+  board: "scale" | "growth",
+  basePath = "/revenue",
+  query = "",
+): string {
+  const href = `${basePath}/${esc(r.domain)}${query}`;
+  const grid = board === "scale" ? GRID_SCALE : GRID_GROWTH;
+
+  const catChips = r.cats
+    .slice(0, 3)
+    .map(
+      (c) =>
+        `<span class="whitespace-nowrap rounded-md border border-border px-1.5 py-0.5 text-[11px] text-ink-secondary">${esc(c)}</span>`,
+    )
+    .join("");
+
+  const changeCls = r.change?.startsWith("+") ? "text-accent" : "text-ink-muted";
+  const growthCls =
+    (r.growthSignal ?? 0) > 0 ? "text-accent" : (r.growthSignal ?? 0) < 0 ? "text-danger" : "text-ink-muted";
+  const momCls = (r.mom ?? 0) > 0 ? "text-accent" : (r.mom ?? 0) < 0 ? "text-danger" : "text-ink-muted";
+
+  const modelChips =
+    r.models.length > 0
+      ? r.models
+          .slice(0, 2)
+          .map(
+            (m) =>
+              `<span class="whitespace-nowrap rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-secondary">${esc(m)}</span>`,
+          )
+          .join("")
+      : '<span class="whitespace-nowrap text-[11px] text-ink-muted">无付费入口</span>';
+
+  const tail =
+    board === "scale"
+      ? `<div class="flex flex-col items-center gap-1">${sparklineSvg(r.spark, 56, 18)}` +
+        (r.change ? `<span class="text-[11px] tabular-nums ${changeCls}">${esc(r.change)}</span>` : "") +
+        `</div>` +
+        `<div class="flex flex-col items-center gap-0.5">` +
+        `<span class="text-sm font-medium text-ink-secondary">${esc(r.tier)}</span>` +
+        `<span class="whitespace-nowrap text-[11px] text-ink-muted tabular-nums">${esc(r.percentileText ?? "—")}</span>` +
+        `</div>` +
+        `<span class="text-center text-sm text-ink-secondary tabular-nums">${r.visits !== null ? formatCount(r.visits) : "—"}</span>` +
+        `<div class="flex min-w-0 flex-wrap justify-center gap-1">${modelChips}</div>` +
+        `<div class="flex min-w-0 justify-center">${payBadgeHtml(r.pay, r.checkout)}</div>`
+      : `<span class="text-center text-sm font-semibold tabular-nums ${growthCls}">${esc(r.growthText)}</span>` +
+        `<span class="text-center text-sm font-semibold tabular-nums ${momCls}">${esc(r.momText)}</span>` +
+        `<span class="text-center text-sm text-ink-secondary tabular-nums">${r.visits !== null ? formatCount(r.visits) : "—"}</span>` +
+        `<span class="text-center text-sm text-ink-secondary tabular-nums">${r.scaleRank ?? "—"}</span>` +
+        `<div class="flex min-w-0 justify-center">${payBadgeHtml(r.pay, r.checkout)}</div>`;
+
+  const desktop =
+    `<a href="${href}" class="revenue-row group hidden items-center gap-3 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/50 md:grid md:px-5 ${grid}">` +
+    `<span class="text-center text-sm text-ink-muted tabular-nums">${r.rank}</span>` +
+    `<div class="flex min-w-0 items-center gap-2.5">${iconHtml(r.domain, r.name)}` +
+    `<div class="min-w-0">` +
+    `<h3 class="truncate text-sm font-semibold leading-snug text-ink group-hover:text-primary">${esc(r.name)}</h3>` +
+    `<p class="mt-0.5 truncate text-xs text-ink-muted">${esc(r.domain)}</p>` +
+    `</div></div>` +
+    `<p class="line-clamp-2 text-sm leading-snug text-ink-secondary">${esc(r.desc || "—")}</p>` +
+    `<div class="flex min-w-0 flex-col items-start gap-1">${catChips}</div>` +
+    `<span class="text-center text-sm font-semibold text-ink tabular-nums">${formatCount(r.signal)}</span>` +
+    tail +
+    `</a>`;
+
+  const mobile =
+    `<a href="${href}" class="revenue-row flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 md:hidden">` +
+    `<span class="w-6 shrink-0 text-center text-xs text-ink-muted tabular-nums">${r.rank}</span>` +
+    iconHtml(r.domain, r.name) +
+    `<div class="min-w-0 flex-1">` +
+    `<h3 class="truncate text-sm font-semibold text-ink">${esc(r.name)}</h3>` +
+    `<p class="truncate text-xs text-ink-muted">${esc(r.domain)}</p>` +
+    `</div>` +
+    `<div class="shrink-0 text-right">` +
+    `<div class="text-sm font-semibold text-ink tabular-nums">${board === "scale" ? formatCount(r.signal) : esc(r.growthText)}</div>` +
+    `<div class="text-[11px] tabular-nums ${board === "scale" ? "text-accent" : (r.mom ?? 0) < 0 ? "text-danger" : "text-accent"}">${board === "scale" ? esc(r.change ?? "") : esc(r.momText)}</div>` +
+    `</div></a>`;
+
+  return desktop + mobile;
 }

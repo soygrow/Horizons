@@ -12,7 +12,7 @@
  * 收入榜每天都能重算，推进它会让其他榜在新版本下没有行、当场空榜。
  * 收入榜自己一套批次，物理隔离，发布它永远不会影响别的榜。
  */
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { Env } from "../env";
 import { insertJob, listJobs } from "../lib/board-jobs";
 import { dispatchWorkflow, ghConfig, missingSecrets } from "../lib/github";
@@ -22,6 +22,8 @@ export const adminRevenue = new Hono<{ Bindings: Env }>();
 
 const RECOMPUTE_WORKFLOW = "revenue-recompute.yml";
 const PAYMENT_WORKFLOW = "revenue-payment.yml";
+/** 收入榜现在是构建期固化的静态页：切完指针必须重建，否则线上仍是上一期 */
+const DEPLOY_WORKFLOW = "deploy-site.yml";
 const LIVE_KEY = "revenue.current_batch";
 /** 发布前的最低条数：空榜上线比不发更糟，读者会看到一张空表 */
 const MIN_ROWS = 10;
@@ -89,6 +91,30 @@ async function liveBatchId(env: Env): Promise<string | null> {
     "status = 'published' ORDER BY published_at DESC",
   );
   return row?.id ?? null;
+}
+
+/**
+ * 发布/回滚后重建整站。
+ *
+ * 收入榜已从 SSR 改成静态页（与其余榜一致）：页面数据在构建期从 D1 的当前批次
+ * 还原成 content/revenue.json，再固化成 HTML。所以切了指针不等于线上生效，
+ * 必须派发一次 deploy-site 才会重新生成 —— 约 20 分钟。
+ *
+ * 用 waitUntil 而不是 await：dispatch 要轮询几秒才能确认 run id，没必要让
+ * 发布按钮多等；重建失败也不该把已经成功的发布标成失败。
+ */
+function scheduleDeploy(c: Context<{ Bindings: Env }>, reason: string): boolean {
+  const cfg = ghConfig(c.env);
+  if (!cfg) return false;
+  try {
+    c.executionCtx.waitUntil(
+      dispatchWorkflow(cfg, DEPLOY_WORKFLOW, { reason }).catch(() => undefined),
+    );
+    return true;
+  } catch {
+    /* 本地 node 预览没有 executionCtx，忽略即可 */
+    return false;
+  }
 }
 
 /**
@@ -362,9 +388,12 @@ adminRevenue.post("/publish", async (c) => {
     ),
   ]);
 
+  const deploying = scheduleDeploy(c, `发布收入榜 ${batch.id}`);
+
   return c.json({
     ok: true,
     batch: shape({ ...batch, status: "published", published_at: now }),
+    deploying,
   });
 });
 
@@ -397,9 +426,12 @@ adminRevenue.post("/rollback", async (c) => {
     ).bind(crypto.randomUUID(), JSON.stringify({ batch: batch.id }), now, now),
   ]);
 
+  const deploying = scheduleDeploy(c, `回滚收入榜到 ${batch.id}`);
+
   return c.json({
     ok: true,
     batch: shape({ ...batch, status: "published", published_at: now }),
+    deploying,
   });
 });
 

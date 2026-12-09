@@ -1,72 +1,49 @@
 ---
 /**
- * 收入榜详情（线上）。数据来自当前发布批次，渲染交给 RevenueDetailView，
- * 与后台预览页共用同一份视图——预览看到的就是发布后的样子。
+ * 收入榜详情（线上，静态）。
+ *
+ * 数据在构建期就固化了：`content/dist/revenue/detail/<domain>.json` 里已经带着
+ * 该站的规模/增长行、工具卡和竞品信号（批次统计只放 index.json，不随 351 个详情重复）。
+ * 页面不再读 D1 —— 与 AI 工具榜详情同构，也避免每个 PV 产生多次行读取。
+ *
+ * 渲染交给 RevenueDetailView，与后台预览页共用同一份视图——预览看到的就是发布后的样子。
  */
-export const prerender = false;
-
 import Base from "../../layouts/Base.astro";
 import RevenueDetailView from "../../components/revenue/RevenueDetailView.astro";
-import { env } from "cloudflare:workers";
+import { revenueStats, type RevenueDetailFile } from "../../lib/dataset";
 import { categoryListLabel } from "../../lib/labels";
 import { formatCount } from "../../lib/format";
 import { percentileLabel } from "../../lib/revenue-labels";
-import {
-  getLiveBatchId,
-  getBatch,
-  getSiteRows,
-  getToolCard,
-  getCompetitorSignals,
-  type D1Like,
-  type RevenueItem,
-  type RevenueStats,
-} from "../../lib/revenue-db";
 
-const { domain } = Astro.params;
-const db = (env as { DB?: D1Like }).DB;
-
-let scale: RevenueItem | null = null;
-let growth: RevenueItem | null = null;
-let stats: RevenueStats = {};
-let batchId: string | null = null;
-
-if (db && domain) {
-  batchId = await getLiveBatchId(db);
-  if (batchId) {
-    const batch = await getBatch(db, batchId);
-    stats = batch?.stats ?? {};
-    const rows = await getSiteRows(db, batchId, domain);
-    scale = rows.scale;
-    growth = rows.growth;
-  }
+/**
+ * 路径来自 detail 目录本身：页面不再回查索引，产物缺了就不会生成页面。
+ *
+ * 路径靠 glob 目录本身枚举（不查索引），产物缺了就不会生成页面，而不是渲染空页。
+ * 351 个详情文件里嵌着完整工具卡（02/03 分区整套复用），合计 11MB：
+ * 它们会让「服务端打包」这一步超过 Node 默认 2GB 堆，因此 apps/site 的 build
+ * 脚本显式设了 `--max-old-space-size=4096`（见 package.json）。
+ */
+export async function getStaticPaths() {
+  const mods = import.meta.glob<{ default: RevenueDetailFile }>(
+    "../../../../../content/dist/revenue/detail/*.json",
+  );
+  return Promise.all(
+    Object.entries(mods).map(async ([path, load]) => ({
+      params: { domain: path.slice(path.lastIndexOf("/") + 1, -".json".length) },
+      props: { data: (await load()).default },
+    })),
+  );
 }
 
-const item = scale ?? growth;
-if (!item) {
-  return new Response("这个站不在当前收入榜里。", {
-    status: 404,
-    headers: { "content-type": "text/plain; charset=utf-8" },
-  });
-}
+const { data } = Astro.props as { data: RevenueDetailFile };
 
+/* 批次统计只有一份，放在 index.json 里，不随 351 个详情重复 */
+const { item, growth, tool, competitors } = data;
+const stats = revenueStats;
 const c = item.card;
-// 整张工具卡：首屏截图/标签、02 流量、03 这门生意都直接用它，与 AI 工具详情页同源
-const tool = db ? await getToolCard(db, item.domain) : null;
-// 竞品沿用工具榜的判定（observations.competitors），只补各自的收入信号
-const competitorDomains: string[] = ((tool?.observations?.competitors ?? []) as string[])
-  .map((d) => String(d ?? "").trim().toLowerCase())
-  .filter(Boolean)
-  .slice(0, 9);
-const competitorSignals =
-  db && batchId && competitorDomains.length
-    ? await getCompetitorSignals(db, batchId, competitorDomains)
-    : new Map();
-const competitors = competitorDomains.map((d) => {
-  const hit = competitorSignals.get(d);
-  return { domain: d, name: hit?.name ?? d, signal: hit?.signal ?? null };
-});
+
 const title = `${c.name} 收入信号 ${formatCount(item.signal)} · 收入榜详情 - Horizons`;
-const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}，${item.tier} 分档，在 ${categoryListLabel(item.category)} 分类中${percentileLabel(c.percentile) || "位居前列"}。查看增长信号、流量结构与变现方式。`;
+const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}，${item.tier} 分档，在 ${categoryListLabel(item.category)} 分类中${percentileLabel(c.percentile as number | undefined) || "位居前列"}。查看增长信号、流量结构与变现方式。`;
 ---
 
 <Base title={title} description={description} noindex={true}>

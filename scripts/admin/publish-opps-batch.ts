@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { listCandidates, markPublished } from "./board-items";
+import { hydrateOppsToFile } from "./hydrate-opps";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const OPPS_PATH = path.join(ROOT, "content/opportunities.json");
@@ -50,7 +51,15 @@ async function main(): Promise<void> {
     throw new Error(`批次号必须是 YYYY-Www 形式，收到「${batch}」`);
   }
 
-  if (!fs.existsSync(OPPS_PATH)) throw new Error(`找不到 ${OPPS_PATH}`);
+  /*
+   * 缓存文件不再入库（.gitignore），CI checkout 出来是没有的。
+   * 这次发布要合并历史批次，所以先按 D1 当前版本还原一份 —— 否则发布会因为
+   * 「文件不存在」失败，或者更糟：只写进这一批、把前面几批从线上挤掉。
+   */
+  if (!fs.existsSync(OPPS_PATH)) {
+    const n = await hydrateOppsToFile();
+    console.log(`[opps] 本地无缓存，已按 D1 当前版本还原 ${n} 条历史条目`);
+  }
   const file = JSON.parse(fs.readFileSync(OPPS_PATH, "utf8")) as OpportunityFile;
 
   /* 候选池是唯一来源：拒绝过的（status=rejected）与整批废弃的（discarded）都不参与发布 */
@@ -106,7 +115,7 @@ async function main(): Promise<void> {
     console.log("[opps] --no-d1：只改了文件，没有同步数据库");
   }
 
-  console.log("::notice::发布完成，记得提交 content/opportunities.json 触发站点重建");
+  console.log("::notice::发布完成：D1 已更新，工作流会派发 Deploy Site 按库重建");
 }
 
 main().catch((e) => {

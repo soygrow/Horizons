@@ -64,7 +64,18 @@ import {
 
 // 行 HTML 唯一模板源（同一样式在构建期与浏览器筛选时共用）
 import { modelRowHtml, repoRowHtml, toolRowHtml, trendRowHtml } from "../../apps/site/src/lib/row-html";
-import type { ModelRow, RepoRow, ToolRow, TrendRow } from "../../apps/site/src/lib/types";
+import { splitCats, toRevenueRow } from "../../apps/site/src/lib/revenue-row";
+
+import { modelLabels } from "../../apps/site/src/lib/revenue-labels";
+import type {
+  ModelRow,
+  RepoRow,
+  RevenueFilters,
+  RevenueIndex,
+  RevenueRow,
+  ToolRow,
+  TrendRow,
+} from "../../apps/site/src/lib/types";
 import { formatCount, formatDateShort } from "../../apps/site/src/lib/format";
 // 列表的周均/日均增速与详情页同一口径，避免两处各算一套
 import { starsPerDay, starsPerWeek } from "../../apps/site/src/lib/repo";
@@ -547,7 +558,9 @@ async function main() {
     ],
   };
 
-  // ---------- 机会榜（跨榜汇编：唯一真源 content/opportunities.json）----------
+  // ---------- 机会榜 ----------
+  // 输入是 hydrate-opps.ts 从 D1 当前版本还原出来的缓存文件，不是人工手改的真源；
+  // 证据校验、别名重定向、跨榜汇编全部在这里做，校验不过就中断构建。
   const oppFile = JSON.parse(
     await readFile(path.join(ROOT, "content/opportunities.json"), "utf8"),
   ) as OpportunityFile;
@@ -654,6 +667,104 @@ async function main() {
     rows: oppRows,
   };
 
+  // ---------- 收入榜 ----------
+  // 数据源 = D1 当前发布批次（scripts/admin/hydrate-revenue.ts 还原到 content/revenue.json）。
+  // 与工具榜同构：名次在批次里固化，筛选只决定「显示哪些」，不会重排名次；
+  // 行 HTML 同样预渲染（h 字段），首屏直出、浏览器端只做拼接，不存在第二套模板。
+  interface RevenueItemRaw {
+    domain: string;
+    name: string;
+    category: string;
+    rank: number;
+    signal: number;
+    tier: string;
+    card: Record<string, any>;
+  }
+
+  let revenueIndex: RevenueIndex | null = null;
+  let revenueBatch: { batchId: string; publishedAt: number | null } | null = null;
+  const revenueDetail: { rel: string; data: unknown }[] = [];
+
+  try {
+    const raw = JSON.parse(
+      await readFile(path.join(ROOT, "content/revenue.json"), "utf8"),
+    ) as {
+      batchId: string;
+      publishedAt: number | null;
+      stats: Record<string, unknown>;
+      scale: RevenueItemRaw[];
+      growth: RevenueItemRaw[];
+    };
+
+    const scaleMap = new Map(raw.scale.map((it) => [it.domain, it]));
+    const growthMap = new Map(raw.growth.map((it) => [it.domain, it]));
+
+    const scaleRows = raw.scale.map((it) => toRevenueRow(it, "scale", it.rank));
+    const growthRows = raw.growth.map((it) =>
+      toRevenueRow(it, "growth", scaleMap.get(it.domain)?.rank ?? null),
+    );
+
+    const allItems = [...raw.scale, ...raw.growth];
+    const filters: RevenueFilters = {
+      generatedAt: GENERATED_AT,
+      categories: tally(raw.scale.flatMap((it) => splitCats(it.category))),
+      tiers: tally(allItems.map((it) => it.tier)),
+      providers: tally(
+        allItems.flatMap((it) =>
+          Array.isArray(it.card?.payment) ? (it.card.payment as string[]) : [],
+        ),
+      ),
+      models: tally(
+        allItems.flatMap((it) =>
+          modelLabels(Array.isArray(it.card?.models) ? (it.card.models as string[]) : []),
+        ),
+      ),
+    };
+
+    revenueIndex = {
+      batchId: raw.batchId,
+      publishedAt: raw.publishedAt,
+      stats: raw.stats,
+      filters,
+      scale: scaleRows,
+      growth: growthRows,
+    };
+    revenueBatch = { batchId: raw.batchId, publishedAt: raw.publishedAt };
+
+    /* 详情页：两榜并集，规模榜优先。tool 卡与竞品在构建期算好，页面不再查库 */
+    const toolByDomain = new Map(tools.map((t) => [t.domain, t]));
+    const union = new Map<string, RevenueItemRaw>();
+    for (const it of raw.scale) union.set(it.domain, it);
+    for (const it of raw.growth) if (!union.has(it.domain)) union.set(it.domain, it);
+
+    for (const [domain, item] of union) {
+      const tool = toolByDomain.get(domain) ?? null;
+      const competitorDomains = ((tool?.observations?.competitors ?? []) as string[]).filter(
+        (d) => typeof d === "string" && d !== domain,
+      );
+      revenueDetail.push({
+        rel: `revenue/detail/${domain}.json`,
+        data: {
+          item,
+          growth: growthMap.get(domain) ?? null,
+          tool,
+          competitors: competitorDomains.map((d) => ({
+            domain: d,
+            name: scaleMap.get(d)?.name ?? growthMap.get(d)?.name ?? d,
+            signal: scaleMap.get(d)?.signal ?? null,
+          })),
+        },
+      });
+    }
+  } catch (e) {
+    /* 收入榜缺失不该拖垮整站：其余榜照常产物，页面显示「暂无批次」 */
+    console.warn(
+      `::warning::[artifacts] 没有可用的 content/revenue.json（${
+        e instanceof Error ? e.message : e
+      }），收入榜产物已跳过。先跑 scripts/admin/hydrate-revenue.ts。`,
+    );
+  }
+
   // ---------- 写入 ----------
   await write("tools/index.json", toolRows);
   await write("tools/filters.json", toolFilters);
@@ -665,6 +776,30 @@ async function main() {
   await write("models/index.json", modelRows);
   await write("models/filters.json", modelFilters);
   await write("opportunity/index.json", oppIndex);
+  if (revenueIndex) {
+    await write("revenue/index.json", revenueIndex);
+    await write("revenue/filters.json", revenueIndex.filters);
+    await writeMany(revenueDetail);
+  } else {
+    /* 没有批次也要落一份空产物：站点是静态导入 index.json 的，
+       文件不存在会让整站构建挂在「模块找不到」，而不是优雅地显示「暂无批次」。 */
+    const emptyFilters: RevenueFilters = {
+      generatedAt: GENERATED_AT,
+      categories: [],
+      tiers: [],
+      providers: [],
+      models: [],
+    };
+    await write("revenue/index.json", {
+      batchId: "",
+      publishedAt: null,
+      stats: {},
+      filters: emptyFilters,
+      scale: [],
+      growth: [],
+    } satisfies RevenueIndex);
+    await write("revenue/filters.json", emptyFilters);
+  }
   await writeMany(
     oppDetails.map((d) => ({ rel: `opportunity/detail/${d.slug}.json`, data: d })),
   );
@@ -705,6 +840,22 @@ async function main() {
   }
   if (modelRows.some((r) => !r.slug || !r.name || !r.provider)) {
     fail("models 存在缺失必填字段的行");
+  }
+  if (revenueIndex) {
+    const { scale, growth } = revenueIndex;
+    if (scale.length === 0) fail("revenue 规模榜为空（批次可能只重算了一半）");
+    if (new Set(scale.map((r) => r.domain)).size !== scale.length) {
+      fail("revenue 规模榜存在重复 domain 主键");
+    }
+    if (new Set(growth.map((r) => r.domain)).size !== growth.length) {
+      fail("revenue 增长榜存在重复 domain 主键");
+    }
+    if ([...scale, ...growth].some((r) => !r.domain || !r.name)) {
+      fail("revenue 存在缺失必填字段的行");
+    }
+    if (revenueDetail.length < scale.length) {
+      fail(`revenue 详情产物 ${revenueDetail.length} 个少于规模榜 ${scale.length} 条`);
+    }
   }
 
   // ---------- manifest ----------
@@ -762,6 +913,18 @@ async function main() {
         indexBytes: bytes(oppIndex),
         detailCount: oppDetails.length,
       },
+      revenue: revenueIndex
+        ? {
+            status: "ready",
+            count: revenueIndex.scale.length + revenueIndex.growth.length,
+            source: "content/revenue.json",
+            batchId: revenueIndex.batchId,
+            publishedAt: revenueIndex.publishedAt,
+            hash: digest([revenueIndex.scale, revenueIndex.growth]),
+            indexBytes: bytes(revenueIndex),
+            detailCount: revenueDetail.length,
+          }
+        : { status: "empty", count: 0, source: "content/revenue.json" },
     },
   };
   await write("manifest.json", manifest);
@@ -773,6 +936,9 @@ async function main() {
   await copyFile(path.join(OUT, "github/index.json"), path.join(PUB, "github.json"));
   await copyFile(path.join(OUT, "trends/index.json"), path.join(PUB, "trends.json"));
   await copyFile(path.join(OUT, "models/index.json"), path.join(PUB, "models.json"));
+  if (revenueIndex) {
+    await copyFile(path.join(OUT, "revenue/index.json"), path.join(PUB, "revenue.json"));
+  }
 
   // ---------- 报告 ----------
   const ms = Date.now() - t0;
@@ -793,6 +959,15 @@ async function main() {
     `  opp      ${String(oppRows.length).padStart(4)} 条   批次 ${oppBatches.length} 个（最新 ${oppIndex.latestBatch || "—"}）   证据 ${oppRows.reduce((s, r) => s + r.evidenceCount, 0)} 条   详情 ${oppDetails.length} 个   最高 ${oppRows[0]?.overall ?? 0} 分`,
   );
   console.log(`  home    聚合板块 ${home.byCategory.length} 个分类 / 热度 ${home.toolsHot.length} / 新星 ${home.toolsNewest.length}`);
+  console.log(
+    revenueIndex
+      ? `  revenue ${String(revenueIndex.scale.length).padStart(4)} 规模 / ${String(
+          revenueIndex.growth.length,
+        ).padStart(4)} 增长   批次 ${revenueIndex.batchId}   index ${kb(
+          bytes(revenueIndex),
+        )} (gzip ${gz(revenueIndex)})   详情 ${revenueDetail.length} 个`
+      : "  revenue    —   缺少 content/revenue.json，已跳过",
+  );
   console.log(`  version ${manifest.version}   耗时 ${(ms / 1000).toFixed(2)}s`);
   console.log(`  输出    content/dist/\n`);
 }

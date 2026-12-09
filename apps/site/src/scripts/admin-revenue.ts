@@ -431,11 +431,17 @@ function bind(): void {
   $("rev-publish").addEventListener("click", () => {
     const draft = latest?.draft;
     if (!draft) return;
-    if (!confirm(`发布批次 ${draft.id}？\n规模榜 ${draft.stats.scale} 条 / 增长榜 ${draft.stats.growth} 条，发布后线上立即切换。`))
+    // 收入榜是构建期固化的静态页：切完指针还要重建整站（约 20 分钟），不是立即生效
+    if (
+      !confirm(
+        `发布批次 ${draft.id}？\n规模榜 ${draft.stats.scale} 条 / 增长榜 ${draft.stats.growth} 条。\n\n` +
+          `发布后会自动触发整站重建，线上约 20 分钟后生效（构建完成前仍是上一期）。`,
+      )
+    )
       return;
     void run(async () => {
       await apiPost("/revenue/publish", { batch: draft.id });
-    }, "已发布，线上收入榜已切换。");
+    }, "已发布，正在重建站点，约 20 分钟后生效。");
   });
 
   $("rev-discard").addEventListener("click", () => {
@@ -483,10 +489,15 @@ function bind(): void {
     const action = btn.dataset.revAction;
 
     if (action === "rollback") {
-      if (!confirm(`回滚到批次 ${id}？只切指针，不动数据，线上立即生效。`)) return;
+      if (
+        !confirm(
+          `回滚到批次 ${id}？只切指针、不动数据，\n但线上是构建期固化的静态页，重建完成（约 20 分钟）后才生效。`,
+        )
+      )
+        return;
       void run(async () => {
         await apiPost("/revenue/rollback", { batch: id });
-      }, `已回滚到 ${id}。`);
+      }, `已回滚到 ${id}，正在重建站点，约 20 分钟后生效。`);
       return;
     }
     if (action === "discard") {

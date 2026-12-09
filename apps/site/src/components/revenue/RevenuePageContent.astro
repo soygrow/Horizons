@@ -1,0 +1,45 @@
+---
+/**
+ * 收入榜页面主体（第 1 页与 /revenue/page/N 共用）。
+ *
+ * 抽出来只为让分页路由和首页用同一份标题、口径说明与列表，
+ * 避免「第 2 页少一段口径」这种只在翻页后才发现的偏差。
+ */
+import RevenueListStatic from "./RevenueListStatic.astro";
+import type { RevenueIndex } from "../../lib/types";
+
+interface Props {
+  index: RevenueIndex;
+  /** 1 起的页码，对应 /revenue（1）与 /revenue/page/N */
+  page?: number;
+}
+
+const { index, page = 1 } = Astro.props;
+---
+
+<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+  <header>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
+    <p class="mt-2 max-w-2xl text-sm text-ink-secondary">
+      基于公开数据计算的收入量级，收入越大，信号越大
+    </p>
+  </header>
+
+  <RevenueListStatic index={index} page={page} />
+
+  {/* 口径说明：全页唯一一处，只讲清「怎么读」，不展开算法与数据源 */}
+  <section class="mt-12 rounded-xl border border-border bg-surface p-5">
+    <h2 class="text-sm font-semibold text-ink">关于「收入信号」</h2>
+    <p class="mt-3 text-sm leading-relaxed text-ink-secondary">
+      收入信号基于公开数据计算，用来比较收入的相对大小。它不代表工具方的真实收入，也不构成任何财务结论。
+    </p>
+    <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+      增长信号是本月与上月收入信号的差值，环比增速是这个差值除以上月信号的百分比；两者可正可负。
+    </p>
+  </section>
+</div>
+
+<script>
+  import { initRevenueFilter } from "../../scripts/revenue-filter";
+  initRevenueFilter();
+</script>

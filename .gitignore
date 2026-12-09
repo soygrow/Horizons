@@ -63,6 +63,15 @@ content/aitools.json
 # 发布脚本写给 CI 的报告（判断要不要重建站点），不是数据
 content/tools-publish.json
 
+# 收入榜：同上。唯一真源是 D1 的 revenue_batches（批次 + 行），
+# 每次 `pnpm data` 由 scripts/admin/hydrate-revenue.ts 按 app_config.revenue.current_batch
+# 还原成这份快照，再交给 scripts/build/artifacts.ts 固化 —— 不入库。
+content/revenue.json
+
+# 机会榜：同收入榜。唯一真源是 D1 的 board_listed（含 batch 与 board_listed_details），
+# 每次 `pnpm data` 由 scripts/admin/hydrate-opps.ts 还原，不入库。
+content/opportunities.json
+
 # 趋势词榜：同上，唯一真源是 D1 的当前版本快照（board_listed 含 variant_of 别名）。
 # 每次 `pnpm data` 由 scripts/admin/hydrate-trends.ts 还原，不入库。
 # 注意 content/trends-policy.json 仍然入库：那是采集侧的准入判定账本，不是榜单数据。

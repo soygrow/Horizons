@@ -222,3 +222,61 @@ export interface RepoFilters {
   licenses: FilterOption[];
   difficulties: FilterOption[];
 }
+/* ------------------------------- 收入榜 ------------------------------- */
+
+/**
+ * 收入榜列表行。
+ *
+ * 与 ToolRow 同构：展示字段在构建期一次算好（labels / spark / 变化值），
+ * `h` 是预渲染的行 HTML —— 首屏 set:html 直出，客户端筛选只做拼接，
+ * 不存在第二套模板。
+ */
+export interface RevenueRow {
+  rank: number;
+  domain: string;
+  name: string;
+  desc: string;
+  cats: string[];
+  /** 收入信号（相对大小，不是金额） */
+  signal: number;
+  tier: string;
+  /** 百分位文案（「前 5%」），无值为 null */
+  percentileText: string | null;
+  visits: number | null;
+  /** 已转成标签的模型 / 付费入口（modelLabels 口径），仅用于显示 */
+  models: string[];
+  /** 付费方式原始值（subscription / credit / one-time），筛选按原始值匹配 */
+  modelKeys: string[];
+  /** 收款渠道原始值，供徽标判定品牌 */
+  pay: string[];
+  checkout: string;
+  growthSignal: number | null;
+  /** 增长信号文案（带符号），增长榜用 */
+  growthText: string;
+  mom: number | null;
+  momText: string;
+  /** 规模榜名次，增长榜用 */
+  scaleRank: number | null;
+  spark: number[] | null;
+  /** 近 3 个月信号变化文案，规模榜用 */
+  change: string | null;
+  h: string;
+}
+
+export interface RevenueFilters {
+  generatedAt: string;
+  categories: FilterOption[];
+  tiers: FilterOption[];
+  providers: FilterOption[];
+  models: FilterOption[];
+}
+
+/** content/dist/revenue/index.json */
+export interface RevenueIndex {
+  batchId: string;
+  publishedAt: number | null;
+  stats: Record<string, unknown>;
+  filters: RevenueFilters;
+  scale: RevenueRow[];
+  growth: RevenueRow[];
+}

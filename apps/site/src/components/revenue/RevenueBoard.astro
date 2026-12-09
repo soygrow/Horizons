@@ -9,7 +9,7 @@
  * 页码器与「显示 N 项，共 M 项 / P 页」的写法直接复用 AI 工具榜的组件，
  * 两个榜单的翻页体验保持一致。
  */
-import RevenueRow from "./RevenueRow.astro";
+import { toRevenueRow } from "../../lib/revenue-row";
 import Pagination from "../Pagination.astro";
 import { withParams } from "../../lib/revenue-query";
 import { GRID_SCALE, GRID_GROWTH } from "../../lib/revenue-labels";
@@ -18,6 +18,8 @@ import type { RevenueItem } from "../../lib/revenue-db";
 
 interface Props {
   items: RevenueItem[];
+  /** 增长榜要显示规模榜名次，由调用方传入（线上静态页在构建期已算好） */
+  scaleRank?: Map<string, number>;
   board: Board;
   total: number;
   page: number;
@@ -28,7 +30,7 @@ interface Props {
   growthHref: string;
 }
 
-const { items, board, total, page, pageCount, basePath, query = "", scaleHref, growthHref } = Astro.props;
+const { items, board, total, page, pageCount, basePath, query = "", scaleHref, growthHref, scaleRank = new Map<string, number>() } = Astro.props;
 
 const isGrowth = board === "growth";
 const params = Astro.url.searchParams;
@@ -111,7 +113,15 @@ const params = Astro.url.searchParams;
       ) : (
         <div class="divide-y divide-border">
           {items.map((item) => (
-            <RevenueRow item={item} board={board} basePath={basePath} query={query} />
+            <Fragment
+              set:html={toRevenueRow(
+                item,
+                board,
+                board === "growth" ? (scaleRank.get(item.domain) ?? null) : item.rank,
+                basePath,
+                query,
+              ).h}
+            />
           ))}
         </div>
       )}

@@ -1,9 +1,11 @@
 name: Publish Opportunities
 
-# 机会榜是人工策展文件（content/opportunities.json），没有采集流程，
-# 所以这里只做一件事：把当前 JSON 同步进 D1。
+# 机会榜的日常发布走后台批次（publish-opps-batch.yml），候选池在 D1 的 board_items。
+# 这里保留的是「整体重算」入口：按 D1 当前版本重新算一遍名次与分数再写回，
+# 用于改了评分公式、或列表与明细不一致时做幂等修复。
 #
-# 日常用法：改完 JSON 提交后，点一次 Run workflow。
+# 因为 content/opportunities.json 已不入库（只是构建缓存），第一步必须先从 D1 还原，
+# 否则 publish-opps.ts 读不到输入文件。
 # 不配 D1 凭据也能跑，会跳过写入并打印告警。
 #
 # 需要的仓库 Secrets：
@@ -46,6 +48,13 @@ jobs:
 
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
+
+      - name: 从 D1 还原当前版本
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm tsx scripts/admin/hydrate-opps.ts
 
       - name: 同步机会榜到 D1
         env:

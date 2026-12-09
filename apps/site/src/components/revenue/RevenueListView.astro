@@ -88,6 +88,7 @@ const growthHref = withParams(basePath, params, { board: "growth", page: null })
       <RevenueBoard
         items={items}
         board={state.board}
+        scaleRank={new Map(scale.map((it) => [it.domain, it.rank]))}
         total={total}
         page={page}
         pageCount={pageCount}

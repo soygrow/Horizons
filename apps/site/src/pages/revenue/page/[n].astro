@@ -1,0 +1,30 @@
+---
+/**
+ * 收入榜第 2 页起的分页路由。
+ *
+ * 为什么要有：`Pagination` 与客户端分页器都链到 `/revenue/page/N`，
+ * 没有这个路由就是 404；同时它让不带 JS 的访问和爬虫也能翻完整榜单
+ * （与 `/tools/page/[n]` 完全一样的做法）。
+ */
+import Base from "../../../layouts/Base.astro";
+import RevenuePageContent from "../../../components/revenue/RevenuePageContent.astro";
+import { revenueIndex, PAGE_SIZE } from "../../../lib/dataset";
+
+export function getStaticPaths() {
+  /* getStaticPaths 会被提升到模块外，读不到顶层常量，所以在这里重新算一遍 */
+  const totalPages = Math.max(1, Math.ceil(revenueIndex.scale.length / PAGE_SIZE));
+  return Array.from({ length: Math.max(0, totalPages - 1) }, (_, i) => ({
+    params: { n: String(i + 2) },
+  }));
+}
+
+const page = Number(Astro.params.n);
+
+const title = `收入信号榜 第 ${page} 页 · Horizons`;
+const description =
+  "按收入信号排序的 AI 工具站榜单：收入规模榜看谁的收入体量更大，收入增长榜看谁在快速起量。信号反映收入的相对大小，不代表真实收入金额。";
+---
+
+<Base title={title} description={description}>
+  <RevenuePageContent index={revenueIndex} page={page} />
+</Base>

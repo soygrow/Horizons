@@ -21,8 +21,10 @@ import trendFiltersRaw from "../../../../content/dist/trends/filters.json";
 import modelFiltersRaw from "../../../../content/dist/models/filters.json";
 import homeRaw from "../../../../content/dist/home.json";
 import oppIndexRaw from "../../../../content/dist/opportunity/index.json";
+import revenueIndexRaw from "../../../../content/dist/revenue/index.json";
 
 import type { OpportunityDetail, OpportunityIndex } from "./opportunity";
+import type { RevenueIndex } from "./types";
 
 export const toolRows = toolsRaw as unknown as ToolRow[];
 export const repoRows = reposRaw as unknown as RepoRow[];
@@ -66,6 +68,43 @@ export function allOpportunities(): OpportunityDetail[] {
     .map((r) => getOpportunity(r.slug))
     .filter((d): d is OpportunityDetail => Boolean(d));
 }
+
+/* ------------------------------- 收入榜 ------------------------------- */
+
+/**
+ * 收入榜数据来自 D1 的当前发布批次，构建期已固化成静态产物：
+ *   index.json  —— 两榜列表行（含预渲染 HTML）
+ *   detail/*.json —— 每站详情（item / growth / stats / tool / competitors）
+ *
+ * 页面不再读 D1：`/revenue` 由 SSR 改成静态后，每次 PV 不再产生行读取，
+ * 发布流程变为「发布 → 重建」，与其余榜单一致。
+ */
+export const revenueIndex = revenueIndexRaw as unknown as RevenueIndex;
+export const revenueScale = revenueIndex.scale;
+export const revenueGrowth = revenueIndex.growth;
+export const revenueStats = revenueIndex.stats;
+
+export interface RevenueDetailFile {
+  item: {
+    domain: string;
+    name: string;
+    category: string;
+    rank: number;
+    signal: number;
+    tier: string;
+    card: Record<string, any>;
+  };
+  growth: RevenueDetailFile["item"] | null;
+  /** 工具榜同源卡（observations 含竞品判定），未进工具榜时为 null */
+  tool: Record<string, any> | null;
+  competitors: { domain: string; name: string; signal: number | null }[];
+}
+
+/**
+ * 详情产物在 `pages/revenue/[domain].astro` 的 getStaticPaths 里自行 glob，
+ * 与 tools/github/models 一致：详情 JSON 只进该页面的模块图，不摊进 dataset.ts
+ * 这个被全站页面共用的入口（351 个文件 × ~30KB 会把服务端打包的堆顶穿）。
+ */
 
 /** 每页条数：与现有站 tools/github 列表一致 */
 export const PAGE_SIZE = 20;

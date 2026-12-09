@@ -1,8 +1,10 @@
 name: 机会榜发布批次
 
-# 把某个批次从候选池正式发布：写 content/opportunities.json → 同步 D1 → 提交。
+# 把某个批次从候选池正式发布：合并历史批次 → 同步 D1 → 触发重建。
 #
-# 提交带 content/**，会自动触发 deploy-site，所以不用单独 dispatch 重建。
+# 线上数据的唯一真源是 D1：content/opportunities.json 只是构建缓存（.gitignore），
+# 发布脚本写完 D1 就结束，不再提交这份文件。因此这次提交不会带 content/**，
+# 需要显式 dispatch deploy-site，否则站点会停在上一期。
 #
 # 前置条件：该批次候选正好 5 条（被拒的都补过位）。少于/多于 5 条都会直接失败，
 # 这是刻意的 —— 线上每次就 5 条，让流水线替人守住这条线。
@@ -61,9 +63,25 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
         run: pnpm exec tsx scripts/admin/publish-opps-batch.ts
 
+      # 只提交候选池的簿记文件；线上榜单已写进 D1，缓存文件不再入库。
       # 推送重试统一交给 push-content（原来只重试一次，第二次被拒就红叉）
-      - name: 提交线上文件
+      - name: 提交候选池簿记
         uses: ./.github/actions/push-content
         with:
-          paths: content/opportunities.json content/opportunities-staging.json
+          paths: content/opportunities-staging.json
           message: "feat(opps): 发布批次 ${{ inputs.batch }}"
+
+      # 上面这次提交只动 staging（deploy-site 的 paths 排除了 *-staging.json），
+      # 不会自动触发构建，必须显式派发。
+      - name: 触发站点构建
+        env:
+          BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${BOT_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-site.yml/dispatches" \
+            -d '{"ref":"main"}' | head -c 400
+          echo
+          echo "::notice::已请求 Deploy Site（若未自动开始，请检查 ADMIN_BOT_TOKEN 权限）"
