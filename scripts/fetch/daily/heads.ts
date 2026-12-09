@@ -6,8 +6,10 @@
  * 所以正文只有序号 + 标题，不带 Markdown。
  *
  * 链接跟正文一起发，但不盲发：推送整体排在「触发站点构建」之后，脚本用
- * --wait 轮询 /daily/<date>，探到 200 才带「详情：链接」，探不到就发不带
- * 链接的正文。永远一条消息 —— 拆两条读者看不清哪条是正文，而冷冰冰的
+ * --wait 轮询 /daily/<date>，要求页面里出现**这一期的 generatedAt** 才带
+ * 「详情：链接」，探不到就发不带链接的正文。只认 200 不够：重跑当天已经发过的
+ * 一期时页面早就在线，消息会先飞出去，读者点开看到的是上一版（12-09 踩过）。
+ * 永远一条消息 —— 拆两条读者看不清哪条是正文，而冷冰冰的
  * 「已上线」那条还容易踩群机器人的关键词规则。
  *
  * 推送通道用群机器人 webhook：飞书、企微、钉钉的文本消息体完全一致
@@ -247,9 +249,16 @@ async function main(): Promise<void> {
   const waitSec = Number(arg("wait") ?? 0);
   let withLink = false;
   if (shouldPost && waitSec > 0) {
-    withLink = await waitForPage(detailUrl(date), date, waitSec * 1000);
+    // 版本戳 = 这一期的 generatedAt：页面里出现它，才说明线上跑的是「这一版」，
+    // 而不是当天早上发过的上一版（见 page-ready.ts）
+    withLink = await waitForPage({
+      url: detailUrl(date),
+      date,
+      rev: issue.generatedAt,
+      timeoutMs: waitSec * 1000,
+    });
     if (!withLink) {
-      console.warn(`[heads] 页面在 ${waitSec}s 内未上线：本次推送不带详情链接，正文照发`);
+      console.warn(`[heads] 页面在 ${waitSec}s 内未就绪：本次推送不带详情链接，正文照发`);
     }
   }
 

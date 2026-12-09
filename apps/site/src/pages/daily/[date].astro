@@ -42,6 +42,14 @@ const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，�
 ---
 
 <Base {title} {description}>
+  <!--
+    版本戳：推送脚本据此判断「线上这一版 = 刚生成的那一版」（见 scripts/fetch/daily/page-ready.ts）。
+    只用 200 判断不够 —— 重跑当天已经发过的一期时页面早就在线，探测会立刻通过，
+    消息带着链接先飞出去，读者点开看到的还是上一版。所以把这一期的 generatedAt
+    打进 HTML，要求它出现才算就绪。
+  -->
+  <div hidden data-digest-rev={digest.generatedAt}></div>
+
   <article class="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
     <!-- 刊头 -->
     <nav class="flex items-center justify-between gap-3 text-xs text-ink-muted">
