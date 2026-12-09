@@ -2056,12 +2056,12 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   </button>
                   <span id="gh-listed-probe-note" class="text-[11px] text-ink-muted"></span>
                   <button
-                    id="gh-listed-delist-dead"
+                    id="gh-probe-open"
                     type="button"
-                    class="hidden whitespace-nowrap rounded-lg bg-danger-soft px-2.5 py-1.5 text-xs font-semibold text-danger transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
-                    title="展开失效清单，逐个点开 GitHub 确认后再勾选下榜"
+                    class="hidden whitespace-nowrap rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:border-primary hover:text-primary"
+                    title="展开探活结果，逐条点开 GitHub 核对后再处置"
                   >
-                    查看失效
+                    查看结果
                   </button>
                   <button
                     id="gh-listed-refresh"
@@ -2073,56 +2073,108 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   </button>
                 </div>
               </div>
-              <!-- 失效清单：探活只负责查，删不删由人点开 GitHub 确认后再勾选 -->
-              <div id="gh-probe-panel" class="hidden border-t border-border bg-danger-soft/20 px-4 py-3">
+              <!--
+                探活结果：所有「异常 → 处置」都收在这里。
+                表格只读、探活只报告、处置只在这里发生 —— 一个动作一个入口，
+                不再出现「表格里能下榜、弹窗里也能下榜、结果还不一样」。
+              -->
+              <div id="gh-probe-panel" class="hidden border-t border-border bg-surface-2/40 px-4 py-3">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div class="min-w-0">
                     <h3 class="text-xs font-semibold text-ink">
-                      探到失效仓库 <span id="gh-probe-count" class="text-danger"></span>
+                      探活结果 <span id="gh-probe-summary" class="font-normal text-ink-muted"></span>
                     </h3>
                     <p class="mt-1 text-[11px] text-ink-muted">
-                      仓库名可点开 GitHub 亲自确认；确认后勾选，再点右侧「下榜选中」。
+                      仓库名可点开 GitHub 亲自核对。失效只能下榜；改名可以把榜单跟随到新地址（新地址已在榜则合并成一条）。
                     </p>
                   </div>
-                  <div class="flex items-center gap-2">
+                  <button
+                    id="gh-probe-collapse"
+                    type="button"
+                    class="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs text-ink-secondary transition hover:text-ink"
+                  >
+                    收起
+                  </button>
+                </div>
+
+                <!-- 失效：判死之后唯一动作是下榜 -->
+                <section id="gh-probe-dead-group" class="mt-3 hidden">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-[11px] font-semibold text-danger">
+                      已失效，打开是 404
+                      <span id="gh-probe-dead-count" class="font-normal text-ink-muted"></span>
+                    </h4>
                     <button
-                      id="gh-probe-collapse"
+                      id="gh-probe-dead-delist"
                       type="button"
-                      class="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs text-ink-secondary transition hover:text-ink"
-                    >
-                      收起
-                    </button>
-                    <button
-                      id="gh-probe-delist-picked"
-                      type="button"
-                      class="rounded-lg border border-danger bg-danger-soft px-3 py-1.5 text-xs font-semibold text-danger transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
+                      class="rounded-lg border border-danger bg-danger-soft px-3 py-1 text-xs font-semibold text-danger transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
                       disabled
                     >
                       下榜选中
                     </button>
                   </div>
-                </div>
-                <div class="mt-2 max-h-64 overflow-auto rounded-lg border border-border bg-surface">
-                  <table class="w-full min-w-[520px] text-left text-xs">
-                    <thead class="sticky top-0 bg-surface-2/90 text-[11px] text-ink-muted backdrop-blur">
-                      <tr>
-                        <th class="w-9 px-3 py-2">
-                          <input
-                            id="gh-probe-pick-all"
-                            type="checkbox"
-                            class="h-3.5 w-3.5 accent-primary"
-                            aria-label="全选失效仓库"
-                          />
-                        </th>
-                        <th class="px-2 py-2 font-medium">仓库</th>
-                        <th class="px-2 py-2 font-medium">语言</th>
-                        <th class="px-2 py-2 text-right font-medium">星标</th>
-                        <th class="px-2 py-2 text-right font-medium">操作</th>
-                      </tr>
-                    </thead>
-                    <tbody id="gh-probe-body" class="divide-y divide-border/60"></tbody>
-                  </table>
-                </div>
+                  <div class="mt-1.5 max-h-52 overflow-auto rounded-lg border border-border bg-surface">
+                    <table class="w-full min-w-[520px] text-left text-xs">
+                      <thead class="sticky top-0 bg-surface-2/90 text-[11px] text-ink-muted backdrop-blur">
+                        <tr>
+                          <th class="w-9 px-3 py-2">
+                            <input
+                              id="gh-probe-dead-pickall"
+                              type="checkbox"
+                              class="h-3.5 w-3.5 accent-primary"
+                              aria-label="全选失效仓库"
+                            />
+                          </th>
+                          <th class="px-2 py-2 font-medium">仓库</th>
+                          <th class="px-2 py-2 font-medium">语言</th>
+                          <th class="px-2 py-2 text-right font-medium">星标</th>
+                          <th class="px-2 py-2 text-right font-medium">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="gh-probe-dead-body" class="divide-y divide-border/60"></tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <!-- 改名：不删数据，把旧地址迁到新地址 -->
+                <section id="gh-probe-rename-group" class="mt-3 hidden">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-[11px] font-semibold text-primary">
+                      已改名，旧地址会 301 到新地址
+                      <span id="gh-probe-rename-count" class="font-normal text-ink-muted"></span>
+                    </h4>
+                    <button
+                      id="gh-probe-rename-apply"
+                      type="button"
+                      class="rounded-lg border border-primary bg-primary-soft px-3 py-1 text-xs font-semibold text-primary transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
+                      disabled
+                    >
+                      跟随改名
+                    </button>
+                  </div>
+                  <div class="mt-1.5 max-h-52 overflow-auto rounded-lg border border-border bg-surface">
+                    <table class="w-full min-w-[640px] text-left text-xs">
+                      <thead class="sticky top-0 bg-surface-2/90 text-[11px] text-ink-muted backdrop-blur">
+                        <tr>
+                          <th class="w-9 px-3 py-2">
+                            <input
+                              id="gh-probe-rename-pickall"
+                              type="checkbox"
+                              class="h-3.5 w-3.5 accent-primary"
+                              aria-label="全选改名的仓库"
+                            />
+                          </th>
+                          <th class="px-2 py-2 font-medium">旧地址</th>
+                          <th class="w-6 px-1 py-2"></th>
+                          <th class="px-2 py-2 font-medium">新地址</th>
+                          <th class="px-2 py-2 text-right font-medium">星标</th>
+                          <th class="px-2 py-2 text-right font-medium">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="gh-probe-rename-body" class="divide-y divide-border/60"></tbody>
+                    </table>
+                  </div>
+                </section>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full min-w-[980px] text-left text-sm">

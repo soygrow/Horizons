@@ -83,11 +83,12 @@ let currentBoard: string | null = null;
 /** 版本号 → 本期包含的榜，点「查看」后用来生成榜按钮 */
 let releasesByVersion = new Map<string, Release>();
 
-/** 取值来自 publish-board 的 computeChanges：add / update / drop */
+/** 取值来自 publish-board 的 computeChanges（add / update / drop）与后台改名（rename） */
 const ACTION_LABEL: Record<string, string> = {
   add: "新增",
   update: "变动",
   drop: "下榜",
+  rename: "改名",
 };
 
 const BTN_BASE =

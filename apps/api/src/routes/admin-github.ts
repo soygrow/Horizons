@@ -501,6 +501,272 @@ github.post("/probe", async (c) => {
   return c.json({ checked: items.length, dead, renamed, remaining, rateLimited });
 });
 
+/** 一次改名最多处理多少个：每行要改 4 处、detail 可能几十 KB，50 条一批 */
+const RENAME_BATCH = 50;
+
+/**
+ * 跟随改名：把榜单里的旧地址换成 GitHub 上的新地址。
+ *
+ * 为什么必须一次改四张表：同一条仓库散在 board_listed / board_listed_details /
+ * board_release_items / 候选池 board_items 里。只改第一张，详情页就成了孤儿；
+ * 漏了候选池，下次发布又从旧名把链接带回来 —— 和 delist 踩的是同一个坑。
+ *
+ * 三种结局：
+ *   - 新名已经在本期榜上 → 合并：删旧行，同一仓库不该占两个名次
+ *   - 否则 → 迁移：item_key 换成新名，同时改写 detail / release_items 里的地址
+ *   - GitHub 那边已经不是这个名字了（又改回去、或已 404）→ 跳过并回报，
+ *     由操作者重新探活；绝不在旧名上硬写一个来路不明的地址
+ *
+ * 名次不重排：与发布脚本一致，下次全量发布整体重算。
+ */
+github.post("/rename", async (c) => {
+  const cfg = ghConfig(c.env);
+  if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
+
+  const body = await c.req.json<{ items?: unknown }>().catch(() => ({}) as { items?: unknown });
+  const raw = Array.isArray(body.items) ? body.items : [];
+  const valid = (s: string): boolean => /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(s);
+  const pairs: { from: string; to: string }[] = [];
+  const seen = new Set<string>();
+  for (const r of raw) {
+    if (!r || typeof r !== "object") continue;
+    const from = String((r as { from?: unknown }).from ?? "").trim();
+    const to = String((r as { to?: unknown }).to ?? "").trim();
+    if (!valid(from) || !valid(to) || from.toLowerCase() === to.toLowerCase()) continue;
+    if (seen.has(from.toLowerCase())) continue;
+    seen.add(from.toLowerCase());
+    pairs.push({ from, to });
+  }
+  if (!pairs.length) return c.json({ error: "items_required" }, 400);
+  if (pairs.length > RENAME_BATCH) return c.json({ error: "too_many_items", limit: RENAME_BATCH }, 400);
+
+  const { version } = await resolveListedVersion(c.env.DB, "github", null);
+  if (!version) return c.json({ error: "no_version" }, 400);
+
+  /*
+   * 以 GitHub 为准再确认一次：探活到点执行之间，仓库可能又改了一次名、
+   * 也可能刚被删。宁可多花几十个请求，也不把数据迁到一个不存在的地址上。
+   */
+  const skipped: { from: string; reason: string }[] = [];
+  const adjusted: { from: string; to: string }[] = [];
+  const confirmed: { from: string; to: string }[] = [];
+  let rateLimited = false;
+
+  for (let i = 0; i < pairs.length; i += PROBE_CONCURRENCY) {
+    await Promise.all(
+      pairs.slice(i, i + PROBE_CONCURRENCY).map(async (pair) => {
+        let res: Response;
+        try {
+          res = await fetch(`https://api.github.com/repos/${pair.from}`, {
+            headers: {
+              Authorization: `Bearer ${cfg.token}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "horizons-admin-rename",
+            },
+          });
+        } catch {
+          skipped.push({ from: pair.from, reason: "network" });
+          return;
+        }
+        if (res.status === 404) {
+          skipped.push({ from: pair.from, reason: "404" });
+          return;
+        }
+        if (res.status === 403 || res.status === 429) {
+          const text = await res.text().catch(() => "");
+          if (res.status === 429 || /rate limit/i.test(text)) rateLimited = true;
+          skipped.push({ from: pair.from, reason: "rate_limited" });
+          return;
+        }
+        if (!res.ok) {
+          skipped.push({ from: pair.from, reason: `http_${res.status}` });
+          return;
+        }
+        const data = (await res.json().catch(() => null)) as { full_name?: string } | null;
+        const actual = typeof data?.full_name === "string" ? data.full_name : "";
+        if (!actual) {
+          skipped.push({ from: pair.from, reason: "unresolved" });
+          return;
+        }
+        if (actual.toLowerCase() === pair.from.toLowerCase()) {
+          /* 已经改回原名（或探活结果过期），没有可迁的 */
+          skipped.push({ from: pair.from, reason: "name_unchanged" });
+          return;
+        }
+        if (actual.toLowerCase() !== pair.to.toLowerCase()) adjusted.push({ from: pair.from, to: actual });
+        confirmed.push({ from: pair.from, to: actual });
+      }),
+    );
+    if (rateLimited) break;
+  }
+
+  if (!confirmed.length) {
+    return c.json({ ok: true, version, renamed: 0, merged: 0, rejected: 0, skipped, adjusted, rateLimited });
+  }
+
+  /*
+   * 一次取回本期全部 item_key 与显示名：1502 行只有几十 KB。
+   * 按 to 拼 IN 更省，但大小写不一致时会漏判重复，宁可全量拉回来在内存里比。
+   */
+  const listedRows = await c.env.DB.prepare(
+    "SELECT item_key, name, card FROM board_listed WHERE version = ? AND board = 'github'",
+  )
+    .bind(version)
+    .all<{ item_key: string; name: string; card: string | null }>();
+  const listed = new Map(
+    (listedRows.results ?? []).map((r) => [
+      r.item_key.toLowerCase(),
+      { key: r.item_key, name: r.name, card: r.card },
+    ]),
+  );
+
+  const fromKeys = confirmed.map((p) => p.from);
+  const marks = fromKeys.map(() => "?").join(", ");
+  const detailRows = await c.env.DB.prepare(
+    `SELECT item_key, detail FROM board_listed_details WHERE version = ? AND board = 'github' AND item_key IN (${marks})`,
+  )
+    .bind(version, ...fromKeys)
+    .all<{ item_key: string; detail: string }>();
+  const detailByKey = new Map((detailRows.results ?? []).map((r) => [r.item_key, r.detail]));
+
+  const releaseRows = await c.env.DB.prepare(
+    `SELECT item_key, name FROM board_release_items WHERE version = ? AND board = 'github' AND item_key IN (${marks})`,
+  )
+    .bind(version, ...fromKeys)
+    .all<{ item_key: string; name: string }>();
+  const releaseByKey = new Map((releaseRows.results ?? []).map((r) => [r.item_key, r.name]));
+
+  /* 显示名可能存的是 fullName，也可能只是 repo 名，按实际值换 */
+  const nextName = (name: string, from: string, to: string): string => {
+    const fromRepo = from.split("/")[1];
+    const toRepo = to.split("/")[1];
+    if (name.toLowerCase() === from.toLowerCase()) return to;
+    if (name === fromRepo) return toRepo;
+    return name.includes(from) ? name.replace(from, to) : name;
+  };
+
+  /*
+   * detail 和 card 用同一套字段名，改名时把地址相关的那几处一起重写。
+   * 解析失败就原样返回 —— 地址列和 item_key 已经是新的，页面不至于散架。
+   */
+  const rewriteJson = (raw: string | null, from: string, to: string): string | null => {
+    if (!raw) return raw;
+    try {
+      const obj = JSON.parse(raw) as Record<string, unknown>;
+      const [toOwner, toRepo] = to.split("/");
+      obj.fullName = to;
+      obj.owner = toOwner;
+      obj.repo = toRepo;
+      obj.name = toRepo;
+      obj.htmlUrl = `https://github.com/${to}`;
+      return JSON.stringify(obj);
+    } catch {
+      return raw;
+    }
+  };
+
+  const byteLength = (s: string): number => new TextEncoder().encode(s).length;
+
+  const stmts: ReturnType<typeof c.env.DB.prepare>[] = [];
+  const now = Date.now();
+  let merged = 0;
+  let renamed = 0;
+  let notListed = 0;
+
+  for (const { from, to } of confirmed) {
+    const row = listed.get(from.toLowerCase());
+    if (!row) {
+      /* 榜上已经没这一行（别处删过），没什么可迁的 */
+      notListed += 1;
+      skipped.push({ from, reason: "not_listed" });
+      continue;
+    }
+    const isMerge = listed.has(to.toLowerCase());
+    const url = `https://github.com/${to}`;
+
+    if (isMerge) {
+      merged += 1;
+      stmts.push(
+        c.env.DB.prepare("DELETE FROM board_listed WHERE version = ? AND board = 'github' AND item_key = ?").bind(
+          version,
+          from,
+        ),
+        c.env.DB.prepare(
+          "DELETE FROM board_listed_details WHERE version = ? AND board = 'github' AND item_key = ?",
+        ).bind(version, from),
+        c.env.DB.prepare(
+          "DELETE FROM board_release_items WHERE version = ? AND board = 'github' AND item_key = ?",
+        ).bind(version, from),
+      );
+    } else {
+      renamed += 1;
+      /* card 是列表和详情页直接渲染的那份 JSON，里面的 fullName/url 也得跟着换 */
+      const card = rewriteJson(row.card, from, to);
+      stmts.push(
+        c.env.DB.prepare(
+          "UPDATE board_listed SET item_key = ?, name = ?, url = ?, card = ? WHERE version = ? AND board = 'github' AND item_key = ?",
+        ).bind(to, nextName(row.name, from, to), url, card, version, from),
+      );
+
+      const releaseName = releaseByKey.get(from);
+      if (releaseName !== undefined) {
+        stmts.push(
+          c.env.DB.prepare(
+            "UPDATE board_release_items SET item_key = ?, name = ? WHERE version = ? AND board = 'github' AND item_key = ?",
+          ).bind(to, nextName(releaseName, from, to), version, from),
+        );
+      }
+
+      const rawDetail = detailByKey.get(from);
+      if (rawDetail) {
+        const detail = rewriteJson(rawDetail, from, to) ?? rawDetail;
+        stmts.push(
+          c.env.DB.prepare(
+            "UPDATE board_listed_details SET item_key = ?, detail = ?, bytes = ? WHERE version = ? AND board = 'github' AND item_key = ?",
+          ).bind(to, detail, byteLength(detail), version, from),
+        );
+      }
+    }
+
+    stmts.push(
+      c.env.DB.prepare(
+        "INSERT INTO board_changes (version, board, item_key, action, diff, applied, actor, created_at) " +
+          "VALUES (?, 'github', ?, 'rename', ?, 1, 'admin', ?)",
+      ).bind(version, to, JSON.stringify({ from, to, merged: isMerge }), now),
+    );
+  }
+
+  if (stmts.length) await c.env.DB.batch(stmts);
+
+  /* 旧名在候选池里必须拒绝：下次发布从 candidates 合并时会把旧地址原样带回 */
+  const rejected = await setItemsStatus(
+    c.env.DB,
+    "github",
+    confirmed.map((p) => p.from.toLowerCase()),
+    "rejected",
+  ).catch(() => 0);
+
+  c.executionCtx.waitUntil(
+    dispatchWorkflow(cfg, "deploy-site.yml", {
+      reason: `跟随改名 ${renamed} 个${merged ? `（合并 ${merged} 个）` : ""}`,
+    }).catch(() => undefined),
+  );
+
+  return c.json({
+    ok: true,
+    version,
+    renamed,
+    merged,
+    notListed,
+    rejected,
+    skipped,
+    adjusted,
+    rateLimited,
+    rebuild: true,
+  });
+});
+
 /**
  * 下榜：把指定仓库从当前生效版本里删掉。
  *

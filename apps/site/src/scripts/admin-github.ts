@@ -260,6 +260,10 @@ const state = {
   probeNote: "",
   /** 失效清单里被勾选的仓库，决定「下榜选中」删哪些 */
   probePicked: new Set<string>(),
+  /** 改名清单里被勾选的旧地址（value 是 from），决定「跟随改名」迁哪些 */
+  probeRenamePicked: new Set<string>(),
+  /** 本次会话是否已经探过：全绿时 probe 是空的，不能靠它判断按钮文案 */
+  probedOnce: false,
 };
 
 /* -------------------------------- 小工具 -------------------------------- */
@@ -808,7 +812,7 @@ function renderListed(data: ListedResp): void {
       const probeCell = dead
         ? `<span class="inline-flex items-center rounded-md bg-danger-soft px-1.5 py-0.5 text-[11px] font-medium text-danger" title="GitHub 返回 404：仓库已删除、转私有，或改名后旧地址失效">已 404</span>`
         : mark?.renamedTo
-          ? `<span class="inline-flex items-center rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-medium text-primary" title="仓库已改名：库里还是旧地址，点「下榜」移除旧地址">已改名</span>`
+          ? `<span class="inline-flex items-center rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-medium text-primary" title="仓库已改名：在「探活结果」里跟随改名即可迁到新地址">已改名</span>`
           : listedStage(row.staging);
       return `<tr class="${dead ? "bg-danger-soft/40 transition hover:bg-danger-soft/60" : "transition hover:bg-surface-2/50"}">
           <td class="px-3 py-2.5">
@@ -836,7 +840,6 @@ function renderListed(data: ListedResp): void {
           <td class="px-4 py-2.5">${probeCell}</td>
           <td class="whitespace-nowrap px-4 py-2.5 text-right">
             <span class="inline-flex items-center gap-3">
-              ${dead ? `<button type="button" data-gh-delist="${esc(row.fullName)}" class="text-xs font-medium text-danger hover:underline" title="从当前版本删掉这个仓库并触发站点重建；同时标记拒绝，避免下次发布又从候选池带回来">下榜</button>` : ""}
               <button
                 type="button"
                 data-gh-only="${esc(row.fullName)}"
@@ -899,32 +902,55 @@ function deadRows(): ListedRepo[] {
   return (state.listed?.items ?? []).filter((r) => state.probe.get(r.fullName)?.dead);
 }
 
+/** 探到改名的行：旧地址仍在本期榜上，GitHub 说它现在叫别的名字 */
+function renamedRows(): { row: ListedRepo; to: string }[] {
+  const out: { row: ListedRepo; to: string }[] = [];
+  for (const row of state.listed?.items ?? []) {
+    const to = state.probe.get(row.fullName)?.renamedTo;
+    if (to) out.push({ row, to });
+  }
+  return out;
+}
+
 /**
- * 失效清单面板：探活之后先把 404 的仓库列出来，仓库名直接链到 GitHub，
- * 由人自己点开确认，勾选后才下榜 —— 不再用一个 confirm 弹窗把整批删掉。
+ * 探活结果面板：所有「异常 → 处置」都收在这里，表格本身只负责看数据。
+ *
+ * 两类异常各有唯一动作，不交叉、不共用一个按钮：
+ *   失效 → 下榜（删掉这一行）
+ *   改名 → 跟随改名（迁到新地址；新地址已在榜上则合并成一条）
+ *
+ * 这样「探活只报告、处置在面板、表格只读」三件事分开，按钮不会互相抢语义。
  */
 function renderProbePanel(): void {
   const panel = $("gh-probe-panel");
-  const body = $("gh-probe-body");
-  const rows = deadRows();
+  const dead = deadRows();
+  const renamed = renamedRows();
 
-  /* 勾选只保留清单里还在的：下榜后刷新，被删掉的 key 不该继续算选中 */
-  const alive = new Set(rows.map((r) => r.fullName));
-  for (const n of [...state.probePicked]) if (!alive.has(n)) state.probePicked.delete(n);
+  /* 勾选只保留清单里还在的：处置完刷新，被删掉/迁走的 key 不该继续算选中 */
+  const deadAlive = new Set(dead.map((r) => r.fullName));
+  for (const n of [...state.probePicked]) if (!deadAlive.has(n)) state.probePicked.delete(n);
+  const renameAlive = new Set(renamed.map((x) => x.row.fullName));
+  for (const n of [...state.probeRenamePicked]) if (!renameAlive.has(n)) state.probeRenamePicked.delete(n);
 
-  if (!rows.length) {
+  if (!dead.length && !renamed.length) {
     panel.classList.add("hidden");
-    body.innerHTML = "";
     return;
   }
 
   panel.classList.remove("hidden");
-  $("gh-probe-count").textContent = `${rows.length} 个`;
+  const parts: string[] = [];
+  if (dead.length) parts.push(`失效 ${dead.length}`);
+  if (renamed.length) parts.push(`改名 ${renamed.length}`);
+  $("gh-probe-summary").textContent = parts.join(" · ");
 
-  body.innerHTML = rows
-    .map((r) => {
-      const picked = state.probePicked.has(r.fullName);
-      return `<tr class="border-t border-border/60">
+  const deadGroup = $("gh-probe-dead-group");
+  deadGroup.classList.toggle("hidden", dead.length === 0);
+  if (dead.length) {
+    $("gh-probe-dead-count").textContent = `${dead.length} 个`;
+    $("gh-probe-dead-body").innerHTML = dead
+      .map((r) => {
+        const picked = state.probePicked.has(r.fullName);
+        return `<tr class="border-t border-border/60">
         <td class="w-9 px-3 py-2">
           <input type="checkbox" data-probe-pick="${esc(r.fullName)}" ${picked ? "checked" : ""} class="h-3.5 w-3.5 accent-primary" aria-label="选中 ${esc(r.fullName)}" />
         </td>
@@ -937,36 +963,82 @@ function renderProbePanel(): void {
           <button type="button" data-gh-delist="${esc(r.fullName)}" class="text-[11px] font-medium text-danger hover:underline">下榜</button>
         </td>
       </tr>`;
-    })
-    .join("");
+      })
+      .join("");
+  }
+
+  const listed = state.listed?.items ?? [];
+  const renameGroup = $("gh-probe-rename-group");
+  renameGroup.classList.toggle("hidden", renamed.length === 0);
+  if (renamed.length) {
+    $("gh-probe-rename-count").textContent = `${renamed.length} 个`;
+    $("gh-probe-rename-body").innerHTML = renamed
+      .map(({ row, to }) => {
+        const picked = state.probeRenamePicked.has(row.fullName);
+        /* 新地址已经是榜上的独立条目：跟随改名会删掉旧条目，等于合并 */
+        const dup = listed.find((x) => x.fullName.toLowerCase() === to.toLowerCase());
+        return `<tr class="border-t border-border/60">
+        <td class="w-9 px-3 py-2">
+          <input type="checkbox" data-probe-rename-pick="${esc(row.fullName)}" ${picked ? "checked" : ""} class="h-3.5 w-3.5 accent-primary" aria-label="选中 ${esc(row.fullName)}" />
+        </td>
+        <td class="px-2 py-2">
+          <a href="https://github.com/${esc(row.fullName)}" target="_blank" rel="noopener noreferrer" class="text-ink-muted line-through hover:text-ink" title="旧地址：GitHub 会 301 到新地址">${esc(row.fullName)}</a>
+        </td>
+        <td class="px-1 py-2 text-ink-muted">→</td>
+        <td class="px-2 py-2">
+          <a href="https://github.com/${esc(to)}" target="_blank" rel="noopener noreferrer" class="font-medium text-primary hover:underline" title="新地址：点开确认是同一个仓库">${esc(to)}</a>
+        </td>
+        <td class="px-2 py-2 text-right tabular-nums">${fmtNum(row.stars)}</td>
+        <td class="whitespace-nowrap px-2 py-2 text-right">
+          ${dup ? `<span class="text-[11px] text-ink-muted" title="新地址已经是榜上的独立条目，跟随改名会删掉旧条目，两条并一条">已在榜 #${dup.rank}</span>` : ""}
+          <button type="button" data-probe-rename-one="${esc(row.fullName)}" class="ml-2 text-[11px] font-medium text-primary hover:underline">${dup ? "合并" : "跟随"}</button>
+        </td>
+      </tr>`;
+      })
+      .join("");
+  }
 
   syncProbePickState();
 }
 
-/** 只更新「下榜选中」按钮与全选态；勾选时不重绘清单，免得复选框丢焦点 */
+/** 只更新两个批量按钮与全选态；勾选时不重绘清单，免得复选框丢焦点 */
 function syncProbePickState(): void {
-  const rows = deadRows();
-  const picked = state.probePicked.size;
-  const btn = $("gh-probe-delist-picked") as HTMLButtonElement;
-  btn.disabled = picked === 0;
-  btn.textContent = picked ? `下榜选中 ${picked} 个` : "下榜选中";
-  const all = $("gh-probe-pick-all") as HTMLInputElement;
-  all.checked = picked > 0 && picked === rows.length;
-  all.indeterminate = picked > 0 && picked < rows.length;
+  const dead = deadRows();
+  const dp = state.probePicked.size;
+  const dbtn = $("gh-probe-dead-delist") as HTMLButtonElement;
+  dbtn.disabled = dp === 0;
+  dbtn.textContent = dp ? `下榜选中 ${dp} 个` : "下榜选中";
+  const dall = $("gh-probe-dead-pickall") as HTMLInputElement;
+  dall.checked = dp > 0 && dp === dead.length;
+  dall.indeterminate = dp > 0 && dp < dead.length;
+
+  const renamed = renamedRows();
+  const rp = state.probeRenamePicked.size;
+  const rbtn = $("gh-probe-rename-apply") as HTMLButtonElement;
+  rbtn.disabled = rp === 0;
+  rbtn.textContent = rp ? `跟随改名 ${rp} 个` : "跟随改名";
+  const rall = $("gh-probe-rename-pickall") as HTMLInputElement;
+  rall.checked = rp > 0 && rp === renamed.length;
+  rall.indeterminate = rp > 0 && rp < renamed.length;
 }
 
-/** 工具栏按钮的可用状态（探活中禁用、有死链才露出「查看失效」） */
+/** 工具栏：探活按钮状态 + 「查看结果」只在有异常时出现 */
 function syncProbeButtons(): void {
   const probeBtn = $("gh-listed-probe") as HTMLButtonElement;
   probeBtn.disabled = state.probing;
-  probeBtn.textContent = state.probing ? "探活中…" : "一键探活";
+  probeBtn.textContent = state.probing ? "探活中…" : state.probedOnce ? "重新探活" : "一键探活";
+
   const dead = deadRows().length;
-  const bulk = $("gh-listed-delist-dead") as HTMLButtonElement;
-  if (dead) {
-    bulk.classList.remove("hidden");
-    bulk.textContent = `查看 ${dead} 个失效`;
+  const renamed = renamedRows().length;
+  const open = $("gh-probe-open") as HTMLButtonElement;
+  if (dead || renamed) {
+    const parts: string[] = [];
+    if (dead) parts.push(`404 ${dead}`);
+    if (renamed) parts.push(`改名 ${renamed}`);
+    open.classList.remove("hidden");
+    open.textContent = `查看结果 · ${parts.join(" / ")}`;
   } else {
-    bulk.classList.add("hidden");
+    open.classList.add("hidden");
   }
 }
 
@@ -986,8 +1058,10 @@ async function probeAll(): Promise<void> {
   }
 
   state.probing = true;
+  state.probedOnce = true;
   state.probe.clear();
   state.probePicked.clear();
+  state.probeRenamePicked.clear();
   if (state.listed) renderListed(state.listed);
   renderProbePanel();
   syncProbeButtons();
@@ -1053,22 +1127,13 @@ async function probeAll(): Promise<void> {
 }
 
 /**
- * 下榜：单个或批量，删完重新拉榜单。
+ * 下榜：把这一行从当前版本删掉。
  *
- * `ask` 默认 true —— 表格行里的「下榜」是一个误触就能删库的动作，值得再确认一次。
- * 失效清单面板里调用时传 false：那个面板本身已经列了名字、也点开 GitHub 看过，
- * 再弹一次窗只是多一道手续。
+ * 只有失效清单会调它 —— 清单已经列出名字、仓库名也能点开 GitHub 核对，
+ * 弹窗确认那一步就省了；表格行内不再有下榜按钮，避免两个入口两种行为。
  */
-async function delist(names: string[], ask = true): Promise<void> {
+async function delist(names: string[]): Promise<void> {
   if (!names.length) return;
-  if (ask) {
-    const preview = names.slice(0, 8).join("\n");
-    const more = names.length > 8 ? `\n… 另外 ${names.length - 8} 个` : "";
-    const ok = window.confirm(
-      `确认把这 ${names.length} 个仓库从当前榜单删除？\n\n${preview}${more}\n\n删完会触发一次站点重建。`,
-    );
-    if (!ok) return;
-  }
   try {
     const res = await apiPost<{ ok: boolean; removed: number; rebuild: boolean }>("/github/delist", {
       items: names,
@@ -1085,6 +1150,44 @@ async function delist(names: string[], ask = true): Promise<void> {
     syncProbeButtons();
   } catch (e) {
     probeNote(`下榜失败：${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+/**
+ * 跟随改名：把旧地址迁到 GitHub 上的新地址。
+ *
+ * 后端会再确认一次实际名字 —— 探活到点「跟随」之间仓库可能又改了一次，
+ * 所以 adjusted / skipped 要如实回报，不能假装全成功。
+ */
+async function renameRepos(pairs: { from: string; to: string }[]): Promise<void> {
+  if (!pairs.length) return;
+  try {
+    const res = await apiPost<{
+      ok: boolean;
+      renamed: number;
+      merged: number;
+      notListed: number;
+      skipped: { from: string; reason: string }[];
+      adjusted: { from: string; to: string }[];
+      rebuild: boolean;
+    }>("/github/rename", { items: pairs });
+
+    const bits = [`迁移 ${res.renamed} 个`];
+    if (res.merged) bits.push(`合并 ${res.merged} 个`);
+    if (res.skipped.length) bits.push(`跳过 ${res.skipped.length} 个`);
+    if (res.adjusted.length) bits.push(`${res.adjusted.length} 个已按 GitHub 当前名处理`);
+    probeNote(
+      `跟随改名：${bits.join(" · ")}${res.rebuild ? " · 站点开始重建" : ""}`,
+    );
+
+    for (const p of pairs) {
+      state.probe.delete(p.from);
+      state.probeRenamePicked.delete(p.from);
+    }
+    await loadListed();
+    syncProbeButtons();
+  } catch (e) {
+    probeNote(`改名失败：${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
@@ -1437,8 +1540,8 @@ function bind(): void {
     void probeAll();
   });
 
-  /* 工具条按钮只负责把清单亮出来，删不删由面板里勾选决定 */
-  $("gh-listed-delist-dead").addEventListener("click", () => {
+  /* 工具条「查看结果」只负责把面板亮出来，删不删由面板里勾选决定 */
+  $("gh-probe-open").addEventListener("click", () => {
     renderProbePanel();
     $("gh-probe-panel").scrollIntoView({ behavior: "smooth", block: "center" });
   });
@@ -1447,8 +1550,9 @@ function bind(): void {
     $("gh-probe-panel").classList.add("hidden");
   });
 
-  /* 勾选：只动集合，不整表重绘，避免点一下复选框就丢焦点 */
-  $("gh-probe-body").addEventListener("change", (event) => {
+  /* ---- 失效组：勾选 + 下榜 ---- */
+  /* 勾选只动集合、不重绘清单，避免点一下复选框就丢焦点 */
+  $("gh-probe-dead-body").addEventListener("change", (event) => {
     const box = (event.target as HTMLElement).closest<HTMLInputElement>("[data-probe-pick]");
     if (!box?.dataset.probePick) return;
     if (box.checked) state.probePicked.add(box.dataset.probePick);
@@ -1456,23 +1560,52 @@ function bind(): void {
     syncProbePickState();
   });
 
-  /* 清单里单行下榜：面板已经是确认界面，不再弹窗 */
-  $("gh-probe-body").addEventListener("click", (event) => {
+  $("gh-probe-dead-body").addEventListener("click", (event) => {
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-gh-delist]");
-    if (btn?.dataset.ghDelist) void delist([btn.dataset.ghDelist], false);
+    if (btn?.dataset.ghDelist) void delist([btn.dataset.ghDelist]);
   });
 
-  $("gh-probe-pick-all").addEventListener("change", (event) => {
+  $("gh-probe-dead-pickall").addEventListener("change", (event) => {
     const on = (event.target as HTMLInputElement).checked;
     state.probePicked.clear();
     if (on) for (const r of deadRows()) state.probePicked.add(r.fullName);
     renderProbePanel();
   });
 
-  $("gh-probe-delist-picked").addEventListener("click", () => {
+  $("gh-probe-dead-delist").addEventListener("click", () => {
     const names = [...state.probePicked];
-    if (!names.length) return;
-    void delist(names, false);
+    if (names.length) void delist(names);
+  });
+
+  /* ---- 改名组：勾选 + 跟随改名 ---- */
+  $("gh-probe-rename-body").addEventListener("change", (event) => {
+    const box = (event.target as HTMLElement).closest<HTMLInputElement>("[data-probe-rename-pick]");
+    if (!box?.dataset.probeRenamePick) return;
+    if (box.checked) state.probeRenamePicked.add(box.dataset.probeRenamePick);
+    else state.probeRenamePicked.delete(box.dataset.probeRenamePick);
+    syncProbePickState();
+  });
+
+  $("gh-probe-rename-body").addEventListener("click", (event) => {
+    const btn = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-probe-rename-one]");
+    const from = btn?.dataset.probeRenameOne;
+    if (!from) return;
+    const to = state.probe.get(from)?.renamedTo;
+    if (to) void renameRepos([{ from, to }]);
+  });
+
+  $("gh-probe-rename-pickall").addEventListener("change", (event) => {
+    const on = (event.target as HTMLInputElement).checked;
+    state.probeRenamePicked.clear();
+    if (on) for (const x of renamedRows()) state.probeRenamePicked.add(x.row.fullName);
+    renderProbePanel();
+  });
+
+  $("gh-probe-rename-apply").addEventListener("click", () => {
+    const pairs = [...state.probeRenamePicked]
+      .map((from) => ({ from, to: state.probe.get(from)?.renamedTo ?? "" }))
+      .filter((p) => p.to);
+    if (pairs.length) void renameRepos(pairs);
   });
 
   $("gh-listed-refresh").addEventListener("click", async () => {
