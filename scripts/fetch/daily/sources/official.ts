@@ -1,9 +1,9 @@
 /**
- * 大模型厂商官网（Anthropic / Kimi / DeepSeek / Qwen / xAI / Mistral）的采集。
+ * 大模型厂商官网（Anthropic / Kimi / DeepSeek / Qwen / xAI / Mistral / MiniMax）的采集。
  *
  * 为什么单独一个采集器：这批站**都不提供 RSS**（2026-12 实测）。
  *   - Qwen 例外：https://qwen.ai/research/rss 直接可用，已加进 config.rss
- *   - Anthropic / Kimi 是服务端渲染的 Next.js 页面，列表在 <a> 里
+ *   - Anthropic / Kimi / MiniMax 是服务端渲染的 Next.js 页面，列表在 <a> 里
  *   - DeepSeek 是 Docusaurus，所有 news 页共用同一个侧边栏菜单
  * 所以这里按站点写正则，而不是做一站通用的 HTML 解析 —— 通用解析抓不准
  * 「哪一段是文章标题」，反而会把导航和页脚当成新闻。
@@ -19,7 +19,7 @@
 
 import { dailyConfig } from "../config";
 import { getText } from "../http";
-import { isAiRelevant, makeItem, withinWindow, windowStartIso } from "../normalize";
+import { makeItem, withinWindow, windowStartIso } from "../normalize";
 import type { RawItem } from "../types";
 
 interface SiteConfig {
@@ -37,6 +37,14 @@ interface SiteConfig {
   itemRe: RegExp;
   /** 可选：从路径解析发布日期，返回 ISO */
   dateFromPath?: (p: string) => string | null;
+  /**
+   * 可选：日期在第 N 个捕获组里（1-based，日期在标题前后都能用）。
+   *
+   * 优先于 nearbyDate —— 当卡片结构是「链接 → 图片 → 标题 → footer 日期」时，
+   * 从链接位置向后找根本够不到本卡片的日期，只能一路取到隔壁卡片的，
+   * 结果是整列日期错位一位。把日期写进正则的捕获组就没有这种歧义。
+   */
+  dateGroup?: number;
   maxItems?: number;
   /**
    * 列表里没有日期时，是否当作「今天新发」收下（默认丢弃）。
@@ -55,12 +63,25 @@ const MONTHS: Record<string, string> = {
 };
 
 /**
+ * 捕获组里的日期 → ISO。接受 `dateTime="2026-12-04T12:00:00.000Z"` 的完整值，
+ * 也接受页面上只写的 `2026-12-04`（当天的 00:00 UTC）。
+ * 统一成 ISO 是因为 withinWindow 按字符串比较。
+ */
+const isoDate = (raw: string | undefined): string | null => {
+  if (!raw) return null;
+  const t = Date.parse(raw.trim());
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+};
+
+/**
  * 从文章标题附近找发布日期。
  *
  * 列表页的日期几乎都写在标题**前面**（Anthropic 是 `<time>Dec 5, 2026</time>`，
- * 中间还夹着分类名），所以往前找 700 字符、往后找 200 字符，谁先匹配算谁。
+ * 中间还夹着分类名），所以往前找 800 字符、往后找 40 字符，取距离最近的。
+ *
+ * 日期在标题之后的站不要用这个（会取到隔壁卡片的日期），改用 dateGroup。
  */
-function nearbyDate(html: string, index: number): string | null {
+export function nearbyDate(html: string, index: number): string | null {
   const from = Math.max(0, index - 800);
   const ctx = html.slice(from, index + 40);
   const hits: Array<{ at: number; iso: string }> = [];
@@ -91,7 +112,7 @@ const deepseekDate = (p: string): string | null => {
 /**
  * 站点清单。正则都是照实际 HTML 写的，改动前先跑 official-probe。
  */
-const SITES: SiteConfig[] = [
+export const SITES: SiteConfig[] = [
   {
     key: "anthropic",
     label: "Anthropic News",
@@ -108,10 +129,20 @@ const SITES: SiteConfig[] = [
     listUrl: "https://www.kimi.com/en/blog",
     baseUrl: "https://www.kimi.com",
     authority: 0.9,
-    // <a href="/en/blog/xxx">标题</a>；全站没有 datetime，只能按「新发」处理
+    /**
+     * <a href="/en/blog/xxx">标题</a>
+     *
+     * 列表页、文章页、sitemap 全都没有发布日期（2026-12 实测，只有 CDN 图片
+     * 路径里带日期，那是图片上传时间）。原先为了收到内容开了 assumeFresh，
+     * 结果 7 篇历史文章全被当成「今天新发」，K3 / K3.1 Pro 这种几个月前的
+     * 旧文连着进头条。
+     *
+     * 现在不开：无日期即丢弃。代价是 Kimi 官网一条都收不到，但 Kimi 的真实
+     * 发布当天就会被中文媒体（量子位等）和 Interconnects 报出来，比拿旧文
+     * 充头条好。哪天官网补了 dateTime，删掉这段注释、正常配正则即可。
+     */
     itemRe: /href="(\/en\/blog\/[a-z0-9-]{3,})"[^>]*>([^<]{6,120})</gi,
     maxItems: 15,
-    assumeFresh: true,
   },
   {
     key: "deepseek",
@@ -144,6 +175,28 @@ const SITES: SiteConfig[] = [
     itemRe: /href="(\/news\/[a-z0-9-]{4,})"[^>]*>([^<]{4,120})</gi,
     maxItems: 15,
     unverified: true,
+  },
+  {
+    key: "minimax",
+    label: "MiniMax Blog",
+    listUrl: "https://www.minimax.io/blog",
+    baseUrl: "https://www.minimax.io",
+    authority: 0.95,
+    /**
+     * 卡片：<a data-scroll-reveal="card" href="/blog/m4"><article><div><img srcset="…"></div>
+     *       <div><h2 class="BlogList_title…">标题</h2><footer><time dateTime="2026-02-12T00:00:00.000Z">
+     *
+     * 三个坑：
+     *   1. 全站导航菜单也用 /blog/<slug>，且标题在 <span> 里。用 tempered 的
+     *      (?:(?!</a>)[\s\S]) 把匹配限制在同一个 <a> 内，菜单项走不出自己的 </a>。
+     *   2. 卡片里 <img srcset> 有 8 个尺寸、每条 URL 近 200 字符，href 到 <h2>
+     *      实测在 1500–3000 字符之间，上限给 4000（原来按 900 写，命中 0 条）。
+     *   3. 日期在标题之后的 footer 里。用 dateGroup 直接捕获，不走 nearbyDate ——
+     *      从链接位置向后找够不到本卡片的日期，会取到上一条的，整列错位。
+     */
+    itemRe: /href="(\/blog\/[a-z0-9-]{2,})"(?:(?!<\/a>)[\s\S]){0,4000}?<h2[^>]*>([\s\S]{4,180}?)<\/h2>[\s\S]{0,200}?dateTime="([^"]{8,40})"/gi,
+    dateGroup: 3,
+    maxItems: 20,
   },
 ];
 
@@ -189,6 +242,7 @@ export async function collectOfficial(sites: SiteConfig[] = SITES): Promise<Offi
         all++;
         const publishedAt =
           (site.dateFromPath ? site.dateFromPath(href) : null) ??
+          (site.dateGroup ? isoDate(m[site.dateGroup]) : null) ??
           nearbyDate(html, m.index ?? 0) ??
           (site.assumeFresh ? new Date().toISOString() : null);
         // 没有日期的站宁可丢：把三年前的公告当成「今天变的事」，比少一条糟得多
@@ -197,7 +251,9 @@ export async function collectOfficial(sites: SiteConfig[] = SITES): Promise<Offi
           continue;
         }
         if (!withinWindow({ publishedAt } as RawItem, since)) continue;
-        if (!isAiRelevant(title)) continue;
+        // 这里**不做** isAiRelevant 过滤：采的就是大模型厂商官网，每条都是模型/
+        // 产品动态。标题常常只写型号（「MiniMax M4: The Intelligence Frontier」），
+        // 一个 AI 词都没有，过滤会把最重要的发布判成无关。AI 词表留给媒体源用。
         const item = makeItem({
           source: "rss",
           sourceItemId: `${site.key}:${href}`,

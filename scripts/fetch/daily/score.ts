@@ -606,6 +606,8 @@ export interface Allocation {
   shortfall: Array<{ key: ModuleKey; want: number; got: number }>;
   /** 因与 AI 主题无关被挡在候选之外的条数 */
   offTopic: number;
+  /** 分数与来源都够、只因超过 24h 时效闸门而未进头条的条数 */
+  stale: number;
 }
 
 /**
@@ -661,6 +663,29 @@ export function allocate(scored: Scored[]): Allocation {
   // 候选池从 30 分起，而不是沿用 eligible 的 45 分：末两席允许降标准补满 10 条，
   // 池子必须先装得下低分候选。45 分以上的顺序不受影响（阶梯仍按分数从高到低走）。
   const HEADLINE_FLOOR = 30;
+
+  /**
+   * 头条时效硬闸门：超过 24 小时的条目一律不进头条。
+   *
+   * 之前时效只影响 novelty 分（最高 25 分里扣 22 分），靠 impact/relevance/
+   * evidence 仍能过 62 分门槛 —— 12-09 实测两条几个月前的 Kimi 旧文进了头条，
+   * 就卡在「分数够、但不是今天的新闻」。头条回答的是「今天最需要知道什么」，
+   * 这是一条规则，不是加分项，所以放在候选池入口，连兜底阶梯和 rumor 一起挡。
+   *
+   * 没有 publishedAt 的也挡：判不出新旧，就不能冒充当日新闻。
+   * 代价是头条可能凑不满 10 条 —— 那比掺一条旧闻好，数量由 tools/money 补。
+   */
+  const HEADLINE_MAX_AGE_HOURS = 24;
+  const ageHours = (iso?: string): number | null => {
+    if (!iso) return null;
+    const t = Date.parse(iso);
+    return Number.isNaN(t) ? null : (Date.now() - t) / 3_600_000;
+  };
+  const freshEnough = (s: Scored): boolean => {
+    const h = ageHours(s.ev.items[0].publishedAt);
+    return h !== null && h <= HEADLINE_MAX_AGE_HOURS;
+  };
+
   const headlinePool = sorted
     .filter(
       (s) =>
@@ -668,9 +693,21 @@ export function allocate(scored: Scored[]): Allocation {
         s.evidence !== "rumor" &&
         !s.ev.items[0].repeat &&
         s.ev.items[0].source !== "github" &&
-        s.score >= HEADLINE_FLOOR,
+        s.score >= HEADLINE_FLOOR &&
+        freshEnough(s),
     )
     .sort((a, b) => headlinePriority(b) - headlinePriority(a));
+
+  /** 分数够、来源够，只是不够新 —— 单独计数，用来解释「今天头条为什么不满 10 条」 */
+  const stale = sorted.filter(
+    (s) =>
+      s.onTopic &&
+      s.evidence !== "rumor" &&
+      !s.ev.items[0].repeat &&
+      s.ev.items[0].source !== "github" &&
+      s.score >= HEADLINE_FLOOR &&
+      !freshEnough(s),
+  ).length;
 
   /**
    * 标题可识别的「软性内容」：案例、教程、观点、清单。
@@ -847,7 +884,8 @@ export function allocate(scored: Scored[]): Allocation {
         s.evidence === "rumor" &&
         s.heat >= 4 &&
         !s.ev.items[0].repeat &&
-        s.ev.items[0].source !== "github",
+        s.ev.items[0].source !== "github" &&
+        freshEnough(s),
     )
     .sort((a, b) => b.heat - a.heat || b.score - a.score);
   let rumorTaken = 0;
@@ -926,7 +964,8 @@ export function allocate(scored: Scored[]): Allocation {
   const headlineShort = shortfall.find((x) => x.key === "headline");
   if (headlineShort) {
     console.warn(
-      `[allocate] 头条未满席 ${headlineShort.got}/${headlineShort.want}；候选池 ${headlinePool.length} 条，已用 ${headline.length}`,
+      `[allocate] 头条未满席 ${headlineShort.got}/${headlineShort.want}；候选池 ${headlinePool.length} 条，` +
+        `因超过 ${HEADLINE_MAX_AGE_HOURS}h 被挡 ${stale} 条，已用 ${headline.length}`,
     );
   }
 
@@ -935,5 +974,6 @@ export function allocate(scored: Scored[]): Allocation {
     dropped: scored.length - used.size,
     shortfall,
     offTopic,
+    stale,
   };
 }

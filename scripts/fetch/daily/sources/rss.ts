@@ -83,6 +83,9 @@ export async function collectRss(sources: RssSource[] = dailyConfig.rss): Promis
       const entries = src.maxItems ? all.slice(0, src.maxItems) : all;
       let kept = 0;
       let relevant = 0;
+      // 单源可覆盖窗口：周更通讯在 30h 里几乎恒为 0 条，放宽后由头条 24h 闸门兜住时效
+      const winHours = src.lookbackHours ?? (src.firstHand ? dailyConfig.firstHandLookbackHours : dailyConfig.lookbackHours);
+      const sinceThis = windowStartIso(winHours);
       for (const e of entries) {
         const item = makeItem({
           source: "rss",
@@ -94,7 +97,7 @@ export async function collectRss(sources: RssSource[] = dailyConfig.rss): Promis
           categoryText: e.summary,
           raw: { feed: src.name, summary: e.summary },
         });
-        if (!withinWindow(item, src.firstHand ? sinceFirstHand : since)) continue;
+        if (!withinWindow(item, sinceThis)) continue;
         if (!isAiRelevant(`${e.title} ${e.summary}`)) continue;
         relevant++;
         if (seen.has(item.id)) continue;
@@ -104,7 +107,7 @@ export async function collectRss(sources: RssSource[] = dailyConfig.rss): Promis
       }
       notes.push(
         `${src.name} ${kept}/${all.length}${src.maxItems ? `（只看前 ${src.maxItems}）` : ""}${
-          src.firstHand ? `（${dailyConfig.firstHandLookbackHours}h 窗口）` : ""
+          winHours !== dailyConfig.lookbackHours ? `（${winHours}h 窗口）` : ""
         }（AI 相关 ${relevant}）`,
       );
     } catch (e) {

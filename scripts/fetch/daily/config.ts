@@ -25,6 +25,14 @@ export interface RssSource {
    */
   maxItems?: number;
   /**
+   * 覆盖回看窗口（小时）。
+   *
+   * 默认走 lookbackHours（30h），firstHand 走 firstHandLookbackHours（96h）。
+   * 周更的通讯（Interconnects 一周 1–2 篇）在 30h 窗口里几乎恒为 0 条，
+   * 需要单独放宽；放宽进来的条目 age 大，由头条的 24h 闸门自己挡。
+   */
+  lookbackHours?: number;
+  /**
    * 覆盖默认 UA。
    *
    * Reddit 对未声明身份的客户端直接 403，它要求 UA 里带平台与联系方式，
@@ -98,6 +106,9 @@ export const dailyConfig = {
     // 个人博客降到 0.7：他的 AI 分析值得看，但 feed 里混着大量自制小工具
     { name: "simon-willison", url: "https://simonwillison.net/tags/llms.atom", authority: 0.7 },
     { name: "latent-space", url: "https://www.latent.space/feed", authority: 0.85 },
+    // Nathan Lambert：模型发布的第一时间解读，开源生态的判断比媒体准。
+    // 周更，30h 窗口里恒为 0 条，单独放宽到 96h。
+    { name: "interconnects", url: "https://www.interconnects.ai/feed", authority: 0.9, lookbackHours: 96 },
 
     // 官方博客：一手材料
     { name: "openai-blog", url: "https://openai.com/news/rss.xml", firstHand: true },
