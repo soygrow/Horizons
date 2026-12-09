@@ -22,7 +22,7 @@
  * 用法：
  *   pnpm exec tsx scripts/fetch/daily/heads.ts --date=2026-12-07
  *   pnpm exec tsx scripts/fetch/daily/heads.ts --date=2026-12-07 --post
- *   …--wait=600   （推送前最多等 10 分钟页面就绪，等不到就不带链接）
+ *   …--wait=1200  （推送前最多等 20 分钟页面就绪，等不到就不带链接）
  *   DIGEST_WEBHOOK=https://open.feishu.cn/open-apis/bot/v2/hook/xxxx
  *
  * 数据来源：本地有 `content/digest/<date>.json` 就读它，否则读 D1 的
