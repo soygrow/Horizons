@@ -2059,9 +2059,9 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                     id="gh-listed-delist-dead"
                     type="button"
                     class="hidden whitespace-nowrap rounded-lg bg-danger-soft px-2.5 py-1.5 text-xs font-semibold text-danger transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
-                    title="把探到的 404 仓库一次性从当前榜单删除，然后重建站点"
+                    title="展开失效清单，逐个点开 GitHub 确认后再勾选下榜"
                   >
-                    下榜
+                    查看失效
                   </button>
                   <button
                     id="gh-listed-refresh"
@@ -2071,6 +2071,57 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   >
                     更新选中
                   </button>
+                </div>
+              </div>
+              <!-- 失效清单：探活只负责查，删不删由人点开 GitHub 确认后再勾选 -->
+              <div id="gh-probe-panel" class="hidden border-t border-border bg-danger-soft/20 px-4 py-3">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="text-xs font-semibold text-ink">
+                      探到失效仓库 <span id="gh-probe-count" class="text-danger"></span>
+                    </h3>
+                    <p class="mt-1 text-[11px] text-ink-muted">
+                      仓库名可点开 GitHub 亲自确认；确认后勾选，再点右侧「下榜选中」。
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button
+                      id="gh-probe-collapse"
+                      type="button"
+                      class="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs text-ink-secondary transition hover:text-ink"
+                    >
+                      收起
+                    </button>
+                    <button
+                      id="gh-probe-delist-picked"
+                      type="button"
+                      class="rounded-lg border border-danger bg-danger-soft px-3 py-1.5 text-xs font-semibold text-danger transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
+                      disabled
+                    >
+                      下榜选中
+                    </button>
+                  </div>
+                </div>
+                <div class="mt-2 max-h-64 overflow-auto rounded-lg border border-border bg-surface">
+                  <table class="w-full min-w-[520px] text-left text-xs">
+                    <thead class="sticky top-0 bg-surface-2/90 text-[11px] text-ink-muted backdrop-blur">
+                      <tr>
+                        <th class="w-9 px-3 py-2">
+                          <input
+                            id="gh-probe-pick-all"
+                            type="checkbox"
+                            class="h-3.5 w-3.5 accent-primary"
+                            aria-label="全选失效仓库"
+                          />
+                        </th>
+                        <th class="px-2 py-2 font-medium">仓库</th>
+                        <th class="px-2 py-2 font-medium">语言</th>
+                        <th class="px-2 py-2 text-right font-medium">星标</th>
+                        <th class="px-2 py-2 text-right font-medium">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="gh-probe-body" class="divide-y divide-border/60"></tbody>
+                  </table>
                 </div>
               </div>
               <div class="overflow-x-auto">

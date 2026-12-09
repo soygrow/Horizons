@@ -258,6 +258,8 @@ const state = {
   probing: false,
   /** 探活进度文案，渲染到工具条 */
   probeNote: "",
+  /** 失效清单里被勾选的仓库，决定「下榜选中」删哪些 */
+  probePicked: new Set<string>(),
 };
 
 /* -------------------------------- 小工具 -------------------------------- */
@@ -770,6 +772,7 @@ function renderListed(data: ListedResp): void {
     pager.innerHTML = "";
     syncListedHead();
     syncProbeButtons();
+    renderProbePanel();
     return;
   }
 
@@ -858,6 +861,7 @@ function renderListed(data: ListedResp): void {
 
   syncListedHead();
   syncProbeButtons();
+  renderProbePanel();
 }
 
 /* --------------------------------- 加载 --------------------------------- */
@@ -890,18 +894,77 @@ function probeNote(text: string): void {
   $("gh-listed-probe-note").textContent = text;
 }
 
-/** 工具栏按钮的可用状态（探活中禁用、有死链才露出批量下榜） */
+/** 当前榜单里探到 404 的行（按名次顺序） */
+function deadRows(): ListedRepo[] {
+  return (state.listed?.items ?? []).filter((r) => state.probe.get(r.fullName)?.dead);
+}
+
+/**
+ * 失效清单面板：探活之后先把 404 的仓库列出来，仓库名直接链到 GitHub，
+ * 由人自己点开确认，勾选后才下榜 —— 不再用一个 confirm 弹窗把整批删掉。
+ */
+function renderProbePanel(): void {
+  const panel = $("gh-probe-panel");
+  const body = $("gh-probe-body");
+  const rows = deadRows();
+
+  /* 勾选只保留清单里还在的：下榜后刷新，被删掉的 key 不该继续算选中 */
+  const alive = new Set(rows.map((r) => r.fullName));
+  for (const n of [...state.probePicked]) if (!alive.has(n)) state.probePicked.delete(n);
+
+  if (!rows.length) {
+    panel.classList.add("hidden");
+    body.innerHTML = "";
+    return;
+  }
+
+  panel.classList.remove("hidden");
+  $("gh-probe-count").textContent = `${rows.length} 个`;
+
+  body.innerHTML = rows
+    .map((r) => {
+      const picked = state.probePicked.has(r.fullName);
+      return `<tr class="border-t border-border/60">
+        <td class="w-9 px-3 py-2">
+          <input type="checkbox" data-probe-pick="${esc(r.fullName)}" ${picked ? "checked" : ""} class="h-3.5 w-3.5 accent-primary" aria-label="选中 ${esc(r.fullName)}" />
+        </td>
+        <td class="px-2 py-2">
+          <a href="https://github.com/${esc(r.fullName)}" target="_blank" rel="noopener noreferrer" class="font-medium text-primary hover:underline" title="在新标签打开 GitHub，确认是否真的 404">${esc(r.fullName)}</a>
+        </td>
+        <td class="px-2 py-2 text-ink-muted">${r.language ? esc(r.language) : "—"}</td>
+        <td class="px-2 py-2 text-right tabular-nums">${fmtNum(r.stars)}</td>
+        <td class="px-2 py-2 text-right">
+          <button type="button" data-gh-delist="${esc(r.fullName)}" class="text-[11px] font-medium text-danger hover:underline">下榜</button>
+        </td>
+      </tr>`;
+    })
+    .join("");
+
+  syncProbePickState();
+}
+
+/** 只更新「下榜选中」按钮与全选态；勾选时不重绘清单，免得复选框丢焦点 */
+function syncProbePickState(): void {
+  const rows = deadRows();
+  const picked = state.probePicked.size;
+  const btn = $("gh-probe-delist-picked") as HTMLButtonElement;
+  btn.disabled = picked === 0;
+  btn.textContent = picked ? `下榜选中 ${picked} 个` : "下榜选中";
+  const all = $("gh-probe-pick-all") as HTMLInputElement;
+  all.checked = picked > 0 && picked === rows.length;
+  all.indeterminate = picked > 0 && picked < rows.length;
+}
+
+/** 工具栏按钮的可用状态（探活中禁用、有死链才露出「查看失效」） */
 function syncProbeButtons(): void {
-  const deadNames = (state.listed?.items ?? [])
-    .filter((r) => state.probe.get(r.fullName)?.dead)
-    .map((r) => r.fullName);
   const probeBtn = $("gh-listed-probe") as HTMLButtonElement;
   probeBtn.disabled = state.probing;
   probeBtn.textContent = state.probing ? "探活中…" : "一键探活";
-  const bulk = $("gh-listed-delist-dead");
-  if (deadNames.length) {
+  const dead = deadRows().length;
+  const bulk = $("gh-listed-delist-dead") as HTMLButtonElement;
+  if (dead) {
     bulk.classList.remove("hidden");
-    bulk.textContent = `下榜 ${deadNames.length} 个已 404`;
+    bulk.textContent = `查看 ${dead} 个失效`;
   } else {
     bulk.classList.add("hidden");
   }
@@ -924,7 +987,9 @@ async function probeAll(): Promise<void> {
 
   state.probing = true;
   state.probe.clear();
+  state.probePicked.clear();
   if (state.listed) renderListed(state.listed);
+  renderProbePanel();
   syncProbeButtons();
 
   const batches: string[][] = [];
@@ -983,18 +1048,27 @@ async function probeAll(): Promise<void> {
       : `完成：${items.length} 个 · 404 ${dead} 个${renamed ? ` · 改名 ${renamed} 个` : ""}`,
   );
   if (state.listed) renderListed(state.listed);
+  renderProbePanel();
   syncProbeButtons();
 }
 
-/** 下榜：单个或批量，删完重新拉榜单 */
-async function delist(names: string[]): Promise<void> {
+/**
+ * 下榜：单个或批量，删完重新拉榜单。
+ *
+ * `ask` 默认 true —— 表格行里的「下榜」是一个误触就能删库的动作，值得再确认一次。
+ * 失效清单面板里调用时传 false：那个面板本身已经列了名字、也点开 GitHub 看过，
+ * 再弹一次窗只是多一道手续。
+ */
+async function delist(names: string[], ask = true): Promise<void> {
   if (!names.length) return;
-  const preview = names.slice(0, 8).join("\n");
-  const more = names.length > 8 ? `\n… 另外 ${names.length - 8} 个` : "";
-  const ok = window.confirm(
-    `确认把这 ${names.length} 个仓库从当前榜单删除？\n\n${preview}${more}\n\n删完会触发一次站点重建。`,
-  );
-  if (!ok) return;
+  if (ask) {
+    const preview = names.slice(0, 8).join("\n");
+    const more = names.length > 8 ? `\n… 另外 ${names.length - 8} 个` : "";
+    const ok = window.confirm(
+      `确认把这 ${names.length} 个仓库从当前榜单删除？\n\n${preview}${more}\n\n删完会触发一次站点重建。`,
+    );
+    if (!ok) return;
+  }
   try {
     const res = await apiPost<{ ok: boolean; removed: number; rebuild: boolean }>("/github/delist", {
       items: names,
@@ -1363,11 +1437,42 @@ function bind(): void {
     void probeAll();
   });
 
+  /* 工具条按钮只负责把清单亮出来，删不删由面板里勾选决定 */
   $("gh-listed-delist-dead").addEventListener("click", () => {
-    const names = (state.listed?.items ?? [])
-      .filter((r) => state.probe.get(r.fullName)?.dead)
-      .map((r) => r.fullName);
-    void delist(names);
+    renderProbePanel();
+    $("gh-probe-panel").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  $("gh-probe-collapse").addEventListener("click", () => {
+    $("gh-probe-panel").classList.add("hidden");
+  });
+
+  /* 勾选：只动集合，不整表重绘，避免点一下复选框就丢焦点 */
+  $("gh-probe-body").addEventListener("change", (event) => {
+    const box = (event.target as HTMLElement).closest<HTMLInputElement>("[data-probe-pick]");
+    if (!box?.dataset.probePick) return;
+    if (box.checked) state.probePicked.add(box.dataset.probePick);
+    else state.probePicked.delete(box.dataset.probePick);
+    syncProbePickState();
+  });
+
+  /* 清单里单行下榜：面板已经是确认界面，不再弹窗 */
+  $("gh-probe-body").addEventListener("click", (event) => {
+    const btn = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-gh-delist]");
+    if (btn?.dataset.ghDelist) void delist([btn.dataset.ghDelist], false);
+  });
+
+  $("gh-probe-pick-all").addEventListener("change", (event) => {
+    const on = (event.target as HTMLInputElement).checked;
+    state.probePicked.clear();
+    if (on) for (const r of deadRows()) state.probePicked.add(r.fullName);
+    renderProbePanel();
+  });
+
+  $("gh-probe-delist-picked").addEventListener("click", () => {
+    const names = [...state.probePicked];
+    if (!names.length) return;
+    void delist(names, false);
   });
 
   $("gh-listed-refresh").addEventListener("click", async () => {
