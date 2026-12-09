@@ -260,21 +260,35 @@ async function main() {
     const p = await probe(repo.fullName);
     if (!p.ok) {
       /*
-       * 403 立刻停整批：GitHub 对「无权读」只给 403，不会给 404，所以每个仓库都会
-       * 撞同一堵墙 —— 继续跑只会把 500 个请求白白打光，还看不出根因。
-       * 404 才是仓库被删/改名，跳过这一个继续。
+       * 403 分三种，处理方式不同：
+       *  · 限流（message 含 rate limit）：配额打光了，继续跑也是白跑，直接停；
+       *  · 第一个仓库就 403：几乎一定是凭据权限问题，整批都会撞同一堵墙，停下来讲清楚；
+       *  · 后面的单个仓库 403：GitHub 对个别被限制的仓库会单独给 403，
+       *    不该因此中断整批，跳过继续。
+       * 404 是仓库被删/改名，直接跳过。
        */
       if (p.status === 403) {
-        throw new Error(
-          `stargazers 接口返回 403（${p.message || "无 message"}）。\n` +
-            `当前凭据：${tokenFingerprint()}\n` +
-            `stargazers 要求凭据能读「任意公开仓库」，只能是：\n` +
-            `  · classic PAT：勾选 public_repo（ghp_ 前缀），最省事\n` +
-            `  · fine-grained PAT：Repository access 必须选 "All public repositories"，\n` +
-            `    Permissions → Repository permissions → Metadata: Read-only\n` +
-            `  · Actions 内置 GITHUB_TOKEN、GitHub App token（ghs_）都不行 —— 它们只对本仓库有效\n` +
-            `把可用的 token 存成 Secret STAR_BACKFILL_TOKEN 后重跑，已回填的仓库会自动跳过。`,
-        );
+        const msg = p.message ?? "";
+        if (/rate limit/i.test(msg)) {
+          throw new Error(
+            `触发 GitHub 限流（${msg}）。配额已耗尽，本次停在 ${done} 个，稍后重跑会接着做。`,
+          );
+        }
+        if (!done) {
+          throw new Error(
+            `stargazers 接口返回 403（${msg || "无 message"}）。\n` +
+              `当前凭据：${tokenFingerprint()}\n` +
+              `stargazers 要求凭据能读「任意公开仓库」，只能是：\n` +
+              `  · classic PAT：勾选 public_repo（ghp_ 前缀），最省事\n` +
+              `  · fine-grained PAT：Repository access 必须选 "All public repositories"，\n` +
+              `    Permissions → Repository permissions → Metadata: Read-only\n` +
+              `  · Actions 内置 GITHUB_TOKEN、GitHub App token（ghs_）都不行 —— 它们只对本仓库有效\n` +
+              `把可用的 token 存成 Secret STAR_BACKFILL_TOKEN 后重跑，已回填的仓库会自动跳过。`,
+          );
+        }
+        console.log(`[backfill] ${repo.fullName}：403 ${msg || ""}，跳过`);
+        failed++;
+        continue;
       }
       /* 失败不写 progress：否则 token 修好后这批仓库会被永久跳过，
          下次重跑就再也补不上。让它们留在待办里，把 token 修好重跑即可。 */

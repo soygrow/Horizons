@@ -72,30 +72,50 @@ jobs:
       - name: 自检凭据能不能读公开仓库
         env:
           PROBE_TOKEN: ${{ secrets.STAR_BACKFILL_TOKEN || secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_DEDICATED: ${{ secrets.STAR_BACKFILL_TOKEN != '' }}
         run: |
+          echo "专用 Secret STAR_BACKFILL_TOKEN 已配置：$HAS_DEDICATED"
           case "$PROBE_TOKEN" in
             github_pat_*) echo "凭据类型：fine-grained PAT（需要 Repository access = All public repositories）" ;;
             ghp_*)        echo "凭据类型：classic PAT（需要 public_repo scope）" ;;
-            ghs_*)        echo "凭据类型：GitHub App token —— 只能读安装范围内的仓库，读不了全榜，必然 403" ;;
+            ghs_*)        echo "凭据类型：GitHub App token —— 只能读安装范围内的仓库，读不了全榜" ;;
             "")           echo "::error::没有任何可用凭据"; exit 1 ;;
             *)            echo "凭据类型：未知前缀" ;;
           esac
-          # -L 必加：仓库改名/转移时 GitHub 回 301 + Location（如 facebook/react →
-          # /repositories/10270250/...），不跟随就会把 301 误判成「没权限」。
-          # 脚本里的 fetch 默认就会跟随重定向，只有这条 curl 需要显式加。
-          code=$(curl -sSL -o /tmp/probe.json -w '%{http_code}' \
-            -H "Authorization: Bearer $PROBE_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/facebook/react/stargazers?per_page=1")
-          echo "探测 facebook/react 的 stargazers：HTTP $code"
-          if [ "$code" != "200" ]; then
-            echo "::error::凭据读不了公开仓库的 stargazers，回填会整批 403。GitHub 返回："
+
+          # stargazers 现在强制认证（匿名一律 401），只能用自己的凭据探。
+          # 用多个公开仓库抽样，任一返 200 即可 —— 单个仓库可能改名/转移/被限制，
+          # 像 facebook/react 现在就是 404，拿它一个判定「凭据没权限」会误杀。
+          # -L 必加：仓库改名时 GitHub 回 301，不跟随会把 301 当成失败。
+          code=""
+          used=""
+          for r in nodejs/node microsoft/vscode github/docs torvalds/linux; do
+            code=$(curl -sSL -o /tmp/probe.json -w '%{http_code}' \
+              -H "Authorization: Bearer $PROBE_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$r/stargazers?per_page=1")
+            echo "探测 $r：HTTP $code"
+            if [ "$code" = "200" ]; then used="$r"; break; fi
+          done
+
+          if [ "$code" = "200" ]; then
+            echo "✓ 凭据可读公开仓库的 stargazers（$used）"
+            # classic PAT 会带 x-oauth-scopes；没有这个头基本可以断定不是 classic PAT
+            curl -sS -I -H "Authorization: Bearer $PROBE_TOKEN" https://api.github.com/user 2>/dev/null \
+              | grep -i '^x-oauth-scopes' || echo "（无 x-oauth-scopes 响应头，不是 classic PAT）"
+            exit 0
+          fi
+
+          if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+            echo "::error::凭据被 GitHub 拒绝（HTTP $code），回填会整批失败。返回："
             head -c 400 /tmp/probe.json; echo
+            echo "classic PAT 需要 public_repo；fine-grained PAT 需要 All public repositories + Metadata:Read"
             exit 1
           fi
-          # classic PAT 会带 x-oauth-scopes；没有这个头基本可以断定不是 classic PAT
-          curl -sS -I -H "Authorization: Bearer $PROBE_TOKEN" https://api.github.com/user 2>/dev/null \
-            | grep -i '^x-oauth-scopes' || echo "（无 x-oauth-scopes 响应头，不是 classic PAT）"
+
+          # 404/5xx 是探测目标自身的问题（改名、私有化、被限制），不是凭据问题。
+          # 不阻塞：让回填脚本按榜单真实 fullName 逐个跑，单个失败会被跳过并留待下次。
+          echo "::warning::探测目标都未返 200（最后 HTTP $code），无法确认权限；仍继续回填"
 
       - name: 回填 90 天真实星标
         env:
