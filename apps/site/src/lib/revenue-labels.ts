@@ -9,10 +9,10 @@ import { formatCount } from "./format";
  * 列顺序与 RevenueBoard 的表头、RevenueRow 的行内容严格一一对应。
  */
 export const GRID_SCALE =
-  "md:grid md:grid-cols-[2.25rem_9.5rem_minmax(9rem,1fr)_6.5rem_4.5rem_7rem_5.5rem_4.5rem_5rem_5.5rem]";
+  "md:grid md:grid-cols-[2.5rem_10.5rem_minmax(8rem,1fr)_7.5rem_4.5rem_7rem_5rem_4.5rem_5rem_5.5rem]";
 /** 增长榜比规模榜多「增长信号」「增速」两列，少「近 3 个月信号」「档位」「付费方式」三列 */
 export const GRID_GROWTH =
-  "md:grid md:grid-cols-[2.25rem_9.5rem_minmax(9rem,1fr)_6.5rem_4.5rem_4.5rem_4rem_4.5rem_5.5rem_6rem]";
+  "md:grid md:grid-cols-[2.5rem_10.5rem_minmax(8rem,1fr)_7.5rem_4.5rem_4.5rem_4rem_4.5rem_5.5rem_6rem]";
 
 const MODEL_LABELS: Record<string, string> = {
   subscription: "订阅",

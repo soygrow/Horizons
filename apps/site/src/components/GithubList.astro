@@ -5,6 +5,12 @@ import RepoListHead from "./RepoListHead.astro";
 import Pagination from "./Pagination.astro";
 import { fillRank } from "../lib/row-html";
 import { categoryLabel } from "../lib/labels";
+import {
+  TABLE_EMPTY,
+  TABLE_EMPTY_HINT,
+  TABLE_EMPTY_TITLE,
+  TABLE_META,
+} from "../lib/table-styles";
 import { repoRows, repoFilters } from "../lib/dataset";
 import type { RepoRow } from "../lib/types";
 
@@ -91,8 +97,8 @@ const sorts = [
 </div>
 
 <div class="mt-6 flex items-center justify-between">
-  <span class="text-sm text-ink-muted" id="list-meta">
-    显示 {rows.length} 项，共 {totalItems} 项 / {totalPages} 页
+  <span class={TABLE_META} id="list-meta">
+    共 {totalItems} 项 · 第 {page}/{totalPages} 页
   </span>
   <div class="flex items-center gap-1" id="list-sorts">
     {sorts.map((s) => (
@@ -118,8 +124,9 @@ const sorts = [
     <div id="list-rows">
       {rows.map((r) => <Fragment set:html={fillRank(r.h, r.rank)} />)}
     </div>
-    <div id="list-empty" class="hidden px-4 py-16 text-center">
-      <p class="text-sm text-ink-muted">没有符合条件的项目</p>
+    <div id="list-empty" class:list={["hidden", TABLE_EMPTY]}>
+      <p class={TABLE_EMPTY_TITLE}>没有符合条件的项目</p>
+      <p class={TABLE_EMPTY_HINT}>换个关键词，或清空上方的筛选条件。</p>
     </div>
   </div>
 </div>

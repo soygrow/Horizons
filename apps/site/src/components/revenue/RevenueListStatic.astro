@@ -15,6 +15,15 @@ import Pagination from "../Pagination.astro";
 import { categoryLabel } from "../../lib/labels";
 import { GRID_GROWTH, GRID_SCALE } from "../../lib/revenue-labels";
 import { PAGE_SIZE } from "../../lib/dataset";
+import {
+  HEAD_LEFT,
+  HEAD_RIGHT,
+  TABLE_EMPTY,
+  TABLE_EMPTY_HINT,
+  TABLE_EMPTY_TITLE,
+  TABLE_HEAD_DESKTOP,
+  TABLE_META,
+} from "../../lib/table-styles";
 import type { RevenueIndex, RevenueRow } from "../../lib/types";
 
 interface Props {
@@ -65,9 +74,9 @@ const sel =
 ---
 
 {scale.length === 0 && growth.length === 0 ? (
-  <div class="mt-10 rounded-xl border border-border bg-surface px-6 py-16 text-center">
+  <div class="mt-10 rounded-2xl border border-border bg-surface px-6 py-16 text-center">
     <p class="text-sm font-medium text-ink">榜单正在生成</p>
-    <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+    <p class="mx-auto mt-2 max-w-md text-xs leading-relaxed text-ink-muted">
       这一期还没有发布。稍后再来看看，或者先看看
       <a href="/tools" class="text-primary underline underline-offset-2">AI 工具榜</a>。
     </p>
@@ -178,59 +187,46 @@ const sel =
         </button>
       </div>
 
-      <p class="mt-4 text-sm text-ink-muted" id="list-meta">
-        显示 {first.length} 项，共 {scale.length} 项 / {totalPages} 页
+      <p class:list={[TABLE_META, "mt-4"]} id="list-meta">
+        共 {scale.length} 项 · 第 {page}/{totalPages} 页
       </p>
 
-      <div class="mt-3 overflow-x-auto rounded-xl border border-border bg-surface">
+      <div class="mt-3 overflow-x-auto rounded-2xl border border-border bg-surface">
         <div class="md:min-w-[1120px]">
           {/* 桌面列头：两份，切换榜单时整块换掉。列宽模板必须与行同源 */}
-          <div
-            data-head="scale"
-            class:list={[
-              "hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid md:px-5",
-              GRID_SCALE,
-            ]}
-          >
-            <span class="text-center">序号</span>
-            <span>工具</span>
-            <span>描述</span>
-            <span>标签</span>
-            <span class="text-center">收入信号</span>
-            <span class="whitespace-nowrap text-center">近 3 个月收入信号</span>
-            <span class="text-center">档位</span>
-            <span class="text-center">月访问量</span>
-            <span class="text-center">付费方式</span>
-            <span class="text-center">收款渠道</span>
+          <div data-head="scale" class:list={[TABLE_HEAD_DESKTOP, GRID_SCALE]}>
+            <span class:list={["truncate", HEAD_LEFT]}>#</span>
+            <span class:list={["truncate", HEAD_LEFT]}>工具</span>
+            <span class:list={["truncate", HEAD_LEFT]}>描述</span>
+            <span class:list={["truncate", HEAD_LEFT]}>标签</span>
+            <span class:list={["truncate", HEAD_RIGHT]}>收入信号</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>近 3 个月收入信号</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>档位</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>月访问量</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>付费方式</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>收款渠道</span>
           </div>
 
-          <div
-            data-head="growth"
-            class:list={[
-              "hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:px-5 md:grid",
-              GRID_GROWTH,
-            ]}
-            hidden
-          >
-            <span class="text-center">序号</span>
-            <span>工具</span>
-            <span>描述</span>
-            <span>标签</span>
-            <span class="text-center">收入信号</span>
-            <span class="text-center">增长信号</span>
-            <span class="text-center">增速</span>
-            <span class="text-center">月访问量</span>
-            <span class="text-center">规模榜名次</span>
-            <span class="text-center">收款渠道</span>
+          <div data-head="growth" class:list={[TABLE_HEAD_DESKTOP, GRID_GROWTH]} hidden>
+            <span class:list={["truncate", HEAD_LEFT]}>#</span>
+            <span class:list={["truncate", HEAD_LEFT]}>工具</span>
+            <span class:list={["truncate", HEAD_LEFT]}>描述</span>
+            <span class:list={["truncate", HEAD_LEFT]}>标签</span>
+            <span class:list={["truncate", HEAD_RIGHT]}>收入信号</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>增长信号</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>增速</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>月访问量</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>规模榜名次</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>收款渠道</span>
           </div>
 
           <div id="list-rows">
             {first.map((r) => <Fragment set:html={r.h} />)}
           </div>
 
-          <div id="list-empty" class="hidden px-6 py-20 text-center">
-            <p class="text-sm font-medium text-ink">没有符合条件的站</p>
-            <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
+          <div id="list-empty" class:list={["hidden", TABLE_EMPTY]}>
+            <p class={TABLE_EMPTY_TITLE}>没有符合条件的站</p>
+            <p class={TABLE_EMPTY_HINT}>
               放宽一下筛选条件，或者
               <button type="button" data-reset class="text-primary underline underline-offset-2">
                 清空筛选

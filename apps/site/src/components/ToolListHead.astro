@@ -1,29 +1,33 @@
 ---
-/** 列宽：描述列吃剩余空间，右侧 5 个指标列推到最右（与 ToolListRow 必须一致） */
-export const TOOL_GRID =
-  "grid-cols-[1.5rem_9.5rem_minmax(0,1fr)_6rem_5.5rem_4.5rem_4.5rem_5rem_4.5rem_5rem]";
+/**
+ * 工具榜表头：10 列，列宽与 lib/row-html.ts 的 TOOL_GRID 同源。
+ * 对齐规则：文本列左、数值列右 —— 表头必须和行里同一种对齐，否则一眼就看得出错版。
+ */
+import { TOOL_GRID } from "../lib/row-html";
+import { HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
 
-const cols: string[] = [
-  "#",
-  "名称",
-  "描述",
-  "流量趋势",
-  "分类",
-  "月访问量",
-  "环比增长",
-  "自然搜索量",
-  "全球排名",
-  "上线时间",
+export { TOOL_GRID };
+
+const cols = [
+  { label: "#", align: HEAD_LEFT },
+  { label: "名称", align: HEAD_LEFT },
+  { label: "描述", align: HEAD_LEFT },
+  { label: "流量趋势", align: HEAD_LEFT },
+  { label: "分类", align: HEAD_LEFT },
+  { label: "月访问量", align: HEAD_RIGHT },
+  { label: "环比增长", align: HEAD_RIGHT },
+  { label: "自然搜索量", align: HEAD_RIGHT },
+  { label: "全球排名", align: HEAD_RIGHT },
+  { label: "上线", align: HEAD_RIGHT },
 ];
 ---
 
-<div
-  class:list={[
-    "grid gap-3 border-b-2 border-border bg-surface-2 px-4 py-3 text-[13px] font-semibold text-ink-secondary sm:px-5",
-    TOOL_GRID,
-  ]}
->
-  {cols.map((c, i) => (
-    <span class:list={["whitespace-nowrap", i === 2 ? "text-left" : "text-center"]}>{c}</span>
-  ))}
+<div class:list={[TABLE_HEAD, TOOL_GRID]}>
+  {
+    cols.map((c) => (
+      <span class:list={["truncate whitespace-nowrap", c.align]} title={c.label}>
+        {c.label}
+      </span>
+    ))
+  }
 </div>

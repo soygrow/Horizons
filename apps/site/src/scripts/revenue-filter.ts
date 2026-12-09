@@ -192,7 +192,7 @@ export function initRevenueFilter(): void {
 
     rowsBox.innerHTML = slice.map((r) => r.h).join("");
     if (empty) empty.classList.toggle("hidden", slice.length > 0);
-    meta.textContent = `显示 ${slice.length} 项，共 ${filtered.length} 项 / ${total} 页`;
+    meta.textContent = `共 ${filtered.length} 项 · 第 ${page}/${total} 页`;
     pager.innerHTML = pagerHtml(page, total);
   }
 

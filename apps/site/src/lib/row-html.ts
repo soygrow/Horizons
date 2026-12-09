@@ -18,13 +18,31 @@ import { gradeTone, priceText, priceTone } from "./model-score";
 import { formatRate } from "./repo";
 import { vendorIconUrl } from "./vendor-logos";
 import { GRID_GROWTH, GRID_SCALE } from "./revenue-labels";
+import {
+  CELL_DATE,
+  CELL_NUM,
+  CELL_STRONG,
+  CELL_TEXT,
+  CHART_CELL,
+  CHIP,
+  RANK,
+  RANK_TOP,
+  TABLE_ROW,
+  TABLE_ROW_DESKTOP,
+  TABLE_ROW_MOBILE,
+  TONE_DOWN,
+  TONE_FLAT,
+  TONE_UP,
+} from "./table-styles";
 import type { ModelRow, RepoRow, RevenueRow, ToolRow, TrendRow } from "./types";
 
 /** 排名占位符：筛选后序号会变，由渲染方调用 fillRank 填入 */
 export const RANK_TOKEN = "%R%";
 
+/* 不补零：补零只是为了窄列里对齐，而列宽固定 + 等宽数字已经解决了对齐，
+   补零反而让「01」看起来像编号而不是名次（其余四个榜也都不补）。 */
 export const fillRank = (html: string, n: number) =>
-  html.replace(RANK_TOKEN, String(n).padStart(2, "0"));
+  html.replace(RANK_TOKEN, String(n));
 
 const esc = (s: unknown) =>
   String(s ?? "")
@@ -33,11 +51,15 @@ const esc = (s: unknown) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-/** 必须与 components/ToolListHead.astro 的 TOOL_GRID 一致 */
+/*
+ * 列宽模板（各榜列数不同，但第一列统一 2.5rem，数值列统一收窄到能放下最长值）。
+ * 表头从 ToolListHead / RepoListHead / TrendListHead / ModelListHead 里 import，不许各写一份。
+ */
+/** 名次 · 名称 · 描述 · 趋势 · 分类 · 访问量 · 环比 · 自然搜索 · 全球排名 · 上线 */
 export const TOOL_GRID =
-  "grid-cols-[1.5rem_9.5rem_minmax(0,1fr)_6rem_5.5rem_4.5rem_4.5rem_5rem_4.5rem_5rem]";
+  "grid-cols-[2.5rem_9.5rem_minmax(0,1fr)_5.5rem_5.5rem_4.5rem_4.5rem_4.5rem_4.5rem_5rem]";
 
-/** 必须与 components/RepoListHead.astro 的 REPO_GRID 一致 */
+/** 名次 · 项目 · 得分 · 星标趋势 · 星标 · 周均增速 · 语言 · 用途 · 最后提交 · 许可 */
 export const REPO_GRID =
   "grid-cols-[2.5rem_minmax(0,2.4fr)_5.5rem_6.5rem_5rem_4.5rem_4.5rem_9rem_4.5rem_5rem]";
 
@@ -45,13 +67,13 @@ export const REPO_GRID =
 export const REPO_HOME_GRID =
   "grid-cols-[1.75rem_minmax(0,1fr)_4.25rem] lg:grid-cols-[2.25rem_minmax(0,1fr)_8rem_4.75rem_4.25rem_5.75rem]";
 
-/** 必须与 components/TrendListHead.astro 的 TREND_GRID 一致 */
+/** 名次 · 关键词 · 类别 · 状态 · 增长 · 可信度 · 为什么 · 机会 · 得分 · 更新 */
 export const TREND_GRID =
-  "grid-cols-[2.25rem_minmax(0,1.9fr)_5.5rem_5.5rem_6.5rem_4.5rem_minmax(0,1.7fr)_6.5rem_5.5rem_4.75rem]";
+  "grid-cols-[2.5rem_minmax(0,1.9fr)_5.5rem_5.5rem_6.5rem_4.5rem_minmax(0,1.7fr)_5.5rem_5.5rem_4.75rem]";
 
-/** 必须与 components/ModelListHead.astro 的 MODEL_GRID 一致 */
+/** 名次 · 模型 · 模态 · 类型 · 上下文 · 最大输出 · 输入 · 输出 · 缓存 · 性价比 · 得分 */
 export const MODEL_GRID =
-  "grid-cols-[2.25rem_minmax(0,2.4fr)_4.5rem_4rem_4.75rem_4.75rem_4.25rem_4.25rem_4.25rem_5.25rem_5.5rem]";
+  "grid-cols-[2.5rem_minmax(0,2.4fr)_4.5rem_4rem_4.5rem_4.5rem_4rem_4rem_4rem_4.75rem_5.25rem]";
 
 const ICON_PALETTE = [
   "bg-indigo-500/20 text-indigo-300",
@@ -74,8 +96,8 @@ export function iconHtml(
   name: string,
   size: "md" | "lg" = "md",
 ): string {
-  const cls = size === "lg" ? "h-14 w-14 text-xl" : "h-10 w-10 text-base";
-  const px = size === "lg" ? 56 : 40;
+  const cls = size === "lg" ? "h-14 w-14 text-xl" : "h-9 w-9 text-[13px]";
+  const px = size === "lg" ? 56 : 36;
   const initial = esc((name || domain).charAt(0).toUpperCase());
   const color = ICON_PALETTE[hash(domain) % ICON_PALETTE.length];
   return (
@@ -90,10 +112,10 @@ export function iconHtml(
      * 现在首字母永远在，图片只负责盖在上面（加载成功才淡入），
      * 因此任何网络状况下都不会出现没有任何内容的方框。
      */
-    `<span class="${cls} flex items-center justify-center rounded-xl font-semibold ${color}">${initial}</span>` +
+    `<span class="${cls} flex items-center justify-center rounded-lg font-semibold ${color}">${initial}</span>` +
     `<img src="/api/icon/${esc(domain)}" alt="${esc(name)} icon" ` +
     `width="${px}" height="${px}" loading="lazy" decoding="async" ` +
-    `class="absolute inset-0 ${cls} rounded-xl border border-border bg-surface object-contain p-1 opacity-0 transition-opacity duration-200" ` +
+    `class="absolute inset-0 ${cls} rounded-lg border border-border bg-surface object-contain p-1 opacity-0 transition-opacity duration-200" ` +
     `onload="this.style.opacity='1'" onerror="this.remove()">` +
     `</span>`
   );
@@ -137,9 +159,12 @@ export function sparklineSvg(
 ): string {
   const mid = height / 2;
   if (!points || points.length < 2) {
+    /* 无采样点时画一条淡基线，而不是虚线：
+       一列全是虚线看起来像「组件坏了」，淡基线读作「还没有曲线」。
+       opacity 太低（0.18）在白底上几乎看不见，整列会读成渲染失败，因此提到 0.35。 */
     return (
       `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="text-ink-muted" aria-label="趋势待积累">` +
-      `<line x1="0" y1="${mid}" x2="${width}" y2="${mid}" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity="0.4" />` +
+      `<line x1="0" y1="${mid}" x2="${width}" y2="${mid}" stroke="currentColor" stroke-width="1" opacity="0.35" />` +
       `</svg>`
     );
   }
@@ -168,15 +193,33 @@ export function sparklineSvg(
   );
 }
 
+/**
+ * 标签列：只显示 1 个，其余收进「+N」，完整清单挂在 title 上。
+ *
+ * 一行里竖着堆 2–3 个标签会把行高撑到 80px 以上，同一张表里行高参差，
+ * 表格左边缘看起来就是锯齿。信息没有丢，只是折叠到悬停里。
+ */
+export function chipCell(labels: string[], max = 1): string {
+  const list = labels.filter((l) => !!l);
+  if (list.length === 0) return `<span class="text-[11px] text-ink-muted">—</span>`;
+  const shown = list.slice(0, Math.max(1, max));
+  const rest = list.length - shown.length;
+  return (
+    `<div class="flex min-w-0 items-center gap-1" title="${esc(list.join(" · "))}">` +
+    shown
+      .map((l) => `<span class="${CHIP}"><span class="min-w-0 truncate">${esc(l)}</span></span>`)
+      .join("") +
+    (rest > 0
+      ? `<span class="shrink-0 text-[11px] tabular-nums text-ink-muted">+${rest}</span>`
+      : "") +
+    `</div>`
+  );
+}
+
 /* ------------------------------ AI 工具榜行 ------------------------------ */
 
 export function toolRowHtml(t: ToolRow): string {
-  const momCls =
-    t.mom === null
-      ? "text-ink-muted"
-      : t.mom >= 0
-        ? "text-accent"
-        : "text-rose-400";
+  const momCls = t.mom === null ? TONE_FLAT : t.mom >= 0 ? TONE_UP : TONE_DOWN;
   const momText = formatMom(t.mom);
   const momHint =
     t.mom === null ? "上月无数据，无法计算环比" : momDetailHint(t.mom);
@@ -210,59 +253,54 @@ export function toolRowHtml(t: ToolRow): string {
       ? (t.launchedAt ?? "").slice(0, 7)
       : formatDateShort(t.launchedAt);
 
+  const rankCell =
+    t.tier === "watch"
+      ? `<span class="whitespace-nowrap rounded border border-border px-1 py-0.5 text-[10px] font-normal text-ink-muted" title="月访问不足 1 万或环比下滑，进入观察区，不占主榜名次">待验证</span>`
+      : `<span class="${RANK}">${RANK_TOKEN}</span>`;
+
   return (
     `<a href="/tools/${esc(t.domain)}" target="_blank" rel="noopener noreferrer" ` +
-    `class="group grid items-center gap-3 border-b border-border px-4 py-3 transition hover:bg-surface-2 sm:px-5 ${TOOL_GRID}">` +
-    `<span class="text-center text-sm font-semibold text-ink-muted tabular-nums">${
-      t.tier === "watch"
-        ? `<span class="whitespace-nowrap rounded border border-border px-1 py-0.5 text-[10px] font-normal text-ink-muted" title="月访问不足 1 万或环比下滑，进入观察区，不占主榜名次">待验证</span>`
-        : RANK_TOKEN
-    }</span>` +
+    `class="${TABLE_ROW} ${TOOL_GRID}">` +
+    rankCell +
     `<div class="flex min-w-0 items-center justify-start gap-2.5">` +
     iconHtml(t.domain, t.name) +
     `<div class="min-w-0">` +
     `<div class="flex items-center gap-1.5"><h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(t.name)}</h3></div>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted">${esc(t.domain)}</p>` +
     `</div></div>` +
-    `<p class="line-clamp-2 text-left text-sm leading-snug text-ink-secondary">${esc(t.desc)}</p>` +
-    `<div class="flex justify-center">${sparklineSvg(t.spark, 88, 28)}</div>` +
-    `<div class="flex flex-col items-center gap-1">` +
-    t.cats
-      .slice(0, 2)
-      .map(
-        (c) =>
-          `<span class="whitespace-nowrap rounded-md border border-border px-1.5 py-0.5 text-[11px] text-ink-secondary">${esc(categoryLabel(c))}</span>`,
-      )
-      .join("") +
-    `</div>` +
-    `<div class="text-center text-sm text-ink-secondary tabular-nums">${t.visits !== null ? formatCount(t.visits) : "—"}</div>` +
-    `<div${momTitle} class="text-center text-sm tabular-nums ${momCls}">${momText}</div>` +
-    `<div class="text-center text-sm text-ink-secondary tabular-nums">${t.organic !== null ? formatCount(t.organic) : "—"}</div>` +
-    `<div${rankTitle} class="text-center text-sm text-ink-secondary tabular-nums">${rankText}</div>` +
-    `<div${launchTitle} class="whitespace-nowrap text-center text-sm text-ink-secondary tabular-nums">${launchText}${
+    `<p class="${CELL_TEXT}" title="${esc(t.desc)}">${esc(t.desc)}</p>` +
+    `<div class="${CHART_CELL}">${sparklineSvg(t.spark, 72, 24)}</div>` +
+    chipCell(t.cats.map((c) => categoryLabel(c))) +
+    `<span class="${CELL_NUM}">${t.visits !== null ? formatCount(t.visits) : "—"}</span>` +
+    `<span${momTitle} class="${CELL_NUM} ${momCls}">${momText}</span>` +
+    `<span class="${CELL_NUM}">${t.organic !== null ? formatCount(t.organic) : "—"}</span>` +
+    `<span${rankTitle} class="${CELL_NUM}">${rankText}</span>` +
+    `<span${launchTitle} class="${CELL_DATE}">${launchText}${
       launchKnown && t.launchedEstimated
         ? `<span class="ml-0.5 text-ink-muted">*</span>`
         : ""
-    }</div>` +
+    }</span>` +
     `</a>`
   );
 }
 
 /* ------------------------------ GitHub 榜行 ------------------------------ */
 
+/* 等级色走 token（success / primary / warning），不用固定的 emerald-500：
+   原始色号在深色主题下不跟随，会出现「比背景还暗」的徽标。 */
 const GRADE_TONE: Record<string, string> = {
-  S: "border-emerald-500/40 bg-emerald-500/10 text-emerald-500",
+  S: "border-success/40 bg-success/10 text-success",
   A: "border-primary/40 bg-primary/10 text-primary",
-  B: "border-amber-500/40 bg-amber-500/10 text-amber-500",
+  B: "border-warning/40 bg-warning/10 text-warning",
   C: "border-border bg-surface-2 text-ink-muted",
 };
 
 export function repoRowHtml(r: RepoRow): string {
   const diffCls =
     r.diff === "低"
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+      ? "border-success/30 bg-success/10 text-success"
       : r.diff === "高"
-        ? "border-amber-500/30 bg-amber-500/10 text-amber-500"
+        ? "border-warning/30 bg-warning/10 text-warning"
         : "border-border bg-surface-2 text-ink-secondary";
 
   // 列口径：周均新增星标；上线不足一周的项目回落到日均，并带上单位免得读成百分比
@@ -272,12 +310,7 @@ export function repoRowHtml(r: RepoRow): string {
       : r.d !== null
         ? { v: r.d, unit: "天" }
         : null;
-  const g30Cls =
-    rate === null
-      ? "text-ink-muted"
-      : rate.v >= 0
-        ? "text-emerald-500"
-        : "text-rose-400";
+  const g30Cls = rate === null ? TONE_FLAT : rate.v >= 0 ? TONE_UP : TONE_DOWN;
   const g30Text =
     rate === null
       ? "—"
@@ -292,8 +325,8 @@ export function repoRowHtml(r: RepoRow): string {
 
   const licenseCls = r.license
     ? r.permissive
-      ? "text-emerald-500"
-      : "text-amber-500"
+      ? "text-success"
+      : "text-warning"
     : "text-ink-muted";
 
   const scoreBar = Math.min(100, Math.max(4, r.score));
@@ -304,51 +337,42 @@ export function repoRowHtml(r: RepoRow): string {
     r.dv === null
       ? ""
       : r.dv <= 3
-        ? `<span class="shrink-0 rounded-full border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-400" title="它自己已经是完成度很高的成品，照抄只能做出一模一样的东西">已是成品</span>`
+        ? `<span class="shrink-0 rounded-full border border-danger/30 bg-danger/10 px-1.5 py-0.5 text-[10px] text-danger" title="它自己已经是完成度很高的成品，照抄只能做出一模一样的东西">已是成品</span>`
         : r.dv >= 8
-          ? `<span class="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500" title="它是原材料，可以嵌进完全不同的产品里">可塑性强</span>`
+          ? `<span class="shrink-0 rounded-full border border-success/30 bg-success/10 px-1.5 py-0.5 text-[10px] text-success" title="它是原材料，可以嵌进完全不同的产品里">可塑性强</span>`
           : "";
 
   return (
     `<a href="/github/${esc(r.owner)}/${esc(r.repo)}" target="_blank" rel="noopener noreferrer" ` +
-    `class="group grid items-center gap-3 border-b border-border px-4 py-3 transition hover:bg-surface-2 sm:px-5 ${REPO_GRID}">` +
-    `<span class="text-sm font-semibold text-ink-muted tabular-nums">${RANK_TOKEN}</span>` +
-    `<div class="flex min-w-0 items-start gap-2.5">` +
+    `class="${TABLE_ROW} ${REPO_GRID}">` +
+    `<span class="${RANK}">${RANK_TOKEN}</span>` +
+    `<div class="flex min-w-0 items-center gap-2.5">` +
     (r.avatar
-      ? `<img src="${esc(r.avatar)}" alt="" loading="lazy" decoding="async" class="mt-0.5 h-7 w-7 shrink-0 rounded-md border border-border bg-surface-2 object-cover" />`
-      : `<span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 text-[10px] font-semibold text-ink-muted">${esc((r.owner || "?").charAt(0).toUpperCase())}</span>`) +
+      ? `<img src="${esc(r.avatar)}" alt="" loading="lazy" decoding="async" class="h-7 w-7 shrink-0 rounded-md border border-border bg-surface-2 object-cover" />`
+      : `<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 text-[10px] font-semibold text-ink-muted">${esc((r.owner || "?").charAt(0).toUpperCase())}</span>`) +
     `<div class="min-w-0">` +
     `<div class="flex items-center gap-2">` +
     `<h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(r.fullName)}</h3>` +
     dvTag +
     `<span class="shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] ${diffCls}">${esc(r.diff)}</span>` +
     `</div>` +
-    `<p class="mt-0.5 line-clamp-2 text-xs leading-snug text-ink-secondary">${esc(r.intro)}</p>` +
+    `<p class="mt-0.5 truncate text-xs text-ink-secondary" title="${esc(r.intro)}">${esc(r.intro)}</p>` +
     `</div></div>` +
-    `<div class="text-center">` +
-    `<div class="flex items-baseline justify-center gap-1">` +
+    `<div class="text-right">` +
+    `<div class="flex items-baseline justify-end gap-1">` +
     `<span class="text-sm font-bold tabular-nums text-ink">${r.score.toFixed(1)}</span>` +
     `<span class="rounded border px-1 text-[10px] font-semibold ${GRADE_TONE[r.grade] ?? GRADE_TONE.C}">${esc(r.grade)}</span>` +
     `</div>` +
-    `<div class="mx-auto mt-1 h-1 w-14 overflow-hidden rounded-full bg-surface-2">` +
+    `<div class="ml-auto mt-1 h-1 w-14 overflow-hidden rounded-full bg-surface-2">` +
     `<div class="h-full rounded-full bg-primary" style="width:${scoreBar}%"></div>` +
     `</div></div>` +
-    `<div class="flex justify-center">${sparklineSvg(r.spark, 88, 26)}</div>` +
-    `<div class="text-center text-sm text-ink-secondary tabular-nums">${formatCount(r.stars)}</div>` +
-    `<div class="text-center text-sm tabular-nums ${g30Cls}"${rate ? ` title="平均每${rate.unit}新增 ${formatRate(rate.v)} 颗星标（全周期均值）"` : ""}>${g30Text}</div>` +
-    `<div class="truncate text-center text-xs text-ink-secondary">${r.lang ? esc(r.lang) : "—"}</div>` +
-    (r.cats.length
-      ? `<div class="grid grid-cols-2 gap-1">` +
-        r.cats
-          .map(
-            (c) =>
-              `<span title="${esc(categoryLabel(c))}" class="truncate rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-center text-[10px] leading-4 text-ink-secondary">${esc(categoryLabel(c))}</span>`,
-          )
-          .join("") +
-        `</div>`
-      : `<span class="block text-center text-xs text-ink-secondary">—</span>`) +
-    `<div title="距项目最后一次提交（GitHub push）的天数" class="text-center text-xs text-ink-muted">${days}</div>` +
-    `<div class="truncate text-center text-xs ${licenseCls}">${r.license ? esc(r.license) : "—"}</div>` +
+    `<div class="${CHART_CELL}">${sparklineSvg(r.spark, 88, 26)}</div>` +
+    `<span class="${CELL_NUM}">${formatCount(r.stars)}</span>` +
+    `<span class="${CELL_NUM} ${g30Cls}"${rate ? ` title="平均每${rate.unit}新增 ${formatRate(rate.v)} 颗星标（全周期均值）"` : ""}>${g30Text}</span>` +
+    `<span class="truncate text-[13px] text-ink-secondary">${r.lang ? esc(r.lang) : "—"}</span>` +
+    chipCell(r.cats.map((c) => categoryLabel(c))) +
+    `<span title="距项目最后一次提交（GitHub push）的天数" class="${CELL_NUM}">${days}</span>` +
+    `<span class="truncate text-[13px] ${licenseCls}">${r.license ? esc(r.license) : "—"}</span>` +
     `</a>`
   );
 }
@@ -358,8 +382,8 @@ export function repoRowHtml(r: RepoRow): string {
 export function trendRowHtml(t: TrendRow): string {
   return (
     `<a href="/trends/${esc(t.slug)}" ` +
-    `class="group grid items-center gap-3 border-b border-border px-4 py-3 transition hover:bg-surface-2 sm:px-5 ${TREND_GRID}">` +
-    `<span class="text-sm font-semibold tabular-nums text-ink-muted">${t.rank > 0 ? t.rank : "—"}</span>` +
+    `class="${TABLE_ROW} ${TREND_GRID}">` +
+    `<span class="${RANK}">${t.rank > 0 ? t.rank : "—"}</span>` +
     `<div class="min-w-0">` +
     `<h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(t.normalizedName)}</h3>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted"><span class="font-mono">${esc(t.keyword)}</span>` +
@@ -367,34 +391,31 @@ export function trendRowHtml(t: TrendRow): string {
       ? `<span class="ml-2">首次发现 ${t.seenDays} 天</span>`
       : "") +
     `</p></div>` +
-    `<span class="truncate text-xs text-ink-secondary" title="${esc(t.catLabel)}">${esc(t.catLabel)}</span>` +
+    `<span class="truncate text-[13px] text-ink-secondary" title="${esc(t.catLabel)}">${esc(t.catLabel)}</span>` +
     `<div class="min-w-0">` +
     `<span title="${esc(t.statusHint)}" class="inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${t.statusCls}">` +
     `<span class="h-1.5 w-1.5 rounded-full ${t.statusDot}"></span>${esc(t.statusLabel)}</span>` +
     `</div>` +
     `<div class="flex flex-col items-start gap-0.5">` +
-    sparklineSvg(t.spark, 84, 22) +
+    sparklineSvg(t.spark, 80, 20) +
     `<span class="text-[11px] tabular-nums ${t.growthCls}">${esc(t.growthText)}` +
     `<span class="ml-1 text-ink-muted">基线 ${esc(t.baselineText)}</span></span>` +
     `</div>` +
     `<span title="${esc(t.confHint)}" class="inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${t.confCls}">${esc(t.confLabel)}</span>` +
-    `<p class="line-clamp-2 text-xs leading-snug text-ink-secondary">${esc(t.why)}</p>` +
-    `<div class="flex flex-wrap gap-1">` +
-    t.oppTypes
-      .map(
-        (o) =>
-          `<span class="rounded-md border px-1.5 py-0.5 text-[10px] leading-4 ${o.cls}">${esc(o.label)}</span>`,
-      )
-      .join("") +
-    `<span class="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[10px] leading-4 text-ink-muted">${t.oppCount} 个方向</span>` +
+    `<p class="${CELL_TEXT}" title="${esc(t.why)}">${esc(t.why)}</p>` +
+    `<div class="flex min-w-0 items-center gap-1" title="${esc(t.oppTypes.map((o) => o.label).join(" · ") || "暂无方向")}">` +
+    (t.oppTypes.length
+      ? `<span class="rounded-md border px-1.5 py-0.5 text-[10px] leading-4 ${t.oppTypes[0].cls}"><span class="whitespace-nowrap">${esc(t.oppTypes[0].label)}</span></span>`
+      : "") +
+    `<span class="shrink-0 whitespace-nowrap rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[10px] leading-4 tabular-nums text-ink-muted">${t.oppCount} 个方向</span>` +
     `</div>` +
-    `<div class="flex flex-col items-center gap-0.5 text-[11px] tabular-nums">` +
+    `<div class="flex flex-col items-end gap-0.5 text-[11px] tabular-nums">` +
     (t.scored
       ? `<span class="text-sm font-semibold text-ink">${t.overall.toFixed(1)}</span>` +
         `<span class="text-ink-muted">T ${t.tv} · O ${t.op}</span>`
       : `<span class="text-ink-muted" title="采样点不足 14 个，暂不评分">数据不足</span>`) +
     `</div>` +
-    `<span class="text-center text-[11px] tabular-nums text-ink-muted">${esc(t.updatedShort)}</span>` +
+    `<span class="${CELL_DATE} text-[11px]">${esc(t.updatedShort)}</span>` +
     `</a>`
   );
 }
@@ -403,7 +424,7 @@ export function trendRowHtml(t: TrendRow): string {
 
 export function modelRowHtml(m: ModelRow): string {
   const openCls = m.open
-    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+    ? "border-success/30 bg-success/10 text-success"
     : "border-border bg-surface-2 text-ink-muted";
   const openText = m.open ? "开源" : "闭源";
   const scoreBar = Math.min(100, Math.max(4, m.score));
@@ -413,36 +434,34 @@ export function modelRowHtml(m: ModelRow): string {
     : m.license === "Proprietary"
       ? "闭源授权"
       : m.license;
-  const rankCls = m.rank <= 3 ? "text-ink" : "text-ink-muted";
-
   return (
     `<a href="/models/${esc(m.slug)}" ` +
-    `class="group grid items-center gap-x-3 gap-y-1.5 border-b border-border px-4 py-3 transition hover:bg-surface-2 sm:px-5 ${MODEL_GRID}">` +
-    `<span class="text-sm font-semibold tabular-nums ${rankCls}">${m.rank}</span>` +
+    `class="${TABLE_ROW} ${MODEL_GRID}">` +
+    `<span class="${m.rank <= 3 ? RANK_TOP : RANK}">${m.rank}</span>` +
     `<div class="flex min-w-0 items-center gap-2.5">` +
     vendorLogoChip(m.provider) +
     `<div class="min-w-0">` +
     `<div class="flex items-center gap-1.5">` +
-    `<h3 class="min-w-0 truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(m.name)}</h3>` +
+    `<h3 class="min-w-0 truncate text-sm font-semibold text-ink group-hover:text-primary"${m.desc ? ` title="${esc(m.desc)}"` : ""}>${esc(m.name)}</h3>` +
     (m.hasFree
-      ? `<span title="${esc(m.freeTier ?? "提供免费变体")}" class="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1 py-px text-[10px] leading-4 text-emerald-500">免费层</span>`
+      ? `<span title="${esc(m.freeTier ?? "提供免费变体")}" class="shrink-0 rounded border border-success/30 bg-success/10 px-1 py-px text-[10px] leading-4 text-success">免费层</span>`
       : "") +
     `</div>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted">${esc(m.provider)}${licenseText ? ` · ${esc(licenseText)}` : ""}${m.releasedAt ? ` · ${esc(formatDateShort(m.releasedAt))}` : ""}</p>` +
     `</div></div>` +
-    `<span class="truncate text-xs text-ink-secondary">${esc(m.modalityLabel)}</span>` +
+    `<span class="truncate text-[13px] text-ink-secondary">${esc(m.modalityLabel)}</span>` +
     `<span class="inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${openCls}">${openText}</span>` +
-    `<span class="text-center text-sm tabular-nums text-ink-secondary">${esc(m.contextText)}</span>` +
-    `<span class="text-center text-sm tabular-nums text-ink-secondary">${esc(m.maxOutputText)}</span>` +
-    `<span class="text-center text-sm tabular-nums ${priceTone(m.priceIn)}">${esc(m.priceInText)}</span>` +
-    `<span class="text-center text-sm tabular-nums ${priceTone(m.priceOut)}">${esc(m.priceOutText)}</span>` +
-    `<span class="text-center text-sm tabular-nums text-ink-secondary">${esc(m.priceCached === null ? "—" : m.priceCachedText)}</span>` +
-    `<div class="flex flex-col items-center gap-1">` +
-    `<span class="text-sm font-semibold tabular-nums text-emerald-500">${m.value > 0 ? m.value : "—"}</span>` +
+    `<span class="${CELL_NUM}">${esc(m.contextText)}</span>` +
+    `<span class="${CELL_NUM}">${esc(m.maxOutputText)}</span>` +
+    `<span class="${CELL_NUM} ${priceTone(m.priceIn)}">${esc(m.priceInText)}</span>` +
+    `<span class="${CELL_NUM} ${priceTone(m.priceOut)}">${esc(m.priceOutText)}</span>` +
+    `<span class="${CELL_NUM}">${esc(m.priceCached === null ? "—" : m.priceCachedText)}</span>` +
+    `<div class="flex flex-col items-end gap-1">` +
+    `<span class="text-[13px] font-semibold tabular-nums text-success">${m.value > 0 ? m.value : "—"}</span>` +
     `<div class="h-1 w-12 overflow-hidden rounded-full bg-surface-2">` +
-    `<div class="h-full rounded-full bg-emerald-500/70" style="width:${m.value > 0 ? valueBar : 0}%"></div>` +
+    `<div class="h-full rounded-full bg-success/70" style="width:${m.value > 0 ? valueBar : 0}%"></div>` +
     `</div></div>` +
-    `<div class="flex flex-col items-center gap-0.5">` +
+    `<div class="flex flex-col items-end gap-0.5">` +
     `<div class="flex items-baseline gap-1">` +
     `<span class="text-sm font-bold tabular-nums text-ink">${m.score.toFixed(1)}</span>` +
     `<span class="rounded border px-1 text-[10px] font-semibold ${gradeTone[m.grade]}">${esc(m.grade)}</span>` +
@@ -451,8 +470,8 @@ export function modelRowHtml(m: ModelRow): string {
     `<div class="h-full rounded-full bg-primary" style="width:${scoreBar}%"></div>` +
     `</div></div>` +
     (m.desc
-      ? `<p class="col-span-full pl-[5.625rem] pr-2 text-[11.5px] leading-relaxed text-ink-muted line-clamp-2 transition group-hover:text-ink-secondary" title="${esc(m.desc)}">${esc(m.desc)}</p>`
-      : "") +
+      ? `<p class="col-span-full truncate pl-[5.625rem] pr-2 text-[11.5px] leading-[1.125rem] text-ink-muted transition group-hover:text-ink-secondary" title="${esc(m.desc)}">${esc(m.desc)}</p>`
+      : `<span class="col-span-full h-[1.125rem]" aria-hidden="true"></span>`) +
     `</a>`
   );
 }
@@ -551,73 +570,65 @@ export function revenueRowHtml(
   const href = `${basePath}/${esc(r.domain)}${query}`;
   const grid = board === "scale" ? GRID_SCALE : GRID_GROWTH;
 
-  const catChips = r.cats
-    .slice(0, 3)
-    .map(
-      (c) =>
-        `<span class="whitespace-nowrap rounded-md border border-border px-1.5 py-0.5 text-[11px] text-ink-secondary">${esc(c)}</span>`,
-    )
-    .join("");
-
-  const changeCls = r.change?.startsWith("+") ? "text-accent" : "text-ink-muted";
+  const changeCls = r.change?.startsWith("+") ? TONE_UP : TONE_FLAT;
   const growthCls =
-    (r.growthSignal ?? 0) > 0 ? "text-accent" : (r.growthSignal ?? 0) < 0 ? "text-danger" : "text-ink-muted";
-  const momCls = (r.mom ?? 0) > 0 ? "text-accent" : (r.mom ?? 0) < 0 ? "text-danger" : "text-ink-muted";
+    (r.growthSignal ?? 0) > 0 ? TONE_UP : (r.growthSignal ?? 0) < 0 ? TONE_DOWN : TONE_FLAT;
+  const momCls = (r.mom ?? 0) > 0 ? TONE_UP : (r.mom ?? 0) < 0 ? TONE_DOWN : TONE_FLAT;
 
+  /* 付费入口同样只留 1 个 + 「+N」：一列竖排两个标签会把行撑高。 */
   const modelChips =
     r.models.length > 0
-      ? r.models
-          .slice(0, 2)
-          .map(
-            (m) =>
-              `<span class="whitespace-nowrap rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-secondary">${esc(m)}</span>`,
-          )
-          .join("")
+      ? `<div class="flex min-w-0 items-center gap-1" title="${esc(r.models.join(" · "))}">` +
+        `<span class="whitespace-nowrap rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] leading-4 text-ink-secondary">${esc(r.models[0])}</span>` +
+        (r.models.length > 1
+          ? `<span class="shrink-0 text-[11px] tabular-nums text-ink-muted">+${r.models.length - 1}</span>`
+          : "") +
+        `</div>`
       : '<span class="whitespace-nowrap text-[11px] text-ink-muted">无付费入口</span>';
 
   const tail =
     board === "scale"
-      ? `<div class="flex flex-col items-center gap-1">${sparklineSvg(r.spark, 56, 18)}` +
+      ? `<div class="flex flex-col items-start gap-1">${sparklineSvg(r.spark, 56, 18)}` +
         (r.change ? `<span class="text-[11px] tabular-nums ${changeCls}">${esc(r.change)}</span>` : "") +
         `</div>` +
-        `<div class="flex flex-col items-center gap-0.5">` +
-        `<span class="text-sm font-medium text-ink-secondary">${esc(r.tier)}</span>` +
-        `<span class="whitespace-nowrap text-[11px] text-ink-muted tabular-nums">${esc(r.percentileText ?? "—")}</span>` +
+        `<div class="flex flex-col items-start gap-0.5">` +
+        `<span class="text-[13px] font-medium text-ink-secondary">${esc(r.tier)}</span>` +
+        `<span class="whitespace-nowrap text-[11px] tabular-nums text-ink-muted">${esc(r.percentileText ?? "—")}</span>` +
         `</div>` +
-        `<span class="text-center text-sm text-ink-secondary tabular-nums">${r.visits !== null ? formatCount(r.visits) : "—"}</span>` +
-        `<div class="flex min-w-0 flex-wrap justify-center gap-1">${modelChips}</div>` +
-        `<div class="flex min-w-0 justify-center">${payBadgeHtml(r.pay, r.checkout)}</div>`
-      : `<span class="text-center text-sm font-semibold tabular-nums ${growthCls}">${esc(r.growthText)}</span>` +
-        `<span class="text-center text-sm font-semibold tabular-nums ${momCls}">${esc(r.momText)}</span>` +
-        `<span class="text-center text-sm text-ink-secondary tabular-nums">${r.visits !== null ? formatCount(r.visits) : "—"}</span>` +
-        `<span class="text-center text-sm text-ink-secondary tabular-nums">${r.scaleRank ?? "—"}</span>` +
-        `<div class="flex min-w-0 justify-center">${payBadgeHtml(r.pay, r.checkout)}</div>`;
+        `<span class="${CELL_NUM}">${r.visits !== null ? formatCount(r.visits) : "—"}</span>` +
+        modelChips +
+        `<div class="flex min-w-0 justify-start">${payBadgeHtml(r.pay, r.checkout)}</div>`
+      : `<span class="${CELL_NUM} font-semibold ${growthCls}">${esc(r.growthText)}</span>` +
+        `<span class="${CELL_NUM} font-semibold ${momCls}">${esc(r.momText)}</span>` +
+        `<span class="${CELL_NUM}">${r.visits !== null ? formatCount(r.visits) : "—"}</span>` +
+        `<span class="${CELL_NUM}">${r.scaleRank ?? "—"}</span>` +
+        `<div class="flex min-w-0 justify-start">${payBadgeHtml(r.pay, r.checkout)}</div>`;
 
   const desktop =
-    `<a href="${href}" class="revenue-row group hidden items-center gap-3 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/50 md:grid md:px-5 ${grid}">` +
-    `<span class="text-center text-sm text-ink-muted tabular-nums">${r.rank}</span>` +
+    `<a href="${href}" class="revenue-row ${TABLE_ROW_DESKTOP} ${grid}">` +
+    `<span class="${RANK}">${r.rank}</span>` +
     `<div class="flex min-w-0 items-center gap-2.5">${iconHtml(r.domain, r.name)}` +
     `<div class="min-w-0">` +
     `<h3 class="truncate text-sm font-semibold leading-snug text-ink group-hover:text-primary">${esc(r.name)}</h3>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted">${esc(r.domain)}</p>` +
     `</div></div>` +
-    `<p class="line-clamp-2 text-sm leading-snug text-ink-secondary">${esc(r.desc || "—")}</p>` +
-    `<div class="flex min-w-0 flex-col items-start gap-1">${catChips}</div>` +
-    `<span class="text-center text-sm font-semibold text-ink tabular-nums">${formatCount(r.signal)}</span>` +
+    `<p class="${CELL_TEXT}" title="${esc(r.desc || "")}">${esc(r.desc || "—")}</p>` +
+    chipCell(r.cats) +
+    `<span class="${CELL_STRONG}">${formatCount(r.signal)}</span>` +
     tail +
     `</a>`;
 
   const mobile =
-    `<a href="${href}" class="revenue-row flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 md:hidden">` +
-    `<span class="w-6 shrink-0 text-center text-xs text-ink-muted tabular-nums">${r.rank}</span>` +
+    `<a href="${href}" class="revenue-row ${TABLE_ROW_MOBILE}">` +
+    `<span class="w-6 shrink-0 text-left text-xs font-semibold tabular-nums text-ink-muted">${r.rank}</span>` +
     iconHtml(r.domain, r.name) +
     `<div class="min-w-0 flex-1">` +
     `<h3 class="truncate text-sm font-semibold text-ink">${esc(r.name)}</h3>` +
     `<p class="truncate text-xs text-ink-muted">${esc(r.domain)}</p>` +
     `</div>` +
     `<div class="shrink-0 text-right">` +
-    `<div class="text-sm font-semibold text-ink tabular-nums">${board === "scale" ? formatCount(r.signal) : esc(r.growthText)}</div>` +
-    `<div class="text-[11px] tabular-nums ${board === "scale" ? "text-accent" : (r.mom ?? 0) < 0 ? "text-danger" : "text-accent"}">${board === "scale" ? esc(r.change ?? "") : esc(r.momText)}</div>` +
+    `<div class="text-sm font-semibold tabular-nums text-ink">${board === "scale" ? formatCount(r.signal) : esc(r.growthText)}</div>` +
+    `<div class="text-[11px] tabular-nums ${board === "scale" ? changeCls : momCls}">${board === "scale" ? esc(r.change ?? "") : esc(r.momText)}</div>` +
     `</div></a>`;
 
   return desktop + mobile;

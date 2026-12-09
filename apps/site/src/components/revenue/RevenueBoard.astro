@@ -13,6 +13,15 @@ import { toRevenueRow } from "../../lib/revenue-row";
 import Pagination from "../Pagination.astro";
 import { withParams } from "../../lib/revenue-query";
 import { GRID_SCALE, GRID_GROWTH } from "../../lib/revenue-labels";
+import {
+  HEAD_LEFT,
+  HEAD_RIGHT,
+  TABLE_EMPTY,
+  TABLE_EMPTY_HINT,
+  TABLE_EMPTY_TITLE,
+  TABLE_HEAD_DESKTOP,
+  TABLE_META,
+} from "../../lib/table-styles";
 import type { Board } from "../../lib/revenue-query";
 import type { RevenueItem } from "../../lib/revenue-db";
 
@@ -63,55 +72,50 @@ const params = Astro.url.searchParams;
     </a>
   </div>
 
-  {/* 计数文案与 AI 工具榜同格式，读者不用为两个榜单学两套写法 */}
-  <p class="mt-4 text-sm text-ink-muted" id="list-meta">
-    显示 {items.length} 项，共 {total} 项 / {pageCount} 页
+  {/* 计数文案与其余四个榜同一格式，读者不用为每个榜单学一套写法 */}
+  <p class:list={[TABLE_META, "mt-4"]} id="list-meta">
+    共 {total} 项 · 第 {page}/{pageCount} 页
   </p>
 
-  {/* 列变多之后 1280 以下会挤，给表格一个最小宽度并允许横向滚动（与 AI 工具榜同做法） */}
-  <div class="mt-3 overflow-x-auto rounded-xl border border-border bg-surface">
+  {/* 列变多之后 1280 以下会挤，给表格一个最小宽度并允许横向滚动（与其余四个榜同做法） */}
+  <div class="mt-3 overflow-x-auto rounded-2xl border border-border bg-surface">
     <div class="md:min-w-[1120px]">
       {/* 桌面列头：列数、列宽、留白都与行完全一致；移动端每行自带字段，不需要表头 */}
-      <div
-        class:list={[
-          "hidden items-center gap-3 border-b border-border px-4 py-2.5 text-xs font-medium text-ink-muted md:grid md:px-5",
-          isGrowth ? GRID_GROWTH : GRID_SCALE,
-        ]}
-      >
-        <span class="text-center">序号</span>
-        <span>工具</span>
-        <span>描述</span>
-        <span>标签</span>
-        <span class="text-center">收入信号</span>
+      <div class:list={[TABLE_HEAD_DESKTOP, isGrowth ? GRID_GROWTH : GRID_SCALE]}>
+        <span class:list={["truncate", HEAD_LEFT]}>#</span>
+        <span class:list={["truncate", HEAD_LEFT]}>工具</span>
+        <span class:list={["truncate", HEAD_LEFT]}>描述</span>
+        <span class:list={["truncate", HEAD_LEFT]}>标签</span>
+        <span class:list={["truncate", HEAD_RIGHT]}>收入信号</span>
         {isGrowth ? (
           <>
-            <span class="text-center">增长信号</span>
-            <span class="text-center">增速</span>
-            <span class="text-center">月访问量</span>
-            <span class="text-center">规模榜名次</span>
-            <span class="text-center">收款渠道</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>增长信号</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>增速</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>月访问量</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>规模榜名次</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>收款渠道</span>
           </>
         ) : (
           <>
-            <span class="whitespace-nowrap text-center">近 3 个月收入信号</span>
-            <span class="text-center">档位</span>
-            <span class="text-center">月访问量</span>
-            <span class="text-center">付费方式</span>
-            <span class="text-center">收款渠道</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>近 3 个月收入信号</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>档位</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_RIGHT]}>月访问量</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>付费方式</span>
+            <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>收款渠道</span>
           </>
         )}
       </div>
 
       {items.length === 0 ? (
-        <div class="px-6 py-20 text-center">
-          <p class="text-sm font-medium text-ink">没有符合条件的站</p>
-          <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
+        <div class={TABLE_EMPTY}>
+          <p class={TABLE_EMPTY_TITLE}>没有符合条件的站</p>
+          <p class={TABLE_EMPTY_HINT}>
             放宽一下筛选条件，或者
             <a href={basePath + query} class="text-primary underline underline-offset-2">清空筛选</a>。
           </p>
         </div>
       ) : (
-        <div class="divide-y divide-border">
+        <>
           {items.map((item) => (
             <Fragment
               set:html={toRevenueRow(
@@ -123,7 +127,7 @@ const params = Astro.url.searchParams;
               ).h}
             />
           ))}
-        </div>
+        </>
       )}
     </div>
   </div>

@@ -10,6 +10,12 @@ import ModelListHead from "../../components/ModelListHead.astro";
 import { modelRows, modelFilters, PAGE_SIZE } from "../../lib/dataset";
 import { formatDateShort } from "../../lib/format";
 import { priceText } from "../../lib/model-score";
+import {
+  TABLE_EMPTY,
+  TABLE_EMPTY_HINT,
+  TABLE_EMPTY_TITLE,
+  TABLE_META,
+} from "../../lib/table-styles";
 
 const openCount = modelRows.filter((r) => r.open).length;
 const closedCount = modelRows.length - openCount;
@@ -217,8 +223,8 @@ const description =
     </div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-      <span id="models-meta" class="text-xs text-ink-muted">
-        共 {modelRows.length} 个模型 · 按综合得分排序
+      <span id="models-meta" class={TABLE_META}>
+        共 {modelRows.length} 项 · 第 1/{Math.max(1, Math.ceil(modelRows.length / PAGE_SIZE))} 页
       </span>
       <div class="flex flex-wrap items-center gap-1">
         <a href="#" data-sort="score" class="rounded-full bg-primary px-3 py-1 text-xs font-medium text-white">
@@ -240,14 +246,15 @@ const description =
 
     <!-- 列表：首屏静态渲染第 1 页，浏览器接管后按筛选条件重绘 -->
     <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-surface">
-      <div class="min-w-[1232px]">
+      <div class="min-w-[1200px]">
         <ModelListHead />
         <div id="models-rows">
           {firstPage.map((r) => <Fragment set:html={r.h} />)}
         </div>
-        <div id="models-empty" class="hidden px-4 py-16 text-center">
-          <p class="text-sm text-ink-muted">没有匹配的模型，换个筛选条件试试。</p>
-          <a href="/models" data-reset class="mt-2 inline-block text-xs text-primary hover:underline">
+        <div id="models-empty" class:list={["hidden", TABLE_EMPTY]}>
+          <p class={TABLE_EMPTY_TITLE}>没有匹配的模型</p>
+          <p class={TABLE_EMPTY_HINT}>换个筛选条件试试。</p>
+          <a href="/models" data-reset class="mt-3 inline-block text-xs text-primary hover:underline">
             重置筛选
           </a>
         </div>

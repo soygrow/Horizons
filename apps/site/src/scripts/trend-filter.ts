@@ -95,7 +95,6 @@ export function initTrendsFilter() {
     const status = p.get("status") || "all";
     const conf = p.get("conf") || "all";
     const sort = p.get("sort") || "overall";
-    const filtered = Boolean(q) || cat !== "All" || status !== "all" || conf !== "all";
 
     if (search && document.activeElement !== search) search.value = p.get("q") || "";
     // "All" / "all" / 缺省都视为「全部」
@@ -133,9 +132,7 @@ export function initTrendsFilter() {
     // 名次已随行 HTML 内联（全站名次），翻页 / 筛选都不重排编号
     rowsBox.innerHTML = slice.map((r) => r.h).join("");
     empty?.classList.toggle("hidden", slice.length > 0);
-    meta.textContent = filtered
-      ? `筛选结果 ${list.length} 个 · 第 ${page} / ${total} 页`
-      : `共 ${list.length} 个关键词 · 第 ${page} / ${total} 页`;
+    meta.textContent = `共 ${list.length} 项 · 第 ${page}/${total} 页`;
     pager.innerHTML = pagerHtml(page, total);
   }
 

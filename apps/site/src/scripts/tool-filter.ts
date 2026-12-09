@@ -174,7 +174,8 @@ export function initToolsFilter() {
     rowsBox.innerHTML = slice.map((r) => r.h.replace("%R%", pad(r.rank))).join("");
 
     if (empty) empty.classList.toggle("hidden", slice.length > 0);
-    meta.textContent = `显示 ${slice.length} 项，共 ${filtered.length} 项 / ${total} 页`;
+    /* 计数文案全站同一句：共 N 项 · 第 P/T 页（五个榜单都一样，别写第三种） */
+    meta.textContent = `共 ${filtered.length} 项 · 第 ${page}/${total} 页`;
     pager.innerHTML = pagerHtml(page, total);
 
     // 让「刷新后保持状态」，同时不改动首屏 URL 之外的东西

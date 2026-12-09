@@ -101,13 +101,6 @@ export function initModelsFilter() {
     const price = p.get("price") || "all";
     const free = p.get("free") || "all";
     const sort = p.get("sort") || "score";
-    const filtered =
-      Boolean(q) ||
-      mod !== "All" ||
-      type !== "all" ||
-      prov !== "All" ||
-      price !== "all" ||
-      free !== "all";
 
     if (search && document.activeElement !== search) search.value = p.get("q") || "";
     const norm = (v: string | null | undefined) => (!v || v === "All" ? "all" : v);
@@ -165,9 +158,7 @@ export function initModelsFilter() {
 
     rowsBox.innerHTML = slice.map((r) => r.h).join("");
     empty?.classList.toggle("hidden", slice.length > 0);
-    meta.textContent = filtered
-      ? `筛选结果 ${list.length} 个 · 第 ${page} / ${total} 页`
-      : `共 ${list.length} 个模型 · 第 ${page} / ${total} 页`;
+    meta.textContent = `共 ${list.length} 项 · 第 ${page}/${total} 页`;
     pager.innerHTML = pagerHtml(page, total);
   }
 

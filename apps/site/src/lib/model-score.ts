@@ -40,11 +40,13 @@ export function priceText(v: number | null): string {
   return `$${Math.round(v)}`;
 }
 
+/* 用 token 而不是 emerald-500 / amber-500：原始色号不跟随深色主题，
+   深色下会和背景糊在一起。 */
 export function priceTone(v: number | null): string {
   if (v === null) return "text-ink-muted";
-  if (v <= 0.5) return "text-emerald-500";
+  if (v <= 0.5) return "text-success";
   if (v <= 3) return "text-ink";
-  return "text-amber-500";
+  return "text-warning";
 }
 
 export function gradeOf(score: number): "S" | "A" | "B" | "C" {
@@ -112,8 +114,8 @@ export function monthlyCost(priceIn: number | null, priceOut: number | null): nu
 }
 
 export const gradeTone: Record<string, string> = {
-  S: "border-emerald-500/40 bg-emerald-500/10 text-emerald-500",
+  S: "border-success/40 bg-success/10 text-success",
   A: "border-primary/40 bg-primary/10 text-primary",
-  B: "border-amber-500/40 bg-amber-500/10 text-amber-500",
+  B: "border-warning/40 bg-warning/10 text-warning",
   C: "border-border bg-surface-2 text-ink-muted",
 };

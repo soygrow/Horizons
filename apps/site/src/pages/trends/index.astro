@@ -10,6 +10,12 @@ import FilterGroup from "../../components/FilterGroup.astro";
 import TrendListHead from "../../components/TrendListHead.astro";
 import { trendRows, trendFilters, PAGE_SIZE } from "../../lib/dataset";
 import { formatDateShort } from "../../lib/format";
+import {
+  TABLE_EMPTY,
+  TABLE_EMPTY_HINT,
+  TABLE_EMPTY_TITLE,
+  TABLE_META,
+} from "../../lib/table-styles";
 
 const countOf = (key: "status" | "confidence", value: string) =>
   trendRows.filter((r) => r[key] === value).length;
@@ -107,8 +113,8 @@ const description =
     </div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-      <span id="trends-meta" class="text-sm text-ink-muted">
-        共 {trendRows.length} 个关键词 · 按综合得分排序
+      <span id="trends-meta" class={TABLE_META}>
+        共 {trendRows.length} 项 · 第 1/{Math.max(1, Math.ceil(trendRows.length / PAGE_SIZE))} 页
       </span>
       <div class="flex items-center gap-1">
         <a href="#" data-sort="overall" class="rounded-full bg-primary px-3 py-1 text-xs font-medium text-white">
@@ -152,9 +158,10 @@ const description =
         <div id="trends-rows">
           {firstPage.map((r) => <Fragment set:html={r.h} />)}
         </div>
-        <div id="trends-empty" class="hidden px-4 py-16 text-center">
-          <p class="text-sm text-ink-muted">没有匹配的关键词，换个筛选条件试试。</p>
-          <a href="/trends" data-reset class="mt-2 inline-block text-xs text-primary hover:underline">
+        <div id="trends-empty" class:list={["hidden", TABLE_EMPTY]}>
+          <p class={TABLE_EMPTY_TITLE}>没有匹配的关键词</p>
+          <p class={TABLE_EMPTY_HINT}>换个筛选条件试试。</p>
+          <a href="/trends" data-reset class="mt-3 inline-block text-xs text-primary hover:underline">
             重置筛选
           </a>
         </div>
