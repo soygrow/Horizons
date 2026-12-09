@@ -72,14 +72,16 @@ function esc(s: string): string {
 /**
  * 折线 + 面积 + 每点热区。
  *
- * viewBox 宽 300 与卡片实际宽度同量级（右栏约 320px），缩放系数接近 1，
- * 图里 10px 的字渲染出来还是 10px，不会像 640 宽那样被压成 5px。
+ * 横轴用 viewBox 的 0–100 当百分比（`preserveAspectRatio="none"` 横向拉满容器），
+ * 纵轴按 108 的设计高度写坐标，实际高度由 CSS `clamp()` 决定。这样容器从 360px 到
+ * 1200px 宽，线宽与圆点尺寸都不变——此前的 300×96 viewBox 是等比缩放的，
+ * 卡片越宽，「10px」的月份就被拉得越大，满宽时能到 20px 以上，整块看着就散了。
+ *
+ * 月份和圆点因此不放进 SVG（横向拉伸会变形成椭圆/长条），改成 HTML 覆盖层按百分比定位。
  */
-function chart(points: SignalPoint[]): string {
-  const W = 300;
-  const H = 96;
-  const PAD = { top: 16, right: 10, bottom: 18, left: 10 };
-  const innerW = W - PAD.left - PAD.right;
+export function chart(points: SignalPoint[]): string {
+  const H = 108;
+  const PAD = { top: 12, right: 3, bottom: 12, left: 3 };
   const innerH = H - PAD.top - PAD.bottom;
 
   const values = points.map((p) => p.signal);
@@ -89,58 +91,64 @@ function chart(points: SignalPoint[]): string {
   /*
    * y 轴按区间缩放，不从 0 起。
    *
-   * 卡片宽 300px、只有 3 个点，若从 0 起，Suno 这种 11.9M → 12.1M → 12.3M
-   * 会画成一条贴顶的直线（变化 3%，肉眼为零），图就白画了；绝对量级已经由
-   * 顶部那行大字给出，这里的职责只有「往上走还是往下走」。
-   * 为避免缩放造成误读，曲线下方固定标注「纵轴按区间缩放」。
+   * 只有 3 个点时若从 0 起，Suno 这种 11.9M → 12.1M → 12.3M 会画成一条贴顶的
+   * 直线（变化 3%，肉眼为零），图就白画了；绝对量级已经由上方大字给出，
+   * 这里的职责只有「往上走还是往下走」。为避免误读，曲线下方固定标注「纵轴按区间缩放」。
    */
   const span = max - min;
   const pad = span > 0 ? span * 0.25 : Math.max(max * 0.08, 1);
   const top = max + pad;
   const bottom = Math.max(0, min - pad);
 
-  const x = (i: number) =>
-    PAD.left + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
-  const y = (v: number) => PAD.top + (1 - (v - bottom) / (top - bottom)) * innerH;
-  const baseY = PAD.top + innerH;
+  const n = points.length;
+  const xAt = (i: number) =>
+    PAD.left + (n === 1 ? 0.5 : i / (n - 1)) * (100 - PAD.left - PAD.right);
+  const yAt = (v: number) => PAD.top + (1 - (v - bottom) / (top - bottom)) * innerH;
 
   const line = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(p.signal).toFixed(1)}`)
+    .map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(2)},${yAt(p.signal).toFixed(1)}`)
     .join(" ");
-  const area = `${line} L${x(points.length - 1).toFixed(1)},${baseY} L${x(0).toFixed(1)},${baseY} Z`;
+  const baseY = (PAD.top + innerH).toFixed(1);
+  const area = `${line} L${xAt(n - 1).toFixed(2)},${baseY} L${xAt(0).toFixed(2)},${baseY} Z`;
 
+  // 热区按「半个段宽」往两边扩，鼠标不用精确命中 7px 的圆点
+  const reach = n > 1 ? (100 - PAD.left - PAD.right) / (n - 1) / 2 : 50;
   const dots = points
     .map((p, i) => {
-      const cx = x(i);
-      const cy = y(p.signal);
-      // 热区按「半个段宽」往两边扩，鼠标不用精确命中 3.5px 的圆点
-      const half = points.length > 1 ? innerW / (points.length - 1) / 2 : innerW / 2;
-      const left = Math.max(PAD.left, cx - half);
-      const right = Math.min(W - PAD.right, cx + half);
-      return `
-        <rect x="${left.toFixed(1)}" y="${PAD.top}" width="${Math.max(1, right - left).toFixed(1)}" height="${innerH}"
-              fill="transparent" data-rs-hit="${i}" />
-        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5" fill="currentColor"
-                pointer-events="none" data-rs-dot="${i}" />
-        <text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="${
-          i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"
-        }" font-size="10" class="fill-current text-ink-muted" opacity="0.75"
-              pointer-events="none">${esc(monthLabel(p.asOf))}</text>`;
+      const cx = xAt(i);
+      // 圆点是 HTML 覆盖层，纵坐标用百分比：图高随断点变化（见下面的 clamp），
+      // 写死像素就会和曲线错位
+      const cy = (yAt(p.signal) / H) * 100;
+      const left = Math.max(0, cx - reach);
+      const right = Math.min(100, cx + reach);
+      return `<span class="absolute inset-y-0" style="left:${left.toFixed(2)}%;width:${Math.max(
+        0.5,
+        right - left,
+      ).toFixed(2)}%" data-rs-hit="${i}"></span>
+        <span class="pointer-events-none absolute h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-surface-2 transition-[width,height] duration-100"
+              style="left:${cx.toFixed(2)}%;top:${cy.toFixed(2)}%" data-rs-dot="${i}"></span>`;
     })
     .join("");
 
   /*
-   * 折线/面积/圆点/文字全部 pointer-events="none"，只有那几条透明 rect 收事件：
+   * 折线/面积/圆点全部 pointer-events="none"，只有透明热区收事件：
    * 否则鼠标落在 area 填充上时 target 是 path，closest('[data-rs-hit]') 直接落空，
-   * 悬停看着有反应（光标移上去没变化）却永远不出 tooltip。
+   * 悬停看着有反应却永远不出 tooltip。
    */
-  return `<svg viewBox="0 0 ${W} ${H}" class="mt-1 h-auto w-full text-primary" role="img"
-                aria-label="近 ${points.length} 个月收款信号曲线">
-    <path d="${area}" fill="currentColor" opacity="0.10" pointer-events="none" />
-    <path d="${line}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
-          stroke-linecap="round" pointer-events="none" />
+  return `<div class="relative mt-2 w-full" style="height:clamp(104px, 13vw, 152px)" data-rs-chart>
+    <svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" class="block h-full w-full text-primary"
+         role="img" aria-label="近 ${n} 个月收款信号曲线">
+      <path d="${area}" fill="currentColor" opacity="0.12" pointer-events="none" />
+      <path d="${line}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"
+            stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none" />
+    </svg>
     ${dots}
-  </svg>`;
+    <div data-rs-tip
+         class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface px-2 py-1 text-[11px] leading-tight whitespace-nowrap opacity-0 shadow-sm transition-opacity duration-100"></div>
+  </div>
+  <div class="mt-1.5 flex items-center justify-between px-1 text-[11px] tabular-nums text-ink-muted">
+    ${points.map((p) => `<span>${esc(monthLabel(p.asOf))}</span>`).join("")}
+  </div>`;
 }
 
 function render(host: HTMLElement, data: SignalPayload): void {
@@ -151,12 +159,14 @@ function render(host: HTMLElement, data: SignalPayload): void {
       <p class="mt-1 text-sm leading-relaxed text-ink-muted">
         还没进收入信号榜，暂时没有可比对的信号曲线。
       </p>`;
+    /* 没上榜就没有详情页：留着「收入信号详情 →」会点进 404 */
+    host.parentElement?.querySelector("[data-revenue-detail-link]")?.remove();
     return;
   }
 
   /*
    * 信号为 0 的站是真的在榜（规模榜按访问量也能排进去），但没测到任何收款入口。
-   * 这种情况不能画成「0 美元/月 + 一条贴底的线」—— 那看着像「确认零收入」，
+   * 这种情况不能画成「0 + 一条贴底的线」—— 那看着像「确认没有收入」，
    * 而我们知道的只是「没抓到」，两者对读者的判断完全相反。
    */
   if ((data.signal as number) <= 0) {
@@ -173,24 +183,26 @@ function render(host: HTMLElement, data: SignalPayload): void {
   const momTone =
     (data.mom ?? 0) > 0 ? "text-accent" : (data.mom ?? 0) < 0 ? "text-danger" : "text-ink-muted";
 
+  /*
+   * 信号只是「相对量级」的指数，不是金额：任何位置都不出现货币符号或「美元」字样，
+   * 与收入榜列表/详情保持同一口径（那边也只有裸数字 + 档位）。
+   */
   host.innerHTML = `
-    <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span class="text-lg font-semibold tabular-nums text-ink">${count(signal)}</span>
-      <span class="text-[11px] text-ink-muted">美元/月${tierText ? ` · ${esc(tierText)}` : ""}</span>
-      <span class="ml-auto text-[11px] font-medium tabular-nums ${momTone}" title="环比增速：本月信号 ÷ 上月信号">环比 ${mom}</span>
-    </div>
-    <div class="relative" data-rs-chart>
-      ${
-        history.length >= 2
-          ? chart(history)
-          : `<p class="mt-2 text-[11px] text-ink-muted">信号点数不足两个月，暂不画曲线。</p>`
-      }
-      <div data-rs-tip
-           class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface px-2 py-1 text-[11px] leading-tight opacity-0 shadow-sm transition-opacity duration-100"></div>
+    <div class="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <div class="flex items-baseline gap-2">
+        <span class="text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink">${count(signal)}</span>
+        ${tierText ? `<span class="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] leading-none text-ink-secondary">${esc(tierText)}</span>` : ""}
+      </div>
+      <span class="text-[11px] font-medium tabular-nums ${momTone}" title="环比增速：本月信号 ÷ 上月信号">环比 ${mom}</span>
     </div>
     ${
       history.length >= 2
-        ? `<p class="mt-0.5 text-[10px] text-ink-muted">纵轴按区间缩放 · 悬停看各月信号</p>`
+        ? chart(history)
+        : `<p class="mt-3 text-[11px] text-ink-muted">信号点数不足两个月，暂不画曲线。</p>`
+    }
+    ${
+      history.length >= 2
+        ? `<p class="mt-2 text-[10px] text-ink-muted">纵轴按区间缩放 · 悬停看各月信号</p>`
         : ""
     }`;
 }
@@ -200,7 +212,10 @@ function bindHover(host: HTMLElement, points: SignalPoint[]): void {
   const tip = host.querySelector<HTMLElement>("[data-rs-tip]");
   if (!wrap || !tip || points.length === 0) return;
 
-  const dots = [...wrap.querySelectorAll<SVGCircleElement>("[data-rs-dot]")];
+  const dots = [...wrap.querySelectorAll<HTMLElement>("[data-rs-dot]")];
+  const size = (d: HTMLElement, big: boolean) => {
+    d.style.width = d.style.height = big ? "10px" : "7px";
+  };
   const show = (i: number) => {
     const p = points[i];
     if (!p) return;
@@ -208,17 +223,17 @@ function bindHover(host: HTMLElement, points: SignalPoint[]): void {
     if (!dot) return;
 
     const box = wrap.getBoundingClientRect();
-    const cx = dot.getBoundingClientRect().left + dot.getBoundingClientRect().width / 2 - box.left;
-    tip.style.left = `${cx}px`;
-    tip.style.top = `${dot.getBoundingClientRect().top - box.top - 6}px`;
+    const rect = dot.getBoundingClientRect();
+    tip.style.left = `${rect.left + rect.width / 2 - box.left}px`;
+    tip.style.top = `${rect.top - box.top - 6}px`;
     tip.innerHTML = `<span class="font-medium tabular-nums text-ink">${esc(monthLabel(p.asOf))}</span>
-      <span class="ml-1.5 tabular-nums text-ink-secondary">${count(p.signal)} 美元/月</span>`;
+      <span class="ml-1.5 tabular-nums text-ink-secondary">${count(p.signal)}</span>`;
     tip.classList.remove("opacity-0");
-    dots.forEach((d, j) => d.setAttribute("r", j === i ? "5" : "3.5"));
+    dots.forEach((d, j) => size(d, j === i));
   };
   const hide = () => {
     tip.classList.add("opacity-0");
-    dots.forEach((d) => d.setAttribute("r", "3.5"));
+    dots.forEach((d) => size(d, false));
   };
 
   wrap.addEventListener("mouseover", (event) => {

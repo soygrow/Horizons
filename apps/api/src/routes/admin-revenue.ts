@@ -21,6 +21,8 @@ import { findDrift, pruneBatch } from "../lib/revenue-sync";
 export const adminRevenue = new Hono<{ Bindings: Env }>();
 
 const RECOMPUTE_WORKFLOW = "revenue-recompute.yml";
+/** 增量发现 + 全量计算 + 闸门自动发布：补录新站走这条，纯新增不必人工点发布 */
+const AUTO_WORKFLOW = "revenue-auto.yml";
 const PAYMENT_WORKFLOW = "revenue-payment.yml";
 /** 收入榜现在是构建期固化的静态页：切完指针必须重建，否则线上仍是上一期 */
 const DEPLOY_WORKFLOW = "deploy-site.yml";
@@ -64,6 +66,10 @@ function shape(row: BatchRow) {
       median: Number(ri.p50 ?? 0),
       source: stats.source ?? null,
       payments: stats.payments ?? null,
+      // 与上一期的差异（新增/下架/信号变动条数），以及自动发布闸门的判定结果。
+      // 草稿卡片上要能直接看到「为什么没自动发」，否则自动流程一停就没人知道。
+      diff: stats.diff ?? null,
+      auto: stats.auto ?? null,
     },
   };
 }
@@ -122,32 +128,67 @@ function scheduleDeploy(c: Context<{ Bindings: Env }>, reason: string): boolean 
  *
  * 和信息流的方向相反：新工具上榜时收入榜不会自动出现它（要重算），
  * 后台把数量报出来，操作者才知道该点「重新计算」。
+ *
+ * 2026-12 起同时给出名单：只报一个数字时，「缺 1 个」和「缺 170 个」在后台
+ * 长得一模一样，而后者说明整条同步链路已经停了。名单里带上访问量与付费档
+ * 数量，操作者能先判断这些站值不值得估，再决定现在补还是等下次全量。
  */
-async function countMissing(db: D1Database, batchId: string): Promise<number> {
+export interface MissingItem {
+  domain: string;
+  name: string;
+  visits: number;
+  plans: number;
+}
+
+export interface MissingReport {
+  total: number;
+  items: MissingItem[];
+}
+
+async function listMissing(
+  db: D1Database,
+  batchId: string,
+  limit = 60,
+): Promise<MissingReport> {
   /*
-   * 用「工具榜条数 − 交集」推算，而不是对 382 行逐个 NOT EXISTS。
+   * 分两步查、在 Worker 里做差集，而不是一条 `NOT IN` 子查询。
    *
-   * 反向写法（board_listed 出发，每行去 revenue_items 里找）在 EXPLAIN 里
-   * 只用到 (batch_id) 前缀，等于 382 × 525 行的嵌套扫描；而 revenue_items
-   * 的域名去 IN 一把 382 行的临时集合，总读量在千行级。
+   * 子查询写法在 EXPLAIN 里只吃到 (batch_id) 前缀，等于 523 × 351 行的
+   * 嵌套扫描；分开查是「当前版本 523 行 + 本期 351 个域名」，总读量在千行级，
+   * 而且两张表各自的索引都能用满。
    */
-  const row = await db
-    .prepare(
-      `SELECT
-         (SELECT COUNT(*) FROM board_listed
-           WHERE board = 'tools'
-             AND version = (SELECT val FROM app_config WHERE key = 'config.current_version')) AS listed,
-         (SELECT COUNT(DISTINCT domain) FROM revenue_items
-           WHERE batch_id = ?
-             AND domain IN (
-               SELECT json_extract(card, '$.domain') FROM board_listed
-                WHERE board = 'tools'
-                  AND version = (SELECT val FROM app_config WHERE key = 'config.current_version')
-             )) AS overlap`,
+  const [listed, covered] = await Promise.all([
+    db
+      .prepare(
+        `SELECT json_extract(card, '$.domain') AS domain,
+                json_extract(card, '$.name') AS name,
+                json_extract(card, '$.trafficMetrics.monthlyVisits') AS visits,
+                COALESCE(json_array_length(json_extract(card, '$.pricing')), 0) AS plans
+           FROM board_listed
+          WHERE board = 'tools'
+            AND version = (SELECT val FROM app_config WHERE key = 'config.current_version')`,
+      )
+      .all<{ domain: string | null; name: string | null; visits: number | null; plans: number | null }>(),
+    db
+      .prepare("SELECT DISTINCT domain FROM revenue_items WHERE batch_id = ?")
+      .bind(batchId)
+      .all<{ domain: string }>(),
+  ]);
+
+  const coveredSet = new Set((covered.results ?? []).map((r) => r.domain));
+  const all = (listed.results ?? [])
+    .filter((r): r is { domain: string; name: string | null; visits: number | null; plans: number | null } =>
+      !!r.domain && !coveredSet.has(r.domain),
     )
-    .bind(batchId)
-    .first<{ listed: number; overlap: number }>();
-  return Math.max(0, (row?.listed ?? 0) - (row?.overlap ?? 0));
+    .map((r) => ({
+      domain: r.domain,
+      name: r.name ?? r.domain,
+      visits: Number(r.visits ?? 0),
+      plans: Number(r.plans ?? 0),
+    }))
+    .sort((a, b) => b.visits - a.visits || a.domain.localeCompare(b.domain));
+
+  return { total: all.length, items: all.slice(0, Math.max(0, limit)) };
 }
 
 /** 后台首页：当前线上、最新草稿、最近批次、最近任务，一次取全 */
@@ -186,9 +227,20 @@ adminRevenue.get("/status", async (c) => {
   // 两个方向的对齐情况，后台一进来就能看见：
   //   drift   还在展示、但已经下榜/拉黑的站（该删）
   //   missing 新上榜、但收入榜里没有的站（该重新计算）
+  // 名单只给前 20 个（按访问量降序），够操作者判断"缺 1 个"还是"缺 170 个"。
+  const missing = live
+    ? await listMissing(env.DB, live.id, 20)
+    : { total: 0, items: [] as MissingItem[] };
   const drift = live
-    ? { ...(await findDrift(env.DB, live.id)), missing: await countMissing(env.DB, live.id) }
-    : { domains: 0, scale: 0, growth: 0, sample: [] as string[], missing: 0 };
+    ? { ...(await findDrift(env.DB, live.id)), missing: missing.total, missingItems: missing.items }
+    : {
+        domains: 0,
+        scale: 0,
+        growth: 0,
+        sample: [] as string[],
+        missing: 0,
+        missingItems: [] as MissingItem[],
+      };
 
   return c.json({
     ok: true,
@@ -235,6 +287,46 @@ adminRevenue.post("/recompute", async (c) => {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await insertJob(env, "revenue-recompute", { note }, null, msg);
+    return c.json({ ok: false, error: msg }, 502);
+  }
+});
+
+/**
+ * 补录（推荐路径）：派发 revenue-auto，跑「增量发现 + 全量计算 + 闸门发布」。
+ *
+ * 和 /recompute 的区别只在最后一步：
+ *   /recompute  永远只产草稿，发布必须人工点；
+ *   /auto-sync  纯新增（只是多了几个新站）时自动发布，其余情况照样只留草稿。
+ *
+ * 后台「N 个新上榜的工具还没进这一期」那个按钮走这里 —— 这是最常见、
+ * 最安全的一种变更，不该每次都要求人再点一次发布。
+ */
+adminRevenue.post("/auto-sync", async (c) => {
+  const env = c.env;
+  const cfg = ghConfig(env);
+  if (!cfg) {
+    return c.json(
+      {
+        ok: false,
+        error: `缺少 GitHub 配置：${missingSecrets(env).join("、")}`,
+      },
+      400,
+    );
+  }
+  const body = await c.req
+    .json<{ note?: string; dry?: boolean }>()
+    .catch(() => ({}) as { note?: string; dry?: boolean });
+  const note = (body.note ?? "").slice(0, 80);
+
+  try {
+    const run = await dispatchWorkflow(cfg, AUTO_WORKFLOW, {
+      dry: body.dry ? "1" : "0",
+    });
+    await insertJob(env, "revenue-auto", { note, dry: !!body.dry }, run, null);
+    return c.json({ ok: true, runUrl: run?.html_url ?? null });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    await insertJob(env, "revenue-auto", { note }, null, msg);
     return c.json({ ok: false, error: msg }, 502);
   }
 });

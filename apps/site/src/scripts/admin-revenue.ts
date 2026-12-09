@@ -13,12 +13,35 @@ import { $, apiDelete, apiGet, apiPost, esc, fmtNum, fmtTime } from "./admin-sha
 
 /* --------------------------------- 类型 --------------------------------- */
 
+/** 与上一期的差异。自动发布闸门就是按它判定，所以草稿卡片上必须能看见 */
+interface BatchDiffView {
+  base: string | null;
+  addedCount: number;
+  droppedCount: number;
+  changedCount: number;
+  spikeCount?: number;
+  p50: { from: number; to: number; delta: number };
+}
+
+/** 闸门判定结果（由 scripts/admin/revenue-auto.ts 写入 stats.auto） */
+interface BatchAutoView {
+  at?: string;
+  publish?: boolean;
+  ok?: boolean;
+  published?: boolean;
+  blocked?: boolean;
+  skipped?: boolean;
+  reasons?: string[];
+}
+
 interface BatchStats {
   scale: number;
   growth: number;
   median: number;
   source: { version?: string | null } | string | null;
   payments: unknown;
+  diff?: BatchDiffView | null;
+  auto?: BatchAutoView | null;
 }
 
 interface Batch {
@@ -42,6 +65,13 @@ interface Job {
   updated_at: number;
 }
 
+interface MissingItem {
+  domain: string;
+  name: string;
+  visits: number;
+  plans: number;
+}
+
 interface Drift {
   /** 已下榜/拉黑、但还在这一期里展示的域名数 */
   domains: number;
@@ -50,6 +80,8 @@ interface Drift {
   sample: string[];
   /** 新上榜、但还没进这一期的域名数 */
   missing: number;
+  /** 上述缺口的前若干个站（按访问量降序）：只报数字看不出"缺 1 个"还是"缺 170 个" */
+  missingItems: MissingItem[];
 }
 
 interface StatusRes {
@@ -143,6 +175,29 @@ function renderLive(res: StatusRes): void {
   }
 }
 
+/** 与上一期的差异：自动发布闸门就是按这几项判的，先摆出来再让人做决定 */
+function diffLine(d: BatchDiffView | null | undefined): string {
+  if (!d) return "";
+  return `<p class="mt-1 text-[11px] text-ink-muted">
+    对比 ${esc(d.base ?? "无基线")}：新增 ${fmtNum(d.addedCount)} · 下架 ${fmtNum(d.droppedCount)} ·
+    信号变动 ${fmtNum(d.changedCount)}${d.spikeCount ? `（突变 ${fmtNum(d.spikeCount)}）` : ""} ·
+    中位 ${(d.p50.delta * 100).toFixed(1)}%
+  </p>`;
+}
+
+/** 闸门判定：自动发了、拦下了、还是没差异 */
+function autoLine(a: BatchAutoView | null | undefined): string {
+  if (!a) return "";
+  if (a.published)
+    return `<p class="mt-1 text-[11px] text-emerald-400">闸门自动发布：只有新增站，已切到线上批次。</p>`;
+  if (a.blocked)
+    return `<p class="mt-1 text-[11px] text-amber-400">闸门拦下，需人工确认：${esc(
+      (a.reasons ?? []).join("；") || "差异超出自动发布范围",
+    )}</p>`;
+  if (a.skipped) return `<p class="mt-1 text-[11px] text-ink-muted">与线上无差异，未发布。</p>`;
+  return "";
+}
+
 function renderDraft(res: StatusRes): void {
   const draft = res.draft;
   const box = $("rev-draft");
@@ -162,6 +217,8 @@ function renderDraft(res: StatusRes): void {
       <p class="mt-1.5 text-[11px] text-ink-muted">
         ${esc(draft.note || "无备注")} · 生成于 ${esc(fmtTime(draft.createdAt))}
       </p>
+      ${diffLine(draft.stats.diff)}
+      ${autoLine(draft.stats.auto)}
     </div>`;
   }
 
@@ -305,11 +362,46 @@ function renderDrift(res: StatusRes): void {
         </div>`
       : "";
 
+  /*
+   * 缺口必须给名单，不能只给数字。
+   *
+   * 「缺 1 个」和「缺 170 个」在只显示数字时长得一模一样，但后者说明整条同步
+   * 链路已经停了（2026-12-09 实测就是 172 个）。给出访问量和付费档数量，
+   * 操作者才能判断这些站值不值得现在补，还是等下次全量。
+   */
+  const items = (d.missingItems ?? []).slice(0, 6);
   const fresh =
     d.missing > 0
-      ? `<p class="text-xs text-ink-muted">
-          ${fmtNum(d.missing)} 个新上榜的工具还没进这一期，点上面的「重新计算…」生成。
-        </p>`
+      ? `<div class="rounded-xl border border-amber-500/40 bg-amber-500/5 px-3 py-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="min-w-0 text-xs text-amber-400">
+              ${fmtNum(d.missing)} 个新上榜的工具还没进这一期（工具页会显示「还没进收入信号榜」）
+            </p>
+            <button
+              type="button"
+              data-rev-action="recompute-missing"
+              class="shrink-0 rounded-lg border border-amber-500/50 px-2.5 py-1 text-[11px] font-medium text-amber-400 transition hover:bg-amber-500/10"
+            >
+              补录并重算
+            </button>
+          </div>
+          ${
+            items.length
+              ? `<ul class="mt-1.5 space-y-0.5 text-[11px] text-ink-muted">${items
+                  .map(
+                    (it) =>
+                      `<li class="truncate">${esc(it.name && it.name !== it.domain ? `${it.name} · ${it.domain}` : it.domain)}` +
+                      ` · 月访问 ${fmtNum(it.visits)} · 付费档 ${fmtNum(it.plans)}</li>`,
+                  )
+                  .join("")}</ul>`
+              : ""
+          }
+          ${
+            d.missing > items.length
+              ? `<p class="mt-1 text-[11px] text-ink-muted">另有 ${fmtNum(d.missing - items.length)} 个未列出，重算会一并补上。</p>`
+              : ""
+          }
+        </div>`
       : "";
 
   box.innerHTML = `<div class="space-y-2">${stale}${fresh}</div>`;
@@ -453,9 +545,38 @@ function bind(): void {
     }, "草稿已丢弃。");
   });
 
-  // 漂移提示里的「同步下架」也是动态渲染的
+  // 漂移提示里的按钮都是动态渲染的，用事件委托
   $("rev-drift").addEventListener("click", (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-rev-action="sync"]');
+    const target = ev.target as HTMLElement;
+
+    /*
+     * 补录新站：走 /auto-sync（增量发现 + 全量计算 + 闸门发布）。
+     * 不走 /recompute 是因为那是「只产草稿」，而补新站属于最安全的一种变更
+     * （其余站一个没变），让人多点一次发布纯属多余；真有不寻常的差异时
+     * 闸门自己会停下，草稿照样在。
+     */
+    const missingBtn = target.closest<HTMLButtonElement>(
+      'button[data-rev-action="recompute-missing"]',
+    );
+    if (missingBtn) {
+      if (busy) return;
+      const n = latest?.drift.missing ?? 0;
+      if (
+        !confirm(
+          `补录 ${n} 个新上榜的工具到收入榜？\n\n` +
+            `会全量重算一版（约 2 分钟）：只是多了几个新站时自动发布，` +
+            `若出现在榜站消失/信号大幅变化，则只留草稿等你确认。`,
+        )
+      )
+        return;
+      void run(async () => {
+        await apiPost("/revenue/auto-sync", { note: `补录 ${n} 个新上榜工具` });
+        startPolling();
+      }, "已派发补录任务，跑完会自动刷新。");
+      return;
+    }
+
+    const btn = target.closest<HTMLButtonElement>('button[data-rev-action="sync"]');
     if (!btn || busy) return;
     const d = latest?.drift;
     if (!d || d.domains === 0) return;

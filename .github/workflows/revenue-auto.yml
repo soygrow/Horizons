@@ -1,0 +1,76 @@
+name: Revenue Auto Sync
+
+# 收入榜「增量发现 + 全量计算 + 闸门自动发布」的巡查任务。
+#
+# 为什么还要一个定时任务：publish-tools.yml 只在**工具榜真的变了**的时候跑。
+# 如果这一周只是在榜站的流量/定价被重新采集了（没新站、没下榜），工具榜
+# 的发布报告是 0 变更，那条链路不会触发 —— 收入信号就会一直停在旧数字上。
+#
+# 每周一次，不必更频繁：
+#   - 流量采集本身是天级的，但收入信号的变化以月为粒度（trend 点是月度的）；
+#   - 每次跑都会全量重算并写一整批（约 600 行），免费版 D1 每日 10 万行写入
+#     虽然够，但没必要每顿饭都算一遍。
+#
+# 闸门仍然是同一套：纯新增才自动发；有站消失/在榜站信号变了只留草稿。
+on:
+  schedule:
+    # 周一 11:20（北京时间）。放在 UTC 03:20，避开凌晨的采集与富化高峰。
+    - cron: "20 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "1 = 只算不发（看差异，不动线上批次）"
+        required: false
+        default: "0"
+
+concurrency:
+  group: revenue-auto
+  queue: max
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # 自动发布之后要派发 deploy-site 重建 /revenue 静态页
+      actions: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 增量发现 → 全量计算 → 闸门发布
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          # 自动发布成功后派发静态站重建（工具页信号是运行时的，不需要重建）
+          GITHUB_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          ARGS="--deploy --note 每周巡查自动补录"
+          if [ "${{ inputs.dry }}" = "1" ]; then ARGS="$ARGS --dry"; fi
+          pnpm exec tsx scripts/admin/revenue-auto.ts $ARGS
+
+      - name: 写入步骤摘要
+        if: always()
+        run: |
+          {
+            echo "## 收入榜自动同步"
+            echo ""
+            echo "链路：增量发现（新站/信号变化）→ 全量重算 → 闸门（纯新增才自动发布）"
+            echo ""
+            echo "被闸门拦下的草稿不会被发布，去后台「收入榜」看批次卡片上的"
+            echo "\`auto.reasons\`，确认差异合理后手动发布。"
+          } >> "$GITHUB_STEP_SUMMARY"
