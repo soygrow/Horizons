@@ -8,15 +8,18 @@ import { historyMeta, upsertSnapshot } from "./github-utils";
 /**
  * 回填 GitHub 榜近 90 天的真实星标曲线。
  *
- * 数据来自 GitHub 官方 stargazers 接口（Accept: application/vnd.github.star+json），
- * 每条带 starred_at。按天聚合出「当日新增」，再从窗口起点累加成累计存量曲线。
+ * 数据来自 GitHub 官方聚合端点 `/repos/{owner}/{repo}/stargazers/history`
+ * （2026-10 上线，匿名可读），返回按周分桶的每日新增数，直接就是我们要的「当日新增」，
+ * 再从窗口起点累加成累计存量曲线。
  *
- * 口径说明（已确认接受）：接口只返回**当前仍 star 的用户**，历史取消星标的不会
- * 补回，因此累计数会略低于当时的真实总数；90 天窗口越长、回流越多时偏差越明显。
- * 用它做趋势展示足够，且起点/终点都是官方一手数据，比按仓库名反推的估算点强得多。
+ * 口径说明：官方聚合数，包含当日新增 star 的完整计数，不再受「只看当前仍 star 的人」
+ * 这个缺陷影响 —— 早先按 starred_at 逐页翻的旧方案才丢取消 star 的部分。
+ *
+ * 为什么不用 `/stargazers`：2026-06-30 GitHub 把该端点收紧为「仅仓库管理员与协作者」，
+ * 非协作者访问第三方仓库一律 404。这不是 token 配置问题，换账号也一样，只能改用聚合端点。
  *
  * 关键设计：
- *  1. 从最后一页往前翻，翻到 starred_at 早于 90 天窗口就停 —— 头部仓库也不过几十页；
+ *  1. 每页 30 周（210 天），90 天窗口只要 1 页，单仓库 1 个请求；
  *  2. 幂等续跑：以 historyMeta.backfilledAt 为准，撞配额重跑自动跳过做完的仓库，
  *     30 天后自动重算一次；**不依赖本地进度文件**，因为 CI 每次都是干净 checkout，
  *     content/cache 又不在 git 里，写本地进度等于没写；
@@ -35,7 +38,6 @@ const ROOT = path.resolve(process.cwd());
 const JSON_PATH = path.join(ROOT, "content/github.json");
 const PROGRESS_PATH = path.join(ROOT, "content/cache/star-history-progress.json");
 const TOKEN = process.env.GITHUB_TOKEN;
-const PER_PAGE = 100;
 
 const argv = process.argv.slice(2);
 const arg = (name: string, fallback: string): string => {
@@ -50,14 +52,13 @@ const RESET = argv.includes("--reset");
 const headers = (): Record<string, string> => {
   const h: Record<string, string> = {
     "User-Agent": config.userAgent,
-    Accept: "application/vnd.github.star+json",
+    Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
   };
   if (TOKEN) h.Authorization = `Bearer ${TOKEN}`;
   return h;
 };
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const dayStr = (d: Date) => d.toISOString().slice(0, 10);
 
 type Snapshot = {
@@ -84,37 +85,59 @@ type Repo = {
 };
 type Board = { repos?: Repo[] };
 
-interface PageInfo {
-  pages: number;
+interface HistoryResult {
+  counts: Map<string, number>;
   remaining: number;
   ok: boolean;
-  /** 非 2xx 的状态码与 GitHub 给的原因，用来区分「token 没权限」和「仓库没了」 */
+  /** 非 2xx 的状态码与 GitHub 给的原因，用来区分「限流」「仓库没了」和「其他」 */
   status?: number;
   message?: string;
 }
 
-/** 拿 last page 与剩余配额；403/404 单独报出来，不静默跳过 */
-async function probe(full: string): Promise<PageInfo> {
+/**
+ * 取仓库近 210 天的每日新增 star 数。
+ *
+ * 2026-06-30 GitHub 把 `/repos/{owner}/{repo}/stargazers` 收紧为「仅管理员与协作者可读」，
+ * 非协作者访问第三方仓库一律 404 —— 原先按 starred_at 逐页翻的方案因此全线失效，
+ * 这不是 token 问题，换任何账号都读不到别人的 star 列表。
+ *
+ * 2026-10 官方补了公开聚合端点 `/stargazers/history`：每页 30 周，weekly 桶 + days[7]
+ * 每日新增，匿名即可读。90 天窗口一页就够，单仓库请求数从 5~30 次降到 1 次。
+ * 口径上它比旧方案还准 —— 旧方案只能看到「当前仍 star 的人」，取消 star 的看不到。
+ */
+async function fetchHistory(full: string, sinceMs: number): Promise<HistoryResult> {
   const [owner, repo] = full.split("/");
   const res = await fetch(
-    `https://api.github.com/repos/${owner}/${repo}/stargazers?per_page=${PER_PAGE}&page=1`,
+    `https://api.github.com/repos/${owner}/${repo}/stargazers/history?page=1`,
     { headers: headers() },
   );
   const remaining = Number(res.headers.get("x-ratelimit-remaining") ?? 0);
   if (!res.ok) {
-    /* 把 GitHub 原话捞出来：403 的 message 通常直接写着
-       "Resource not accessible by personal access token" 之类，比我们自己猜准 */
+    /* GitHub 原话比我们自己猜准：403 会写限流原因，404 多数是仓库改名/删除 */
     let message = "";
     try {
       message = ((await res.json()) as { message?: string }).message ?? "";
     } catch {
       /* 非 JSON（5xx 网关页之类）就留空 */
     }
-    return { pages: 0, remaining, ok: false, status: res.status, message };
+    return { counts: new Map(), remaining, ok: false, status: res.status, message };
   }
-  const link = res.headers.get("link") ?? "";
-  const m = link.match(/page=(\d+)>;\s*rel="last"/);
-  return { pages: m ? Number(m[1]) : 1, remaining, ok: true };
+  const weeks = (await res.json()) as { week?: number; days?: number[] }[];
+  const counts = new Map<string, number>();
+  /* 端点一次给满 30 周（210 天），窗口可能只有 90 天，必须自己裁 */
+  const sinceDate = dayStr(new Date(sinceMs));
+  for (const w of Array.isArray(weeks) ? weeks : []) {
+    if (typeof w.week !== "number" || !Array.isArray(w.days)) continue;
+    /* week 是该周周一 00:00 UTC 的秒级时间戳，days[0..6] 对应周一…周日 */
+    for (let i = 0; i < 7; i++) {
+      const n = w.days[i] ?? 0;
+      if (!n) continue;
+      const d = dayStr(new Date((w.week + i * 86_400) * 1000));
+      if (d < sinceDate) continue;
+      counts.set(d, n);
+    }
+  }
+  return { counts, remaining, ok: true };
 }
 
 /** 只输出凭据的**类型前缀**，用于判断该配哪种 token；不打印 token 本身 */
@@ -171,58 +194,6 @@ async function verifyToken(): Promise<void> {
       `请求按匿名处理（小时限额 60），说明 Authorization 头没生效。指纹 ${tokenHash()}。`,
     );
   }
-}
-
-/**
- * 从最后一页往前拉，收集窗口内每条 starred_at 的日期。
- * 返回 date -> 当日新增数。翻页到早于窗口就停。
- */
-async function collectNewStars(
-  full: string,
-  pages: number,
-  sinceMs: number,
-): Promise<{ counts: Map<string, number>; requests: number; ok: boolean }> {
-  const [owner, repo] = full.split("/");
-  const counts = new Map<string, number>();
-  let requests = 0;
-
-  for (let page = pages; page >= 1; page--) {
-    if (requests >= 90) break; // 单仓库硬上限，防止异常仓库吃掉整晚
-    let res: Response | null = null;
-    try {
-      res = await fetch(
-        `https://api.github.com/repos/${owner}/${repo}/stargazers?per_page=${PER_PAGE}&page=${page}`,
-        { headers: headers() },
-      );
-    } catch {
-      return { counts, requests, ok: false };
-    }
-    requests++;
-    if (!res.ok) {
-      if (res.status === 403 || res.status === 429) return { counts, requests, ok: false };
-      if (res.status === 404) return { counts, requests, ok: false };
-      return { counts, requests, ok: false };
-    }
-    const rows = (await res.json()) as { starred_at?: string }[];
-    if (!Array.isArray(rows)) return { counts, requests, ok: false };
-
-    let allOld = true;
-    for (const r of rows) {
-      if (!r.starred_at) continue;
-      const ms = Date.parse(r.starred_at);
-      if (!Number.isFinite(ms)) continue;
-      if (ms < sinceMs) continue;
-      allOld = false;
-      const d = dayStr(new Date(ms));
-      counts.set(d, (counts.get(d) ?? 0) + 1);
-    }
-    await sleep(120);
-    /* 整页都早于窗口就停：stargazers 按 starred_at 升序，往前只会更老。
-       只判 allOld 即可 —— 早先版本还要求「窗口内见过日期」，导致 90 天零新增的仓库
-       第一页就全是窗口外、那个标记仍为空，于是一路翻到第 1 页。 */
-    if (allOld) break;
-  }
-  return { counts, requests, ok: true };
 }
 
 function loadProgress(): Record<string, string> {
@@ -324,18 +295,16 @@ async function main() {
   };
 
   for (const repo of todo) {
-    const p = await probe(repo.fullName);
-    if (!p.ok) {
+    const { counts, remaining, ok, status, message } = await fetchHistory(repo.fullName, sinceMs);
+    if (!ok) {
       /*
-       * 403 分三种，处理方式不同：
+       * 403 分两种：
        *  · 限流（message 含 rate limit）：配额打光了，继续跑也是白跑，直接停；
-       *  · 第一个仓库就 403：几乎一定是凭据权限问题，整批都会撞同一堵墙，停下来讲清楚；
-       *  · 后面的单个仓库 403：GitHub 对个别被限制的仓库会单独给 403，
-       *    不该因此中断整批，跳过继续。
-       * 404 是仓库被删/改名，直接跳过。
+       *  · 其他 403：首个仓库就撞上说明整批都会撞同一堵墙，停下来讲清楚。
+       * 404 是仓库被删/改名，跳过继续。
        */
-      if (p.status === 403) {
-        const msg = p.message ?? "";
+      if (status === 403) {
+        const msg = message ?? "";
         if (/rate limit/i.test(msg)) {
           throw new Error(
             `触发 GitHub 限流（${msg}）。配额已耗尽，本次停在 ${done} 个，稍后重跑会接着做。`,
@@ -343,38 +312,28 @@ async function main() {
         }
         if (!done) {
           throw new Error(
-            `stargazers 接口返回 403（${msg || "无 message"}）。\n` +
-              `当前凭据：${tokenFingerprint()}\n` +
-              `stargazers 要求凭据能读「任意公开仓库」，只能是：\n` +
-              `  · classic PAT：勾选 public_repo（ghp_ 前缀），最省事\n` +
-              `  · fine-grained PAT：Repository access 必须选 "All public repositories"，\n` +
-              `    Permissions → Repository permissions → Metadata: Read-only\n` +
-              `  · Actions 内置 GITHUB_TOKEN、GitHub App token（ghs_）都不行 —— 它们只对本仓库有效\n` +
-              `把可用的 token 存成 Secret STAR_BACKFILL_TOKEN 后重跑，已回填的仓库会自动跳过。`,
+            `stargazers/history 接口返回 403（${msg || "无 message"}）。\n` +
+              `当前凭据：${tokenFingerprint()} · 指纹 ${tokenHash()}\n` +
+              `该端点匿名即可读，403 通常只有两种原因：配额耗尽，或 token 本身被限制。\n` +
+              `可先去掉 token 用匿名验证（限额 60/h）：\n` +
+              `  curl -sS "https://api.github.com/repos/${repo.fullName}/stargazers/history?page=1"`,
           );
         }
         console.log(`[backfill] ${repo.fullName}：403 ${msg || ""}，跳过`);
         noteFail(`${repo.fullName} 403`);
         continue;
       }
-      /* 失败不写 progress：否则 token 修好后这批仓库会被永久跳过，
-         下次重跑就再也补不上。让它们留在待办里，把 token 修好重跑即可。 */
+      /* 失败不写 progress：否则修好后这批仓库会被永久跳过，
+         下次重跑就再也补不上。让它们留在待办里，修好重跑即可。 */
       console.log(
-        `[backfill] ${repo.fullName}：HTTP ${p.status}${p.message ? ` ${p.message}` : ""}，跳过`,
+        `[backfill] ${repo.fullName}：HTTP ${status}${message ? ` ${message}` : ""}，跳过`,
       );
-      noteFail(`${repo.fullName} ${p.status}`);
+      noteFail(`${repo.fullName} ${status}`);
       continue;
     }
-    if (p.remaining <= 5) {
-      console.log(`[backfill] 配额只剩 ${p.remaining}，停在 ${done} 个（重跑会接着做）`);
+    if (remaining <= 5) {
+      console.log(`[backfill] 配额只剩 ${remaining}，停在 ${done} 个（重跑会接着做）`);
       break;
-    }
-
-    const { counts, ok } = await collectNewStars(repo.fullName, p.pages, sinceMs);
-    if (!ok) {
-      console.log(`[backfill] ${repo.fullName}：翻页失败，跳过`);
-      noteFail(`${repo.fullName} 翻页失败`);
-      continue;
     }
 
     /* counts 是「当日新增」，要还原成「累计存量」才是曲线该画的东西。

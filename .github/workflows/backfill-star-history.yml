@@ -85,11 +85,12 @@ jobs:
             *)            echo "凭据类型：未知前缀" ;;
           esac
 
-          # stargazers 现在强制认证（匿名一律 401），只能用自己的凭据探。
-          # 探针直接用榜单里真实的前几个仓库 —— 这才是脚本接下来要请求的目标。
-          # 早先版本硬编码 facebook/react，那仓库早就改名/404 了，拿它探测不但没代表性，
-          # 还会把好好的凭据判成没权限（榜单里根本没有它）。
-          # 多取几个 + 任一 200 即通过：单个仓库可能改名、私有化或被限制。
+          # 探针用的是 /stargazers/history（2026-10 上线的聚合端点，匿名可读）。
+          # 旧端点 /stargazers 自 2026-06-30 起只对仓库管理员与协作者开放，
+          # 第三方仓库一律 404 —— 拿它探测等于必然失败，与凭据无关。
+          # 探针直接用榜单里真实的前几个仓库，这才是脚本接下来要请求的目标
+          # （早先版本硬编码 facebook/react，那仓库早已改名/404）。
+          # 多取几个 + 任一 200 即通过：单个仓库仍可能改名或私有化。
           # -L 必加：仓库改名时 GitHub 回 301，不跟随会把 301 当成失败。
           targets=$(jq -r '.repos[].fullName' content/github.json 2>/dev/null | head -5)
           if [ -z "$targets" ]; then
@@ -103,13 +104,17 @@ jobs:
             code=$(curl -sSL -o /tmp/probe.json -w '%{http_code}' \
               -H "Authorization: Bearer $PROBE_TOKEN" \
               -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/$r/stargazers?per_page=1")
+              "https://api.github.com/repos/$r/stargazers/history?page=1")
             echo "探测 $r：HTTP $code"
             if [ "$code" = "200" ]; then used="$r"; break; fi
           done
 
           if [ "$code" = "200" ]; then
-            echo "✓ 凭据可读榜单仓库的 stargazers（$used）"
+            echo "✓ 可读榜单仓库的 star 历史（$used）"
+            # 限额头能确认 token 是否真的生效（60=匿名，5000=已认证）
+            curl -sS -o /dev/null -D - -H "Authorization: Bearer $PROBE_TOKEN" \
+              "https://api.github.com/repos/$used/stargazers/history?page=1" 2>/dev/null \
+              | grep -i '^x-ratelimit-limit:' || true
             # classic PAT 会带 x-oauth-scopes；没有这个头基本可以断定不是 classic PAT
             curl -sS -I -H "Authorization: Bearer $PROBE_TOKEN" https://api.github.com/user 2>/dev/null \
               | grep -i '^x-oauth-scopes' || echo "（无 x-oauth-scopes 响应头，不是 classic PAT）"
@@ -129,8 +134,8 @@ jobs:
 
       - name: 回填 90 天真实星标
         env:
-          # 专用只读 token 优先：stargazers 需要能读全榜公开仓库，主力的 ADMIN_BOT_TOKEN
-          # 只授权了本仓库，读外部仓库会 403。没配 STAR_BACKFILL_TOKEN 时退回旧逻辑。
+          # /stargazers/history 匿名也能读，token 的作用是每小时配额从 60 提到 5000
+          # （1502 个仓库匿名跑要 25 小时）。没配 token 时会退化为匿名，仍能跑完，只是很慢。
           GITHUB_TOKEN: ${{ secrets.STAR_BACKFILL_TOKEN || secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           ARGS="--limit ${{ inputs.limit }} --days ${{ inputs.days }}"
