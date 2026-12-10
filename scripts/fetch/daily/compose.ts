@@ -48,12 +48,17 @@ export function composeBrief(modules: Array<{ key: ModuleKey; items: DigestItem[
     ? `今天最值得先看的是 ${first.sources[0]?.label ?? "一条官方消息"} 的 ${zh(first.category)}消息`
     : "";
 
+  const model = countOf("model");
+  const github = countOf("github");
+  // 旧期只有 tools：话头照旧说法写，不出现「0 条模型发布」
   const tools = countOf("tools");
   const money = countOf("money");
   const monetize = countOf("monetize");
   const pick = countOf("pick");
   const parts: string[] = [];
   if (topCats.length > 0) parts.push(`${topCats.join("、")}，是变动最集中的方向`);
+  if (model > 0) parts.push(`${model} 条模型发布或论文结论`);
+  if (github > 0) parts.push(`${github} 个今天 Star 涨得最快的仓库`);
   if (tools > 0) parts.push(`${tools} 个能直接 clone 的开源项目`);
   if (money > 0) parts.push(`${money} 条商业或定价变化`);
   if (monetize > 0) parts.push(`${monetize} 条可以复制的新赚钱机会`);
@@ -63,7 +68,7 @@ export function composeBrief(modules: Array<{ key: ModuleKey; items: DigestItem[
     (opener ? `${opener}。` : "") +
     `整期 ${all.length} 条：${parts.join("；")}。每条都有一手出处，点开链接就能核对。`;
 
-  const order: ModuleKey[] = ["headline", "tools", "money", "monetize", "pick"];
+  const order: ModuleKey[] = ["headline", "model", "github", "money", "monetize", "pick"];
   const points = order
     .flatMap((key) => modules.find((m) => m.key === key)?.items ?? [])
     .filter((i) => i.status !== "discarded")

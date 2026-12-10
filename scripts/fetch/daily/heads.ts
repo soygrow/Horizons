@@ -45,14 +45,16 @@ import type { Digest, DigestItem, ModuleKey } from "./types";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 
-/** 顺序即读者动作：知道 → 拿来用 → 算账 → 生钱 → 看别人怎么做 */
+/** 顺序即读者动作：知道 → 读懂技术 → 拿来用 → 算账 → 生钱 → 看别人怎么做 */
 const MODULES: Array<{ key: ModuleKey; label: string }> = [
   { key: "headline", label: "今日头条" },
-  { key: "tools", label: "开源速递" },
+  { key: "model", label: "模型与论文" },
+  { key: "github", label: "GitHub 飙升榜" },
   { key: "money", label: "资本动向" },
   { key: "monetize", label: "一人生意" },
   { key: "pick", label: "今日推荐" },
-  // 旧期还存着 action 栏，重修时按原名展示
+  // 旧期还存着 tools / action 栏，重修时按原名展示
+  { key: "tools", label: "开源速递（旧）" },
   { key: "action", label: "立即行动（旧）" },
 ];
 

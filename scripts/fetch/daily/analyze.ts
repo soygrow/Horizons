@@ -152,6 +152,7 @@ const SYSTEM_HEADLINE = `你是 AI 情报站「每日情报」的中文主编。
 3. 拿不出依据的字段写空字符串或空数组，不要凑、不要重复材料里没有的判断。
 4. 标题要「说清发生了什么 + 对谁有什么影响」，不要只写一句事实。
 5. keyData 只从输入材料里出现的数字提炼，格式如「上下文 100 万 token」「价格下降 50%」；没有就写 []。
+6. 一条情报只讲一件事。材料里如果同时出现两件事（比如「开放第三方模型接入」和「发布 Minis」是同一次发布会的两个动作），headline 与 coreEvent 只写与主实体最相关的那个，另一件放进 related 或直接不提 —— 不要把两件事拼成一句话，读者会以为是一件事。背景信息（上个月/上周发生过什么）只交代一句，不要当成今天发生的事来写。
 
 输出必须是合法 JSON，结构如下：
 {
@@ -234,6 +235,33 @@ const ACTION_RULES = `
 3. 除上面 JSON 外，额外输出 "actionable"：布尔值。判断标准是「一个 AI 从业者今天能不能在一小时内自己动手做完这件事」。
    纯公司新闻、融资财报、人事变动、诉讼与监管进展、只能围观不能参与的发布会 —— 一律 false。
    false 时 why.action 写空字符串，headline 照实写事件即可，不要为了填栏目编动作。`;
+
+/**
+ * 「模型与论文」的额外口径：必须带可核对的指标。
+ *
+ * 这一栏准入时已经要求原文能读到数字（见 score.ts 的 MODEL_METRIC_RE），但那只是
+ * 「原文有数字」；阅读价值在于成稿把数字放在了标题和 keyData 里。所以这里再要求
+ * 一次：写成一句话时数字不能丢。build.ts 会剔除 keyData 为空的条目作为最后一道。
+ */
+const MODEL_RULES = `
+
+【这条会放进「模型与论文」栏目】
+1. keyData 必须至少一条，内容只能是材料里出现的数字：参数量、上下文长度、跑分（含基线与分数）、价格、推理速度、训练量。
+2. headline 要带一个关键数字或基准结论（例：「Qwen3 放出 235B 开源权重，AIME 2025 得分 91.2」），不要只写「发布新模型」。
+3. 论文写清「解决什么问题 + 相比基线的数字提升」，不要复述摘要套话；没有数字就写 [] 并让栏目剔除，不要编。`;
+
+/**
+ * 「GitHub 飙升榜」的额外口径：Star 数必须进标题。
+ *
+ * 榜单的价值是「今天涨得最快」，读者第一眼要看到规模与增速 —— 只写仓库名和
+ * 一句简介，和其他栏目没有区别。
+ */
+const GITHUB_RULES = `
+
+【这条会放进「GitHub 飙升榜」栏目】
+1. headline 末尾带上规模与增速（例：「…（★ 9.8 万，今日 +3.1k）」），数字只能用材料里给出的 Star 数据。
+2. keyData 至少一条：Star 总数、较上次新增、日均新增、语言或许可证。
+3. 说清「这个仓库解决什么问题、为什么今天在涨」，不要只翻译 README 第一句。`;
 
 /* ------------------------------- 图片 ------------------------------- */
 
@@ -416,7 +444,12 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
 
   const isAction = ctx.module === "action";
   const base = ctx.tier === "headline" ? SYSTEM_HEADLINE : SYSTEM_BRIEF;
-  const system = isAction ? `${base}${ACTION_RULES}` : base;
+  const moduleRules =
+    ctx.module === "action" ? ACTION_RULES :
+    ctx.module === "model" ? MODEL_RULES :
+    ctx.module === "github" ? GITHUB_RULES :
+    "";
+  const system = `${base}${moduleRules}`;
   const maxTokens = ctx.tier === "headline" ? 3000 : 1500;
 
   if (!hasLLM()) {

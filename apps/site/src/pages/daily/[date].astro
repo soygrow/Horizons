@@ -29,11 +29,24 @@ const total = digestCounts(digest);
 /** 期号：与首页同口径，如「2026第001期」，每年从第 1 期起算 */
 const issueNo = issueLabel(digest.date);
 
-/** 全局序号，跨模块连续编号 */
+/**
+ * 「技术/开源」是栏目组：model（模型与论文）与 github（GitHub 飙升榜）同属一组。
+ * 旧期的 tools（开源速递）也算这一组，渲染旧期时标签仍成立。
+ */
+const TECH_GROUP = new Set<string>(["model", "github", "tools"]);
+
+/**
+ * 全局序号，跨模块连续编号。
+ *
+ * 序号取自渲染顺序（i + 1），不读 MODULE_META.no：栏目拆分后新旧期的栏目集合不同，
+ * 固定编号会让旧期从 04 直接跳到 06。读者看的是「第几栏」，不是历史版本号。
+ */
 let counter = 0;
-const rows = digest.modules.map((m) => ({
-  ...MODULE_META[m.key],
+const rows = digest.modules.map((m, i) => ({
+  ...(MODULE_META[m.key] ?? { no: "", name: m.key, cap: "", audience: "", desc: "" }),
   key: m.key,
+  no: String(i + 1).padStart(2, "0"),
+  group: TECH_GROUP.has(m.key) ? "技术/开源" : null,
   items: m.items.map((item) => ({ ...item, rank: ++counter })),
 }));
 
@@ -50,7 +63,7 @@ const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，�
   -->
   <div hidden data-digest-rev={digest.generatedAt}></div>
 
-  <article class="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
+  <article class="wrap-read px-4 pb-16 pt-8 sm:px-6">
     <!-- 刊头 -->
     <nav class="flex items-center justify-between gap-3 text-xs text-ink-muted">
       <a href="/daily" class="inline-flex items-center gap-1.5 transition hover:text-ink">← 每日情报</a>
@@ -91,6 +104,11 @@ const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，�
                   {mod.no}
                 </span>
                 <h3 class="text-base font-bold tracking-tight text-ink sm:text-lg">{mod.name}</h3>
+                {mod.group && (
+                  <span class="rounded-md border border-border px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                    {mod.group}
+                  </span>
+                )}
                 <span class="text-[11px] text-ink-muted tabular-nums">{mod.items.length} 条</span>
               </div>
               <p class="mt-2 text-[12px] leading-relaxed text-ink-muted">{mod.desc}</p>

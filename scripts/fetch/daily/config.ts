@@ -196,13 +196,19 @@ export const dailyConfig = {
  * pick = 1 也是固定席位，但数据不来自新闻流：它从工具榜里挑一个跑起来的成品站
  * （见 pick.ts），因此不参与 allocate 的事件池竞争。
  *
- * 其余三栏是三上限，凑不满只告警、不阻止发布。
+ * model（模型与论文）/ github（GitHub 飙升榜）由原来的「开源速递」一栏拆出来：
+ * 前者是模型发布与论文（必须带参数量 / 跑分 / 上下文这类可核对的指标），
+ * 后者是当天 Star 涨得最快的仓库（必须带 Star 总数与日增）。两类东西量级不同，
+ * 混在一栏里读者点开前不知道会看到什么。
+ *
+ * 其余各栏是上限，凑不满只告警、不阻止发布。
  */
 export const digestQuota = {
   headline: 10,
+  model: 3,
+  github: 5,
   money: 3,
   monetize: 3,
-  tools: 5,
   pick: 1,
 } as const;
 

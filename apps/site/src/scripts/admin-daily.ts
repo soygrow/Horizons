@@ -86,13 +86,25 @@ interface JobsRes {
 
 /* --------------------------------- 常量 --------------------------------- */
 
-const MODULE_ORDER = ["headline", "tools", "money", "monetize", "pick", "action"] as const;
+const MODULE_ORDER = [
+  "headline",
+  "model",
+  "github",
+  "money",
+  "monetize",
+  "pick",
+  // 旧期只有 tools / action，列仍要显示（值为空就显示 0），便于对比新旧期
+  "tools",
+  "action",
+] as const;
 const MODULE_LABEL: Record<string, string> = {
   headline: "头条",
-  tools: "开源",
+  model: "模型论文",
+  github: "GitHub",
   money: "资本",
   monetize: "一人",
   pick: "推荐",
+  tools: "开源（旧）",
   action: "行动（旧）",
 };
 

@@ -32,22 +32,25 @@ function tierOf(key: ModuleKey): ItemTier {
   return key === "headline" ? "headline" : "brief";
 }
 
-/** 补采时给新事件定模块：复用 allocate 的判断口径（简化版） */
+/**
+ * 补采时给新事件定模块：复用 allocate 的判断口径（简化版）。
+ *
+ * 顺序与 score.allocate 对齐：仓库先进「GitHub 飙升榜」；有模型/论文特征且
+ * 带数字的进「模型与论文」；都不沾的落回 github 栏（补采场景里绝大多数是仓库）——
+ * 宁可落到有硬指标的栏目，也不塞进头条冒充今日大事。
+ */
 function moduleOf(s: Scored): ModuleKey {
   if (isBusiness(s)) return "money";
   // 与 allocate 同一口径：首发榜来源算「一人生意」，不靠标题关键词
   if (isMonetizeCandidate(s)) return "monetize";
   const primary = s.ev.items[0];
-  if (
-    primary.source === "github" ||
-    s.category === "open_source" ||
-    s.category === "ai_agent" ||
-    s.category === "ai_coding"
-  ) {
-    return "tools";
+  if (primary.source === "github") return "github";
+  if (s.category === "open_source" || s.category === "ai_agent" || s.category === "ai_coding") {
+    return "github";
   }
+  if (s.category === "model_release") return "model";
   if (isActionable(s)) return "action";
-  return "tools";
+  return "github";
 }
 
 function signalsOf(primary: RawItem): Record<string, number> {
@@ -224,7 +227,7 @@ async function main(): Promise<void> {
   const knownIds = new Set(modules.flatMap((m) => m.items).map((i) => i.id));
   for (const item of freshItems) {
     if (knownIds.has(item.id)) continue;
-    const key = targets.find((t) => t.s.ev.id === item.id)?.key ?? "tools";
+    const key = targets.find((t) => t.s.ev.id === item.id)?.key ?? "github";
     let mod = modules.find((m) => m.key === key);
     if (!mod) {
       mod = { key, items: [] };
@@ -235,7 +238,8 @@ async function main(): Promise<void> {
   }
 
   // 各模块内按分数降序，头条在最前
-  const ORDER: ModuleKey[] = ["headline", "tools", "money", "monetize", "action"];
+  // 不含 pick：它由 build 单独插到第 5 位（见 pick.ts），放进排序表会被挪到末尾
+const ORDER: ModuleKey[] = ["headline", "model", "github", "money", "monetize", "tools", "action"];
   modules.sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
   for (const m of modules) m.items.sort((a, b) => b.score - a.score);
 

@@ -637,6 +637,12 @@ export interface Allocation {
   offTopic: number;
   /** 分数与来源都够、只因超过 24h 时效闸门而未进头条的条数 */
   stale: number;
+  /**
+   * 分数、来源、时效都够，只因为是「回顾稿」（今天发的、讲上周的事）被挡在
+   * 头条外的条目。单独返回而不是只计数：build 要把它们的标题打进日志，
+   * 否则「头条为什么少了一条」只能靠猜。
+   */
+  retrospective: Scored[];
 }
 
 /**
@@ -715,6 +721,31 @@ export function allocate(scored: Scored[]): Allocation {
     return h !== null && h <= HEADLINE_MAX_AGE_HOURS;
   };
 
+  /**
+   * 「回顾稿」：来源是今天发的，内容讲的是上周/上个月的事。
+   *
+   * 时效闸门只看 publishedAt，管不住这类稿子：厂商博客常在大会后一周才补发
+   * 技术细节文，导语第一句就是「Last week at AWS re:Invent, we expanded…」。
+   * 12-10 的头条第一条就是这么来的 —— 发布时间 12-09、事件发生在 11-29，
+   * 读者看到的是九天前的事被当成「今天最大的事」。
+   *
+   * 判据放在导语而不是全文：正文里出现「此前/过去」是正常行文，导语写
+   * 「上周在…」才是「这篇讲的是旧事」这个信号。命中就只挡头条，
+   * 钱/技术/仓库栏照收（技术细节本身仍有价值，只是不该占今日头条）。
+   */
+  const RETRO_HEAD_RE =
+    /^\s*(?:<[^>]+>\s*)*(?:(?:last|earlier)\s+(?:week|month|year)|(?:上周|上个月|上月|去年))/i;
+  const RETRO_LEAD_RE =
+    /\b(?:last|earlier)\s+(?:week|month)\b[^.]{0,60}\b(?:at|during|in|on)\b|(?:上周|上个月|上月)[^。]{0,24}(?:在|于|的)/i;
+
+  function retrospectiveOf(s: Scored): string | null {
+    const primary = s.ev.items[0];
+    const summary = String((primary.raw as Record<string, unknown> | undefined)?.summary ?? "");
+    const head = summary.slice(0, 80);
+    const m = head.match(RETRO_HEAD_RE) ?? summary.match(RETRO_LEAD_RE);
+    return m ? m[0].replace(/<[^>]+>/g, "").trim().slice(0, 40) : null;
+  }
+
   const headlinePool = sorted
     .filter(
       (s) =>
@@ -723,9 +754,22 @@ export function allocate(scored: Scored[]): Allocation {
         !s.ev.items[0].repeat &&
         s.ev.items[0].source !== "github" &&
         s.score >= HEADLINE_FLOOR &&
-        freshEnough(s),
+        freshEnough(s) &&
+        !retrospectiveOf(s),
     )
     .sort((a, b) => headlinePriority(b) - headlinePriority(a));
+
+  /** 分数、来源、时效都够，只因为是「回顾稿」被挡在头条外 —— 单独计数，供日志解释 */
+  const retrospective = sorted.filter(
+    (s) =>
+      s.onTopic &&
+      s.evidence !== "rumor" &&
+      !s.ev.items[0].repeat &&
+      s.ev.items[0].source !== "github" &&
+      s.score >= HEADLINE_FLOOR &&
+      freshEnough(s) &&
+      Boolean(retrospectiveOf(s)),
+  );
 
   /** 分数够、来源够，只是不够新 —— 单独计数，用来解释「今天头条为什么不满 10 条」 */
   const stale = sorted.filter(
@@ -879,13 +923,19 @@ export function allocate(scored: Scored[]): Allocation {
     { min: 30, perOrigin: 6, strict: false, allowReported: true, allowCommunity: true, maxDomain: 6 },
   ];
 
+  // 头条超取 4 条：终审去重（dedupe-final.ts）会删掉同事件的重复项，
+// 多取的这几条用来补位。实测一天能并掉 3-5 组（12-10：OpenAI 暴力干预 3 条、
+// Gemini Minis 5 条、App Store 榜单 2 条），缓冲太小去重后头条会掉到 7-8 条。
+  const HEADLINE_BUFFER = 4;
+  const headlineCap = q.headline + HEADLINE_BUFFER;
+
   const headline: Scored[] = [];
   const runRounds = (rounds: Round[]): void => {
     for (const round of rounds) {
-      if (headline.length >= q.headline) break;
+      if (headline.length >= headlineCap) break;
       headline.push(
         ...takeHeadline(
-          q.headline - headline.length,
+          headlineCap - headline.length,
           (s) =>
             s.score >= round.min &&
             headlineEligible(s, round.allowReported === true, round.allowCommunity === true) &&
@@ -920,8 +970,8 @@ export function allocate(scored: Scored[]): Allocation {
   let rumorTaken = 0;
   for (const s of hotRumors) {
     if (rumorTaken >= MAX_RUMOR_HEADLINE) break;
-    // 头条是固定 10 席：正闻已经占满时不再补传闻，否则一天变成 12 条
-    if (headline.length >= q.headline) break;
+    // 正闻已经占满（含超取缓冲）时不再补传闻，避免一天变成 14 条
+    if (headline.length >= headlineCap) break;
     if (used.has(s.ev.id) || isSoft(s) || !hasEntity(s)) continue;
     used.add(s.ev.id);
     headline.push(s);
@@ -934,48 +984,62 @@ export function allocate(scored: Scored[]): Allocation {
   const rest = eligible;
 
   /**
-   * 工具榜的候选池与头条/钱/行动不同：github 仓库是「能直接用的」耐用工具，
-   * 连续几天出现在热榜上是常态，不等于「旧闻」。repeat 只挡新闻（同一篇文章
-   * 昨天发过今天不该再发），不能挡仓库 —— 否则 star 增量最大的仓库（orca +2307、
-   * ARTEX +1445）因为昨天也在榜上就被埋掉，工具榜反被新闻案例充数。
+   * 「GitHub 飙升榜」：只收仓库来源。
+   *
+   * repeat 不挡仓库 —— 仓库连续几天在榜是常态，不等于「旧闻」。repeat 只挡
+   * 新闻（同一篇文章昨天发过今天不该再发），拿它挡仓库会把 star 增量最大的
+   * 仓库（orca +2307、ARTEX +1445）埋掉。
+   *
+   * 分数门槛比原来放宽到 40：仓库的长尾分数天然偏低（标题只有仓库名 + 一句话），
+   * 而这一栏的价值在「今天涨得最快」，不是「今天最重要」。Star 是硬指标，
+   * 页面必须带出来（见 site 的 signalText）。
    */
-  const toolPool = sorted.filter(
+  const githubPool = sorted.filter(
     (s) =>
       s.onTopic &&
       s.evidence !== "rumor" &&
+      s.ev.items[0].source === "github" &&
+      s.score >= 40,
+  );
+
+  /**
+   * 「模型与论文」：模型发布、论文、评测结论 —— 且必须读得到数字。
+   *
+   * 强制指标是这一栏的准入条件，不是渲染时的建议：没有参数量 / 跑分 / 上下文 /
+   * 价格这类可核对数字的条目，读者无法判断「这次发布到底有多大」，放进栏目
+   * 只会变成一句厂商宣传语。原料里读不到数字就不收，宁可少一条。
+   *
+   * 与 github 栏互斥（仓库走上面那栏），教程/客户案例（isSoft）不收。
+   */
+  const MODEL_TOPIC_RE =
+    /模型|大模型|论文|评测|跑分|权重|参数|上下文|推理|微调|预训练|蒸馏|MoE|model|paper|benchmark|weights|context|fine-?tun|pretrain|distill/i;
+  const MODEL_METRIC_RE =
+    /\d+(?:\.\d+)?\s*(?:B|M|K|G|亿|万|%|token|tokens|倍|分|维)|\d{2,}\s*(?:亿|万)?\s*参数|\d+\.\d+\s*分/i;
+
+  const primaryText = (s: Scored): string => {
+    const p = s.ev.items[0];
+    const summary = String((p.raw as Record<string, unknown> | undefined)?.summary ?? "").slice(0, 300);
+    return `${p.title} ${summary} ${p.category ?? ""}`;
+  };
+
+  const modelPool = sorted.filter(
+    (s) =>
+      s.onTopic &&
+      s.evidence !== "rumor" &&
+      !s.ev.items[0].repeat &&
+      s.ev.items[0].source !== "github" &&
       s.score >= 45 &&
-      (s.ev.items[0].source === "github" || !s.ev.items[0].repeat),
+      !isSoft(s) &&
+      MODEL_TOPIC_RE.test(primaryText(s)) &&
+      MODEL_METRIC_RE.test(primaryText(s)),
   );
 
   // 顺序即优先级：先认「公司商业动态」（money），再认「个人赚钱机会」（monetize），
-  // 能直接用的东西走独立工具池。
+  // 技术/开源两栏各有独立池。
   // 否则「能直接用的」会被 Star 高的仓库占满，商业/生钱信号一条都进不来。
-  //
-  // 三个栏目各有各的池：money 从新闻池里挑，monetize 从首发榜挑（见下），
-  // tools 从工具池里挑 —— 它们不再互相抢名额。
   //
   // pick（今日推荐）不在这里分：它取自工具榜（跑起来的成品站），不是新闻事件，
   // 由 build.ts 调 pick.ts 生成后插到第 5 位。
-  /**
-   * 「开源速递」只收有仓库可看的项目。
-   *
-   * 原先的判据是分类命中 open_source / ai_agent / ai_coding，于是云厂商博客的
-   * 客户案例（「Scale your existing agent CLI with AWS Batch」）被判成 ai_agent
-   * 混了进来 —— 12-08 实测 5 个席位里 4 条是 AWS 案例稿，读者点开发现没有仓库，
-   * 栏目名就骗人了。
-   *
-   * 现在的判据：仓库来源直接算；其它来源要在标题里明说开源 / 开放权重，
-   * 或本来就被判成 open_source。教程与客户案例（isSoft）一律不算。
-   */
-  const OPEN_SOURCE_RE =
-    /open[- ]?source|open[- ]?weight|开源|self-hosted|apache[- ]?2|mit license/i;
-  function isOpenSource(s: Scored): boolean {
-    const p = s.ev.items[0];
-    if (p.source === "github") return true;
-    if (isSoft(s)) return false;
-    return OPEN_SOURCE_RE.test(p.title) || s.category === "open_source";
-  }
-
   const money = take(rest, q.money, isBusiness);
 
   /**
@@ -1000,11 +1064,13 @@ export function allocate(scored: Scored[]): Allocation {
   );
   const monetize = take(monetizePool, q.monetize, isMonetizeCandidate);
 
-  const tools = take(toolPool, q.tools, isOpenSource);
+  const model = take(modelPool, q.model);
+  const github = take(githubPool, q.github);
 
   const modules: Array<{ key: ModuleKey; items: Scored[] }> = [
     { key: "headline", items: headline },
-    { key: "tools", items: tools },
+    { key: "model", items: model },
+    { key: "github", items: github },
     { key: "money", items: money },
     { key: "monetize", items: monetize },
   ];
@@ -1041,5 +1107,6 @@ export function allocate(scored: Scored[]): Allocation {
     shortfall,
     offTopic,
     stale,
+    retrospective,
   };
 }

@@ -1,7 +1,9 @@
 import { execSync } from "node:child_process";
 import { resolve } from "node:path";
 import { analyzeEvent, digestSourceOf } from "./analyze";
+import { clusterEvents } from "./cluster";
 import { composeBrief } from "./compose";
+import { dedupeFinal } from "./dedupe-final";
 import { todayInTimezone } from "./config";
 import { mergeEvents } from "./events";
 import { buildPick } from "./pick";
@@ -23,11 +25,14 @@ import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
 
 const MODULE_NAME: Record<ModuleKey, string> = {
   headline: "今日头条",
-  tools: "开源速递",
+  model: "模型与论文",
+  github: "GitHub 飙升榜",
   money: "资本动向",
   monetize: "一人生意",
   pick: "今日推荐",
-  action: "立即行动",
+  // 历史栏目：旧期 payload 里仍有这两个 key，重建旧期时日志要认得
+  tools: "开源速递（旧）",
+  action: "立即行动（旧）",
 };
 
 const tierOf = (key: ModuleKey): ItemTier => (key === "headline" ? "headline" : "brief");
@@ -88,7 +93,12 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const events = mergeEvents(raw.items, date);
+  // 两道合并：先按词面（链接 / 标题相似，events.ts），再过一道语义聚类。
+  // 同一事件的多篇报道经常是「官方英文 + 媒体改写 + 中文转述」，词面几乎无交集，
+  // 只有语义能判 —— 12-10 的「OpenAI 暴力干预」三条、「Gemini Minis」四条
+  // 都是这样漏掉的。语义聚类失败会原样返回，不影响成稿。
+  const eventBuckets = mergeEvents(raw.items, date);
+  const events = await clusterEvents(eventBuckets, date);
   // 以「采集完成时刻」作为评分基准，保证 dry-run / 补采旧期时的新鲜度不因
   // 运行日（Date.now）漂移 —— 否则三天后重跑，昨天的新闻 novelty 全掉成 3 分。
   //
@@ -141,6 +151,14 @@ async function main(): Promise<void> {
     console.log("\n待人工复核的标题合并：");
     for (const e of borderline) {
       console.log(`  - ${e.items.map((i) => `[${i.source}] ${i.title}`).join("  ≈  ")}`);
+    }
+  }
+  if (allocation.retrospective.length > 0) {
+    console.log(
+      `\n头条挡下的回顾稿 ${allocation.retrospective.length} 条（今天发的、讲的是一周/一月前的事）：`,
+    );
+    for (const s of allocation.retrospective) {
+      console.log(`  - ${s.ev.items[0].title.slice(0, 70)}`);
     }
   }
 
@@ -208,6 +226,18 @@ async function main(): Promise<void> {
       });
       console.log(`  ✓ ${m.key}/${s.ev.id}：${analysis.headline.slice(0, 48)}`);
     }
+    // 「模型与论文」的硬门槛：成稿必须读得到可核对的指标（参数量 / 跑分 /
+    // 上下文 / 价格）。池子已按原文数字筛过一遍，但改写时仍可能把数字丢掉 ——
+    // 这里补最后一道：没有 keyData 的条目不进栏目，宁可少一条，
+    // 也不给读者一句无法验证的厂商宣传语。
+    if (m.key === "model") {
+      for (const item of [...items]) {
+        if (item.detail.keyData.length === 0) {
+          console.warn(`  ✗ model/${item.id}：成稿未给出关键数据，移出栏目`);
+          items.splice(items.indexOf(item), 1);
+        }
+      }
+    }
     modules.push({ key: m.key, items });
   }
 
@@ -221,8 +251,12 @@ async function main(): Promise<void> {
     console.log(`  ✗ pick：${pick.note}`);
   }
 
-  const published = modules.reduce((n, m) => n + m.items.length, 0);
-  const verified = modules.reduce(
+  // 成稿终审：这一栏里有没有同一件事写了两遍。事件层已经并过一轮，
+// 但原始标题跨语言/措辞各异，总会漏几条；到成稿阶段标题已是统一的中文写法，
+// 让模型按「读者会不会觉得重复」再判一次，比在原始数据上抠判据准。
+  const finalized = await dedupeFinal(modules);
+  const published = finalized.reduce((n, m) => n + m.items.length, 0);
+  const verified = finalized.reduce(
     (n, m) => n + m.items.filter((i) => i.evidence !== "rumor").length,
     0,
   );
@@ -235,8 +269,8 @@ async function main(): Promise<void> {
       verified,
       published,
     },
-    brief: composeBrief(modules),
-    modules,
+    brief: composeBrief(finalized),
+    modules: finalized,
     sourceHealth: raw.sources,
   };
 

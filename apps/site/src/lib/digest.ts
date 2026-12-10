@@ -16,10 +16,22 @@ import { formatDate as formatYMD } from "./format";
 
 export type EvidenceLevel = "verified" | "corroborated" | "reported" | "rumor";
 /**
- * action（立即行动）是历史栏目：2026-12 起换成 pick（今日推荐），
- * 但旧期数据里存的是 action，所以 key 保留，只在 MODULE_META 里标 legacy。
+ * tools（开源速递）已拆成 model（模型与论文）+ github（GitHub 飙升榜）：
+ * 一栏里混着模型发布、论文结论和代码仓库，读者点开前猜不到会看到什么，
+ * 而且「论文跑分 +3%」和「仓库今天 +3k Star」根本不是一个量级的东西。
+ *
+ * action（立即行动）、tools 都是历史栏目：旧期数据里存的是它们，所以 key 保留，
+ * 在 MODULE_META 里标 legacy，新期不再产出。
  */
-export type ModuleKey = "headline" | "tools" | "money" | "monetize" | "pick" | "action";
+export type ModuleKey =
+  | "headline"
+  | "model"
+  | "github"
+  | "money"
+  | "monetize"
+  | "pick"
+  | "tools"
+  | "action";
 export type ItemTier = "headline" | "brief";
 
 /**
@@ -28,7 +40,14 @@ export type ItemTier = "headline" | "brief";
  * 放在这里而不是 MODULE_META 旁边，是因为 deriveBrief 在模块初始化期
  * （`digests` 的计算）就会读它，晚于它的 const 会撞 TDZ。
  */
-export const MODULE_ORDER: ModuleKey[] = ["headline", "tools", "money", "monetize", "pick"];
+export const MODULE_ORDER: ModuleKey[] = [
+  "headline",
+  "model",
+  "github",
+  "money",
+  "monetize",
+  "pick",
+];
 
 export interface DigestSource {
   type: "official" | "repo" | "community" | "media";
@@ -193,12 +212,17 @@ function deriveBrief(modules: Digest["modules"]): DailySummary {
     ? `今天最值得先看的是 ${first.sources[0]?.label ?? "一条官方消息"} 的 ${zh(first.category)}消息`
     : "";
 
+  const model = countOf("model");
+  const github = countOf("github");
+  // 旧期没有 model/github，只有 tools —— 话头照旧期的说法写，不出现「0 条模型发布」
   const tools = countOf("tools");
   const money = countOf("money");
   const monetize = countOf("monetize");
   const pick = countOf("pick");
   const parts: string[] = [];
   if (topCats.length > 0) parts.push(`${topCats.join("、")}，是变动最集中的方向`);
+  if (model > 0) parts.push(`${model} 条模型发布或论文结论`);
+  if (github > 0) parts.push(`${github} 个今天 Star 涨得最快的仓库`);
   if (tools > 0) parts.push(`${tools} 个能直接 clone 的开源项目`);
   if (money > 0) parts.push(`${money} 条商业或定价变化`);
   if (monetize > 0) parts.push(`${monetize} 条可以复制的新赚钱机会`);
@@ -281,33 +305,49 @@ export const MODULE_META: Record<
     audience: "只要一手资讯的人",
     desc: "今天真正变的事：模型发布、产品更新、政策与事故。只收点名了公司或模型的事件，教程、观点、版本号公告不进；每条都能点回原始出处。",
   },
-  tools: {
+  model: {
     no: "02",
-    name: "开源速递",
+    name: "模型与论文",
+    cap: "最多 3 条",
+    audience: "关心模型能力与评测的人",
+    desc: "技术/开源：今天的模型发布、论文与评测结论。每条必须带一个可核对的数字（参数量、上下文长度、跑分与基线、价格），读不到数字的不收 —— 没有数字的发布只是一句宣传语。",
+  },
+  github: {
+    no: "03",
+    name: "GitHub 飙升榜",
     cap: "最多 5 条",
     audience: "想低成本做出东西的人",
-    desc: "今天能直接 clone 下来跑的东西：代码仓库、可自部署的工具、开源实现。看的是 Star 增量而不是总量，仓库连续几天在榜是常态，不算旧闻。",
+    desc: "技术/开源：今天 Star 涨得最快的仓库，每条带 Star 总数与当日增量。看的是增量而不是总量，仓库连续几天在榜是常态，不算旧闻。",
   },
   money: {
-    no: "03",
+    no: "04",
     name: "资本动向",
     cap: "最多 3 条",
     audience: "关注 AI 商业化的人",
     desc: "钱在公司层面怎么流：融资收购、估值、定价与营收变化，以及芯片算力供应链。看成本结构和谁在付钱，不收个人副业。",
   },
   monetize: {
-    no: "04",
+    no: "05",
     name: "一人生意",
     cap: "最多 3 条",
     audience: "想用 AI 赚钱的人",
     desc: "个人怎么靠 AI 赚钱：工具站、小产品、副业与独立开发。判断标准是「这件事我一个人能不能照着做一遍」，不收公司级融资收购。",
   },
   pick: {
-    no: "05",
+    no: "06",
     name: "今日推荐",
     cap: "每天 1 个",
     audience: "想看别人怎么把工具做成生意的人",
     desc: "每天拆一个真正跑起来的工具站：优先独立开发者和小团队，不收大厂产品。写清它做什么、月流量与收入信号，再拆它做对了什么、我们能不能照着做一遍。",
+  },
+  tools: {
+    // 旧期存档仍会渲染这一栏，名称与说明保持它当年的样子，不写成「已停用」
+    no: "02",
+    name: "开源速递",
+    cap: "最多 5 条",
+    audience: "想低成本做出东西的人",
+    legacy: true,
+    desc: "今天能直接 clone 下来跑的东西：代码仓库、可自部署的工具、开源实现。看的是 Star 增量而不是总量，仓库连续几天在榜是常态，不算旧闻。",
   },
   action: {
     // 旧期存档仍会渲染这一栏，所以名称与说明保持它当年的样子，不写成「已停用」
@@ -359,13 +399,21 @@ export function compactNumber(n: number): string {
   return String(n);
 }
 
-/** 条目上的关键量，只显示原始材料里真实存在的 */
+/**
+ * 条目上的关键量，只显示原始材料里真实存在的。
+ *
+ * Star 与增速是「GitHub 飙升榜」的硬指标：榜单说的就是「今天涨得最快」，
+ * 所以有 starPerDay 时优先显示日增（「+3.1k/日」），没有才退回累计增量
+ * （「近期 +314」—— 采样间隔不固定，用「近期」而不是「今日」，避免夸大）。
+ */
 export function signalText(item: DigestItem): string[] {
   const out: string[] = [];
   if (item.signals.points !== undefined) out.push(`HN ${item.signals.points} 分`);
   if (item.signals.comments !== undefined) out.push(`${item.signals.comments} 条评论`);
   if (item.signals.stars !== undefined) out.push(`${compactNumber(item.signals.stars)} Star`);
-  if (item.signals.starDelta !== undefined && item.signals.starDelta > 0) {
+  if (item.signals.starPerDay !== undefined && item.signals.starPerDay >= 1) {
+    out.push(`+${compactNumber(Math.round(item.signals.starPerDay))}/日`);
+  } else if (item.signals.starDelta !== undefined && item.signals.starDelta > 0) {
     out.push(`近期 +${item.signals.starDelta}`);
   }
   return out;

@@ -94,7 +94,25 @@ export type EvidenceLevel = "verified" | "corroborated" | "reported" | "rumor";
  * action（立即行动）是历史栏目：2026-12 起换成 pick（今日推荐），
  * 保留这个 key 只为渲染旧期（旧期数据里存的是 action）。
  */
-export type ModuleKey = "headline" | "tools" | "money" | "monetize" | "pick" | "action";
+/**
+ * 栏目键。
+ *
+ * tools 已拆成 model（模型与论文）+ github（GitHub 飙升榜）：原来一栏里混着
+ * 「模型发布」「论文」「代码仓库」三类东西，读者点开前猜不到会看到什么，
+ * 而且 Star 数这种可核实指标和「某篇论文准确率 +3%」根本不是一个量级。
+ *
+ * tools / action 是历史栏目：旧期 payload 里仍是这两个 key，页面要能渲染，
+ * 所以留在类型里；新期不再产出（见 score.allocate、build.MODULE_NAME）。
+ */
+export type ModuleKey =
+  | "headline"
+  | "model"
+  | "github"
+  | "money"
+  | "monetize"
+  | "pick"
+  | "tools"
+  | "action";
 /**
  * 一条情报的深浅：
  *   headline —— 完整六块深度分析（标题 / 详情 / 相关信息 / 为什么重要 / 来源 / 图片）
