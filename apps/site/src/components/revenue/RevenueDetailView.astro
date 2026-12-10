@@ -54,9 +54,26 @@ interface Props {
   siteHref: string;
   /** 需要带上的 query（预览批次）：空串或 ?batch=… */
   query?: string;
+  /**
+   * 「AI 工具详情」的去向，默认指向该站的工具页。
+   *
+   * 传 null 就不渲染这个按钮：公开版收入详情会把非精选站点置空 ——
+   * 那个 URL 对非会员会回落到工具榜列表页，点进去等于点了个空链接。
+   */
+  toolHref?: string | null;
 }
 
-const { item, growth, stats, tool, competitors, listHref, siteHref, query = "" } = Astro.props;
+const {
+  item,
+  growth,
+  stats,
+  tool,
+  competitors,
+  listHref,
+  siteHref,
+  query = "",
+  toolHref = `/tools/${item.domain}`,
+} = Astro.props;
 
 const c = item.card;
 const catStats = categoryOf(stats, item.category);
@@ -183,13 +200,17 @@ const stats8: { label: string; value?: string; title?: string; tone?: string }[]
 
 {/* 首屏直接复用工具详情页的 Hero：同一份截图、标签、细分赛道，交互也一致 */}
 <ToolHero tool={heroTool} nav={NAV} actions={false}>
-  <a
-    slot="actions"
-    href={`/tools/${item.domain}`}
-    class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
-  >
-    AI 工具详情
-  </a>
+  {
+    toolHref && (
+      <a
+        slot="actions"
+        href={toolHref}
+        class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+      >
+        AI 工具详情
+      </a>
+    )
+  }
 </ToolHero>
 
 <div class="wrap-wide flex flex-col gap-16 px-4 py-12 sm:px-6">

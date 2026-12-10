@@ -1,46 +1,88 @@
 ---
 /**
- * 公开版收入信号详情：仅精选站点生成页面，字段走 PublicDetail 白名单。
+ * 公开版收入信号详情：**精选站点免费看全文**。
  *
- * 付费方案（models / 价格结构 / 收款渠道）不在这里出现 —— 那是会员内容。
+ * 和 AI 工具榜同一套规则：精选是我们主动放出来的样本，读者从公开榜单点进去，
+ * 看到的就该是会员版那个页面 —— 同一份 detail、同一个 RevenueDetailView。
+ * 换一套摘要模板，读者只会以为自己点错了链接。
+ *
+ * 防泄漏靠 getStaticPaths 的白名单：只有 resolveFeatured("revenue") 里的
+ * domain 才生成页面，其余站点没有公开详情页（Worker 取不到文件会退回榜单
+ * 第一页），也没有链接指向它。paywall-audit 另核对「公开详情页数 = 精选行数」。
  */
 import Base from "../../../layouts/Base.astro";
-import PublicDetail from "../../../components/PublicDetail.astro";
-import { revenueScale } from "../../../lib/dataset";
+import RevenueDetailView from "../../../components/revenue/RevenueDetailView.astro";
+import PublicCta from "../../../components/PublicCta.astro";
+import { revenueScale, revenueStats, toolRows, type RevenueDetailFile } from "../../../lib/dataset";
 import { resolveFeatured } from "../../../lib/featured";
+import { categoryListLabel } from "../../../lib/labels";
 import { formatCount } from "../../../lib/format";
-import type { RevenueRow } from "../../../lib/types";
+import { percentileLabel } from "../../../lib/revenue-labels";
 
-export function getStaticPaths() {
+/**
+ * 页面清单来自 detail 目录本身，再按精选名单过滤。
+ *
+ * 反过来「先取精选、再找 detail」也行，但那会在精选配了、detail 还没富化时
+ * 造出一个空页；这样做，缺数据就是没页面，Worker 回落到榜单。
+ */
+export async function getStaticPaths() {
   const picks = resolveFeatured("revenue", revenueScale, (r) => r.domain);
-  return picks.rows.map((row) => ({ params: { domain: row.domain }, props: { row } }));
+  const picked = new Set(picks.rows.map((row) => row.domain));
+
+  /* 「AI 工具详情」只在这条站于工具榜也有公开详情时才给：否则那个 URL 对
+     非会员会回落到工具榜列表页，读者点了个空链接 */
+  const toolPicked = new Set(
+    resolveFeatured("tools", toolRows, (t) => t.domain).rows.map((tool) => tool.domain),
+  );
+
+  const mods = import.meta.glob<{ default: RevenueDetailFile }>(
+    "../../../../../../content/dist/revenue/detail/*.json",
+  );
+
+  const pages = await Promise.all(
+    Object.entries(mods).map(async ([file, load]) => {
+      const domain = file.slice(file.lastIndexOf("/") + 1, -".json".length);
+      if (!picked.has(domain)) return null;
+      return {
+        params: { domain },
+        props: {
+          data: (await load()).default,
+          shown: picks.rows.length,
+          toolLink: toolPicked.has(domain) ? `/tools/${domain}` : null,
+        },
+      };
+    }),
+  );
+
+  return pages.filter((page): page is NonNullable<typeof page> => page !== null);
 }
 
-const { row } = Astro.props as { row: RevenueRow };
-const path = `/revenue/${row.domain}`;
+const { data, shown, toolLink } = Astro.props as {
+  data: RevenueDetailFile;
+  shown: number;
+  toolLink: string | null;
+};
+const { item, growth, tool, competitors } = data;
+const c = item.card;
+const path = `/revenue/${item.domain}`;
 
-const metrics = [
-  { label: "收入信号", value: String(row.signal), hint: "收入的相对大小，不是金额" },
-  { label: "百分位", value: row.percentileText ?? "—" },
-  { label: "月访问", value: formatCount(row.visits), hint: "SimilarWeb 月访问量" },
-  { label: "分层", value: row.tier },
-];
+const title = `${c.name} 收入信号 ${formatCount(item.signal)} · 收入信号榜`;
+const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}，${item.tier} 分档，在 ${categoryListLabel(item.category)} 分类中${percentileLabel(c.percentile as number | undefined) || "位居前列"}。查看增长信号、流量结构与变现方式。`;
 ---
 
-<Base
-  title={`${row.name} · 收入信号榜`}
-  description={row.desc}
-  canonicalPath={path}
-  noindex
->
-  <PublicDetail
-    eyebrow="收入信号榜"
-    title={row.name}
-    subtitle={row.domain}
-    description={row.desc}
-    metrics={metrics}
-    backHref="/revenue"
-    backText="返回收入信号榜"
-    path={path}
+<Base title={title} description={description} canonicalPath={path} noindex>
+  <RevenueDetailView
+    item={item}
+    growth={growth}
+    stats={revenueStats}
+    tool={tool}
+    competitors={competitors}
+    listHref="/revenue"
+    siteHref="/revenue"
+    toolHref={toolLink}
   />
+
+  <div class="wrap-wide px-4 pb-12 sm:px-6">
+    <PublicCta board="收入信号榜" shown={shown} total={revenueScale.length} />
+  </div>
 </Base>
