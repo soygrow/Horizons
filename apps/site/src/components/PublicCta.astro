@@ -4,6 +4,10 @@
  *
  * 只出现在匿名/非会员看到的公开版里：明确告诉读者「你看到的是精选 N 条，
  * 完整榜单是会员权益」，而不是让人以为这张榜只有这么长。
+ *
+ * 文案不再提「(x% 之外的 N 条)」这类折算数字 —— 读者关心的是「还差多少条」，
+ * 不是我们自己的收录比例。要看具体某条，卖点是「条件检索」，所以标题与
+ * 描述都可以由页面覆盖。
  */
 interface Props {
   /** 榜单身，如「AI 工具榜」 */
@@ -12,28 +16,32 @@ interface Props {
   shown: number;
   /** 该榜全量条数 */
   total: number;
+  /** 覆盖默认标题（未传时按榜单与条数拼） */
+  headline?: string;
+  /** 覆盖默认描述 */
+  blurb?: string;
 }
 
-const { board, shown, total } = Astro.props;
-const ratio = total > 0 ? Math.round((shown / total) * 1000) / 10 : 0;
+const {
+  board,
+  shown,
+  total,
+  headline = `解锁全部 ${total} 条${board}`,
+  blurb = `免费仅展示编辑精选的 ${shown} 条；升级后可查看完整榜单数据与条件检索，按需筛出你想看的条目。`,
+} = Astro.props;
 ---
 
 <section class="mt-8 overflow-hidden rounded-2xl border border-border bg-surface">
   <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
     <div class="min-w-0">
-      <p class="text-[15px] font-semibold text-ink">
-        {board}共 {total} 条，这里只公开精选 {shown} 条
-      </p>
-      <p class="mt-1 text-[13px] leading-relaxed text-ink-secondary">
-        完整榜单包含全部条目的流量结构、增长曲线、竞品对比与可执行的机会方向（{ratio}% 之外的 {total - shown} 条）。
-        成为会员后可查看完整榜单与逐条分析。
-      </p>
+      <p class="text-[15px] font-semibold text-ink">{headline}</p>
+      <p class="mt-1 text-[13px] leading-relaxed text-ink-secondary">{blurb}</p>
     </div>
     <a
-      href="/membership"
+      href="/pricing"
       class="shrink-0 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
     >
-      查看会员权益 →
+      查看订阅方案 →
     </a>
   </div>
 </section>

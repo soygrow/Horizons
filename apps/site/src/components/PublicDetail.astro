@@ -81,11 +81,13 @@ const {
       当前页面是公开摘要，登录成为会员后本页会自动展开完整内容。
     </p>
     <div class="mt-4 flex flex-wrap items-center gap-3">
+      {/* 直接去定价页，不再绕一层「会员权益」介绍页：读者要的是方案与价格。
+          next 留给定价页接上登录后回跳（暂未消费，先带着不丢）。 */}
       <a
-        href={`/membership?next=${encodeURIComponent(path)}`}
+        href={`/pricing?next=${encodeURIComponent(path)}`}
         class="rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
       >
-        查看会员权益 →
+        查看订阅方案 →
       </a>
       {
         externalHref && (

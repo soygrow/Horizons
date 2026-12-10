@@ -4,24 +4,27 @@
  *
  * 三条硬约束，改这个文件前先读：
  *  1. 只能出现「首页精选」里选中的条目 —— 全量条目是会员权益；
- *  2. 不渲染筛选、搜索、分页、排序 —— 那四样每一样都能把整张榜逐页重建出来；
+ *  2. 检索条件要画出来但用不了：用 LockedFilterBar（纯展示、无 input/select/form），
+ *     不能直接引 ToolFilterBar + 过滤脚本 —— 那样等于把条件检索白送给非会员；
  *  3. 不引任何 `*-filter.ts` 脚本 —— 它们会在浏览器里请求 /data/*.json 全量数据。
  *
  * canonical 指向 /tools：读者在线上看到的地址就是 /tools，/__pub 只是投递路径。
  */
 import Base from "../../../layouts/Base.astro";
+import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import ToolRowCompact from "../../../components/ToolRowCompact.astro";
 import { resolveFeatured } from "../../../lib/featured";
-import { toolRows } from "../../../lib/dataset";
+import { toolFilters, toolRows } from "../../../lib/dataset";
 
 const picks = resolveFeatured("tools", toolRows, (t) => t.domain);
 const total = toolRows.length;
+const shown = picks.rows.length;
 ---
 
 <Base
   title="AI 工具站榜单 · 精选"
-  description={`AI 工具站榜单，共收录 ${total} 个工具。公开版展示编辑精选的 ${picks.rows.length} 条，完整榜单与逐条分析为会员内容。`}
+  description={`AI 工具站榜单，共收录 ${total} 个工具。公开版展示编辑精选的 ${shown} 条，完整榜单与逐条分析为会员内容。`}
   canonicalPath="/tools"
 >
   <div class="wrap-wide px-4 py-10 sm:px-6">
@@ -29,12 +32,14 @@ const total = toolRows.length;
       <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 工具站榜单</h1>
       <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
         按综合得分排序：热度、流量、增长与付费能力加权，每条都能追到数据来源与采集日期。全榜共 {total}
-        个工具，公开版展示编辑精选的 {picks.rows.length} 条。
+        个工具，免费可看编辑精选的 {shown} 个。
       </p>
     </header>
 
+    <LockedFilterBar filters={toolFilters} />
+
     {
-      picks.rows.length > 0 ? (
+      shown > 0 ? (
         <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
           {picks.rows.map((tool) => (
             <ToolRowCompact tool={tool} rank={tool.rank} />
@@ -47,6 +52,12 @@ const total = toolRows.length;
       )
     }
 
-    <PublicCta board="AI 工具榜" shown={picks.rows.length} total={total} />
+    <PublicCta
+      board="AI 工具榜"
+      shown={shown}
+      total={total}
+      headline={`解锁全部 ${total} 个 AI 工具榜`}
+      blurb={`免费仅展示编辑精选的 ${shown} 个站点。升级后可查看完整榜单数据，并用条件检索按流量、增长、自然搜索占比、上线时间筛出你想看的工具。`}
+    />
   </div>
 </Base>
