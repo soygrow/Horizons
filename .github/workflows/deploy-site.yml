@@ -1,5 +1,13 @@
 name: Deploy Site
 
+# 这次重建是谁触发的。
+#
+# 后台的「重建记录」只能从 run 标题里还原原因：REST 的「列 runs」接口不返回
+# dispatch 的 inputs，唯一能带出来的就是 run-name 渲染出的 display_title。
+# 后台点「保存并重建」时会传 reason（如「更新首页精选」），push 触发的只写
+# 「代码推送」—— 两者在记录里必须一眼能分开，否则判断不了「我点的那次跑没跑」。
+run-name: "重建整站${{ github.event.inputs.reason && format(' · {0}', github.event.inputs.reason) || (github.event_name == 'push' && ' · 代码推送' || '') }}"
+
 # push 到 main 后，在 GitHub 的机器上构建并直接部署到 Cloudflare，
 # 不再经过本地网络上传（本地到 Cloudflare 边缘不稳定，上传慢且容易中断）。
 #

@@ -5,6 +5,7 @@
  *
  *   GET  /config  当前配置 + 与线上榜单的一致性（哪些精选已下榜）
  *   GET  /items   挑选用候选（当前版本该榜全量，带名次与分数）
+ *   GET  /jobs    最近几次整站重建的运行记录
  *   PUT  /config  校验 → 写 app_config → 派发 deploy-site
  *
  * 两个刻意的设计：
@@ -26,6 +27,7 @@ import {
 import type { Env } from "../env";
 import { readConfig, writeConfig } from "../lib/db";
 import { scheduleDeploy } from "../lib/deploy";
+import { failedJob, ghConfig, listWorkflowRuns, mapStatus } from "../lib/github";
 import { invalidateFeaturedKeys } from "../lib/featured-keys";
 import { currentVersion } from "../lib/versions";
 
@@ -199,6 +201,47 @@ adminFeatured.get("/items", async (c) => {
     total: idx?.total ?? results?.length ?? 0,
     items: results ?? [],
   });
+});
+
+/** 站点重建都跑这一个 workflow，「重建记录」列的就是它的最近几次运行 */
+const DEPLOY_WORKFLOW = "deploy-site.yml";
+
+/**
+ * GET /api/admin/featured/jobs
+ *
+ * 保存只写库，「看到效果」要等一次整站重建（约 20 分钟）。「保存成功」和
+ * 「重建成功」是两件事，中间隔着一次 Actions 运行 —— 没有这块记录，
+ * 后台只能靠「过二十分钟去刷首页」猜它到底跑没跑完。
+ */
+adminFeatured.get("/jobs", async (c) => {
+  const cfg = ghConfig(c.env);
+  // 本地 / 预览环境没有 Actions 凭据：明确告知，而不是给一个永远空着的列表
+  if (!cfg) return c.json({ configured: false, jobs: [], failure: null });
+
+  const raw = Number(c.req.query("limit") ?? 5);
+  const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 10) : 5;
+
+  const runs = await listWorkflowRuns(cfg, DEPLOY_WORKFLOW, limit);
+  const jobs = runs.map((run) => ({
+    id: run.id,
+    status: mapStatus(run, "queued"),
+    event: run.event ?? "",
+    /*
+     * 触发原因只能靠 workflow 的 run-name 还原：REST 的「列 runs」接口
+     * 不返回 inputs。push 触发的 run 标题是默认的 "Deploy Site"，前端据此
+     * 回落到「代码推送」，不给用户看一串英文。
+     */
+    title: run.display_title ?? "",
+    createdAt: run.created_at ?? "",
+    startedAt: run.run_started_at ?? run.created_at ?? "",
+    updatedAt: run.updated_at ?? "",
+    url: run.html_url,
+  }));
+
+  // 构建失败时给出卡住的 job / 步骤：整站构建有几十个步骤，
+  // 只写「失败」等于让人自己点进日志里翻
+  const failure = jobs[0]?.status === "failure" ? await failedJob(cfg, jobs[0].id) : null;
+  return c.json({ configured: true, jobs, failure });
 });
 
 /** PUT /api/admin/featured/config */

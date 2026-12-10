@@ -750,6 +750,34 @@ const meta = {
             </button>
             <span id="featured-msg" class="text-xs text-ink-muted"></span>
           </div>
+
+          <!-- 保存后重建的运行记录：保存只写库，首页要等一次整站构建（约 20 分钟）。
+               放在保存栏下面，是让人点完按钮就地看见「这次 run 起没起来、跑完没」。 -->
+          <article class="rounded-2xl border border-border bg-surface">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-semibold">重建记录</h2>
+                <span id="featured-jobs-meta" class="text-[11px] text-ink-muted">最近 5 次</span>
+                <span class="hidden text-[11px] text-ink-muted sm:inline">
+                  保存后新的一次会出现在最上面
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-ink-muted">有任务在跑时自动刷新</span>
+                <button
+                  id="featured-jobs-refresh"
+                  type="button"
+                  class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink"
+                >
+                  刷新
+                </button>
+              </div>
+            </div>
+            <div id="featured-jobs">
+              <p class="px-4 py-4 text-xs text-ink-muted">读取中…</p>
+            </div>
+            <div id="featured-jobs-failure" hidden class="border-t border-border"></div>
+          </article>
         </section>
 
         <!-- 榜单版本 -->

@@ -8,7 +8,7 @@
  * 首页会跳过它。后台必须把它标红并说明「公开版会少一条」，否则会出现
  * 「我明明配了 8 条，线上只有 6 条」这种查不出原因的问题。
  */
-import { $, apiGet, esc } from "./admin-shared";
+import { $, apiGet, esc, fmtTime } from "./admin-shared";
 
 type Board = "tools" | "revenue" | "github" | "trends" | "models";
 
@@ -46,6 +46,27 @@ interface ItemsResponse {
   version: string | null;
   total: number;
   items: Candidate[];
+}
+
+/** 一次整站重建（deploy-site.yml 的一条 run） */
+interface DeployJob {
+  id: number;
+  status: string;
+  event: string;
+  /** run-name 渲染出的标题，用来还原触发原因 */
+  title: string;
+  createdAt: string;
+  startedAt: string;
+  updatedAt: string;
+  url: string;
+}
+
+interface JobsResponse {
+  /** 没配 Actions 凭据时为 false：本地 / 预览环境没有重建能力 */
+  configured?: boolean;
+  jobs: DeployJob[];
+  /** 最新一次失败时，卡住的 job、步骤，以及那个 job 的日志地址 */
+  failure?: { job: string; step: string | null; url?: string } | null;
 }
 
 /**
@@ -559,6 +580,14 @@ async function save(): Promise<void> {
       body.deploying ? "ok" : "warn",
     );
     renderStatus();
+
+    // 点完立刻进入「等新记录」：dispatch 到 GitHub 建 run 有秒级延迟，
+    // 这一刻刷新拿到的还是上一次，靠轮询等新的那次冒出来
+    if (body.deploying) {
+      awaitingSince = Date.now();
+      $("featured-jobs-meta").textContent = "已提交重建，等待新记录…";
+      void loadJobs();
+    }
   } catch (err) {
     setMsg(`保存失败：${(err as Error).message}`, "error");
   } finally {
@@ -573,6 +602,167 @@ function renderStatus(): void {
     parts.push(`上次保存 ${new Date(state.savedAt).toLocaleString("zh-CN")}`);
   }
   $("featured-status").textContent = parts.join(" · ") || "尚未保存过配置";
+}
+
+/* ------------------------------- 重建记录 ------------------------------- */
+
+const JOB_ROWS = 5;
+/** 有任务在跑时的轮询间隔；整站构建约 20 分钟，打太密只会把 GitHub 接口刷到限流 */
+const JOB_POLL_MS = 12_000;
+/** 保存后最多等这么久新记录出现：再晚就不是「延迟」，是压根没触发 */
+const AWAIT_MS = 180_000;
+
+let jobsTimer: number | undefined;
+/**
+ * 「已提交重建，但新的一次 run 还没出现在列表里」。
+ *
+ * dispatch 只是把请求交给 GitHub，run 的创建有秒级延迟（deploy.ts 里也是靠
+ * 对比前后两次最新 run 才拿到 id）。保存成功立刻刷新，看到的往往还是上一次 ——
+ * 那会让人以为没触发。所以记下保存时刻，等出现更晚的 run 再停。
+ */
+let awaitingSince: number | null = null;
+
+/** 状态徽章跟其它榜同一套配色，别在这里另起一套 */
+function jobBadge(status: string): { label: string; cls: string } {
+  switch (status) {
+    case "success":
+      return { label: "成功", cls: "bg-accent-soft text-accent" };
+    case "running":
+      return { label: "运行中", cls: "bg-primary-soft text-primary" };
+    case "failure":
+      return { label: "失败", cls: "bg-danger-soft text-danger" };
+    case "cancelled":
+      return { label: "已取消", cls: "bg-surface-2 text-ink-muted" };
+    default:
+      return { label: "排队中", cls: "bg-surface-2 text-ink-muted" };
+  }
+}
+
+function isLive(job: DeployJob): boolean {
+  return job.status === "queued" || job.status === "running";
+}
+
+/**
+ * 这次重建是谁触发的。
+ *
+ * 优先用 run-name 渲染出的标题（后台触发时带着原因，如「重建整站 · 更新首页精选」），
+ * 退回事件类型。历史 run 没有 run-name，标题是默认的 "Deploy Site"，不给人看那个。
+ */
+function jobLabel(job: DeployJob): string {
+  if (job.title && job.title !== "Deploy Site") return job.title;
+  switch (job.event) {
+    case "workflow_dispatch":
+      return "后台触发的重建";
+    case "push":
+      return "代码推送";
+    case "schedule":
+      return "定时重建";
+    default:
+      return job.event || "重建";
+  }
+}
+
+/** 用时：运行中的随轮询往前走，结束后定格 */
+function jobElapsed(job: DeployJob): string {
+  const start = Date.parse(job.startedAt || job.createdAt);
+  if (!Number.isFinite(start)) return "—";
+  const end = isLive(job) ? Date.now() : Date.parse(job.updatedAt);
+  const secs = ((Number.isFinite(end) ? end : Date.now()) - start) / 1000;
+  if (!Number.isFinite(secs) || secs < 0) return "—";
+  if (secs < 60) return `${Math.max(1, Math.round(secs))} 秒`;
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins} 分`;
+  const h = Math.floor(mins / 60);
+  return mins % 60 ? `${h} 时 ${mins % 60} 分` : `${h} 时`;
+}
+
+function renderJobs(res: JobsResponse): void {
+  const box = $("featured-jobs");
+  const meta = $("featured-jobs-meta");
+  const failBox = $("featured-jobs-failure");
+  const jobs = res.jobs ?? [];
+
+  const live = jobs.filter(isLive).length;
+  meta.textContent =
+    awaitingSince !== null
+      ? "已提交重建，等待新记录…"
+      : live
+        ? `最近 ${JOB_ROWS} 次 · 运行中 ${live}`
+        : `最近 ${JOB_ROWS} 次`;
+
+  // 失败原因单独一行：整站构建几十个步骤，只写「失败」还得点进日志里翻
+  const fail = res.failure;
+  if (fail) {
+    failBox.hidden = false;
+    const link = fail.url
+      ? `<a href="${esc(fail.url)}" target="_blank" rel="noopener" class="ml-1 text-primary hover:underline">看那一步的日志</a>`
+      : "";
+    failBox.innerHTML = `<p class="px-4 py-2.5 text-xs text-danger">最近一次失败在「${esc(fail.job)}${
+      fail.step ? ` · ${esc(fail.step)}` : ""
+    }」，整站构建有几十个步骤，别从头翻。${link}</p>`;
+  } else {
+    failBox.hidden = true;
+    failBox.innerHTML = "";
+  }
+
+  if (jobs.length === 0) {
+    box.innerHTML = `<p class="px-4 py-4 text-xs text-ink-muted">还没有重建记录。点「保存并重建」或推送代码后这里会出现。</p>`;
+    return;
+  }
+
+  box.innerHTML = jobs
+    .map((job) => {
+      const badge = jobBadge(job.status);
+      return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
+          <span class="min-w-0 flex-1 truncate font-medium text-ink">${esc(jobLabel(job))}</span>
+          <span class="shrink-0 whitespace-nowrap text-ink-muted">${esc(
+            fmtTime(job.startedAt || job.createdAt),
+          )} 起 · ${isLive(job) ? "已 " : "用时 "}${esc(jobElapsed(job))}</span>
+          <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
+          <span class="w-10 shrink-0 text-right"><a href="${esc(job.url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a></span>
+        </div>`;
+    })
+    .join("");
+}
+
+async function loadJobs(): Promise<void> {
+  const box = $("featured-jobs");
+  let jobs: DeployJob[] = [];
+
+  try {
+    const res = await apiGet<JobsResponse>(`/featured/jobs?limit=${JOB_ROWS}`);
+
+    if (res.configured === false) {
+      $("featured-jobs-meta").textContent = "未启用";
+      box.innerHTML = `<p class="px-4 py-4 text-xs text-ink-muted">当前环境没有 Actions 凭据（本地 / 预览），保存后需要手动触发 deploy-site.yml 才会生效。</p>`;
+      return;
+    }
+
+    // 新的一次 run 出现了（给 60 秒时钟容差），或等够久仍没出现，都停止「等待」
+    if (awaitingSince !== null) {
+      const latest = Date.parse(res.jobs?.[0]?.createdAt ?? "");
+      if (Number.isFinite(latest) && latest >= awaitingSince - 60_000) awaitingSince = null;
+      else if (Date.now() - awaitingSince > AWAIT_MS) awaitingSince = null;
+    }
+
+    renderJobs(res);
+    jobs = res.jobs ?? [];
+  } catch (err) {
+    // 出错不轮询：否则每 12 秒往页面上刷一次红字
+    box.innerHTML = `<p class="px-4 py-4 text-xs text-danger">重建记录读取失败：${esc(
+      (err as Error).message,
+    )}</p>`;
+    return;
+  }
+
+  pollJobs(jobs);
+}
+
+function pollJobs(jobs: DeployJob[]): void {
+  if (jobsTimer !== undefined) window.clearTimeout(jobsTimer);
+  const active = awaitingSince !== null || jobs.some(isLive);
+  if (!active) return;
+  jobsTimer = window.setTimeout(() => void loadJobs(), JOB_POLL_MS);
 }
 
 /* --------------------------------- 挂载 ---------------------------------- */
@@ -598,6 +788,10 @@ export function mountAdminFeatured(): void {
 
   $("featured-rank-sort").onclick = () => reorderByRank();
   $("featured-save").onclick = () => void save();
+  $("featured-jobs-refresh").onclick = () => void loadJobs();
+
+  // 运行记录独立加载：配置读失败也不该让这块跟着空白
+  void loadJobs();
 
   void (async () => {
     try {
