@@ -78,8 +78,13 @@ export const CHIP =
  *
  * 高度锁在 2.75rem，所以「只有 1 个标签」和「有 3 个标签」的行一样高，
  * 表格的行高不会被标签数量拉成锯齿。
+ *
+ * 纵向用 content-center 而不是 content-start：托盘高度固定，只有一行标签时贴顶会
+ * 顶在单元格上沿、下面空出一条，和左边垂直居中的描述文字不对齐；
+ * 两行标签（20+4+20 = 44px）正好填满 2.75rem，居中与贴顶没有差别。
  */
-export const CHIP_TRAY = "flex h-[2.75rem] flex-wrap content-start justify-center gap-1 overflow-hidden";
+export const CHIP_TRAY =
+  "flex h-[2.75rem] flex-wrap content-center justify-center gap-1 overflow-hidden";
 
 /** 图表列：居中，两侧留白相等，和前后的数值列不会一边贴一边远 */
 export const CHART_CELL = "flex items-center justify-center";
