@@ -21,6 +21,7 @@ import {
   slimDetail,
   type PublishRow,
 } from "./publish-board";
+import { deleteSnapshot } from "./snapshot";
 
 export interface SyncOptions {
   board: Board;
@@ -364,6 +365,15 @@ export async function syncBoardToD1(opts: SyncOptions): Promise<SyncResult> {
           `（新增 ${res.inserted} / 更新 ${res.updated} / 下榜 ${res.dropped}` +
           ` / 未变 ${res.unchanged}，实际写入 ${res.inserted + res.updated + res.dropped} 行）`,
       );
+
+      /*
+       * 真写了行就得让同版本快照失效：
+       * 增量不推版本号，而快照按版本命名，不删的话里面还是改动前的数据，
+       * 下游构建优先读快照 → 库里更新了、页面还是旧的，且没有任何报错。
+       */
+      if (touched && (await deleteSnapshot(board, res.version))) {
+        console.log(`[sync] ${board} ${res.version} 快照已失效，下次构建回退 D1`);
+      }
 
       return {
         ok: true,

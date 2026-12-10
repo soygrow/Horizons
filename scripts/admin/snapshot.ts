@@ -148,3 +148,29 @@ export async function writeSnapshot(
     fs.rmSync(path.dirname(file), { recursive: true, force: true });
   }
 }
+
+/**
+ * 删除某个版本的快照。
+ *
+ * 增量发布（patchBoard）是**原地改当前版本的行**，版本号不变；而快照按版本命名，
+ * 里面还是改动前的内容。不删掉它，下游构建会命中旧数据（readSnapshot 优先于 D1），
+ * 表现为「库已经更新、页面还是老文案」——改了半天下线不了，且没有任何报错。
+ *
+ * 删掉之后构建退回 D1 读取：慢几十秒，但读到的是当前数据。
+ * 失败只告警 —— 快照只是加速层，缺失不影响正确性。
+ */
+export async function deleteSnapshot(board: string, version: string): Promise<boolean> {
+  const bin = wranglerBin();
+  if (!bin) return false;
+  try {
+    await execFileAsync(
+      bin,
+      ["r2", "object", "delete", `${BUCKET}/${snapshotKey(board, version)}`, "--remote"],
+      { cwd: ROOT, maxBuffer: 8 * 1024 * 1024, timeout: 60_000 },
+    );
+    return true;
+  } catch (e) {
+    console.warn(`[snapshot] 删除 ${board} ${version} 快照失败：${String(e).slice(0, 160)}`);
+    return false;
+  }
+}

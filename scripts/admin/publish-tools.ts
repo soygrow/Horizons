@@ -304,6 +304,12 @@ async function main(): Promise<void> {
   if (resync) {
     const rows = toRows(tools);
     console.log(`[publish] resync：按现有 ${rows.length} 条重灌 D1（不改 JSON / 队列）`);
+    // dry 必须真的不写：resync 是新版本全量重灌，误发一次就是整榜换版本
+    if (dryRun) {
+      console.log("[publish] dry-run，跳过写入");
+      emitReport({ mode: "resync", added: 0, updated: 0, dropped: 0, changed: false });
+      return;
+    }
     await syncBoardToD1({
       board: "tools",
       rows,
