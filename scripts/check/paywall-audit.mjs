@@ -103,6 +103,19 @@ function countLeafPages(root, dir) {
   return n;
 }
 
+/**
+ * 未配置精选时的回落条数。
+ *
+ * 唯一来源是 apps/site/src/lib/featured.ts 的 FALLBACK_HOME_ROWS —— 这里再写
+ * 一遍数字，改一处忘一处时审计会拿旧口径去比新产物，报一堆假失败。脚本是
+ * .mjs，直接 import 不了 TS，就从源码里取这个常量。
+ */
+const FALLBACK_ROWS = (() => {
+  const file = path.join(ROOT, "apps/site/src/lib/featured.ts");
+  const hit = exists(file) ? read(file).match(/FALLBACK_HOME_ROWS\s*=\s*(\d+)/) : null;
+  return hit ? Number(hit[1]) : 10;
+})();
+
 /** 某榜按页面口径的前 N 个 key（构建数据源里算，不读 HTML） */
 function headKeys(board, n) {
   const cfg = DATASETS[board];
@@ -155,11 +168,13 @@ function main() {
 
     const items = featured.boards?.[board]?.items ?? [];
     // 回落条数取自构建数据源；数据源缺失时退回 HTML 计数（此时第 3 项会单独报错）
-    const fallbackHead = items.length > 0 ? null : headKeys(board, 10);
+    const fallbackHead = items.length > 0 ? null : headKeys(board, FALLBACK_ROWS);
     const expected =
-      items.length > 0 ? items.length : (fallbackHead?.length ?? Math.min(10, fullKeys.length));
+      items.length > 0
+        ? items.length
+        : (fallbackHead?.length ?? Math.min(FALLBACK_ROWS, fullKeys.length));
 
-    // 2. 公开版行数必须等于精选数（未配置时是回落的前 10）
+    // 2. 公开版行数必须等于精选数（未配置时是回落的前 FALLBACK_ROWS 名）
     if (pubKeys.length !== expected) {
       fail(`pub/${board} 行数 ${pubKeys.length}，期望 ${expected}（精选 ${items.length} 条）`);
     }
