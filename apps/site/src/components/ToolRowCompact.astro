@@ -1,11 +1,12 @@
 ---
 /**
- * 首页榜单行：窄屏 2 列（名次 / 工具），lg 起 10 列，列序与工具榜列表页一致。
+ * 首页榜单行：窄屏 2 列（名次 / 工具），lg 起 9 列，列序与工具榜列表页一致。
  *
  * 列：名次 · 工具（图标 + 名称 + 域名）· 描述 · 流量趋势 · 分类 · 月访问量 ·
- *     环比增长 · 自然搜索 · 全球排名 · 采集日期
+ *     环比增长 · 自然搜索 · 全球排名
  *
- * 热度列已下线：它多数时候是 0（没算过热度，不是没热度），一列 0 只会误导读者。
+ * 热度、采集日期两列已下线：热度多数站是 0（没算过，不是没热度）；
+ * 采集日期在首页没有决策价值。省下的宽度给描述——3 行、13px。
  *
  * 图标并进「工具」格而不是单独占一列：独立图标列在表头里只能空着，
  * 首页看起来就像少了一个表头。列表页也是这个写法。
@@ -13,7 +14,7 @@
 import ToolIcon from "./ToolIcon.astro";
 import VerifiedBadge from "./VerifiedBadge.astro";
 import Sparkline from "./Sparkline.astro";
-import { formatCount, formatDate } from "../lib/format";
+import { formatCount } from "../lib/format";
 import { categoryLabel } from "../lib/labels";
 import { TOOL_HOME_GRID } from "../lib/row-html";
 import { CHIP, CHIP_TRAY, TONE_DOWN, TONE_FLAT, TONE_UP } from "../lib/table-styles";
@@ -61,7 +62,7 @@ const momText = tool.mom === null ? "—" : `${tool.mom > 0 ? "+" : ""}${tool.mo
   </div>
 
   <div class="hidden min-w-0 lg:block">
-    <p class="line-clamp-2 text-sm leading-snug text-ink-secondary">{tool.desc}</p>
+    <p class="line-clamp-3 text-[13px] leading-snug text-ink-secondary">{tool.desc}</p>
   </div>
 
   <div class="hidden items-center justify-center lg:flex">
@@ -99,9 +100,5 @@ const momText = tool.mom === null ? "—" : `${tool.mom > 0 ? "+" : ""}${tool.mo
     class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block"
   >
     {tool.grank !== null ? formatCount(tool.grank) : "—"}
-  </div>
-
-  <div class="hidden whitespace-nowrap text-right text-xs text-ink-muted tabular-nums lg:block">
-    {formatDate(tool.collectedAt)}
   </div>
 </a>
