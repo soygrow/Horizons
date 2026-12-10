@@ -112,6 +112,15 @@ function headKeys(board, n) {
   return [...rows].sort(cfg.sort).slice(0, n).map(cfg.key);
 }
 
+/** 某榜数据源里的全部 key：公开版的条目必须真的存在于此 */
+function sourceKeys(board) {
+  const cfg = DATASETS[board];
+  const file = path.join(ROOT, cfg.file);
+  if (!exists(file)) return null;
+  const rows = cfg.rows(JSON.parse(read(file)));
+  return new Set(rows.map(cfg.key));
+}
+
 function main() {
   if (!exists(CLIENT)) {
     fail(`产物目录不存在：${CLIENT}（先跑 pnpm build）`);
@@ -178,9 +187,24 @@ function main() {
       }
     }
 
-    // 4. 公开版不能把会员版的行带进来（最硬的一条）
-    const leaked = pubKeys.filter((k) => !fullKeys.includes(k));
-    if (leaked.length) fail(`pub/${board} 含会员版没有的 key：${leaked.join(", ")}`);
+    // 4. 公开版的条目必须真实存在于本榜数据源，且条数不多于会员版首屏。
+    //
+    //    这里刻意不再要求「pubKeys ⊆ 会员版首屏 HTML 的 key」：公开版由后台的
+    //    首页精选驱动，精选可以是任意名次的条目（比如第 121 名），而会员版榜单页
+    //    首屏只按名次取前 22 条，两者本来就不是子集关系 —— 拿首屏当基准等于
+    //    禁止把 22 名以外的条目配进精选，这不是付费墙要防的事。
+    //    真正要防的是「凭空造行」和「公开版比会员版还全」。
+    const source = sourceKeys(board);
+    if (source) {
+      const bogus = pubKeys.filter((k) => !source.has(k));
+      if (bogus.length) fail(`pub/${board} 含数据源里不存在的 key：${bogus.join(", ")}`);
+    }
+    if (pubKeys.length > fullKeys.length) {
+      fail(
+        `pub/${board} 公开 ${pubKeys.length} 条，多于会员版首屏 ${fullKeys.length} 条：` +
+          `精选条数超过了会员版的展示位，减少精选或同步扩大会员版首屏`,
+      );
+    }
 
     // 5. 公开页不能引筛选/搜索脚本 —— 它们会去拉 /data/*.json 全量数据
     if (pubHtml.includes("/data/")) {
