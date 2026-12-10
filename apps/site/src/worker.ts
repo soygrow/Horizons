@@ -141,7 +141,7 @@ async function servePreview(
 /**
  * 从资产层取一份产物。
  *
- * 这里刻意用 ASSETS.fetch 而不是 handle：__pub 不在 Astro 的路由表里
+ * 这里刻意用 ASSETS.fetch 而不是 handle：/pub 不在 Astro 的路由表里
  * （它是构建产物，不是页面），走 SSR 入口只会拿到 404。
  * 注意 ASSETS.fetch 不受 run_worker_first 影响 —— 这就是「Worker 自己能读、
  * 外部访问一律 404」的实现方式。
