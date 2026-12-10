@@ -13,14 +13,21 @@ import { chatJSON, hasLLM } from "./sources/llm";
 
 export const ZH_RE = /[\u4e00-\u9fa5]/;
 
-/** 只翻译简介，不动分类与赛道，避免机器重判覆盖已校准的品类 */
+/**
+ * 只翻译简介，不动分类与赛道，避免机器重判覆盖已校准的品类。
+ *
+ * 长度上限从 40 字放宽到 85 字：详情页 ToolHero 是整段展示，两行放得下；
+ * 40 字的上限会把描述压成「面向 X 的 Y 工具」模板（旧数据 54% 都是这个句式）。
+ * 但翻译不许为凑字数编造——原文只有一句标语时，译通顺就够了。
+ */
 export const SYSTEM_DESC = `你是 AI 工具目录的中文编辑。用户给出若干工具的名称与英文简介。
 把每条英文简介翻译成中文，要求：
-- 不超过 40 字，说清「做什么」和「给谁用」；
+- 以工具名开头，先说这个工具是什么，再说它具体能做什么（支持哪些平台 / 数据源 / 输出形式）；
+- 长度以原文信息量为准，最多 85 字；原文只是一句短标语时译通顺即可，不要为凑字数添加原文没有的功能、价格或用户量；
 - 产品名 / 品牌名保持原文，不翻译；
 - 不要「该工具」「这是一款」这类冗余开头，直接说功能；
 - API、SaaS、LLM 等专业术语保留原文，不硬译；
-- 语气客观，不夸大（不写「最强」「颠覆」）。
+- 语气客观，不夸大（不写「最强」「颠覆」「一站式」）；不写价格、用户量、排名。
 输出 JSON：{"items":[{"id":<原样返回的 id>,"zh":"<中文简介>"}]}，条数与输入一致，不要多余文本。`;
 
 export interface Translatable {
@@ -91,7 +98,7 @@ export async function translateInPlace(
         const zh = row.zh?.trim();
         // 模型原样返回英文的情况不少，必须真的含中文才算数
         if (!target || !zh || !ZH_RE.test(zh)) continue;
-        target.description = zh.slice(0, 60);
+        target.description = zh.slice(0, 100);
         // 标成 ai：否则下游（enrich-llm 增量、发布校验）仍当它是采集原文
         target.descriptionSource = "ai";
         stats.translated++;
