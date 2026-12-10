@@ -17,7 +17,6 @@ import { gzipSync } from "node:zlib";
 import {
   tools,
   listedTools,
-  tierOf,
   githubRepos,
   githubUpdatedAt,
   getToolsByScore,
@@ -153,7 +152,8 @@ function toToolRow(t: (typeof tools)[number], rank: number): ToolRow {
   const launchedValue = getLaunchedAt(t);
   const row: Omit<ToolRow, "h"> = {
     rank,
-    tier: tierOf(t) === "watch" ? "watch" : "core",
+    // 观察区已取消：榜上条目一律 core，rank 连续、无「待验证」占位
+    tier: "core",
     id: t.id,
     domain: t.domain,
     name: t.name,

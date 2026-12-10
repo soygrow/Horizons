@@ -4,7 +4,7 @@ export type PricingModel = "free" | "freemium" | "paid";
 
 export interface ToolRow {
   rank: number;
-  /** 分层：main = 主榜（占名次）；watch = 观察区（待验证，不占主榜名次） */
+  /** 榜上条目一律 core 并占名次；watch 仅为兼容历史产物保留，新数据不会再出现 */
   tier: "core" | "watch";
   id: string;
   domain: string;

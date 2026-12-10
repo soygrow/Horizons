@@ -19,12 +19,10 @@ export const tools = toolsData as AITool[];
 export { heatOf, isListed, tierOf };
 export type { ToolTier } from "@horizons/shared";
 
-/** 达到收录门槛、可展示的工具（主榜 + 观察区） */
+/** 达到收录门槛、可展示的工具。收录即主榜，全部参与排名 */
 export const listedTools = tools.filter(isListed);
-/** 主榜：参与综合得分排名、显示 #名次 */
+/** 主榜：参与综合得分排名、显示 #名次（观察区已取消，与 listedTools 等价） */
 export const coreTools = listedTools.filter((t) => tierOf(t) === "core");
-/** 观察区：单独展示、标「待验证」、不占主榜名次 */
-export const watchTools = listedTools.filter((t) => tierOf(t) === "watch");
 const gh = githubData as unknown as { updatedAt: string; repos: GitHubRepo[] };
 export const githubRepos = gh.repos ?? [];
 /** GitHub 榜数据快照时间（页面上如实展示） */
@@ -66,14 +64,10 @@ export const MAX_LISTED_TOOLS = 3000;
 
 /**
  * 按综合得分降序（/tools 榜单默认顺序）。
- * 主榜 Core 在前、观察区 Watch 在后，各自按得分排序，
- * 保证 Watch 站不会插进主榜名次之间。
+ * 观察区已取消，榜上所有工具统一排序，人人有名次。
  */
 export function getToolsByScore(): AITool[] {
-  const ranked = [
-    ...[...coreTools].sort(compareByToolScore),
-    ...[...watchTools].sort(compareByToolScore),
-  ];
+  const ranked = [...coreTools].sort(compareByToolScore);
   return ranked.length > MAX_LISTED_TOOLS ? ranked.slice(0, MAX_LISTED_TOOLS) : ranked;
 }
 

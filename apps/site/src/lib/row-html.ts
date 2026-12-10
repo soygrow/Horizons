@@ -279,10 +279,8 @@ export function toolRowHtml(t: ToolRow): string {
       ? (t.launchedAt ?? "").slice(0, 7)
       : formatDateShort(t.launchedAt);
 
-  const rankCell =
-    t.tier === "watch"
-      ? `<span class="whitespace-nowrap rounded border border-border px-1 py-0.5 text-[10px] font-normal text-ink-muted" title="月访问不足 1 万或环比下滑，进入观察区，不占主榜名次">待验证</span>`
-      : `<span class="${RANK}">${RANK_TOKEN}</span>`;
+  /* 观察区已取消：榜上条目一律显示真实名次，不再有「待验证」占位 */
+  const rankCell = `<span class="${RANK}">${RANK_TOKEN}</span>`;
 
   return (
     `<a href="/tools/${esc(t.domain)}" target="_blank" rel="noopener noreferrer" ` +

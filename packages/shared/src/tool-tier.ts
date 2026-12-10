@@ -31,6 +31,11 @@ export const WATCH_PH_UPVOTES = 300;
  */
 export const WATCH_HN_POINTS = 20;
 
+/**
+ * `watch` 已废弃：观察区取消后 tierOf 只会返回 `core`。
+ * 类型里保留它是为了让旧产物（content/dist 里带 watch 的历史行）仍能解析，
+ * 新增逻辑不要再判断 watch。
+ */
 export type ToolTier = "core" | "watch";
 
 /**
@@ -60,10 +65,14 @@ export function momOf(t: TierInput): number | undefined {
 /**
  * 分层判定，null 表示不收录。
  *
+ * 收录即主榜：只要榜上能看到，就必须有名次。
+ * 2026-12-10 取消观察区——此前的「月访问 1000–1 万且环比为负 → watch」
+ * 会让列表里出现有描述、无排名的行，前端很难看，也没有运营价值：
+ * 这类站综合分本来就低，按分数自然排在尾部即可，不需要单独降级。
+ *
  * - 黑名单：A1/A2，永远不收录
- * - 无月访问：只能靠 PH 热度进观察区，不占主榜名次
- * - ≥ 1 万：进主榜
- * - 1000–1 万：环比为负则降级到观察区，否则进主榜
+ * - 无月访问：靠 PH / HN 热度够格才收录（进主榜）
+ * - ≥ 1000：进主榜；< 1000 且无热度：不收录
  *
  * 120 天新星窗口暂不校验（launchedAt 缺失率 23%，补齐后再启用）。
  */
@@ -72,16 +81,11 @@ export function tierOf(t: TierInput): ToolTier | null {
 
   const v = visitsOf(t);
   if (v === undefined) {
-    if ((t.phUpvotes ?? 0) >= WATCH_PH_UPVOTES) return "watch";
-    if ((t.hnPoints ?? 0) >= WATCH_HN_POINTS) return "watch";
+    if ((t.phUpvotes ?? 0) >= WATCH_PH_UPVOTES) return "core";
+    if ((t.hnPoints ?? 0) >= WATCH_HN_POINTS) return "core";
     return null;
   }
-  if (v >= MIN_VISITS_CORE) return "core";
-  if (v >= MIN_VISITS_WATCH) {
-    const g = momOf(t);
-    return typeof g === "number" && g < 0 ? "watch" : "core";
-  }
-  return null;
+  return v >= MIN_VISITS_WATCH ? "core" : null;
 }
 
 /** 是否进入榜单展示 */
