@@ -104,23 +104,18 @@ const description =
     >
     </div>
 
-    <div class="relative mx-auto max-w-5xl px-4 pb-16 pt-14 sm:px-6 sm:pb-20 sm:pt-16">
+    <div class="relative wrap-std px-4 pb-16 pt-14 sm:px-6 sm:pb-20 sm:pt-16">
       <!-- 页头 -->
       <header class="text-center">
         <h1 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl">定价</h1>
         <p class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-          地平线上，我们把散落在各处的数据整理清楚，用数据分析出哪些方向有机会。它能帮你省掉一些摸索的时间，但成不成，还是看有没有真的动手。
-        </p>
-        <p class="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-          最重要的是<strong class="font-medium text-ink">不断尝试</strong>——在尝试中获得新的想法。<strong
-            class="font-medium text-ink">只要开始做，就离成功越来越近。</strong
-          >
+          地平线上，我们把散落在各处的数据整理清楚，用数据分析出哪些方向有机会。
         </p>
       </header>
 
       <!-- 当前阶段提示 -->
       <div
-        class="mx-auto mt-9 flex max-w-3xl items-start gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3"
+        class="mx-auto mt-9 flex max-w-4xl items-start gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3"
       >
         <svg
           class="mt-0.5 h-4 w-4 shrink-0 text-primary"
@@ -141,7 +136,7 @@ const description =
       </div>
 
       <!-- 价格卡 -->
-      <div class="mx-auto mt-8 grid max-w-3xl gap-5 md:grid-cols-2">
+      <div class="mt-8 grid gap-5 md:grid-cols-2">
         {
           PLANS.map((p) => (
             <div
@@ -163,17 +158,20 @@ const description =
                 )}
               </div>
 
-              <div class="mt-4 flex items-baseline gap-2">
-                <span
-                  class="text-5xl font-bold tracking-tight text-ink tabular-nums"
-                  data-price={`${p.key}.auto`}>{p.price}</span>
-                <span class="text-sm text-ink-muted">{p.unit}</span>
-                {p.original ? (
-                  <span class="text-sm text-ink-muted line-through">{p.original}</span>
-                ) : null}
+              {/* 价格字号随卡片宽度自适应：中文长价格（1,099.00 元）不换行，不挤压右侧单位 */}
+              <div class="price-box mt-4">
+                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span class="price-num font-bold tracking-tight text-ink" data-price={`${p.key}.auto`}
+                    >{p.price}</span
+                  >
+                  <span class="shrink-0 text-sm text-ink-muted">{p.unit}</span>
+                  {p.original ? (
+                    <span class="shrink-0 text-sm text-ink-muted line-through">{p.original}</span>
+                  ) : null}
+                </div>
+                <p class="mt-2 text-xs leading-relaxed text-ink-muted">{p.alt}</p>
+                <p class="mt-1 text-xs leading-relaxed text-ink-muted">{p.note}</p>
               </div>
-              <p class="mt-1 text-xs text-ink-muted">{p.alt}</p>
-              <p class="mt-2 text-xs text-ink-muted">{p.note}</p>
 
               <div class="mt-5 space-y-2">
                 <button
@@ -273,7 +271,7 @@ const description =
       </p>
 
       <!-- 交付说明 -->
-      <section class="mx-auto mt-16 max-w-3xl">
+      <section class="mx-auto mt-16 max-w-4xl">
         <h2 class="text-center text-xl font-semibold tracking-tight text-ink">你订阅后实际拿到什么</h2>
         <p class="mx-auto mt-3 max-w-xl text-center text-sm leading-relaxed text-ink-secondary">
           付费解锁的是数据库的读取权限，不是一次性的报告。下面是具体交付内容。
@@ -291,7 +289,7 @@ const description =
       </section>
 
       <!-- 权益说明 -->
-      <section class="mx-auto mt-16 max-w-3xl">
+      <section class="mx-auto mt-16 max-w-4xl">
         <h2 class="text-center text-xl font-semibold tracking-tight text-ink">Pro 包含什么</h2>
         <div class="mt-6 grid gap-4 sm:grid-cols-3">
           {

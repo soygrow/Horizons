@@ -84,7 +84,7 @@ const sources = [
       style="background-image: linear-gradient(to right, rgba(12,31,80,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(12,31,80,0.05) 1px, transparent 1px); background-size: 72px 72px; mask-image: radial-gradient(60% 55% at 30% 10%, black, transparent 78%); -webkit-mask-image: radial-gradient(60% 55% at 30% 10%, black, transparent 78%);"
     ></div>
 
-    <div class="relative mx-auto max-w-6xl px-4 pb-12 pt-12 sm:px-6 sm:pb-16 sm:pt-16">
+    <div class="relative wrap-std px-4 pb-12 pt-12 sm:px-6 sm:pb-16 sm:pt-16">
       <div class="grid items-center gap-10 lg:grid-cols-[1.06fr_0.94fr] lg:gap-12">
         <div>
           <h1 class="max-w-xl text-[1.45rem] font-bold leading-[1.28] tracking-tight text-ink sm:text-[2rem]">
@@ -154,7 +154,7 @@ const sources = [
   <!-- 1. 详细内容 -->
   {
     latest && latest.modules.length > 0 && (
-      <section id="latest" class="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-14">
+      <section id="latest" class="wrap-std px-4 pt-12 sm:px-6 sm:pt-14">
         <div class="space-y-10">
           {latest.modules.map((mod) => (
             <div>
@@ -184,7 +184,7 @@ const sources = [
 
   <!-- 3. 其他信息 -->
   <section class="mt-14 border-t border-border/60 bg-surface/40">
-    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
+    <div class="wrap-std px-4 py-12 sm:px-6 sm:py-14">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">其他信息</h2>
@@ -286,7 +286,7 @@ const sources = [
 
   <!-- 每天推什么 -->
   <section id="modules" class="border-t border-border/60">
-    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
+    <div class="wrap-std px-4 py-12 sm:px-6 sm:py-14">
       <div class="max-w-2xl">
         <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">五个模块，固定顺序</h2>
         <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
@@ -326,7 +326,7 @@ const sources = [
 
   <!-- 收尾 CTA -->
   <section class="border-t border-border/60 bg-surface/40">
-    <div class="mx-auto max-w-6xl px-4 py-10 text-center sm:px-6 sm:py-12">
+    <div class="wrap-std px-4 py-10 text-center sm:px-6 sm:py-12">
       <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">把今天这一段读完</h2>
       <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-secondary">
         头条说清今天最重要的变化，细节留给需要的人。每天更新，免费，不登录也能看完整一期。

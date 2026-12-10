@@ -133,6 +133,58 @@
   --c-data-5: #45aed1;
 }
 
+/* ---------------------------------------------------------------------------
+ * 布局容器三档：全站只用这三种宽度，避免页面之间宽窄跳变。
+ *   wide 1280：表格、详情页（信息密度高）
+ *   std  1120：首页、列表头、定价（常规内容）
+ *   read  768：法务、回调页、单篇情报（阅读）
+ * 用法：class="wrap-std px-4 py-10 sm:px-6"
+ * ------------------------------------------------------------------------- */
+@utility wrap-wide {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+}
+
+@utility wrap-std {
+  width: 100%;
+  max-width: 70rem;
+  margin-inline: auto;
+}
+
+@utility wrap-read {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+/* ---------------------------------------------------------------------------
+ * 价格数字：字号跟随卡片自身宽度（容器查询），
+ * 中文长价格（1,099.00 元）不会换行，也不会把「/ 年」挤成竖排。
+ * ------------------------------------------------------------------------- */
+@utility price-box {
+  container-type: inline-size;
+}
+
+/* 横向滚动的频道条：隐藏滚动条，靠右边缘渐隐提示还有内容 */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility price-num {
+  display: block;
+  font-size: clamp(1.75rem, 9.5cqi, 3rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 html {
   scroll-behavior: smooth;
 }

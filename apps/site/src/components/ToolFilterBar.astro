@@ -56,12 +56,13 @@ const regOptions = [
     <SearchInput value={current.q ?? ""} action="/tools" local fluid />
   </div>
 
-  <div class="flex flex-wrap gap-2">
+  {/* 窄屏压成单行横滚，桌面换行：和 GitHub 榜的筛选条同一套交互 */}
+  <div class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
     <button
       type="button"
       data-cat="All"
       class:list={[
-        "rounded-full px-3 py-1.5 text-sm transition",
+        "shrink-0 rounded-full px-3 py-1.5 text-sm transition",
         cat === "All"
           ? "bg-primary text-white"
           : "border border-border bg-surface text-ink-secondary hover:text-ink",
@@ -74,7 +75,7 @@ const regOptions = [
         type="button"
         data-cat={c.value}
         class:list={[
-          "rounded-full px-3 py-1.5 text-sm transition",
+          "shrink-0 rounded-full px-3 py-1.5 text-sm transition",
           cat === c.value
             ? "bg-primary text-white"
             : "border border-border bg-surface text-ink-secondary hover:text-ink",

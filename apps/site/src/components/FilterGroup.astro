@@ -9,21 +9,32 @@ interface Props {
 const { title, param, options, current = "All" } = Astro.props;
 ---
 
-<div class="flex flex-wrap items-center gap-2">
-  <span class="mr-1 text-xs font-medium text-ink-muted">{title}</span>
-  {options.map((o) => (
-    <a
-      href="#"
-      data-filter-btn={param}
-      data-value={o.value}
-      class:list={[
-        "rounded-full px-3 py-1 text-xs font-medium transition",
-        current === o.value
-          ? "bg-primary text-white"
-          : "border border-border bg-surface text-ink-secondary hover:text-ink",
-      ]}
-    >
-      {o.label}
-    </a>
-  ))}
+{/*
+  窄屏：整组压成一条横向滚动的单行，标题吸附在左侧。
+  原来四组（用途/语言/难度/许可）全展开时首屏要滑 700px 才见到列表。
+  桌面（sm 以上）：还原成换行排列。
+*/}
+<div
+  class="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+>
+  <span class="sticky left-0 shrink-0 bg-canvas pr-1 text-xs font-medium text-ink-muted sm:mr-1 sm:bg-transparent">
+    {title}
+  </span>
+  <div class="flex shrink-0 items-center gap-2 sm:contents">
+    {options.map((o) => (
+      <a
+        href="#"
+        data-filter-btn={param}
+        data-value={o.value}
+        class:list={[
+          "shrink-0 rounded-full px-3 py-1 text-xs font-medium transition",
+          current === o.value
+            ? "bg-primary text-white"
+            : "border border-border bg-surface text-ink-secondary hover:text-ink",
+        ]}
+      >
+        {o.label}
+      </a>
+    ))}
+  </div>
 </div>

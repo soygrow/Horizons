@@ -96,7 +96,7 @@ const sorts = [
   <FilterGroup title="可商用" param="license" options={licenseOptions} current="All" />
 </div>
 
-<div class="mt-6 flex items-center justify-between">
+<div class="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
   <span class={TABLE_META} id="list-meta">
     共 {totalItems} 项 · 第 {page}/{totalPages} 页
   </span>
@@ -106,7 +106,7 @@ const sorts = [
         href="#"
         data-sort={s.value}
         class:list={[
-          "rounded-full px-3 py-1 text-xs font-medium transition",
+          "shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition",
           s.value === "score"
             ? "bg-primary text-white"
             : "border border-border bg-surface text-ink-secondary hover:text-ink",

@@ -10,12 +10,24 @@ const description = "Horizons Pro 权益已开通，可立即查看全部榜单�
 ---
 
 <Base title={title} description={description}>
-  <section class="mx-auto max-w-xl px-4 py-16 sm:py-20">
-    <div data-welcome data-state="loading" class="text-center">
-      <!-- 确认中 -->
-      <div data-panel="loading" class="space-y-3">
+  <section class="mx-auto flex min-h-[68svh] max-w-xl items-center justify-center px-4 py-16 sm:py-20">
+    <div data-welcome data-state="loading" class="w-full text-center">
+      <!-- 确认中：转圈 + 骨架，给出「正在做事」的进度感，而不是一行静止文字 -->
+      <div data-panel="loading" class="space-y-4">
+        <div
+          class="mx-auto h-11 w-11 animate-spin rounded-full border-2 border-primary/15 border-t-primary"
+          aria-hidden="true"
+        >
+        </div>
         <h1 class="text-2xl font-bold tracking-tight text-ink">正在确认支付结果…</h1>
         <p class="text-sm leading-relaxed text-ink-secondary">通常几秒内完成，请不要关闭页面。</p>
+        <div class="mx-auto mt-2 w-full max-w-sm space-y-2.5 pt-4" aria-hidden="true">
+          <div class="mx-auto h-3 w-3/4 animate-pulse rounded-full bg-surface-2"></div>
+          <div class="mx-auto h-3 w-1/2 animate-pulse rounded-full bg-surface-2"></div>
+        </div>
+        <p data-loading-hint hidden class="pt-3 text-xs leading-relaxed text-ink-muted">
+          比预期慢一些。可以刷新本页，或到账户页查看订单状态，已扣款的会自动补开。
+        </p>
       </div>
 
       <!-- 成功 -->
@@ -111,4 +123,16 @@ const description = "Horizons Pro 权益已开通，可立即查看全部榜单�
 <script>
   import { initWelcome } from "../scripts/welcome";
   initWelcome();
+</script>
+
+<script is:inline>
+  // 20 秒还没结论时给一句兜底提示，避免用户盯着转圈干等
+  (function () {
+    var hint = document.querySelector("[data-loading-hint]");
+    if (!hint) return;
+    setTimeout(function () {
+      var root = document.querySelector("[data-welcome]");
+      if (root && root.getAttribute("data-state") === "loading") hint.hidden = false;
+    }, 20000);
+  })();
 </script>

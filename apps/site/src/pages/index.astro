@@ -156,7 +156,7 @@ const description =
     </div>
 
     <div
-      class="relative mx-auto flex min-h-[calc(100svh-4rem)] max-w-6xl flex-col justify-center px-4 pb-12 pt-10 text-center sm:px-6"
+      class="wrap-std relative flex min-h-[calc(100svh-7rem)] flex-col justify-center px-4 pb-12 pt-10 text-center sm:min-h-[calc(100svh-4rem)] sm:px-6"
     >
       <h1
         class="mx-auto max-w-4xl text-[1.75rem] font-bold leading-[1.2] tracking-tight text-ink sm:text-[3.25rem] sm:leading-[1.18]"
@@ -170,22 +170,23 @@ const description =
       </h1>
 
       <p
-        class="mx-auto mt-7 max-w-2xl text-sm leading-[1.8] text-ink-secondary sm:mt-8 sm:text-[17px]"
+        class="mx-auto mt-6 max-w-xl text-[15px] leading-[1.75] text-ink-secondary sm:mt-7 sm:text-[17px] sm:leading-[1.8]"
       >
         地平线之外，藏着还没被抢走的机会。Horizons 把正在升温的 AI 工具、开源项目与趋势词整理成可追溯的榜单——先看见，再落地。
       </p>
 
-      <div class="mt-8 flex justify-center sm:mt-10">
+      <div class="mt-7 flex justify-center sm:mt-9">
         <SearchInput
           size="lg"
           value=""
           placeholder="地平线之外，有什么正在升温？例如：AI 视频生成"
+          placeholderMobile="搜索工具、项目或趋势词"
         />
       </div>
 
-      <!-- 从看见到落地 -->
+      <!-- 从看见到落地：窄屏竖排三行（原来折行后第三个孤零零居中），桌面横排 -->
       <ol
-        class="mx-auto mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:mt-9 sm:gap-x-6"
+        class="mx-auto mt-7 grid w-fit max-w-full grid-cols-1 gap-2 sm:mt-9 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-6 sm:gap-y-2"
       >
         {
           [
@@ -194,7 +195,7 @@ const description =
             ["03", "按方向落地执行"],
           ].map(([no, text], i) => (
             <>
-              <li class="flex items-center gap-2">
+              <li class="flex items-center gap-2.5 sm:gap-2">
                 <span class="flex h-[21px] w-[21px] shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[10px] font-semibold text-primary sm:h-6 sm:w-6 sm:text-[11px]">
                   {no}
                 </span>
@@ -211,13 +212,13 @@ const description =
       </ol>
 
       <!-- 各榜单实时规模（榜单数据变化 → 这里同步变化） -->
-      <div class="mx-auto mt-8 w-full sm:mt-10">
-        <!-- 前四格是原料规模，第五格是产出；同构但用主色 + 箭头区分 -->
+      <div class="mx-auto mt-7 w-full sm:mt-10">
+        <!-- 前四格是原料规模，第五格是产出；窄屏第五格收成一条横条，避免单独占一行显得断档 -->
         <div
-          class="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-center sm:gap-0"
+          class="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-center sm:gap-0"
         >
           <div
-            class="grid w-fit grid-cols-2 gap-x-6 gap-y-6 sm:flex sm:items-center sm:gap-0 sm:divide-x sm:divide-border"
+            class="grid w-full grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:w-fit sm:items-center sm:gap-0 sm:divide-x sm:divide-border"
           >
             {
               boards.map((b) => (
@@ -239,10 +240,6 @@ const description =
 
           <span
             aria-hidden="true"
-            class="h-4 w-px bg-gradient-to-b from-border-strong/70 to-primary/50 sm:hidden"
-          ></span>
-          <span
-            aria-hidden="true"
             class="mx-4 hidden h-9 w-px shrink-0 bg-primary/35 sm:block"
           ></span>
 
@@ -250,7 +247,7 @@ const description =
           <a
             href="/opportunity"
             aria-label={`每周 ${WEEKLY_OPPORTUNITIES} 个机会`}
-            class="flow-ring group relative -my-1 overflow-hidden rounded-xl border border-primary/25 bg-primary/[0.05] px-4 py-1 text-center transition duration-200 hover:border-primary/45 hover:bg-primary/[0.09] hover:shadow-[0_2px_10px_rgba(12,31,80,0.08)]"
+            class="flow-ring group relative flex w-full max-w-[17rem] items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-primary/25 bg-primary/[0.05] px-4 py-2.5 text-center transition duration-200 hover:border-primary/45 hover:bg-primary/[0.09] hover:shadow-[0_2px_10px_rgba(12,31,80,0.08)] sm:-my-1 sm:block sm:w-auto sm:max-w-none sm:px-4 sm:py-1"
           >
             <div
               class="text-[1.65rem] font-bold leading-none tracking-tight text-primary tabular-nums sm:text-[2.1rem]"
@@ -258,7 +255,7 @@ const description =
               {WEEKLY_OPPORTUNITIES}
             </div>
             <div
-              class="mt-1.5 flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-primary/85 sm:mt-2 sm:text-xs"
+              class="flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-primary/85 sm:mt-2 sm:text-xs"
             >
               <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-accent"></span>
               每周机会
@@ -269,7 +266,7 @@ const description =
     </div>
   </section>
 
-  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+  <div class="wrap-std px-4 sm:px-6">
     <!-- 机会榜入口：先讲清机会从哪来，再给榜单 -->
     <OpportunityEngine
       tools={counts.tools}

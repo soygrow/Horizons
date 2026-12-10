@@ -19,7 +19,7 @@ const path = Astro.url.pathname;
     class="pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-40"
     style="background-image: var(--brand-gradient);">
   </div>
-  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+  <div class="flex h-16 w-full max-w-[80rem] mx-auto items-center justify-between px-4 sm:px-6">
     <div class="flex min-w-0 flex-1 items-center gap-4 sm:gap-6 lg:gap-9">
       <a href="/" class="group flex shrink-0 items-center gap-2" aria-label="Horizons.tools 首页">
         <img
@@ -99,15 +99,23 @@ const path = Astro.url.pathname;
     </div>
   </div>
 
-  <!-- 移动端频道入口：PC 导航在 xl 以下隐藏，这里保证窄屏也能进全部频道 -->
-  <div class="border-t border-border/60 xl:hidden">
+  <!-- 移动端频道入口：PC 导航在 xl 以下隐藏，这里保证窄屏也能进全部频道。
+       横向可滚动 + 右侧渐隐，避免最后一个频道被硬切成「AI 趋」。 -->
+  <div class="relative border-t border-border/60 xl:hidden">
+    <div
+      id="nav-fade-l"
+      class="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-canvas to-transparent opacity-0 transition-opacity"
+      aria-hidden="true">
+    </div>
     <nav
       aria-label="频道"
-      class="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 py-1.5 sm:px-6"
+      id="nav-channels"
+      class="no-scrollbar mx-auto flex w-full max-w-[80rem] items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6"
     >
       {channels.map((c) => (
         <a
           href={c.href}
+          data-active={path.startsWith(c.href) ? "1" : undefined}
           class:list={[
             "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition",
             path.startsWith(c.href) ? "bg-surface-2 text-ink" : "text-ink-secondary",
@@ -122,6 +130,10 @@ const path = Astro.url.pathname;
         </a>
       ))}
     </nav>
+    <div
+      class="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-canvas to-transparent"
+      aria-hidden="true">
+    </div>
   </div>
 </header>
 
@@ -146,5 +158,20 @@ const path = Astro.url.pathname;
           localStorage.setItem(KEY, next);
         } catch (e) {}
       });
+
+    // 窄屏频道条：把当前频道滚到可视区中间，避免在末尾频道时看不到自身高亮
+    var nav = document.getElementById("nav-channels");
+    var fadeL = document.getElementById("nav-fade-l");
+    var syncFade = function () {
+      if (fadeL) fadeL.style.opacity = nav.scrollLeft > 4 ? "1" : "0";
+    };
+    if (nav) {
+      var active = nav.querySelector('[data-active="1"]');
+      if (active && nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+      }
+      syncFade();
+      nav.addEventListener("scroll", syncFade, { passive: true });
+    }
   })();
 </script>
