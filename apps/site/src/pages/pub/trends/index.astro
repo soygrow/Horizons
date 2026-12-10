@@ -1,15 +1,28 @@
 ---
 /**
- * 公开版 AI 趋势词榜。约束同 __pub/tools：只出精选、无筛选、无分页、不引 filter 脚本。
+ * 公开版 AI 趋势词榜。约束同 pub/tools：只出精选、无分页、不引 filter 脚本。
+ *
+ * 检索栏与表头照会员版画出来，但控件是纯装饰（LockedFilterBar 不生成 input/select），
+ * 表头则照常显示 —— 读者要先看懂这张表有哪些列、能按什么筛，才知道自己缺的是哪部分。
  */
 import Base from "../../../layouts/Base.astro";
+import BoardHead from "../../../components/BoardHead.astro";
+import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import TrendRowCompact from "../../../components/TrendRowCompact.astro";
 import { resolveFeatured } from "../../../lib/featured";
-import { trendRows } from "../../../lib/dataset";
+import { TREND_HOME_COLUMNS } from "../../../lib/home-columns";
+import { TREND_HOME_GRID } from "../../../lib/row-html";
+import { trendFilters, trendRows } from "../../../lib/dataset";
 
 const picks = resolveFeatured("trends", trendRows, (t) => t.slug);
 const total = trendRows.length;
+
+/** 类别 / 阶段的文案与会员版同源：都从行数据里取 label，不另写一份 */
+const catLabelOf = (value: string) =>
+  trendRows.find((r) => r.category === value)?.catLabel ?? value;
+const statusLabelOf = (value: string) =>
+  trendRows.find((r) => r.status === value)?.statusLabel ?? value;
 ---
 
 <Base
@@ -26,9 +39,26 @@ const total = trendRows.length;
       </p>
     </header>
 
+    <LockedFilterBar
+      placeholder="搜索关键词 / 意图 / 关联词"
+      groups={[
+        {
+          title: "类别",
+          options: ["全部", ...trendFilters.categories.map((c) => catLabelOf(c.value))],
+        },
+        {
+          title: "阶段",
+          options: ["全部", ...trendFilters.statuses.map((s) => statusLabelOf(s.value))],
+        },
+        { title: "可信度", options: ["全部", "高", "中", "低"] },
+      ]}
+      selects={[]}
+    />
+
     {
       picks.rows.length > 0 ? (
         <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          <BoardHead columns={TREND_HOME_COLUMNS} gridClass={TREND_HOME_GRID} />
           {picks.rows.map((trend, i) => (
             <TrendRowCompact trend={trend} rank={trend.rank > 0 ? trend.rank : i + 1} />
           ))}

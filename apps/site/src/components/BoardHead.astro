@@ -1,0 +1,31 @@
+---
+/**
+ * 榜单表头（首页板块 / 公开版列表页共用）。
+ *
+ * 只做一件事：把 columns 按 gridClass 铺成一行。列宽模板来自 lib/row-html 的
+ * *_HOME_GRID，与行组件同源 —— 表头和行分属组件与模板字符串，没法靠 props 强制
+ * 一致，所以两边都从这个文件取。
+ *
+ * 从 lg 起才显示：窄屏行是压缩布局（2~3 列），那时放表头只会像错版。
+ */
+import { HEAD_LEFT, TABLE_HEAD_LG } from "../lib/table-styles";
+import type { BoardColumn } from "../lib/home-columns";
+
+interface Props {
+  columns: BoardColumn[];
+  /** 与行同源的 grid 模板，如 REPO_HOME_GRID */
+  gridClass: string;
+}
+
+const { columns, gridClass } = Astro.props;
+---
+
+<div class:list={[TABLE_HEAD_LG, gridClass]}>
+  {
+    columns.map((c) => (
+      <span class:list={["truncate whitespace-nowrap", c.align ?? HEAD_LEFT, c.cls]} title={c.hint}>
+        {c.label}
+      </span>
+    ))
+  }
+</div>

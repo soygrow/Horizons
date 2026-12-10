@@ -1,16 +1,7 @@
 ---
 /** 首页榜单板块外壳：标题 + 「查看全部」，行内容由调用方用 slot 传入 */
-import { HEAD_LEFT, TABLE_HEAD_LG } from "../lib/table-styles";
-
-interface Column {
-  label: string;
-  /** 悬停说明：字段含义/口径 */
-  hint?: string;
-  /** 列头对齐：必须与行内单元格同一种对齐，默认左对齐 */
-  align?: string;
-  /** 列头额外类名，需与行内单元格的显隐保持一致 */
-  cls?: string;
-}
+import BoardHead from "./BoardHead.astro";
+import type { BoardColumn } from "../lib/home-columns";
 
 interface Props {
   title: string;
@@ -18,7 +9,7 @@ interface Props {
   viewAllHref?: string;
   viewAllText?: string;
   /** 列头：传入即渲染，需同时传 gridClass（与行模板一致） */
-  columns?: Column[];
+  columns?: BoardColumn[];
   gridClass?: string;
 }
 
@@ -42,17 +33,7 @@ const { title, subtitle, viewAllHref, viewAllText = "查看全部", columns, gri
   </div>
 
   <div class="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
-    {
-      columns && (
-        <div class:list={[TABLE_HEAD_LG, gridClass]}>
-          {columns.map((c) => (
-            <span class:list={["truncate whitespace-nowrap", c.align ?? HEAD_LEFT, c.cls]} title={c.hint}>
-              {c.label}
-            </span>
-          ))}
-        </div>
-      )
-    }
+    {columns && gridClass && <BoardHead columns={columns} gridClass={gridClass} />}
     <slot />
   </div>
 </section>

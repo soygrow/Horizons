@@ -1,11 +1,18 @@
 ---
 /**
- * 公开版 AI 模型榜。约束同 __pub/tools：只出精选、无筛选、无分页、不引 filter 脚本。
+ * 公开版 AI 模型榜。约束同 pub/tools：只出精选、无分页、不引 filter 脚本。
+ *
+ * 检索栏与表头照会员版画出来，但控件是纯装饰（LockedFilterBar 不生成 input/select），
+ * 表头则照常显示 —— 读者要先看懂这张表有哪些列、能按什么筛，才知道自己缺的是哪部分。
  */
 import Base from "../../../layouts/Base.astro";
+import BoardHead from "../../../components/BoardHead.astro";
+import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import ModelRowCompact from "../../../components/ModelRowCompact.astro";
 import { resolveFeatured } from "../../../lib/featured";
+import { MODEL_HOME_COLUMNS } from "../../../lib/home-columns";
+import { MODEL_HOME_GRID } from "../../../lib/row-html";
 import { modelRows } from "../../../lib/dataset";
 
 const picks = resolveFeatured("models", modelRows, (m) => m.slug);
@@ -26,9 +33,16 @@ const total = modelRows.length;
       </p>
     </header>
 
+    <LockedFilterBar
+      placeholder="搜索模型 / 厂商 / 简介"
+      groups={[]}
+      selects={["模态", "类型", "价格", "免费", "厂商"]}
+    />
+
     {
       picks.rows.length > 0 ? (
         <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          <BoardHead columns={MODEL_HOME_COLUMNS} gridClass={MODEL_HOME_GRID} />
           {picks.rows.map((model) => (
             <ModelRowCompact model={model} rank={model.rank} />
           ))}

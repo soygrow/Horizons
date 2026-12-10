@@ -1,12 +1,20 @@
 ---
 /**
- * 公开版 GitHub 榜。约束同 __pub/tools：只出精选、无筛选、无分页、不引 filter 脚本。
+ * 公开版 GitHub 榜。约束同 pub/tools：只出精选、无分页、不引 filter 脚本。
+ *
+ * 检索栏与表头照会员版画出来，但控件是纯装饰（LockedFilterBar 不生成 input/select），
+ * 表头则照常显示 —— 读者要先看懂这张表有哪些列、能按什么筛，才知道自己缺的是哪部分。
  */
 import Base from "../../../layouts/Base.astro";
+import BoardHead from "../../../components/BoardHead.astro";
+import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import RepoRowCompact from "../../../components/RepoRowCompact.astro";
 import { resolveFeatured } from "../../../lib/featured";
-import { repoRows } from "../../../lib/dataset";
+import { REPO_HOME_COLUMNS } from "../../../lib/home-columns";
+import { categoryLabel } from "../../../lib/labels";
+import { REPO_HOME_GRID } from "../../../lib/row-html";
+import { repoFilters, repoRows } from "../../../lib/dataset";
 
 const picks = resolveFeatured("github", repoRows, (r) => r.fullName);
 const total = repoRows.length;
@@ -26,9 +34,24 @@ const total = repoRows.length;
       </p>
     </header>
 
+    <LockedFilterBar
+      placeholder="搜索项目 / 描述 / owner"
+      groups={[
+        {
+          title: "标签",
+          options: ["全部", ...repoFilters.categories.map((c) => categoryLabel(c.value))],
+        },
+        { title: "语言", options: ["全部", ...repoFilters.languages.map((l) => l.value)] },
+        { title: "上手难度", options: ["全部", "低", "中", "高"] },
+        { title: "可商用", options: ["全部", "可商用", "需确认"] },
+      ]}
+      selects={[]}
+    />
+
     {
       picks.rows.length > 0 ? (
         <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          <BoardHead columns={REPO_HOME_COLUMNS} gridClass={REPO_HOME_GRID} />
           {picks.rows.map((repo) => (
             <RepoRowCompact repo={repo} />
           ))}

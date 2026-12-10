@@ -16,6 +16,7 @@ import PublicCta from "../../../components/PublicCta.astro";
 import ToolHomeHead from "../../../components/ToolHomeHead.astro";
 import ToolRowCompact from "../../../components/ToolRowCompact.astro";
 import { resolveFeatured } from "../../../lib/featured";
+import { categoryLabel } from "../../../lib/labels";
 import { toolFilters, toolRows } from "../../../lib/dataset";
 
 const picks = resolveFeatured("tools", toolRows, (t) => t.domain);
@@ -37,7 +38,11 @@ const shown = picks.rows.length;
       </p>
     </header>
 
-    <LockedFilterBar filters={toolFilters} />
+    <LockedFilterBar
+      groups={[
+        { options: ["全部", ...toolFilters.categories.map((c) => categoryLabel(c.value))] },
+      ]}
+    />
 
     {/* 表头照常显示：读者要先看懂每列是什么，才知道自己缺的是哪部分数据 */}
     {

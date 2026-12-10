@@ -6,9 +6,12 @@
  * 付费内容，所以公开版只放编辑选中的几条。
  */
 import Base from "../../../layouts/Base.astro";
+import BoardHead from "../../../components/BoardHead.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import RevenueRowCompact from "../../../components/RevenueRowCompact.astro";
 import { resolveFeatured } from "../../../lib/featured";
+import { REVENUE_HOME_COLUMNS } from "../../../lib/home-columns";
+import { REVENUE_HOME_GRID } from "../../../lib/row-html";
 import { revenueScale } from "../../../lib/dataset";
 
 const picks = resolveFeatured("revenue", revenueScale, (r) => r.domain);
@@ -32,6 +35,7 @@ const total = revenueScale.length;
     {
       picks.rows.length > 0 ? (
         <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          <BoardHead columns={REVENUE_HOME_COLUMNS} gridClass={REVENUE_HOME_GRID} />
           {picks.rows.map((row) => (
             <RevenueRowCompact row={row} rank={row.rank} />
           ))}

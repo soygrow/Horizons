@@ -229,6 +229,18 @@ function main() {
       fail(`pub/${board} 引入了筛选脚本`);
     }
 
+    // 5b. 公开列表页要带表头，但检索栏只能是「画出来的」外观。
+    //
+    //     表头缺了通常是渲染路径断了（列头与紧凑行共用 *_HOME_GRID，两者一起改）；
+    //     出现真实控件则是锁法错了：控件即使 disabled 也在 DOM 里，Tab 能聚焦、
+    //     样式能被改掉，应该压根不生成 —— 见 LockedFilterBar。
+    if (!pubHtml.includes("hidden lg:grid items-center")) {
+      fail(`pub/${board} 列表页缺少表头（BoardHead / 首页列头）`);
+    }
+    if (/<(input|select|form)\b/i.test(pubHtml)) {
+      fail(`pub/${board} 列表页出现真实表单控件：检索栏必须是只读外观`);
+    }
+
     // 6. 公开页要能被索引：robots 与 canonical 都指向公开路径
     const robots = (pubHtml.match(/name="robots" content="([^"]+)"/) || [])[1] ?? "";
     if (!robots.includes("index")) fail(`pub/${board} robots 不是 index：${robots}`);
