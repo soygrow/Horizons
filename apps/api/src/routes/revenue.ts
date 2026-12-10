@@ -10,7 +10,9 @@
  *   - 按 domain 精确取，不接受任何排序/分页参数，没有可注入的面。
  */
 import { Hono } from "hono";
+import { resolveMember } from "@horizons/shared";
 import type { Env } from "../env";
+import { featuredKeys } from "../lib/featured-keys";
 
 const revenue = new Hono<{ Bindings: Env }>();
 
@@ -50,10 +52,27 @@ revenue.get("/signal", async (c) => {
   if (!domain) return c.json({ error: "missing_domain" }, 400);
 
   /*
-   * 短缓存：收入榜是发布批次驱动的，一期数据几分钟内不会变；
-   * 300 秒足够把详情页的重复访问挡在 D1 之外，也不会让人看到过期一天的数。
+   * 收入信号是付费内容的逐条出口：不设门禁的话，按 domain 枚举就能把
+   * 整张收入榜重建出来，静态产物锁得再严也白锁。
+   *
+   * 非会员只放行「收入榜精选」里的 domain —— 这些在公开版列表页上本来就可见，
+   * 放行它们不会多泄漏一条；其余一律当成不存在（而不是 403），
+   * 否则 403 / found:false 的差异本身就是一个「这个站在榜上」的探测器。
    */
-  c.header("Cache-Control", "public, max-age=300");
+  const member = await resolveMember(c.req.header("cookie") ?? null, c.env);
+  if (member.enforced && !member.member) {
+    const allowed = await featuredKeys(c.env.DB, "revenue");
+    if (!allowed || !allowed.has(domain)) {
+      c.header("Cache-Control", "private, no-store");
+      return c.json({ domain, found: false, reason: "members_only" });
+    }
+  }
+
+  /*
+   * 响应内容按身份不同，绝不能进共享缓存（public 会让会员数据被匿名读到）。
+   * private + 60 秒：浏览器自己重复访问同一域名时仍然省掉一次 D1 读。
+   */
+  c.header("Cache-Control", "private, max-age=60");
 
   const batch = await c.env.DB.prepare(
     "SELECT id, published_at FROM revenue_batches WHERE status = 'published' ORDER BY published_at DESC LIMIT 1",

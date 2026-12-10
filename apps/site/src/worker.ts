@@ -1,29 +1,40 @@
 /**
- * 站点 Worker：接管两类动态请求，其余原样交给静态资产。
+ * 站点 Worker：所有「同一份文件要按身份给不同内容」的路径都在这里分叉。
  *
- * 1. /screenshots/*  —— 截图体积大（数百张），存在 R2 里，构建产物保持轻量，
- *    URL 仍是 /screenshots/<domain>.png，数据与页面无需改动。
- * 2. /preview/*      —— 后台预览页，**按需渲染**（Astro SSR）直接查 D1 的未发布条目。
- *    不能公开，所以先校验 session cookie（和 /api/admin 同一张 admin_sessions 表），
- *    未登录一律 302 回 /admin 登录，登录后自动跳回来；通过后才交给 Astro 渲染。
+ * 处理顺序（顺序本身是安全的一部分，改之前先读完）：
+ *   1. /preview/*        管理员会话，进去才渲染（唯一会调用 Astro SSR 的路径）
+ *   2. /pub/*            一律 404：公开版只作为「返回给 /tools 的内容」存在，
+ *                        不能自己成为可访问 URL，否则等于多出一份可索引的重复站
+ *   3. /data/*           白名单之外一律非会员 403（全量 JSON 是最大的一个洞）
+ *   4. /opportunity /daily  整类会员内容，非会员给锁页
+ *   5. 五张榜单           非会员拿 /pub 里的精选版，会员拿全量版
+ *   6. /screenshots/*    R2 截图
+ *   7. 其余              静态资产
  *
- * 预览鉴权必须放在 Worker，而不是靠 noindex 或藏在 /admin 路径下：
- * 鉴权不通过时不能产生任何 HTML，否则未发布内容等于公开。
+ * 两条不能动的底线：
  *
- * 其余路径是纯静态资产：wrangler.jsonc 的 run_worker_first 只把这两类路径
- * 引进 Worker，所以这里的 ASSETS.fetch 只是兜底，不会成为性能瓶颈。
+ * **会员响应必须显式覆写 cache-control。** 静态资产的默认头是 public 的，
+ * 一旦 CDN 缓存了会员那份全量页，下一个人（匿名）拿到的就是全量。
+ *
+ * **锁页返回 200 + 原 URL，不做 302。** 302 会让搜索引擎判定为软跳转、
+ * 也让读者看不清自己被拦的是哪一页；200 的代价是锁页本身必须 noindex
+ * （否则每个被锁路径都会变成一份重复内容）。
  */
 import { handle } from "@astrojs/cloudflare/handler";
+import { resolveMember } from "@horizons/shared";
+import { classify, normalizePath, type GateVerdict } from "./lib/gate";
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   IMAGES: { get(key: string): Promise<R2ObjectLike | null> };
-  /** 与 API Worker 同一个 D1（只读 admin_sessions）。未绑定时按未登录处理 */
+  /** 与 API Worker 同一个 D1（admin_sessions 鉴权 + users.pro_until 会员判定） */
   DB?: {
     prepare(sql: string): {
       bind(...values: unknown[]): { first<T = Record<string, unknown>>(): Promise<T | null> };
     };
   };
+  /** 与 API Worker 同一个会话密钥。未配置时门禁整体不生效（见 shared/member.ts） */
+  SESSION_SECRET?: string;
 }
 
 interface R2ObjectLike {
@@ -32,15 +43,35 @@ interface R2ObjectLike {
   writeHttpMetadata(headers: Headers): void;
 }
 
+interface ExecutionContextLike {
+  waitUntil(promise: Promise<unknown>): void;
+  passThroughOnException?(): void;
+}
+
 const SHOT_PREFIX = "/screenshots/";
 const PREVIEW_PREFIX = "/preview";
 const ADMIN_COOKIE = "hzn_admin";
 const ADMIN_PAGE = "/admin";
+/**
+ * 公开版产物的物理前缀。
+ *
+ * 不能叫 /__pub：Astro 会忽略 pages 下任何以 `_` 开头的目录，
+ * 页面根本不会被构建出来。所以实际目录是 pages/pub → /pub/*，
+ * 再由本 Worker 对外一律 404（见 fetch 入口），只留内部取用。
+ */
+const PUB_PREFIX = "/pub";
+const LOCK_PAGE = "/membership";
 
 /** 截图按域名命名、内容极少变化，给长缓存；入口 URL 不变，改图时可用域名后缀或清缓存 */
 const CACHE_CONTROL = "public, max-age=604800, stale-while-revalidate=86400";
 
-/* ------------------------------ 预览鉴权 ------------------------------ */
+/** 公开版对所有匿名一致，可以进共享缓存；浏览器侧必须回源，避免会员刚登录还看到旧的公开版 */
+const PUBLIC_CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
+
+/** 会员版/私有数据：只允许浏览器自己缓存，且每次使用前必须回源确认 */
+const PRIVATE_CACHE = "private, max-age=0, must-revalidate";
+
+/* ------------------------------ 预览鉴权（原有） ------------------------------ */
 
 function isPreviewPath(pathname: string): boolean {
   return pathname === PREVIEW_PREFIX || pathname.startsWith(`${PREVIEW_PREFIX}/`);
@@ -105,19 +136,179 @@ async function servePreview(
   return privateResponse(await handle(request, env as never, ctx as never));
 }
 
-/* --------------------------------- 入口 --------------------------------- */
+/* ------------------------------ 静态资产取用 ------------------------------ */
 
-/** Astro 的 SSR 只要 waitUntil；这里不引 workers-types 的全局声明 */
-interface ExecutionContextLike {
-  waitUntil(promise: Promise<unknown>): void;
-  passThroughOnException?(): void;
+/**
+ * 从资产层取一份产物。
+ *
+ * 这里刻意用 ASSETS.fetch 而不是 handle：__pub 不在 Astro 的路由表里
+ * （它是构建产物，不是页面），走 SSR 入口只会拿到 404。
+ * 注意 ASSETS.fetch 不受 run_worker_first 影响 —— 这就是「Worker 自己能读、
+ * 外部访问一律 404」的实现方式。
+ */
+async function fetchAsset(path: string, url: URL, env: Env): Promise<Response | null> {
+  let target: string;
+  try {
+    target = new URL(path, url.origin).toString();
+  } catch {
+    return null;
+  }
+  try {
+    return await env.ASSETS.fetch(new Request(target, { method: "GET" }));
+  } catch {
+    return null;
+  }
 }
+
+function withCache(res: Response, cacheControl: string, robots?: string): Response {
+  const headers = new Headers(res.headers);
+  headers.set("cache-control", cacheControl);
+  if (robots) headers.set("x-robots-tag", robots);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+/**
+ * 只有 /data/* 这种「不做锁页、直接拒绝」的请求会走到这里。
+ *
+ * 打一行结构化日志：线上如果某天突然出现大量 403，多半是前端又多了一个
+ * 去拉全量 JSON 的调用点 —— 有这行日志才能一眼看出是哪个路径。
+ * 榜单路径不会记（它们给的是公开版，不是拒绝）。
+ */
+function forbidden(path?: string, reason?: string): Response {
+  if (path) console.log(JSON.stringify({ evt: "gate_deny", path, reason: reason ?? null }));
+  return new Response(JSON.stringify({ error: "members_only" }), {
+    status: 403,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+/**
+ * 锁页：把 /membership 的内容以 200 返回，URL 保持原样。
+ * 锁页本身必须 noindex —— 否则每个被锁路径都会以同一份内容进索引。
+ */
+async function lockResponse(url: URL, env: Env): Promise<Response> {
+  const res = await fetchAsset(LOCK_PAGE, url, env);
+  if (!res || res.status !== 200) {
+    // 锁页缺失时宁可 403，也不能退化成「放行」或「404 掉整站」
+    return forbidden();
+  }
+  return withCache(res, "no-store", "noindex, nofollow");
+}
+
+/**
+ * 非会员访问榜单：先找该路径的公开版，找不到就锁页。
+ *
+ * 榜单首页与分页都落到公开版第一页：分页的每一页都能用来重建整张榜，
+ * 所以公开版根本不分页。
+ */
+async function publicBoard(
+  path: string,
+  verdict: GateVerdict,
+  url: URL,
+  env: Env,
+): Promise<Response> {
+  const root = verdict.root as string;
+  const isList = verdict.list === true;
+
+  const target = isList ? `${PUB_PREFIX}${root}` : `${PUB_PREFIX}${path}`;
+  const res = await fetchAsset(target, url, env);
+  if (res && res.status === 200) return withCache(res, PUBLIC_CACHE);
+
+  // 非精选条目：没有公开版详情，但也不该 404 —— 回到该榜公开版第一页
+  if (!isList) {
+    const list = await fetchAsset(`${PUB_PREFIX}${root}`, url, env);
+    if (list && list.status === 200) return withCache(list, PUBLIC_CACHE);
+  }
+  return lockResponse(url, env);
+}
+
+/* --------------------------------- 门禁 --------------------------------- */
+
+/**
+ * @returns 命中门禁时的响应；返回 null 表示「不归我管」，交给后续流程
+ */
+async function serveGated(
+  request: Request,
+  env: Env,
+  url: URL,
+  verdict: GateVerdict,
+): Promise<Response | null> {
+  if (verdict.kind === "other") return null;
+
+  /*
+   * 只读站点：这些路径上出现别的 method 一律 405，**不能交回默认处理**。
+   *
+   * 这条是绕过实测出来的：POST /tools 落到 Astro 的 SSR 入口时，渲染的是
+   * 会员版页面（全量 22 行），而静态资产对 method 并不敏感 ——
+   * 等于把「换个 method」当成了一把钥匙。405 同时挡掉 PUT/DELETE 之类的探测。
+   */
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+      status: 405,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        allow: "GET, HEAD",
+      },
+    });
+  }
+
+  const path = normalizePath(url.pathname);
+
+  // /data 白名单不是会员内容，照常给；但必须在这里返回，
+  // 落到下面的 handle() 会因为它是构建产物（不在 Astro 路由表里）而 404
+  if (verdict.kind === "data" && verdict.publicData) {
+    const res = await fetchAsset(path, url, env);
+    return res ?? new Response("Not Found", { status: 404 });
+  }
+
+  /**
+   * 唯一的一处「放行判断」。resolveMember 内部已处理：
+   * 未配置密钥/未绑库 → enforced=false（整站回到旧行为）；
+   * D1 抖动 → member=true（不误伤付费用户）；
+   * 其余情况按签名 + pro_until 判。
+   */
+  const state = await resolveMember(request.headers.get("cookie"), env);
+  const allowed = !state.enforced || state.member;
+
+  if (verdict.kind === "data") {
+    if (!allowed) return forbidden(path, state.reason);
+    const res = await fetchAsset(path, url, env);
+    return res ? withCache(res, PRIVATE_CACHE) : forbidden(path, "asset_missing");
+  }
+
+  if (verdict.kind === "locked") {
+    if (!allowed) return lockResponse(url, env);
+    const res = await fetchAsset(path, url, env);
+    return res ? withCache(res, PRIVATE_CACHE) : lockResponse(url, env);
+  }
+
+  // 五张榜
+  if (allowed) {
+    const res = await fetchAsset(path, url, env);
+    return res ? withCache(res, PRIVATE_CACHE) : lockResponse(url, env);
+  }
+
+  return publicBoard(path, verdict, url, env);
+}
+
+/* --------------------------------- 入口 --------------------------------- */
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContextLike): Promise<Response> {
     const url = new URL(request.url);
+    const verdict = classify(url.pathname);
+    const path = normalizePath(url.pathname);
 
-    if (isPreviewPath(url.pathname)) return servePreview(request, env, ctx, url);
+    if (isPreviewPath(path)) return servePreview(request, env, ctx, url);
+
+    // 公开版只能被 Worker 内部取用；直连一律 404，避免多出一份可索引的重复站
+    if (verdict.kind === "pub") {
+      return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });
+    }
+
+    const gated = await serveGated(request, env, url, verdict);
+    if (gated) return gated;
 
     /*
      * 交给 Astro 的 SSR 入口，而不是直接 ASSETS.fetch。

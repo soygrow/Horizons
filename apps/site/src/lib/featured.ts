@@ -23,6 +23,27 @@ export const featuredConfig: FeaturedConfig = normalizeFeaturedConfig(raw);
  */
 export const FALLBACK_HOME_ROWS = 10;
 
+/**
+ * 各榜「列表页自己的排序」。
+ *
+ * 回落必须跟着页面走，不能统一按 rank：模型榜按得分排、趋势词按趋势强度排，
+ * 它们的数组顺序与展示顺序并不相同。用 rank 回落会让公开版前 10 和会员版前 10
+ * 不是同一批条目 —— 读者会看到「同一条榜单两个首页」。
+ */
+type SortableRow = { rank: number } & Record<string, unknown>;
+
+const BOARD_ORDER: Record<FeaturedBoard, (a: SortableRow, b: SortableRow) => number> = {
+  tools: (a, b) => a.rank - b.rank,
+  revenue: (a, b) => a.rank - b.rank,
+  github: (a, b) => a.rank - b.rank,
+  models: (a, b) =>
+    Number(b.score) - Number(a.score) || String(a.name).localeCompare(String(b.name)),
+  trends: (a, b) =>
+    Number(b.sortOverall) - Number(a.sortOverall) ||
+    Number(b.sortTrend) - Number(a.sortTrend) ||
+    String(a.slug).localeCompare(String(b.slug)),
+};
+
 export interface FeaturedResolution<T> {
   rows: T[];
   /** 配置里有、当前榜单没有的 key。构建日志必须打出来，后台另有红标 */
@@ -46,8 +67,9 @@ export function resolveFeatured<T extends { rank: number }>(
   if (!rule.on) return { rows: [], missing: [], fallback: false };
 
   if (rule.items.length === 0) {
-    const top = [...rows].sort((a, b) => a.rank - b.rank).slice(0, FALLBACK_HOME_ROWS);
-    return { rows: top, missing: [], fallback: true };
+    const order = BOARD_ORDER[board];
+    const sorted = [...(rows as unknown as SortableRow[])].sort(order);
+    return { rows: sorted.slice(0, FALLBACK_HOME_ROWS) as unknown as T[], missing: [], fallback: true };
   }
 
   const byKey = new Map(rows.map((row) => [keyOf(row), row]));

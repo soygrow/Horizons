@@ -6,4 +6,8 @@ Allow: /
 # 纯数据接口，无正文价值
 Disallow: /data/
 
+# 公开版内部投递目录：Worker 里一律 404，且内容与 /tools 等公开路径重复，
+# 公开路径才是 canonical，这里不允许被抓取
+Disallow: /pub/
+
 Sitemap: https://horizons.tools/sitemap.xml

@@ -23,6 +23,7 @@ on:
       - "apps/site/**"
       - "packages/shared/**"
       - "scripts/build/**"
+      - "scripts/check/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -71,6 +72,16 @@ jobs:
       # 一律在发布前失败，不把半成品推到线上。
       - name: 构建产物断言（阻塞）
         run: node scripts/check/site-artifacts.mjs
+
+      # 门禁用例：大小写、重复斜杠、index.html、URL 编码等等价写法都必须落在同一判定里。
+      # 少一条就等于留一条「换个写法拿全量」的后门，所以放在发布前阻塞。
+      - name: 门禁路径判定用例（阻塞）
+        run: pnpm run check:gate
+
+      # 产物层付费墙：公开版行数 = 精选数、不含 /data/、不带筛选脚本、详情页数量对齐、
+      # 锁页存在、sitemap 不收录 /pub/。Worker 写得再对，产物漏全量一样白搭。
+      - name: 付费墙产物审计（阻塞）
+        run: pnpm run check:paywall
 
       # Cloudflare 的 versions 接口会偶发返回 code 10013（未分类瞬时错误）：
       # assets 已经全部上传成功，只卡在最后创建 Worker version 这一步，重试即过。

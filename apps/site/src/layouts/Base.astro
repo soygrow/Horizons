@@ -23,8 +23,14 @@ const {
 // 站点 URL 统一无尾斜杠：/tools/ → /tools，根路径保持 /
 const pathname = normalizePath(Astro.url.pathname);
 const canonical = new URL(canonicalPath ?? pathname, SITE).href;
-// 默认不索引：只有白名单频道进索引；页面可显式 noindex 覆盖
-const robots = noindex || !isIndexablePath(pathname) ? "noindex,follow" : "index,follow";
+/*
+ * 默认不索引：只有白名单频道进索引；页面可显式 noindex 覆盖。
+ *
+ * 判定用 canonicalPath 而不是构建路径：公开版页面构建在 /pub/tools，
+ * 但它在线上是以 /tools 的身份被返回给读者的，能否索引取决于公开路径。
+ */
+const robotsPath = canonicalPath ?? pathname;
+const robots = noindex || !isIndexablePath(robotsPath) ? "noindex,follow" : "index,follow";
 
 // 首屏前同步主题，避免浅/深色闪烁（与现有站逻辑一致）
 const themeInit = `(function(){try{var t=localStorage.getItem("theme")||"light";if(t==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`;

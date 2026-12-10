@@ -12,6 +12,7 @@ import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
 import type { Env } from "../env";
 import { SESSION_COOKIE, verifySession } from "../lib/session";
+import { currentVersion, resolveSource } from "../lib/versions";
 import type { SessionUser } from "@horizons/shared";
 
 export const favorites = new Hono<{ Bindings: Env }>();
@@ -54,11 +55,51 @@ async function listFavorites(c: Context<{ Bindings: Env }>, userId: string): Pro
   return results ?? [];
 }
 
+/**
+ * 给收藏补上「能显示的最小字段」：name 与 url。
+ *
+ * 为什么不回流量、环比、全球排名：账号页原先靠 `/data/tools.json` 拿这些，
+ * 而那条路径已经进了付费墙。收藏本身是账号功能（免费账号也有），
+ * 所以这里只回付费墙之外也公开的 name/url，指标留给会员页。
+ * 读不到 D1 榜单（没切流 / 没发布过）时字段为 null，前端只显示域名。
+ */
+async function attachNames(
+  c: Context<{ Bindings: Env }>,
+  rows: FavoriteRow[],
+): Promise<(FavoriteRow & { name: string | null; url: string | null })[]> {
+  if (!rows.length) return [];
+  const withNull = rows.map((r) => ({ ...r, name: null as string | null, url: null as string | null }));
+
+  const version = await currentVersion(c.env.DB).catch(() => null);
+  if (!version) return withNull;
+  if ((await resolveSource(c.env.DB, "tools").catch(() => "file")) !== "d1") return withNull;
+
+  try {
+    const placeholders = rows.map(() => "?").join(",");
+    const { results } = await c.env.DB.prepare(
+      `SELECT item_key, name, url FROM board_listed
+        WHERE version = ? AND board = 'tools' AND item_key IN (${placeholders})`,
+    )
+      .bind(version, ...rows.map((r) => r.domain))
+      .all<{ item_key: string; name: string | null; url: string | null }>();
+
+    const byKey = new Map((results ?? []).map((r) => [r.item_key, r]));
+    return withNull.map((r) => {
+      const hit = byKey.get(r.domain);
+      return { ...r, name: hit?.name ?? null, url: hit?.url ?? null };
+    });
+  } catch {
+    return withNull;
+  }
+}
+
 /** 当前用户的收藏清单（未登录返回 401，前端据此回落到 localStorage） */
 favorites.get("/", async (c) => {
   const user = await currentUser(c);
   if (!user) return c.json({ error: "unauthorized" }, 401);
-  return c.json({ favorites: await listFavorites(c, user.id) });
+  // 用户级数据：任何共享缓存都会把一个人的收藏发给另一个人
+  c.header("Cache-Control", "private, no-store");
+  return c.json({ favorites: await attachNames(c, await listFavorites(c, user.id)) });
 });
 
 /** 收藏一个工具；已收藏时为幂等成功 */

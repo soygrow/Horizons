@@ -571,6 +571,9 @@ export function initAccount() {
   interface FavRow {
     domain: string;
     createdAt: number;
+    /** 服务端给的最小展示字段：免费账号也能拿到，不依赖被付费墙锁住的 /data/tools.json */
+    name?: string | null;
+    url?: string | null;
   }
 
   /** 展示指标来自榜单数据，库里只存 domain，避免快照过期 */
@@ -584,6 +587,12 @@ export function initAccount() {
 
   let toolsIndex: Map<string, ToolIndexRow> | null = null;
 
+  /**
+   * 名字与指标分开取：
+   * - name/url 由 /api/favorites 直接带回（免费账号也有）；
+   * - 流量类指标只有会员能从 /data/tools.json 拿到，匿名/免费账号请求会被 403，
+   *   这时不能把「没权限」渲染成「已下榜」。
+   */
   async function getToolsIndex(): Promise<Map<string, ToolIndexRow>> {
     if (toolsIndex) return toolsIndex;
     const rows = await getJson<ToolIndexRow[]>("/data/tools.json");
@@ -606,7 +615,9 @@ export function initAccount() {
     let missed = 0;
     const rows = items.map((f) => {
       const t = index.get(f.domain);
-      if (!t) {
+      const name = t?.name || f.name || "";
+      // 服务端连 name 都没给（没切流 / 没发布过）才按「已下榜」处理
+      if (!t && !name) {
         missed += 1;
         return `<div class="flex items-center gap-3 rounded-xl border border-dashed border-border bg-surface px-5 py-3.5">
           <div class="min-w-0 flex-1">
@@ -617,17 +628,17 @@ export function initAccount() {
         </div>`;
       }
 
-      const meta = [t.domain];
-      if (typeof t.visits === "number") meta.push(`月访问 ${formatCount(t.visits)}`);
-      if (typeof t.mom === "number") meta.push(`环比 ${formatMom(t.mom)}`);
-      if (typeof t.grank === "number") meta.push(`全球排名 #${t.grank.toLocaleString("en-US")}`);
+      const meta = [t?.domain ?? f.domain];
+      if (typeof t?.visits === "number") meta.push(`月访问 ${formatCount(t.visits)}`);
+      if (typeof t?.mom === "number") meta.push(`环比 ${formatMom(t.mom)}`);
+      if (typeof t?.grank === "number") meta.push(`全球排名 #${t.grank.toLocaleString("en-US")}`);
 
       return `<div class="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-3.5 transition hover:border-primary/40">
-        <a href="/tools/${encodeURIComponent(t.domain)}" class="min-w-0 flex-1">
-          <p class="truncate text-sm font-medium text-ink">${esc(t.name || t.domain)}</p>
+        <a href="/tools/${encodeURIComponent(f.domain)}" class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium text-ink">${esc(name || f.domain)}</p>
           <p class="mt-1 truncate text-xs text-ink-muted">${esc(meta.join(" · "))}</p>
         </a>
-        <button type="button" data-fav-remove="${esc(t.domain)}" class="shrink-0 rounded-lg border border-border px-3 py-1.5 text-xs text-ink-secondary transition hover:border-border-strong hover:bg-surface-2 hover:text-ink">取消</button>
+        <button type="button" data-fav-remove="${esc(f.domain)}" class="shrink-0 rounded-lg border border-border px-3 py-1.5 text-xs text-ink-secondary transition hover:border-border-strong hover:bg-surface-2 hover:text-ink">取消</button>
       </div>`;
     });
 

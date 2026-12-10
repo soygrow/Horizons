@@ -1,0 +1,43 @@
+---
+/**
+ * 公开版趋势词详情：仅精选词生成页面，字段走 PublicDetail 白名单。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicDetail from "../../../components/PublicDetail.astro";
+import { trendRows } from "../../../lib/dataset";
+import { resolveFeatured } from "../../../lib/featured";
+import type { TrendRow } from "../../../lib/types";
+
+export function getStaticPaths() {
+  const picks = resolveFeatured("trends", trendRows, (t) => t.slug);
+  return picks.rows.map((trend) => ({ params: { slug: trend.slug }, props: { trend } }));
+}
+
+const { trend } = Astro.props as { trend: TrendRow };
+const path = `/trends/${trend.slug}`;
+
+const metrics = [
+  { label: "阶段", value: trend.statusLabel },
+  { label: "可信度", value: trend.confLabel },
+  { label: "近 7 天增长", value: trend.growthText },
+  { label: "分类", value: trend.catLabel },
+];
+---
+
+<Base
+  title={`${trend.keyword} · AI 趋势词`}
+  description={trend.why}
+  canonicalPath={path}
+  noindex
+>
+  <PublicDetail
+    eyebrow="AI 趋势词榜"
+    title={trend.keyword}
+    subtitle={trend.catLabel}
+    description={trend.why}
+    metrics={metrics}
+    backHref="/trends"
+    backText="返回 AI 趋势词榜"
+    path={path}
+  />
+</Base>

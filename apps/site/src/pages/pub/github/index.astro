@@ -1,0 +1,45 @@
+---
+/**
+ * 公开版 GitHub 榜。约束同 __pub/tools：只出精选、无筛选、无分页、不引 filter 脚本。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicCta from "../../../components/PublicCta.astro";
+import RepoRowCompact from "../../../components/RepoRowCompact.astro";
+import { resolveFeatured } from "../../../lib/featured";
+import { repoRows } from "../../../lib/dataset";
+
+const picks = resolveFeatured("github", repoRows, (r) => r.fullName);
+const total = repoRows.length;
+---
+
+<Base
+  title="GitHub 榜 · 精选"
+  description={`GitHub 开源项目榜，按商业化可行性排序，共 ${total} 个项目。公开版展示编辑精选的 ${picks.rows.length} 条。`}
+  canonicalPath="/github"
+>
+  <div class="wrap-wide px-4 py-10 sm:px-6">
+    <header>
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">GitHub 榜</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+        按「商业化可行性」排序：不看 star 数量堆叠，只看它解决的问题是否已被市场验证。共 {total}
+        个开源项目，公开版展示编辑精选的 {picks.rows.length} 条。
+      </p>
+    </header>
+
+    {
+      picks.rows.length > 0 ? (
+        <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          {picks.rows.map((repo) => (
+            <RepoRowCompact repo={repo} />
+          ))}
+        </div>
+      ) : (
+        <p class="mt-6 rounded-2xl border border-border bg-surface px-5 py-6 text-sm text-ink-secondary">
+          本期精选正在更新中，完整榜单已对会员开放。
+        </p>
+      )
+    }
+
+    <PublicCta board="GitHub 榜" shown={picks.rows.length} total={total} />
+  </div>
+</Base>

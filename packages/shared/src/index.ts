@@ -9,3 +9,4 @@ export * from "./boards";
 export * from "./d1-sql";
 export * from "./tool-tier";
 export * from "./featured";
+export * from "./member";

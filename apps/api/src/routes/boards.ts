@@ -15,7 +15,7 @@
  * `source: "file"` —— 前端据此回退到静态 JSON，切流过程中两条路径并存。
  */
 import { Hono } from "hono";
-import { isBoard } from "@horizons/shared";
+import { isBoard, resolveMember } from "@horizons/shared";
 import type { Env } from "../env";
 import { currentVersion, resolveSource } from "../lib/versions";
 
@@ -90,6 +90,17 @@ boards.get("/:board/items", async (c) => {
   const board = c.req.param("board");
   if (!isBoard(board)) return c.json({ error: "unknown_board" }, 400);
 
+  /*
+   * 门禁：这是唯一能按页取到 card 全字段的出口，`?size=100&page=1..6`
+   * 就能把整张榜重建出来，所以它必须比静态产物更严。
+   * 响应头不能用 public —— 会员与匿名的响应内容不同，任何共享缓存都会串台。
+   */
+  const member = await resolveMember(c.req.header("cookie") ?? null, c.env);
+  if (member.enforced && !member.member) {
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ error: "members_only", reason: member.reason }, 403);
+  }
+
   const source = await resolveSource(c.env.DB, board);
   const version = await currentVersion(c.env.DB);
 
@@ -143,7 +154,7 @@ boards.get("/:board/items", async (c) => {
 
   const total = countRow?.n ?? 0;
 
-  c.header("Cache-Control", "public, max-age=30");
+  c.header("Cache-Control", "private, no-store");
   return c.json({
     board,
     source,

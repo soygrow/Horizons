@@ -1,0 +1,48 @@
+---
+/**
+ * 公开版收入信号榜。约束同 __pub/tools：只出精选、无筛选、无分页、不引 filter 脚本。
+ *
+ * 收入榜的每一行都是「从公开可见信号反推出来的商业化判断」，逐条枚举本身就是
+ * 付费内容，所以公开版只放编辑选中的几条。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicCta from "../../../components/PublicCta.astro";
+import RevenueRowCompact from "../../../components/RevenueRowCompact.astro";
+import { resolveFeatured } from "../../../lib/featured";
+import { revenueScale } from "../../../lib/dataset";
+
+const picks = resolveFeatured("revenue", revenueScale, (r) => r.domain);
+const total = revenueScale.length;
+---
+
+<Base
+  title="收入信号榜 · 精选"
+  description={`收入信号榜，从流量、增长、定价与收款入口反推商业化成熟度，共 ${total} 个站点。公开版展示编辑精选的 ${picks.rows.length} 条。`}
+  canonicalPath="/revenue"
+>
+  <div class="wrap-wide px-4 py-10 sm:px-6">
+    <header>
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+        按收入信号排序：从流量、增长、定价与收款入口反推商业化成熟度。信号反映相对大小，不是真实收入金额。共
+        {total} 个站点，公开版展示编辑精选的 {picks.rows.length} 条。
+      </p>
+    </header>
+
+    {
+      picks.rows.length > 0 ? (
+        <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          {picks.rows.map((row) => (
+            <RevenueRowCompact row={row} rank={row.rank} />
+          ))}
+        </div>
+      ) : (
+        <p class="mt-6 rounded-2xl border border-border bg-surface px-5 py-6 text-sm text-ink-secondary">
+          本期精选正在更新中，完整榜单已对会员开放。
+        </p>
+      )
+    }
+
+    <PublicCta board="收入信号榜" shown={picks.rows.length} total={total} />
+  </div>
+</Base>

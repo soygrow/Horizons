@@ -1,0 +1,46 @@
+---
+/**
+ * 公开版收入信号详情：仅精选站点生成页面，字段走 PublicDetail 白名单。
+ *
+ * 付费方案（models / 价格结构 / 收款渠道）不在这里出现 —— 那是会员内容。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicDetail from "../../../components/PublicDetail.astro";
+import { revenueScale } from "../../../lib/dataset";
+import { resolveFeatured } from "../../../lib/featured";
+import { formatCount } from "../../../lib/format";
+import type { RevenueRow } from "../../../lib/types";
+
+export function getStaticPaths() {
+  const picks = resolveFeatured("revenue", revenueScale, (r) => r.domain);
+  return picks.rows.map((row) => ({ params: { domain: row.domain }, props: { row } }));
+}
+
+const { row } = Astro.props as { row: RevenueRow };
+const path = `/revenue/${row.domain}`;
+
+const metrics = [
+  { label: "收入信号", value: String(row.signal), hint: "收入的相对大小，不是金额" },
+  { label: "百分位", value: row.percentileText ?? "—" },
+  { label: "月访问", value: formatCount(row.visits), hint: "SimilarWeb 月访问量" },
+  { label: "分层", value: row.tier },
+];
+---
+
+<Base
+  title={`${row.name} · 收入信号榜`}
+  description={row.desc}
+  canonicalPath={path}
+  noindex
+>
+  <PublicDetail
+    eyebrow="收入信号榜"
+    title={row.name}
+    subtitle={row.domain}
+    description={row.desc}
+    metrics={metrics}
+    backHref="/revenue"
+    backText="返回收入信号榜"
+    path={path}
+  />
+</Base>

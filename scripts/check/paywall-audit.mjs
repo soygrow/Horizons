@@ -1,0 +1,260 @@
+/**
+ * 付费墙产物审计。
+ *
+ * 为什么要有这个脚本：门禁的正确性一半在 Worker，一半在产物。
+ * 只要构建时不小心把全量行写进公开版、或者把筛选脚本带进公开页（它会去请求
+ * /data/*.json 全量数据），Worker 写得再对也白搭。这些断言在 CI 里阻塞合并。
+ *
+ * 覆盖范围：产物层能静态验证的部分。
+ * 运行时（状态码、缓存头、身份分发）由 scripts/check/gate-cases.ts + 上线后
+ * 手工 curl 覆盖 —— 那部分需要真的起一个 Worker。
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const CLIENT = path.join(ROOT, "apps/site/dist/client");
+
+const BOARD_KEYS = {
+  tools: { prefix: "/tools/", pubDir: "tools" },
+  revenue: { prefix: "/revenue/", pubDir: "revenue" },
+  github: { prefix: "/github/", pubDir: "github" },
+  trends: { prefix: "/trends/", pubDir: "trends" },
+  models: { prefix: "/models/", pubDir: "models" },
+};
+
+/**
+ * 各榜「首页前 N」的口径，与 apps/site/src/lib/featured.ts 的 BOARD_ORDER 一致。
+ *
+ * 为什么这里不直接拿会员版 HTML 的前 N 个链接当基准：会员版页头有「本期速览」
+ * 这类指向任意条目的推荐卡，DOM 顺序根本不是名次顺序。所以回落的期望集合必须
+ * 从构建数据源自己算 —— 这也让这条断言真正独立于页面模板。
+ */
+const DATASETS = {
+  tools: {
+    file: "content/dist/tools/index.json",
+    rows: (d) => d,
+    key: (r) => r.domain,
+    sort: (a, b) => a.rank - b.rank,
+  },
+  revenue: {
+    file: "content/dist/revenue/index.json",
+    rows: (d) => d.scale,
+    key: (r) => r.domain,
+    sort: (a, b) => a.rank - b.rank,
+  },
+  github: {
+    file: "content/dist/github/index.json",
+    rows: (d) => d,
+    key: (r) => r.fullName,
+    sort: (a, b) => a.rank - b.rank,
+  },
+  trends: {
+    file: "content/dist/trends/index.json",
+    rows: (d) => d,
+    key: (r) => r.slug,
+    sort: (a, b) =>
+      b.sortOverall - a.sortOverall || b.sortTrend - a.sortTrend || a.slug.localeCompare(b.slug),
+  },
+  models: {
+    file: "content/dist/models/index.json",
+    rows: (d) => d,
+    key: (r) => r.slug,
+    sort: (a, b) => b.score - a.score || a.name.localeCompare(b.name),
+  },
+};
+
+const failures = [];
+const notes = [];
+
+function fail(msg) {
+  failures.push(msg);
+}
+function read(file) {
+  return fs.readFileSync(file, "utf8");
+}
+function exists(file) {
+  return fs.existsSync(file);
+}
+
+/** 从 HTML 里按榜提取条目 key，保持出现顺序 */
+function extractKeys(html, prefix) {
+  const out = [];
+  const re = new RegExp(`href="${prefix.replace(/\//g, "\\/")}([^"?#]+)"`, "g");
+  for (const m of html.matchAll(re)) {
+    const key = decodeURIComponent(m[1]).replace(/\/$/, "");
+    if (key && !out.includes(key)) out.push(key);
+  }
+  return out;
+}
+
+/**
+ * 数「叶子页面」：递归找 index.html，跳过 root 自己的 index.html。
+ * 单级（tools/tkey/index.html）和两级（github/owner/repo/index.html）都能覆盖。
+ */
+function countLeafPages(root, dir) {
+  let n = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) n += countLeafPages(root, full);
+    else if (entry.name === "index.html" && dir !== root) n += 1;
+  }
+  return n;
+}
+
+/** 某榜按页面口径的前 N 个 key（构建数据源里算，不读 HTML） */
+function headKeys(board, n) {
+  const cfg = DATASETS[board];
+  const file = path.join(ROOT, cfg.file);
+  if (!exists(file)) return null;
+  const rows = cfg.rows(JSON.parse(read(file)));
+  return [...rows].sort(cfg.sort).slice(0, n).map(cfg.key);
+}
+
+function main() {
+  if (!exists(CLIENT)) {
+    fail(`产物目录不存在：${CLIENT}（先跑 pnpm build）`);
+    return;
+  }
+
+  const featuredPath = path.join(ROOT, "content/featured.json");
+  const featured = exists(featuredPath) ? JSON.parse(read(featuredPath)) : { boards: {} };
+
+  // 1. 公开版目录必须存在，且老的 __pub 命名不能残留
+  if (exists(path.join(CLIENT, "__pub"))) {
+    fail("dist/client/__pub 仍然存在：公开版目录应为 pub（Astro 会忽略 _ 开头的页面目录）");
+  }
+
+  for (const [board, cfg] of Object.entries(BOARD_KEYS)) {
+    const pubFile = path.join(CLIENT, "pub", cfg.pubDir, "index.html");
+    const fullFile = path.join(CLIENT, cfg.pubDir, "index.html");
+
+    if (!exists(pubFile)) {
+      fail(`缺少公开版：pub/${cfg.pubDir}/index.html`);
+      continue;
+    }
+    if (!exists(fullFile)) {
+      fail(`缺少会员版：${cfg.pubDir}/index.html`);
+      continue;
+    }
+
+    const pubHtml = read(pubFile);
+    const fullHtml = read(fullFile);
+    const pubKeys = extractKeys(pubHtml, cfg.prefix);
+    const fullKeys = extractKeys(fullHtml, cfg.prefix);
+
+    const items = featured.boards?.[board]?.items ?? [];
+    // 回落条数取自构建数据源；数据源缺失时退回 HTML 计数（此时第 3 项会单独报错）
+    const fallbackHead = items.length > 0 ? null : headKeys(board, 10);
+    const expected =
+      items.length > 0 ? items.length : (fallbackHead?.length ?? Math.min(10, fullKeys.length));
+
+    // 2. 公开版行数必须等于精选数（未配置时是回落的前 10）
+    if (pubKeys.length !== expected) {
+      fail(`pub/${board} 行数 ${pubKeys.length}，期望 ${expected}（精选 ${items.length} 条）`);
+    }
+
+    // 3. 配置了精选时：公开版只能出现配置内的 key，且顺序一致
+    if (items.length > 0) {
+      const idx = pubKeys.map((k) => items.indexOf(k));
+      if (idx.some((i) => i < 0)) {
+        const extra = pubKeys.filter((k) => !items.includes(k));
+        fail(`pub/${board} 出现了不在精选里的条目：${extra.join(", ")}`);
+      }
+      const sorted = [...idx].sort((a, b) => a - b);
+      if (idx.join(",") !== sorted.join(",")) {
+        fail(`pub/${board} 顺序与配置不一致`);
+      }
+    } else {
+      // 未配置：公开版应是「按页面口径」的前 N 名
+      const head = fallbackHead;
+      if (!head) {
+        fail(`pub/${board} 找不到构建数据源：${DATASETS[board].file}`);
+      } else if (pubKeys.join(",") !== head.join(",")) {
+        fail(`pub/${board} 回落集合与榜前 ${expected} 名不一致`);
+        const beyond = pubKeys.filter((k) => !head.includes(k));
+        if (beyond.length) fail(`pub/${board} 越过了前 ${expected} 名：${beyond.join(", ")}`);
+      }
+    }
+
+    // 4. 公开版不能把会员版的行带进来（最硬的一条）
+    const leaked = pubKeys.filter((k) => !fullKeys.includes(k));
+    if (leaked.length) fail(`pub/${board} 含会员版没有的 key：${leaked.join(", ")}`);
+
+    // 5. 公开页不能引筛选/搜索脚本 —— 它们会去拉 /data/*.json 全量数据
+    if (pubHtml.includes("/data/")) {
+      fail(`pub/${board} 引用了 /data/ 资源（筛选脚本会把全量数据拉回浏览器）`);
+    }
+    if (/tool-filter|repo-filter|trend-filter|model-filter|revenue-filter/.test(pubHtml)) {
+      fail(`pub/${board} 引入了筛选脚本`);
+    }
+
+    // 6. 公开页要能被索引：robots 与 canonical 都指向公开路径
+    const robots = (pubHtml.match(/name="robots" content="([^"]+)"/) || [])[1] ?? "";
+    if (!robots.includes("index")) fail(`pub/${board} robots 不是 index：${robots}`);
+    const canonical = (pubHtml.match(/rel="canonical" href="([^"]+)"/) || [])[1] ?? "";
+    if (!canonical.endsWith(`/${cfg.pubDir}`)) {
+      fail(`pub/${board} canonical 不指向 /${cfg.pubDir}：${canonical}`);
+    }
+
+    // 7. 公开详情页数量 = 该榜公开行数
+    // 注意：详情页路径层级按榜不同 —— GitHub 是 owner/repo 两级，
+    // 其余是一级 key。所以只数「叶子 index.html」并排除榜单自身的 index.html。
+    const detailDir = path.join(CLIENT, "pub", cfg.pubDir);
+    const detailCount = countLeafPages(detailDir, detailDir);
+    if (detailCount !== pubKeys.length) {
+      fail(`pub/${board} 详情页 ${detailCount} 个，期望 ${pubKeys.length} 个`);
+    }
+
+    notes.push(`${board}: 公开 ${pubKeys.length} / 会员首页 ${fullKeys.length}`);
+  }
+
+  // 8. 全量 JSON 必须存在（它就是必须被 Worker 锁住的东西，缺了说明路径改名了）
+  const dataDir = path.join(CLIENT, "data");
+  if (!exists(dataDir)) {
+    fail("dist/client/data 不存在：全量数据源缺失，门禁断言失去意义");
+  } else {
+    const jsons = fs.readdirSync(dataDir).filter((f) => f.endsWith(".json"));
+    notes.push(`data 全量 JSON ${jsons.length} 个（含 field-health 白名单）`);
+    if (!jsons.includes("field-health.json")) {
+      fail("data/field-health.json 缺失：它在白名单里，缺了会被误 403");
+    }
+  }
+
+  // 9. 锁页必须存在且不含被锁内容
+  const lockFile = path.join(CLIENT, "membership/index.html");
+  if (!exists(lockFile)) {
+    fail("缺少锁页：membership/index.html（缺失时 Worker 只能退化成 403）");
+  } else {
+    const lockHtml = read(lockFile);
+    if (!lockHtml.includes("会员")) fail("锁页内容不含会员说明");
+    if (lockHtml.includes("/data/")) fail("锁页引用了 /data/ 资源");
+  }
+
+  // 10. 整类会员内容必须存在会员版（否则会员也看不到）
+  for (const locked of ["opportunity", "daily"]) {
+    if (!exists(path.join(CLIENT, locked, "index.html"))) {
+      fail(`缺少会员版 ${locked}/index.html`);
+    }
+    if (exists(path.join(CLIENT, "pub", locked))) {
+      fail(`pub/${locked} 不应存在：${locked} 是整类会员内容，没有公开版`);
+    }
+  }
+
+  // 11. sitemap 不能收录公开版投递目录
+  const sitemap = path.join(CLIENT, "sitemap.xml");
+  if (exists(sitemap) && read(sitemap).includes("/pub/")) {
+    fail("sitemap.xml 收录了 /pub/*：公开版只能以 /tools 等公开路径被索引");
+  }
+
+  console.info(notes.join("\n"));
+  if (failures.length) {
+    console.error(`\n✗ 付费墙产物审计失败 ${failures.length} 项：`);
+    for (const f of failures) console.error(`  · ${f}`);
+    process.exit(1);
+  }
+  console.info("✓ 付费墙产物审计通过");
+}
+
+main();

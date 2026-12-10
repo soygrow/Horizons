@@ -1,0 +1,45 @@
+---
+/**
+ * 公开版 AI 模型榜。约束同 __pub/tools：只出精选、无筛选、无分页、不引 filter 脚本。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicCta from "../../../components/PublicCta.astro";
+import ModelRowCompact from "../../../components/ModelRowCompact.astro";
+import { resolveFeatured } from "../../../lib/featured";
+import { modelRows } from "../../../lib/dataset";
+
+const picks = resolveFeatured("models", modelRows, (m) => m.slug);
+const total = modelRows.length;
+---
+
+<Base
+  title="AI 模型榜 · 精选"
+  description={`AI 模型榜，能力、价格与性价比放在一起看，共 ${total} 个模型。公开版展示编辑精选的 ${picks.rows.length} 条。`}
+  canonicalPath="/models"
+>
+  <div class="wrap-wide px-4 py-10 sm:px-6">
+    <header>
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 模型榜</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+        能力、价格与性价比放在一起看：上下文、每百万 token 的输入输出价一目了然，选型不用再跳十几个定价页。共
+        {total} 个模型，公开版展示编辑精选的 {picks.rows.length} 条。
+      </p>
+    </header>
+
+    {
+      picks.rows.length > 0 ? (
+        <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          {picks.rows.map((model) => (
+            <ModelRowCompact model={model} rank={model.rank} />
+          ))}
+        </div>
+      ) : (
+        <p class="mt-6 rounded-2xl border border-border bg-surface px-5 py-6 text-sm text-ink-secondary">
+          本期精选正在更新中，完整榜单已对会员开放。
+        </p>
+      )
+    }
+
+    <PublicCta board="AI 模型榜" shown={picks.rows.length} total={total} />
+  </div>
+</Base>

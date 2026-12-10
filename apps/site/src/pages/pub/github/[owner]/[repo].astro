@@ -1,0 +1,49 @@
+---
+/**
+ * 公开版 GitHub 项目详情：仅精选项目生成页面，字段走 PublicDetail 白名单。
+ */
+import Base from "../../../../layouts/Base.astro";
+import PublicDetail from "../../../../components/PublicDetail.astro";
+import { repoRows } from "../../../../lib/dataset";
+import { resolveFeatured } from "../../../../lib/featured";
+import { formatCount } from "../../../../lib/format";
+import type { RepoRow } from "../../../../lib/types";
+
+export function getStaticPaths() {
+  const picks = resolveFeatured("github", repoRows, (r) => r.fullName);
+  return picks.rows.map((repo) => ({
+    params: { owner: repo.owner, repo: repo.repo },
+    props: { repo },
+  }));
+}
+
+const { repo } = Astro.props as { repo: RepoRow };
+const path = `/github/${repo.owner}/${repo.repo}`;
+
+const metrics = [
+  { label: "Stars", value: formatCount(repo.stars) },
+  { label: "近 7 天", value: repo.g7 === null ? "—" : `+${formatCount(repo.g7)}`, hint: "star 周增量" },
+  { label: "近 30 天", value: repo.g30 === null ? "—" : `+${formatCount(repo.g30)}`, hint: "star 月增量" },
+  { label: "得分", value: String(repo.score), hint: "商业化可行性综合得分" },
+];
+---
+
+<Base
+  title={`${repo.fullName} · GitHub 榜`}
+  description={repo.desc ?? repo.intro}
+  canonicalPath={path}
+  noindex
+>
+  <PublicDetail
+    eyebrow="GitHub 榜"
+    title={repo.name}
+    subtitle={repo.fullName}
+    description={repo.intro}
+    metrics={metrics}
+    externalHref={repo.url}
+    externalText="打开 GitHub"
+    backHref="/github"
+    backText="返回 GitHub 榜"
+    path={path}
+  />
+</Base>

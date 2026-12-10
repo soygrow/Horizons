@@ -1,0 +1,45 @@
+---
+/**
+ * 公开版 AI 趋势词榜。约束同 __pub/tools：只出精选、无筛选、无分页、不引 filter 脚本。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicCta from "../../../components/PublicCta.astro";
+import TrendRowCompact from "../../../components/TrendRowCompact.astro";
+import { resolveFeatured } from "../../../lib/featured";
+import { trendRows } from "../../../lib/dataset";
+
+const picks = resolveFeatured("trends", trendRows, (t) => t.slug);
+const total = trendRows.length;
+---
+
+<Base
+  title="AI 趋势词榜 · 精选"
+  description={`AI 趋势词榜，按趋势强度排序，共 ${total} 个趋势词。公开版展示编辑精选的 ${picks.rows.length} 条。`}
+  canonicalPath="/trends"
+>
+  <div class="wrap-wide px-4 py-10 sm:px-6">
+    <header>
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+        按趋势强度排序：标注为什么在升温、可信度多高、现在可以做哪个方向。共 {total}
+        个趋势词，公开版展示编辑精选的 {picks.rows.length} 条。
+      </p>
+    </header>
+
+    {
+      picks.rows.length > 0 ? (
+        <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          {picks.rows.map((trend, i) => (
+            <TrendRowCompact trend={trend} rank={trend.rank > 0 ? trend.rank : i + 1} />
+          ))}
+        </div>
+      ) : (
+        <p class="mt-6 rounded-2xl border border-border bg-surface px-5 py-6 text-sm text-ink-secondary">
+          本期精选正在更新中，完整榜单已对会员开放。
+        </p>
+      )
+    }
+
+    <PublicCta board="AI 趋势词榜" shown={picks.rows.length} total={total} />
+  </div>
+</Base>

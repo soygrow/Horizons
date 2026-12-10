@@ -26,6 +26,7 @@ import {
 import type { Env } from "../env";
 import { readConfig, writeConfig } from "../lib/db";
 import { scheduleDeploy } from "../lib/deploy";
+import { invalidateFeaturedKeys } from "../lib/featured-keys";
 import { currentVersion } from "../lib/versions";
 
 export const adminFeatured = new Hono<{ Bindings: Env }>();
@@ -235,6 +236,8 @@ adminFeatured.put("/config", async (c) => {
   }
 
   await writeConfig(db, FEATURED_CONFIG_KEY, JSON.stringify(config));
+  // API 侧的精选名单缓存立即失效，否则最多一分钟内收入信号仍按旧名单放行
+  invalidateFeaturedKeys();
   const deploying = scheduleDeploy(c, "更新首页精选");
 
   return c.json({ ok: true, config, deploying, version });

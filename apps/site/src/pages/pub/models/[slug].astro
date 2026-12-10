@@ -1,0 +1,43 @@
+---
+/**
+ * 公开版模型详情：仅精选模型生成页面，字段走 PublicDetail 白名单。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicDetail from "../../../components/PublicDetail.astro";
+import { modelRows } from "../../../lib/dataset";
+import { resolveFeatured } from "../../../lib/featured";
+import type { ModelRow } from "../../../lib/types";
+
+export function getStaticPaths() {
+  const picks = resolveFeatured("models", modelRows, (m) => m.slug);
+  return picks.rows.map((model) => ({ params: { slug: model.slug }, props: { model } }));
+}
+
+const { model } = Astro.props as { model: ModelRow };
+const path = `/models/${model.slug}`;
+
+const metrics = [
+  { label: "上下文", value: model.contextText, hint: "上下文窗口（tokens）" },
+  { label: "输入价", value: model.priceInText, hint: "每百万 token 输入价格（USD）" },
+  { label: "输出价", value: model.priceOutText, hint: "每百万 token 输出价格（USD）" },
+  { label: "得分", value: String(model.score), hint: "能力 90% + 性价比 10%" },
+];
+---
+
+<Base
+  title={`${model.name} · AI 模型榜`}
+  description={model.desc ?? `${model.provider} 的 ${model.name}，能力、价格与性价比数据。`}
+  canonicalPath={path}
+  noindex
+>
+  <PublicDetail
+    eyebrow="AI 模型榜"
+    title={model.name}
+    subtitle={model.provider}
+    description={model.desc ?? undefined}
+    metrics={metrics}
+    backHref="/models"
+    backText="返回 AI 模型榜"
+    path={path}
+  />
+</Base>

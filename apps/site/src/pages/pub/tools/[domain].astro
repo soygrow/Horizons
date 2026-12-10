@@ -1,0 +1,52 @@
+---
+/**
+ * 公开版工具详情：只有「首页精选」里的工具才在这里生成页面。
+ *
+ * 非精选工具没有公开页 —— 站点 Worker 找不到 `__pub` 对应文件时返回锁页，
+ * 所以「把 URL 猜一遍」拿不到任何非精选条目的内容。
+ *
+ * 页面只输出 PublicDetail 接收的白名单字段，不引入会员版详情组件：
+ * 那些组件的入参带着竞品、机会方向、上下条导航。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicDetail from "../../../components/PublicDetail.astro";
+import { toolRows } from "../../../lib/dataset";
+import { resolveFeatured } from "../../../lib/featured";
+import { formatCount, formatMom } from "../../../lib/format";
+import type { ToolRow } from "../../../lib/types";
+
+export function getStaticPaths() {
+  const picks = resolveFeatured("tools", toolRows, (t) => t.domain);
+  return picks.rows.map((tool) => ({ params: { domain: tool.domain }, props: { tool } }));
+}
+
+const { tool } = Astro.props as { tool: ToolRow };
+const path = `/tools/${tool.domain}`;
+
+const metrics = [
+  { label: "月访问", value: formatCount(tool.visits), hint: "SimilarWeb 月访问量" },
+  { label: "近 30 天", value: formatMom(tool.mom), hint: "月访问量环比" },
+  { label: "自然搜索占比", value: tool.org === null ? "—" : `${tool.org}%` },
+  { label: "规模", value: tool.scale ?? "—" },
+];
+---
+
+<Base
+  title={`${tool.name} · AI 工具榜`}
+  description={tool.desc}
+  canonicalPath={path}
+  noindex
+>
+  <PublicDetail
+    eyebrow="AI 工具榜"
+    title={tool.name}
+    subtitle={tool.domain}
+    description={tool.desc}
+    metrics={metrics}
+    externalHref={tool.url}
+    externalText="访问官网"
+    backHref="/tools"
+    backText="返回 AI 工具榜"
+    path={path}
+  />
+</Base>

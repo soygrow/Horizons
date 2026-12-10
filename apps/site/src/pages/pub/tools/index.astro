@@ -1,0 +1,52 @@
+---
+/**
+ * 公开版 AI 工具榜：匿名与非会员访问 /tools 时，站点 Worker 返回的就是这一页。
+ *
+ * 三条硬约束，改这个文件前先读：
+ *  1. 只能出现「首页精选」里选中的条目 —— 全量条目是会员权益；
+ *  2. 不渲染筛选、搜索、分页、排序 —— 那四样每一样都能把整张榜逐页重建出来；
+ *  3. 不引任何 `*-filter.ts` 脚本 —— 它们会在浏览器里请求 /data/*.json 全量数据。
+ *
+ * canonical 指向 /tools：读者在线上看到的地址就是 /tools，/__pub 只是投递路径。
+ */
+import Base from "../../../layouts/Base.astro";
+import PublicCta from "../../../components/PublicCta.astro";
+import ToolRowCompact from "../../../components/ToolRowCompact.astro";
+import { resolveFeatured } from "../../../lib/featured";
+import { toolRows } from "../../../lib/dataset";
+
+const picks = resolveFeatured("tools", toolRows, (t) => t.domain);
+const total = toolRows.length;
+---
+
+<Base
+  title="AI 工具站榜单 · 精选"
+  description={`AI 工具站榜单，共收录 ${total} 个工具。公开版展示编辑精选的 ${picks.rows.length} 条，完整榜单与逐条分析为会员内容。`}
+  canonicalPath="/tools"
+>
+  <div class="wrap-wide px-4 py-10 sm:px-6">
+    <header>
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 工具站榜单</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+        按综合得分排序：热度、流量、增长与付费能力加权，每条都能追到数据来源与采集日期。全榜共 {total}
+        个工具，公开版展示编辑精选的 {picks.rows.length} 条。
+      </p>
+    </header>
+
+    {
+      picks.rows.length > 0 ? (
+        <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          {picks.rows.map((tool) => (
+            <ToolRowCompact tool={tool} rank={tool.rank} />
+          ))}
+        </div>
+      ) : (
+        <p class="mt-6 rounded-2xl border border-border bg-surface px-5 py-6 text-sm text-ink-secondary">
+          本期精选正在更新中，完整榜单已对会员开放。
+        </p>
+      )
+    }
+
+    <PublicCta board="AI 工具榜" shown={picks.rows.length} total={total} />
+  </div>
+</Base>

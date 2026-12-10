@@ -1,0 +1,39 @@
+---
+/**
+ * 公开版榜单页的统一转化位。
+ *
+ * 只出现在匿名/非会员看到的公开版里：明确告诉读者「你看到的是精选 N 条，
+ * 完整榜单是会员权益」，而不是让人以为这张榜只有这么长。
+ */
+interface Props {
+  /** 榜单身，如「AI 工具榜」 */
+  board: string;
+  /** 本页展示的条数（精选数） */
+  shown: number;
+  /** 该榜全量条数 */
+  total: number;
+}
+
+const { board, shown, total } = Astro.props;
+const ratio = total > 0 ? Math.round((shown / total) * 1000) / 10 : 0;
+---
+
+<section class="mt-8 overflow-hidden rounded-2xl border border-border bg-surface">
+  <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
+    <div class="min-w-0">
+      <p class="text-[15px] font-semibold text-ink">
+        {board}共 {total} 条，这里只公开精选 {shown} 条
+      </p>
+      <p class="mt-1 text-[13px] leading-relaxed text-ink-secondary">
+        完整榜单包含全部条目的流量结构、增长曲线、竞品对比与可执行的机会方向（{ratio}% 之外的 {total - shown} 条）。
+        成为会员后可查看完整榜单与逐条分析。
+      </p>
+    </div>
+    <a
+      href="/membership"
+      class="shrink-0 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
+    >
+      查看会员权益 →
+    </a>
+  </div>
+</section>

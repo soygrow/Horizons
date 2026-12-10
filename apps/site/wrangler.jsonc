@@ -25,12 +25,34 @@
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
     "binding": "ASSETS",
-    // 必须让 Worker 先接这两类路径，静态资产一旦命中就不会再走到 Worker：
+    // 必须让 Worker 先接这些路径，静态资产一旦命中就不会再走到 Worker：
     //   /screenshots/*  dist 里可能还留着历史截图，不走 Worker 就永远读不到 R2
     //   /preview/*      未发布的预览页，Worker 里校验管理员 session 后才放行
-    // /revenue 与 /revenue/* 是榜单的 SSR 路由（每次请求读 D1 的当前发布批次），
-    // 必须进白名单，否则静态资产优先命中，读不到库、也换不了榜
-    "run_worker_first": ["/screenshots/*", "/preview/*", "/revenue", "/revenue/*"]
+    //   /data/*         全量 JSON，非会员 403（这是最大的一处数据出口）
+    //   /pub/*          公开版产物，外部直连一律 404，只允许 Worker 内部取用
+    //   五张榜 / 机会榜 / 每日情报  按会员身份分发会员版或公开版
+    //
+    // 首页 "/" 刻意不进白名单：它对所有身份内容一致，Static 直出最快也最稳。
+    "run_worker_first": [
+      "/screenshots/*",
+      "/preview/*",
+      "/pub/*",
+      "/data/*",
+      "/tools",
+      "/tools/*",
+      "/revenue",
+      "/revenue/*",
+      "/github",
+      "/github/*",
+      "/trends",
+      "/trends/*",
+      "/models",
+      "/models/*",
+      "/opportunity",
+      "/opportunity/*",
+      "/daily",
+      "/daily/*"
+    ]
   },
   // 只读 admin_sessions 做预览页鉴权（和 apps/api 同一个库、同一张表）
   "d1_databases": [
