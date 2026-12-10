@@ -23,8 +23,13 @@ interface Props {
   /** 外部链接（官网 / GitHub / 产品页） */
   externalHref?: string;
   externalText?: string;
-  backHref: string;
-  backText: string;
+  /**
+   * 「← 返回 XX 榜」。可选：从列表用新标签页打开的榜（工具榜）不传 ——
+   * 原标签本来就还停在列表上，详情页里再给一个返回只是多一次点击。
+   * 同标签打开的榜仍要传，那是读者唯一的回头路。
+   */
+  backHref?: string;
+  backText?: string;
   /** 读者此刻的真实路径，会员登录后据此回跳 */
   path: string;
 }
@@ -41,14 +46,21 @@ const {
   backText,
   path,
 } = Astro.props;
+
+/** 没传返回链接时连那行间距一起省掉，否则页头会凭空多出一截空白 */
+const showBack = Boolean(backHref && backText);
 ---
 
 <div class="wrap-wide px-4 py-10 sm:px-6">
-  <a href={backHref} class="text-[13px] text-ink-muted transition hover:text-ink">
-    ← {backText}
-  </a>
+  {
+    showBack && (
+      <a href={backHref} class="text-[13px] text-ink-muted transition hover:text-ink">
+        ← {backText}
+      </a>
+    )
+  }
 
-  <header class="mt-4">
+  <header class:list={[{ "mt-4": showBack }]}>
     <p class="text-[12px] font-medium uppercase tracking-wider text-ink-muted">{eyebrow}</p>
     <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{title}</h1>
     <p class="mt-1 text-[13px] text-ink-muted">{subtitle}</p>
