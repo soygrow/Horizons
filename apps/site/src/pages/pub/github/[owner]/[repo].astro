@@ -1,49 +1,57 @@
 ---
 /**
- * 公开版 GitHub 项目详情：仅精选项目生成页面，字段走 PublicDetail 白名单。
+ * 公开版 GitHub 项目详情：**精选项目免费看全文**。
+ *
+ * 与会员版同一个 RepoDetailView（同样的 Hero、指标条、五个分区与侧栏）。
+ * 精选是主动放出来的样本，读者点进去看到的不该是另一套摘要模板。
+ *
+ * 防泄漏靠 getStaticPaths 白名单：只有 resolveFeatured("github") 里的
+ * fullName 才生成页面，其余项目没有公开详情页（Worker 取不到文件会退回
+ * 榜单第一页），也没有链接指向它。
  */
 import Base from "../../../../layouts/Base.astro";
-import PublicDetail from "../../../../components/PublicDetail.astro";
+import RepoDetailView from "../../../../components/github/RepoDetailView.astro";
+import PublicCta from "../../../../components/PublicCta.astro";
 import { repoRows } from "../../../../lib/dataset";
 import { resolveFeatured } from "../../../../lib/featured";
-import { formatCount } from "../../../../lib/format";
-import type { RepoRow } from "../../../../lib/types";
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
   const picks = resolveFeatured("github", repoRows, (r) => r.fullName);
-  return picks.rows.map((repo) => ({
-    params: { owner: repo.owner, repo: repo.repo },
-    props: { repo },
-  }));
+  const picked = new Set(picks.rows.map((row) => row.fullName));
+
+  const mods = import.meta.glob("../../../../../../../content/dist/github/detail/*.json", {
+    eager: true,
+  }) as Record<string, { data: Record<string, any>; derived: Record<string, any> }>;
+
+  const pages = Object.values(mods)
+    .filter((mod) => picked.has(`${mod.data.owner}/${mod.data.repo}`))
+    .map((mod) => ({
+      params: { owner: mod.data.owner, repo: mod.data.repo },
+      props: { repo: mod.data, derived: mod.derived, shown: picks.rows.length },
+    }));
+
+  const built = new Set(pages.map((page) => `${page.params.owner}/${page.params.repo}`));
+  const missing = [...picked].filter((fullName) => !built.has(fullName));
+  if (missing.length) {
+    // 精选配了但详情没富化完：宁可不生成，也不要出一个半空的详情页
+    console.warn(`[pub] 精选项目缺少详情数据，未生成公开详情页：${missing.join(", ")}`);
+  }
+
+  return pages;
 }
 
-const { repo } = Astro.props as { repo: RepoRow };
+const { repo, derived, shown } = Astro.props as {
+  repo: Record<string, any>;
+  derived: Record<string, any>;
+  shown: number;
+};
 const path = `/github/${repo.owner}/${repo.repo}`;
-
-const metrics = [
-  { label: "Stars", value: formatCount(repo.stars) },
-  { label: "近 7 天", value: repo.g7 === null ? "—" : `+${formatCount(repo.g7)}`, hint: "star 周增量" },
-  { label: "近 30 天", value: repo.g30 === null ? "—" : `+${formatCount(repo.g30)}`, hint: "star 月增量" },
-  { label: "得分", value: String(repo.score), hint: "商业化可行性综合得分" },
-];
 ---
 
-<Base
-  title={`${repo.fullName} · GitHub 榜`}
-  description={repo.desc ?? repo.intro}
-  canonicalPath={path}
-  noindex
->
-  <PublicDetail
-    eyebrow="GitHub 榜"
-    title={repo.name}
-    subtitle={repo.fullName}
-    description={repo.intro}
-    metrics={metrics}
-    externalHref={repo.url}
-    externalText="打开 GitHub"
-    backHref="/github"
-    backText="返回 GitHub 榜"
-    path={path}
-  />
+<Base title={`${repo.fullName} · GitHub 榜`} description={derived.intro} canonicalPath={path} noindex>
+  <RepoDetailView repo={repo} derived={derived} />
+
+  <div class="wrap-wide px-4 pb-12 sm:px-6">
+    <PublicCta board="GitHub 榜" shown={shown} total={repoRows.length} />
+  </div>
 </Base>

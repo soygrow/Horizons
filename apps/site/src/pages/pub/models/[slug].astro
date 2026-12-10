@@ -1,43 +1,68 @@
 ---
 /**
- * 公开版模型详情：仅精选模型生成页面，字段走 PublicDetail 白名单。
+ * 公开版模型详情：**精选模型免费看全文**。
+ *
+ * 与会员版同一个 ModelDetailView（同样的大标题、指标条、能力定位、场景与
+ * 同类对比）。精选是主动放出来的样本，点进去看到另一套摘要模板只会让读者
+ * 以为自己点错了。
+ *
+ * 防泄漏靠 getStaticPaths 白名单：只有 resolveFeatured("models") 里的 slug
+ * 才生成页面。publicOnly 让「同类对比 / 更便宜」里不在精选的模型渲染成纯
+ * 文本 —— 那些 /models/<slug> 对非会员会回落到榜单列表页。
  */
 import Base from "../../../layouts/Base.astro";
-import PublicDetail from "../../../components/PublicDetail.astro";
+import ModelDetailView from "../../../components/models/ModelDetailView.astro";
+import PublicCta from "../../../components/PublicCta.astro";
 import { modelRows } from "../../../lib/dataset";
 import { resolveFeatured } from "../../../lib/featured";
-import type { ModelRow } from "../../../lib/types";
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
   const picks = resolveFeatured("models", modelRows, (m) => m.slug);
-  return picks.rows.map((model) => ({ params: { slug: model.slug }, props: { model } }));
+  const picked = new Set(picks.rows.map((model) => model.slug));
+
+  const mods = import.meta.glob("../../../../../../content/dist/models/detail/*.json", {
+    eager: true,
+  }) as Record<string, { data: Record<string, any>; derived: any }>;
+
+  const pages = Object.values(mods)
+    .filter((mod) => picked.has(mod.data.slug))
+    .map((mod) => ({
+      params: { slug: mod.data.slug },
+      props: { model: mod.data, row: mod.derived, shown: picks.rows.length },
+    }));
+
+  const built = new Set(pages.map((page) => page.params.slug));
+  const missing = [...picked].filter((slug) => !built.has(slug));
+  if (missing.length) {
+    // 精选配了但详情没富化完：宁可不生成，也不要出一个半空的详情页
+    console.warn(`[pub] 精选模型缺少详情数据，未生成公开详情页：${missing.join(", ")}`);
+  }
+
+  return pages;
 }
 
-const { model } = Astro.props as { model: ModelRow };
+const { model, row, shown } = Astro.props as {
+  model: Record<string, any>;
+  row: any;
+  shown: number;
+};
 const path = `/models/${model.slug}`;
-
-const metrics = [
-  { label: "上下文", value: model.contextText, hint: "上下文窗口（tokens）" },
-  { label: "输入价", value: model.priceInText, hint: "每百万 token 输入价格（USD）" },
-  { label: "输出价", value: model.priceOutText, hint: "每百万 token 输出价格（USD）" },
-  { label: "得分", value: String(model.score), hint: "能力 90% + 性价比 10%" },
-];
+const modelDesc: string = model.descZh ?? model.desc ?? "";
 ---
 
 <Base
   title={`${model.name} · AI 模型榜`}
-  description={model.desc ?? `${model.provider} 的 ${model.name}，能力、价格与性价比数据。`}
+  description={
+    modelDesc
+      ? `${model.provider} ${model.name}：${modelDesc}`
+      : `${model.provider} ${model.name} 的定价、上下文窗口、开源协议、能力分与性价比。`
+  }
   canonicalPath={path}
   noindex
 >
-  <PublicDetail
-    eyebrow="AI 模型榜"
-    title={model.name}
-    subtitle={model.provider}
-    description={model.desc ?? undefined}
-    metrics={metrics}
-    backHref="/models"
-    backText="返回 AI 模型榜"
-    path={path}
-  />
+  <ModelDetailView model={model} row={row} publicOnly />
+
+  <div class="wrap-wide px-4 pb-12 sm:px-6">
+    <PublicCta board="AI 模型榜" shown={shown} total={modelRows.length} />
+  </div>
 </Base>

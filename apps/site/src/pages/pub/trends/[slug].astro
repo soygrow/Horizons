@@ -1,43 +1,54 @@
 ---
 /**
- * 公开版趋势词详情：仅精选词生成页面，字段走 PublicDetail 白名单。
+ * 公开版趋势词详情：**精选词免费看全文**。
+ *
+ * 与会员版同一个 TrendBody：同一份趋势证据、升温原因、搜索意图与机会方向。
+ * 精选是主动放出来的样本，读者点进去看到的不该是另一套摘要模板。
+ *
+ * 防泄漏靠 getStaticPaths 白名单：只有 resolveFeatured("trends") 里的 slug
+ * 才生成页面，其余词条没有公开详情页（Worker 取不到文件会退回榜单第一页）。
  */
 import Base from "../../../layouts/Base.astro";
-import PublicDetail from "../../../components/PublicDetail.astro";
+import TrendBody from "../../../components/detail/TrendBody.astro";
+import PublicCta from "../../../components/PublicCta.astro";
 import { trendRows } from "../../../lib/dataset";
 import { resolveFeatured } from "../../../lib/featured";
-import type { TrendRow } from "../../../lib/types";
+import { getRelatedTrends, trendDataMode, trendKeywords } from "../../../lib/trends";
 
 export function getStaticPaths() {
   const picks = resolveFeatured("trends", trendRows, (t) => t.slug);
-  return picks.rows.map((trend) => ({ params: { slug: trend.slug }, props: { trend } }));
+  const picked = new Set(picks.rows.map((trend) => trend.slug));
+
+  const pages = trendKeywords
+    .filter((trend) => picked.has(trend.slug))
+    .map((trend) => ({
+      params: { slug: trend.slug },
+      props: { trend, shown: picks.rows.length },
+    }));
+
+  const built = new Set(pages.map((page) => page.params.slug));
+  const missing = [...picked].filter((slug) => !built.has(slug));
+  if (missing.length) {
+    console.warn(`[pub] 精选趋势词在数据里找不到，未生成公开详情页：${missing.join(", ")}`);
+  }
+
+  return pages;
 }
 
-const { trend } = Astro.props as { trend: TrendRow };
+const { trend, shown } = Astro.props as { trend: any; shown: number };
+const related = getRelatedTrends(trend, 4);
 const path = `/trends/${trend.slug}`;
-
-const metrics = [
-  { label: "阶段", value: trend.statusLabel },
-  { label: "可信度", value: trend.confLabel },
-  { label: "近 7 天增长", value: trend.growthText },
-  { label: "分类", value: trend.catLabel },
-];
 ---
 
 <Base
-  title={`${trend.keyword} · AI 趋势词`}
-  description={trend.why}
+  title={`${trend.normalizedName} 趋势分析`}
+  description={`「${trend.keyword}」的搜索趋势证据、升温原因、搜索意图与可执行的机会方向。`}
   canonicalPath={path}
   noindex
 >
-  <PublicDetail
-    eyebrow="AI 趋势词榜"
-    title={trend.keyword}
-    subtitle={trend.catLabel}
-    description={trend.why}
-    metrics={metrics}
-    backHref="/trends"
-    backText="返回 AI 趋势词榜"
-    path={path}
-  />
+  <TrendBody trend={trend} related={related} dataMode={trendDataMode} />
+
+  <div class="wrap-wide px-4 pb-12 sm:px-6">
+    <PublicCta board="AI 趋势词榜" shown={shown} total={trendRows.length} />
+  </div>
 </Base>
