@@ -9,7 +9,7 @@
  * 新增一个源：
  *   ① 在 scripts/collect/sources/ 下新建 <id>.mjs，默认导出 Source（契约见下）
  *   ② 在 scripts/collect/index.mjs 的 SOURCES 里注册
- *   ③ node scripts/collect/index.mjs --source=<id> --dry 单独验证，再全量跑
+ *   ③ pnpm tsx scripts/collect/index.mjs --source=<id> --dry 单独验证，再全量跑
  *
  * @typedef {Object} Source
  * @property {string} id        唯一标识，同时用于 --source= 过滤与日志前缀

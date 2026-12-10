@@ -28,6 +28,9 @@
  *
  * 采集规则（对所有源一致）：
  *   付费文本模型 · 去重变体 / 日期快照 / 社区微调 · 同模型跨源合并 · 能力分按家族校准
+ *
+ * 写库前会把英文 desc 翻成中文补进 descZh（前台按 descZh ?? desc 展示），
+ * 规则与批量逻辑见 desc-zh.ts；没有 LLM_API_KEY 时自动跳过，前台退回英文原文。
  */
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -47,6 +50,8 @@ import {
   warn,
 } from "./core.mjs";
 import { slugify } from "./model-rules.mjs";
+/* 简介中文化：写库前就地翻 descZh，前台展示口径是 descZh ?? desc */
+import { translateModelDescs } from "./desc-zh";
 
 /** 采集产物：入库前的临时落点，.gitignore 已忽略 content/cache/ */
 const PENDING_PATH = resolve(ROOT, "content/cache/models-pending.json");
@@ -145,6 +150,26 @@ function writeAndSync(out, { patch }) {
   }
 }
 
+/**
+ * 写库前把英文简介翻成中文（就地补 descZh）。
+ *
+ * dry 不调 LLM：试跑不该花 token，也不该因为没配 key 就中断。
+ * 翻译失败只记一条汇总：简介是锦上添花，不能让整次采集跟着失败。
+ */
+async function translateZh(models) {
+  if (DRY) {
+    log("collect", "（dry，跳过简介中文化）");
+    return;
+  }
+  const { translated, failed } = await translateModelDescs(models);
+  if (translated || failed) {
+    log(
+      "collect",
+      `简介中文化：新译 ${translated} 条${failed ? `，失败 ${failed} 条（下轮会重试）` : ""}`,
+    );
+  }
+}
+
 /*
  * ---------- 3a. 定向刷新：只覆盖选中的模型，其余一个字段都不动 ----------
  *
@@ -223,6 +248,7 @@ if (TARGETS.length > 0) {
   if (missing.length) warn("collect", `源里已查不到，保留旧数据：${missing.join(", ")}`);
   if (unknown.length) warn("collect", `不在当前榜单里，已忽略：${unknown.join(", ")}`);
 
+  await translateZh(models);
   if (DRY) log("collect", "（dry，未写盘）");
   else writeAndSync(outTarget, { patch: true });
 
@@ -323,6 +349,7 @@ if (flag("refresh-all")) {
       }
     }
 
+    await translateZh(kept);
     if (DRY) log("collect", "（dry，未写盘）");
     else writeAndSync(outAll, { patch: true });
 
@@ -338,6 +365,7 @@ assignSlugs(picked);
 const out = buildOutput({ records: picked, metas, stats });
 
 // ---------- 4. 落盘 ----------
+await translateZh(out.models);
 if (!DRY) writeAndSync(out, { patch: !process.argv.includes("--full") });
 
 // ---------- 5. 报告 ----------
