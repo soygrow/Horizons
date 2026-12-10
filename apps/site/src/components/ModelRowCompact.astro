@@ -1,0 +1,86 @@
+---
+/**
+ * 首页模型榜行：响应式 4 列 → lg 8 列。
+ *
+ * 用 vendorLogoChip 而不是 ToolIcon：模型榜的主键是模型，图标表达的是「哪家厂商」，
+ * 与详情页 / 列表页保持同一个视觉符号，读者才能一眼对上。
+ */
+import { MODEL_HOME_GRID, vendorLogoChip } from "../lib/row-html";
+import type { ModelRow } from "../lib/types";
+
+interface Props {
+  model: ModelRow;
+  rank: number;
+}
+
+const { model, rank } = Astro.props;
+const gradeCls =
+  model.grade === "S"
+    ? "border-primary/30 bg-primary/10 text-primary"
+    : model.grade === "A"
+      ? "border-success/30 bg-success/10 text-success"
+      : "border-border bg-surface-2 text-ink-muted";
+---
+
+<a
+  href={`/models/${model.slug}`}
+  class:list={[
+    "group grid grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
+    MODEL_HOME_GRID,
+  ]}
+>
+  <span class="text-xs font-semibold text-ink-muted tabular-nums lg:text-sm">#{rank}</span>
+
+  <span set:html={vendorLogoChip(model.provider)} />
+
+  <div class="min-w-0">
+    <div class="flex items-center gap-1.5">
+      <h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">{model.name}</h3>
+      {
+        model.hasFree && (
+          <span
+            class="shrink-0 rounded border border-success/30 bg-success/10 px-1 py-px text-[10px] leading-4 text-success"
+            title={model.freeTier ?? "提供免费变体"}
+          >
+            免费层
+          </span>
+        )
+      }
+    </div>
+    <p class="mt-0.5 truncate text-xs text-ink-muted">
+      {model.provider}
+      {model.open ? " · 开源" : " · 闭源"}
+    </p>
+  </div>
+
+  <div class="hidden lg:block">
+    <span class="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-secondary">
+      {model.modalityLabel}
+    </span>
+  </div>
+
+  <div class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block">
+    {model.contextText}
+  </div>
+
+  <div class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block">
+    {model.priceInText}
+  </div>
+
+  <div class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block">
+    {model.priceOutText}
+  </div>
+
+  <div class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block">
+    {model.value}
+  </div>
+
+  <div class="text-right">
+    <div class="text-[15px] font-semibold leading-none text-ink tabular-nums">{model.score}</div>
+    <div class="mt-1 flex justify-end">
+      <span class:list={["rounded border px-1 py-px text-[10px] leading-4", gradeCls]}>
+        {model.grade}
+      </span>
+    </div>
+  </div>
+</a>

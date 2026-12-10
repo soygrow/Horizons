@@ -3,6 +3,7 @@
  * 渲染一律走 esc() 转义，避免把用户邮箱/昵称直接当 HTML 插进表格。
  */
 import { mountAdminBoards } from "./admin-boards";
+import { mountAdminFeatured } from "./admin-featured";
 import { mountAdminDaily } from "./admin-daily";
 import { mountNewCollect } from "./admin-field-collect";
 import { mountAdminGithub } from "./admin-github";
@@ -257,6 +258,7 @@ const TAB_IDS = [
   "opps",
   "revenue",
   "boards",
+  "featured",
   "daily",
   "fields",
   // 新采集：docs/18 方案的字段采集验证，独立于上面所有榜单数据
@@ -991,6 +993,7 @@ function activateTab(tab: TabId, syncUrl = true): void {
   if (tab === "opps") mountAdminOpps();
   if (tab === "revenue") mountAdminRevenue();
   if (tab === "boards") mountAdminBoards();
+  if (tab === "featured") mountAdminFeatured();
   if (tab === "daily") mountAdminDaily();
   if (tab === "fields" && !fieldHealth) void loadFieldHealth();
   // 新采集每次切入都刷一次列表：可能刚在别的窗口里触发了采集

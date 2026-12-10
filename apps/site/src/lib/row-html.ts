@@ -78,6 +78,20 @@ export const TOOL_HOME_GRID =
 /** 首页趋势词榜：名次 · 关键词与理由 · 趋势图 · 增长 */
 export const TREND_HOME_GRID = "lg:grid-cols-[2.5rem_minmax(0,1fr)_5rem_6.5rem]";
 
+/**
+ * 首页收入榜：名次 · 站标 · 站点 · 描述 · 收入信号 · 月访问 · 变化 · 支付
+ * 小屏 4 列（名次/图标/站点/信号），lg 起 8 列（表头里站标那一格留空）。
+ */
+export const REVENUE_HOME_GRID =
+  "lg:grid-cols-[2.5rem_2.5rem_minmax(0,1.1fr)_minmax(0,1.5fr)_4rem_4.5rem_5rem_7rem]";
+
+/**
+ * 首页模型榜：名次 · 厂商 logo · 模型 · 模态 · 上下文 · 输入 · 输出 · 性价比 · 得分
+ * 小屏 4 列（名次/logo/模型/得分），lg 起 9 列（表头里 logo 那一格留空）。
+ */
+export const MODEL_HOME_GRID =
+  "lg:grid-cols-[2.5rem_2.5rem_minmax(0,1.5fr)_4.5rem_4.5rem_4rem_4rem_4.5rem_5.5rem]";
+
 /** 名次 · 关键词 · 类别 · 状态 · 增长 · 可信度 · 为什么 · 机会 · 得分 · 更新 */
 export const TREND_GRID =
   "grid-cols-[2.5rem_minmax(0,1.9fr)_6.5rem_6.5rem_6.5rem_4.25rem_minmax(0,1.7fr)_8.5rem_4.75rem_4.25rem]";

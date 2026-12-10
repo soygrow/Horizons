@@ -1,0 +1,62 @@
+---
+/**
+ * 首页收入榜行：响应式 4 列 → lg 7 列。
+ *
+ * 与列表页 revenueRowHtml 的区别：列表行是 scale / growth 两套预渲染 HTML
+ * （客户端筛选要拼字符串），首页只展示规模榜、纯静态，所以用组件写，
+ * 保证 hover / 图标 / 徽标与其余首页行同一套写法。
+ */
+import ToolIcon from "./ToolIcon.astro";
+import { payBadgeHtml, REVENUE_HOME_GRID } from "../lib/row-html";
+import { formatCount } from "../lib/format";
+import type { RevenueRow } from "../lib/types";
+
+interface Props {
+  row: RevenueRow;
+  rank: number;
+}
+
+const { row, rank } = Astro.props;
+const changeCls = row.change?.startsWith("+")
+  ? "text-success"
+  : row.change?.startsWith("-")
+    ? "text-danger"
+    : "text-ink-muted";
+---
+
+<a
+  href={`/revenue/${row.domain}`}
+  class:list={[
+    "group grid grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
+    REVENUE_HOME_GRID,
+  ]}
+>
+  <span class="text-xs font-semibold text-ink-muted tabular-nums lg:text-sm">#{rank}</span>
+
+  <ToolIcon domain={row.domain} name={row.name} />
+
+  <div class="min-w-0">
+    <h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">{row.name}</h3>
+    <p class="mt-0.5 truncate text-xs text-ink-muted">{row.domain}</p>
+  </div>
+
+  <div class="hidden min-w-0 lg:block">
+    <p class="line-clamp-2 text-sm leading-snug text-ink-secondary">{row.desc}</p>
+  </div>
+
+  <div class="text-right lg:text-right">
+    <div class="text-[13px] font-semibold text-ink tabular-nums">{row.signal}</div>
+    <div class="mt-0.5 hidden text-[11px] text-ink-muted lg:block">{row.tier}</div>
+    <div class="mt-0.5 text-[11px] text-ink-muted lg:hidden">{row.growthText}</div>
+  </div>
+
+  <div class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block">
+    {row.visits === null ? <span class="text-ink-muted">—</span> : formatCount(row.visits)}
+  </div>
+
+  <div class:list={["hidden text-right text-[13px] tabular-nums lg:block", changeCls]}>
+    {row.change ?? <span class="text-ink-muted">—</span>}
+  </div>
+
+  <div class="hidden justify-end lg:flex" set:html={payBadgeHtml(row.pay, row.checkout)} />
+</a>

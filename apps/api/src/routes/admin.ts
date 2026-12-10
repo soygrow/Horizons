@@ -21,6 +21,7 @@ import type { Env } from "../env";
 import { base64UrlDecode, randomBytesBase64 } from "../lib/crypto";
 import { PAYWALL_BUTTONS, paywallButtonLabel } from "../lib/paywall";
 import { adminBoards } from "./admin-boards";
+import { adminFeatured } from "./admin-featured";
 import { adminRevenue } from "./admin-revenue";
 import { adminDaily } from "./admin-daily";
 import { adminFieldCollect } from "./admin-field-collect";
@@ -369,6 +370,9 @@ admin.route("/opps", adminOpps);
 
 /** 榜单版本与数据源开关：六个榜发布到 D1 之后的观察与回滚入口 */
 admin.route("/boards", adminBoards);
+
+/** 首页精选：人工指定哪些条目上首页、按什么顺序 */
+admin.route("/featured", adminFeatured);
 
 /** 收入榜：重算 / 预览 / 发布，批次自己一套，不推进全局版本 */
 admin.route("/revenue", adminRevenue);

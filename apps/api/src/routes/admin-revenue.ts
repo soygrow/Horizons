@@ -15,6 +15,7 @@
 import { Hono, type Context } from "hono";
 import type { Env } from "../env";
 import { insertJob, listJobs } from "../lib/board-jobs";
+import { scheduleDeploy } from "../lib/deploy";
 import { dispatchWorkflow, ghConfig, missingSecrets } from "../lib/github";
 import { findDrift, pruneBatch } from "../lib/revenue-sync";
 
@@ -24,8 +25,6 @@ const RECOMPUTE_WORKFLOW = "revenue-recompute.yml";
 /** 增量发现 + 全量计算 + 闸门自动发布：补录新站走这条，纯新增不必人工点发布 */
 const AUTO_WORKFLOW = "revenue-auto.yml";
 const PAYMENT_WORKFLOW = "revenue-payment.yml";
-/** 收入榜现在是构建期固化的静态页：切完指针必须重建，否则线上仍是上一期 */
-const DEPLOY_WORKFLOW = "deploy-site.yml";
 const LIVE_KEY = "revenue.current_batch";
 /** 发布前的最低条数：空榜上线比不发更糟，读者会看到一张空表 */
 const MIN_ROWS = 10;
@@ -99,29 +98,7 @@ async function liveBatchId(env: Env): Promise<string | null> {
   return row?.id ?? null;
 }
 
-/**
- * 发布/回滚后重建整站。
- *
- * 收入榜已从 SSR 改成静态页（与其余榜一致）：页面数据在构建期从 D1 的当前批次
- * 还原成 content/revenue.json，再固化成 HTML。所以切了指针不等于线上生效，
- * 必须派发一次 deploy-site 才会重新生成 —— 约 20 分钟。
- *
- * 用 waitUntil 而不是 await：dispatch 要轮询几秒才能确认 run id，没必要让
- * 发布按钮多等；重建失败也不该把已经成功的发布标成失败。
- */
-function scheduleDeploy(c: Context<{ Bindings: Env }>, reason: string): boolean {
-  const cfg = ghConfig(c.env);
-  if (!cfg) return false;
-  try {
-    c.executionCtx.waitUntil(
-      dispatchWorkflow(cfg, DEPLOY_WORKFLOW, { reason }).catch(() => undefined),
-    );
-    return true;
-  } catch {
-    /* 本地 node 预览没有 executionCtx，忽略即可 */
-    return false;
-  }
-}
+
 
 /**
  * 工具榜当前版本里、收入榜没有的站。

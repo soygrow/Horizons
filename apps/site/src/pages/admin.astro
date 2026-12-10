@@ -142,6 +142,7 @@ const meta = {
           <button type="button" data-tab="opps" class="admin-tab">机会榜</button>
           <button type="button" data-tab="revenue" class="admin-tab">收入榜</button>
           <button type="button" data-tab="boards" class="admin-tab">榜单版本</button>
+          <button type="button" data-tab="featured" class="admin-tab">首页精选</button>
           <button type="button" data-tab="daily" class="admin-tab">每日情报</button>
           <button type="button" data-tab="fields" class="admin-tab">数据字段</button>
           <!-- 新采集：docs/18-AI工具字段采集方案.md 的逐字段验证，单独一条线 -->
@@ -653,6 +654,65 @@ const meta = {
               重算与收款检测跑在 GitHub Actions 上，这里显示最近的触发结果。
             </p>
             <div id="rev-jobs" class="mt-3 space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- 首页精选：人工指定哪些条目上首页、按什么顺序 -->
+        <section id="tab-featured" hidden class="space-y-4">
+          <div class="rounded-2xl border border-border bg-surface p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h2 class="text-sm font-semibold">首页精选</h2>
+                <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                  首页每张榜单展示哪些条目、按什么顺序，都在这里配置。顺序即首页顺序，与名次无关；某个榜不选条目时回落显示前 10 名。保存后需要重建整站，约 20 分钟生效。
+                </p>
+              </div>
+              <div id="featured-status" class="text-xs text-ink-muted">—</div>
+            </div>
+            <div id="featured-banner" class="mt-3 hidden"></div>
+          </div>
+
+          <div id="featured-board-tabs" class="flex gap-1 overflow-x-auto"></div>
+
+          <div class="grid gap-4 xl:grid-cols-2">
+            <div class="rounded-2xl border border-border bg-surface">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+                <h3 class="text-sm font-semibold">当前榜单条目</h3>
+                <input
+                  id="featured-search"
+                  type="search"
+                  placeholder="搜索名称或主键…"
+                  class="w-48 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <div id="featured-candidates" class="max-h-[26rem] overflow-y-auto"></div>
+            </div>
+
+            <div class="rounded-2xl border border-border bg-surface">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-semibold">已选 · 顺序即首页顺序</h3>
+                  <p id="featured-selected-count" class="mt-0.5 text-[11px] text-ink-muted">—</p>
+                </div>
+                <span id="featured-ratio" class="text-xs font-medium text-ink-muted"></span>
+              </div>
+              <div id="featured-selected" class="max-h-[26rem] overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-surface px-4 py-3">
+            <label class="flex items-center gap-2 text-xs text-ink-secondary">
+              <input id="featured-on" type="checkbox" class="h-3.5 w-3.5" />
+              在首页展示该榜
+            </label>
+            <button
+              id="featured-save"
+              type="button"
+              class="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-primary-hover disabled:opacity-50"
+            >
+              保存并重建
+            </button>
+            <span id="featured-msg" class="text-xs text-ink-muted"></span>
           </div>
         </section>
 

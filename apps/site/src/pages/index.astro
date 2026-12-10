@@ -6,13 +6,35 @@ import OpportunityEngine from "../components/OpportunityEngine.astro";
 import ToolRowCompact from "../components/ToolRowCompact.astro";
 import RepoRowCompact from "../components/RepoRowCompact.astro";
 import TrendRowCompact from "../components/TrendRowCompact.astro";
-import { toolRows, repoRows, trendRows, modelRows } from "../lib/dataset";
-import { homePicks, PICKS_PER_BOARD } from "../lib/home-picks";
-import { REPO_HOME_GRID, TOOL_HOME_GRID, TREND_HOME_GRID } from "../lib/row-html";
+import RevenueRowCompact from "../components/RevenueRowCompact.astro";
+import ModelRowCompact from "../components/ModelRowCompact.astro";
+import { toolRows, repoRows, trendRows, modelRows, revenueScale } from "../lib/dataset";
+import { resolveFeatured, reportFeaturedMisses } from "../lib/featured";
+import {
+  MODEL_HOME_GRID,
+  REPO_HOME_GRID,
+  REVENUE_HOME_GRID,
+  TOOL_HOME_GRID,
+  TREND_HOME_GRID,
+} from "../lib/row-html";
 import { HEAD_LEFT, HEAD_RIGHT } from "../lib/table-styles";
 
-// 三张榜单的抽样直接吃同一份榜单数据：数据一变，下面的数字与抽样结果同步变化
-const picks = homePicks({ tools: toolRows, repos: repoRows, trends: trendRows });
+/**
+ * 首页每张榜单展示哪些行，只有一个来源：后台「首页精选」。
+ * 顺序 = 配置顺序（不是名次顺序）；未配置时回落该榜前 N 名。
+ */
+const picks = {
+  tools: resolveFeatured("tools", toolRows, (t) => t.domain),
+  revenue: resolveFeatured("revenue", revenueScale, (r) => r.domain),
+  github: resolveFeatured("github", repoRows, (r) => r.fullName),
+  trends: resolveFeatured("trends", trendRows, (t) => t.slug),
+  models: resolveFeatured("models", modelRows, (m) => m.slug),
+};
+reportFeaturedMisses(picks);
+
+/** 板块右上角的规模胶囊：精选要写「精选 N」，回落要写「前 N」，别让读者以为榜单只有 N 条 */
+const boardMeta = (res: { rows: unknown[]; fallback: boolean }, total: number, unit: string) =>
+  `${res.fallback ? "前" : "精选"} ${res.rows.length} / 共 ${total} ${unit}`;
 
 /**
  * 各榜单规模：一律数榜单行数，与列表页「共 N 个」同源。
@@ -21,6 +43,7 @@ const picks = homePicks({ tools: toolRows, repos: repoRows, trends: trendRows })
  */
 const counts = {
   tools: toolRows.length,
+  revenue: revenueScale.length,
   repos: repoRows.length,
   trends: trendRows.length,
   models: modelRows.length,
@@ -33,6 +56,12 @@ const boards = [
     href: "/tools",
     count: counts.tools,
     unit: "优质 AI 工具",
+  },
+  {
+    label: "收入信号榜",
+    href: "/revenue",
+    count: counts.revenue,
+    unit: "有收入信号",
   },
   {
     label: "GitHub 榜",
@@ -56,16 +85,6 @@ const boards = [
 
 /** 四个榜单是原料，每周固定只交出 5 个机会 */
 const WEEKLY_OPPORTUNITIES = 5;
-
-/** 趋势词名次：trendRows 已按趋势强度排序，下标 + 1 即真实名次 */
-const trendRank = new Map(trendRows.map((r, i) => [r.slug, i + 1]));
-
-/**
- * GitHub 榜首页固定展示真实前 10 名。
- * 抽样会把第 687 名放到首页门面上，与「榜单」应有的说服力直接冲突；
- * 何况前 10 名全是 S 级，本身差异就足够做展示。
- */
-const repoHomeRows = [...repoRows].sort((a, b) => a.rank - b.rank).slice(0, PICKS_PER_BOARD);
 
 /** 首页三张榜单的列头：align 必须与对应行组件里的单元格同一种对齐 */
 const toolColumns = [
@@ -108,6 +127,29 @@ const trendColumns = [
   { label: "趋势词 / 为什么值得关注", align: HEAD_LEFT },
   { label: "趋势", align: HEAD_LEFT },
   { label: "增长", hint: "近 7 天搜索量变化", align: HEAD_RIGHT },
+];
+
+const revenueColumns = [
+  { label: "#", align: HEAD_LEFT },
+  { label: "", align: HEAD_LEFT },
+  { label: "站点", align: HEAD_LEFT },
+  { label: "描述", align: HEAD_LEFT },
+  { label: "收入信号", hint: "收入的相对大小，不是金额", align: HEAD_RIGHT },
+  { label: "月访问", hint: "SimilarWeb 月访问量", align: HEAD_RIGHT },
+  { label: "近 3 月", hint: "收入信号相对 3 个月前的变化", align: HEAD_RIGHT },
+  { label: "收款", hint: "官网公开可见的收款入口", align: HEAD_RIGHT },
+];
+
+const modelColumns = [
+  { label: "#", align: HEAD_LEFT },
+  { label: "", align: HEAD_LEFT },
+  { label: "模型", align: HEAD_LEFT },
+  { label: "模态", align: HEAD_LEFT },
+  { label: "上下文", hint: "上下文窗口（tokens）", align: HEAD_RIGHT },
+  { label: "输入价", hint: "每百万 token 输入价格（USD）", align: HEAD_RIGHT },
+  { label: "输出价", hint: "每百万 token 输出价格（USD）", align: HEAD_RIGHT },
+  { label: "性价比", hint: "能力与价格的相对值（0–100）", align: HEAD_RIGHT },
+  { label: "得分", hint: "能力 90% + 性价比 10%", align: HEAD_RIGHT },
 ];
 
 const title = "Horizons — 越过地平线，找到还没被抢走的机会";
@@ -218,7 +260,7 @@ const description =
           class="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-center sm:gap-0"
         >
           <div
-            class="grid w-full grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:w-fit sm:items-center sm:gap-0 sm:divide-x sm:divide-border"
+            class="grid w-full grid-cols-3 gap-x-4 gap-y-5 sm:flex sm:w-fit sm:items-center sm:gap-0 sm:divide-x sm:divide-border"
           >
             {
               boards.map((b) => (
@@ -275,67 +317,109 @@ const description =
       models={counts.models}
     />
 
-    <!-- 榜单顺序 = 导航栏顺序：AI 工具榜 → GitHub 榜 → AI 趋势词榜 -->
-    <BoardSection
-      title="AI 工具榜"
-      subtitle="按综合得分排序：热度、流量、增长与付费能力加权，每条都能追到数据来源与采集日期"
-      meta={`共 ${counts.tools} 个工具`}
-      viewAllHref="/tools"
-      columns={toolColumns}
-      gridClass={TOOL_HOME_GRID}
-    >
-      {
-        picks.tools.map((tool) => (
-          <ToolRowCompact tool={tool} rank={tool.rank} />
-        ))
-      }
-    </BoardSection>
-
-    <BoardSection
-      title="GitHub 榜"
-      subtitle="按「商业化可行性」排序：不看 star 数量堆叠，只看它解决的问题是否已被市场验证"
-      meta={`前 ${PICKS_PER_BOARD} / 共 ${counts.repos} 个开源项目`}
-      viewAllHref="/github"
-      columns={repoColumns}
-      gridClass={REPO_HOME_GRID}
-    >
-      {repoHomeRows.map((repo) => <RepoRowCompact repo={repo} />)}
-
-      <!-- 转化条：首页只放得下少数几条，把「持续跟进」交给每日情报 -->
-      <div
-        class="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-2/60 px-4 py-3.5 sm:px-5"
-      >
-        <div class="min-w-0">
-          <p class="text-[13px] font-medium text-ink">
-            {counts.repos} 个项目里，首页只放得下 {repoHomeRows.length} 个
-          </p>
-          <p class="mt-0.5 text-[11px] text-ink-muted">
-            每天新冒出来、涨得最快的那几个，写在每日情报里
-          </p>
-        </div>
-        <a
-          href="/daily"
-          class="shrink-0 rounded-lg bg-primary px-3.5 py-2 text-[13px] font-medium text-white transition hover:bg-primary-hover"
+    <!-- 榜单顺序与上方数字条一致；每榜展示哪些行由后台「首页精选」决定 -->
+    {
+      picks.tools.rows.length > 0 && (
+        <BoardSection
+          title="AI 工具榜"
+          subtitle="按综合得分排序：热度、流量、增长与付费能力加权，每条都能追到数据来源与采集日期"
+          meta={boardMeta(picks.tools, counts.tools, "个工具")}
+          viewAllHref="/tools"
+          columns={toolColumns}
+          gridClass={TOOL_HOME_GRID}
         >
-          订阅每日情报 →
-        </a>
-      </div>
-    </BoardSection>
+          {picks.tools.rows.map((tool) => (
+            <ToolRowCompact tool={tool} rank={tool.rank} />
+          ))}
+        </BoardSection>
+      )
+    }
 
-    <BoardSection
-      title="AI 趋势词榜单"
-      subtitle="按趋势强度排序：标注为什么在升温、可信度多高、现在可以做哪个方向"
-      meta={`共 ${counts.trends} 个趋势词`}
-      viewAllHref="/trends"
-      columns={trendColumns}
-      gridClass={TREND_HOME_GRID}
-    >
-      {
-        picks.trends.map((trend, i) => (
-          <TrendRowCompact trend={trend} rank={trendRank.get(trend.slug) ?? i + 1} />
-        ))
-      }
-    </BoardSection>
+    {
+      picks.revenue.rows.length > 0 && (
+        <BoardSection
+          title="收入信号榜"
+          subtitle="按收入信号排序：从流量、增长、定价与收款入口反推商业化成熟度。信号反映相对大小，不是真实收入金额"
+          meta={boardMeta(picks.revenue, counts.revenue, "个站点")}
+          viewAllHref="/revenue"
+          columns={revenueColumns}
+          gridClass={REVENUE_HOME_GRID}
+        >
+          {picks.revenue.rows.map((row) => (
+            <RevenueRowCompact row={row} rank={row.rank} />
+          ))}
+        </BoardSection>
+      )
+    }
+
+    {
+      picks.github.rows.length > 0 && (
+        <BoardSection
+          title="GitHub 榜"
+          subtitle="按「商业化可行性」排序：不看 star 数量堆叠，只看它解决的问题是否已被市场验证"
+          meta={boardMeta(picks.github, counts.repos, "个开源项目")}
+          viewAllHref="/github"
+          columns={repoColumns}
+          gridClass={REPO_HOME_GRID}
+        >
+          {picks.github.rows.map((repo) => (
+            <RepoRowCompact repo={repo} />
+          ))}
+
+          <!-- 转化条：首页只放得下少数几条，把「持续跟进」交给每日情报 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-2/60 px-4 py-3.5 sm:px-5">
+            <div class="min-w-0">
+              <p class="text-[13px] font-medium text-ink">
+                {counts.repos} 个项目里，首页只放得下 {picks.github.rows.length} 个
+              </p>
+              <p class="mt-0.5 text-[11px] text-ink-muted">
+                每天新冒出来、涨得最快的那几个，写在每日情报里
+              </p>
+            </div>
+            <a
+              href="/daily"
+              class="shrink-0 rounded-lg bg-primary px-3.5 py-2 text-[13px] font-medium text-white transition hover:bg-primary-hover"
+            >
+              订阅每日情报 →
+            </a>
+          </div>
+        </BoardSection>
+      )
+    }
+
+    {
+      picks.trends.rows.length > 0 && (
+        <BoardSection
+          title="AI 趋势词榜单"
+          subtitle="按趋势强度排序：标注为什么在升温、可信度多高、现在可以做哪个方向"
+          meta={boardMeta(picks.trends, counts.trends, "个趋势词")}
+          viewAllHref="/trends"
+          columns={trendColumns}
+          gridClass={TREND_HOME_GRID}
+        >
+          {picks.trends.rows.map((trend, i) => (
+            <TrendRowCompact trend={trend} rank={trend.rank > 0 ? trend.rank : i + 1} />
+          ))}
+        </BoardSection>
+      )
+    }
+
+    {
+      picks.models.rows.length > 0 && (
+        <BoardSection
+          title="AI 模型榜"
+          subtitle="能力、价格与性价比放在一起看：上下文、每百万 token 的输入输出价一目了然，选型不用再跳十几个定价页"
+          meta={boardMeta(picks.models, counts.models, "个模型")}
+          viewAllHref="/models"
+          columns={modelColumns}
+          gridClass={MODEL_HOME_GRID}
+        >
+          {picks.models.rows.map((model) => (
+            <ModelRowCompact model={model} rank={model.rank} />
+          ))}
+        </BoardSection>
+      )
+    }
   </div>
 </Base>
 
