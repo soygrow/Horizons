@@ -65,24 +65,21 @@ export const TONE_DOWN = "text-danger";
 export const TONE_FLAT = "text-ink-muted";
 
 /**
- * 标签：单行、超宽省略。
+ * 标签：单行、超宽省略，宽度跟着文字走。
  *
- * 宽度撑满栅格单元（justify-self-stretch）而不是跟着文字走：
- * 跟着文字走时「AI 对话」只占 50px，右边空出近 100px，读者会以为这一列和下一列之间
- * 有个大缺口；撑满后每个标签等宽，一列读起来是齐的矩阵。
+ * 之前撑满栅格单元是为了让一列标签等宽成矩阵，但「效率」「AI 对话」这种两个字的标签
+ * 被拉到 100px 以上，反而像空输入框；现在只保留高度一致（h-5），宽度随内容。
  */
 export const CHIP =
-  "inline-flex h-5 min-w-0 max-w-full items-center justify-self-stretch rounded-md border border-border bg-surface-2 px-1.5 text-[11px] leading-none text-ink-secondary";
+  "inline-flex h-5 max-w-full items-center rounded-md border border-border bg-surface-2 px-1.5 text-[11px] leading-none text-ink-secondary";
 
 /**
- * 标签托盘：固定成两行 2 列的标签矩阵（长标签自动省略）。
+ * 标签托盘：最多两行、随内容换行，整组在列内水平居中（表头「分类」也是居中的）。
  *
- * 用 flex-wrap 会让标签宽度跟着文字走，两个 5 字标签各占一行、第三个被挤出可视区，
- * 一列看起来又空又乱；改成等宽两列后每行最多两个、最多三格，行高锁在 2.75rem，
- * 只有 1 个标签的行也不会比别人矮，整张表左边缘是齐的。
- * 奇数个格子时最后一个横跨两列（见 chipCell），右半边不会留空。
+ * 高度锁在 2.75rem，所以「只有 1 个标签」和「有 3 个标签」的行一样高，
+ * 表格的行高不会被标签数量拉成锯齿。
  */
-export const CHIP_TRAY = "grid h-[2.75rem] content-start gap-1 overflow-hidden";
+export const CHIP_TRAY = "flex h-[2.75rem] flex-wrap content-start justify-center gap-1 overflow-hidden";
 
 /** 图表列：居中，两侧留白相等，和前后的数值列不会一边贴一边远 */
 export const CHART_CELL = "flex items-center justify-center";

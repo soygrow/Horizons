@@ -207,30 +207,22 @@ export function sparklineSvg(
 /**
  * 标签列：最多 3 个，换行成最多两行，其余收进「+N」，完整清单挂在 title 上。
  *
- * 托盘高度锁死两行，所以「只有 1 个标签」和「有 3 个标签」的行一样高；
- * 若让高度跟着标签数量走，同一列的行高就会参差，表格左边缘变锯齿。
+ * 标签宽度跟着文字走（不再等宽网格），整组在列内居中，与居中的表头对齐；
+ * 托盘高度锁死两行，所以「只有 1 个标签」和「有 3 个标签」的行一样高。
  */
-export function chipCell(labels: string[], max = 3, cols: 1 | 2 = 2): string {
+export function chipCell(labels: string[], max = 3): string {
   const list = labels.filter((l) => !!l);
   if (list.length === 0) return `<span class="text-[11px] text-ink-muted">—</span>`;
   const shown = list.slice(0, Math.max(1, max));
   const rest = list.length - shown.length;
-  /*
-   * 格子总数（含「+N」）为奇数时，最后一格横跨两列。
-   * 不补这一格的话，3 个标签是「两格 + 半格」，只有 1 个标签时更是只占左半格，
-   * 右半边空着，读者会以为这一列和下一列之间有个缺口。
-   */
-  const total = shown.length + (rest > 0 ? 1 : 0);
-  const spanLast = cols === 2 && total % 2 === 1;
-  const chip = (i: number, inner: string, extra = "") =>
-    `<span class="${CHIP}${spanLast && i === total - 1 ? " col-span-2" : ""}${extra}">${inner}</span>`;
+  const chip = (inner: string, extra = "") => `<span class="${CHIP}${extra}">${inner}</span>`;
 
   return (
-    `<div class="${CHIP_TRAY} ${cols === 1 ? "grid-cols-1" : "grid-cols-2"}" title="${esc(list.join(" · "))}">` +
+    `<div class="${CHIP_TRAY}" title="${esc(list.join(" · "))}">` +
     shown
-      .map((l, i) => chip(i, `<span class="min-w-0 truncate">${esc(l)}</span>`))
+      .map((l) => chip(`<span class="truncate">${esc(l)}</span>`))
       .join("") +
-    (rest > 0 ? chip(shown.length, `+${rest}`, " justify-center tabular-nums text-ink-muted") : "") +
+    (rest > 0 ? chip(`+${rest}`, " tabular-nums text-ink-muted") : "") +
     `</div>`
   );
 }
@@ -400,9 +392,8 @@ export function repoRowHtml(r: RepoRow): string {
 /* ------------------------------ AI 趋势词行 ------------------------------ */
 
 export function trendRowHtml(t: TrendRow): string {
-  /* 机会列：最多两个方向标签 + 一个「N 个方向」尾格；格子总数为奇数时尾格跨两列 */
+  /* 机会列：最多两个方向标签 + 一个「N 个方向」尾格，宽度随文字，整组在列内居中 */
   const oppShown = t.oppTypes.slice(0, 2);
-  const oppSpan = (oppShown.length + 1) % 2 === 1;
 
   return (
     `<a href="/trends/${esc(t.slug)}" ` +
@@ -427,15 +418,15 @@ export function trendRowHtml(t: TrendRow): string {
     `</div>` +
     `<span title="${esc(t.confHint)}" class="inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${t.confCls}">${esc(t.confLabel)}</span>` +
     `<p class="${CELL_TEXT_2}" title="${esc(t.why)}">${esc(t.why)}</p>` +
-    `<div class="${CHIP_TRAY} grid-cols-2" title="${esc(t.oppTypes.map((o) => o.label).join(" · ") || "暂无方向")}">` +
+    `<div class="${CHIP_TRAY}" title="${esc(t.oppTypes.map((o) => o.label).join(" · ") || "暂无方向")}">` +
     oppShown
       .map(
         (o) =>
-          `<span class="inline-flex h-5 min-w-0 max-w-full items-center justify-self-stretch rounded-md border px-1.5 text-[10px] leading-none ${o.cls}"><span class="min-w-0 truncate">${esc(o.label)}</span></span>`,
+          `<span class="inline-flex h-5 max-w-full items-center rounded-md border px-1.5 text-[10px] leading-none ${o.cls}"><span class="truncate">${esc(o.label)}</span></span>`,
       )
       .join("") +
-    // 尾格是方向总数；与标签凑成奇数格时横跨两列，托盘右下角不留空
-    `<span class="inline-flex h-5 items-center justify-self-stretch whitespace-nowrap rounded-md border border-border bg-surface-2 px-1.5 text-[10px] leading-none tabular-nums text-ink-muted ${oppSpan ? "col-span-2" : ""}">${t.oppCount} 个方向</span>` +
+    // 尾格是方向总数
+    `<span class="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-border bg-surface-2 px-1.5 text-[10px] leading-none tabular-nums text-ink-muted">${t.oppCount} 个方向</span>` +
     `</div>` +
     `<div class="flex flex-col items-end gap-0.5 text-[11px] tabular-nums">` +
     (t.scored
@@ -641,7 +632,7 @@ export function revenueRowHtml(
     `<p class="mt-0.5 truncate text-xs text-ink-muted">${esc(r.domain)}</p>` +
     `</div></div>` +
     `<p class="${CELL_TEXT_2}" title="${esc(r.desc || "")}">${esc(r.desc || "—")}</p>` +
-    chipCell(r.cats.map((c) => categoryLabel(c)), 3, 2) +
+    chipCell(r.cats.map((c) => categoryLabel(c)), 3) +
     `<span class="${CELL_STRONG}">${formatCount(r.signal)}</span>` +
     tail +
     `</a>`;

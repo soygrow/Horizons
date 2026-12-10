@@ -40,11 +40,9 @@ const diffTone =
       ? "border-warning/30 bg-warning/10 text-warning"
       : "border-border bg-surface-2 text-ink-secondary";
 
-/* 用途列：最多三个标签 + 「+N」尾格，与列表页同一套托盘；奇数个格子时尾格横跨两列 */
+/* 用途列：最多三个标签 + 「+N」尾格，与列表页同一套托盘；宽度随文字，整组居中 */
 const catShown = repo.cats.slice(0, 3);
 const catRest = repo.cats.length - catShown.length;
-const catTotal = catShown.length + (catRest > 0 ? 1 : 0);
-const catSpan = catTotal % 2 === 1;
 ---
 
 <a
@@ -89,17 +87,13 @@ const catSpan = catTotal % 2 === 1;
   </span>
 
   <div class="hidden min-w-0 lg:block" title={repo.cats.map(categoryLabel).join(" · ")}>
-    <div class:list={[CHIP_TRAY, "grid-cols-2"]}>
-      {catShown.map((c, i) => (
-        <span class:list={[CHIP, catSpan && i === catTotal - 1 && "col-span-2"]}>
-          <span class="min-w-0 truncate">{categoryLabel(c)}</span>
+    <div class={CHIP_TRAY}>
+      {catShown.map((c) => (
+        <span class={CHIP}>
+          <span class="truncate">{categoryLabel(c)}</span>
         </span>
       ))}
-      {catRest > 0 && (
-        <span class:list={[CHIP, "justify-center tabular-nums text-ink-muted", catSpan && "col-span-2"]}>
-          +{catRest}
-        </span>
-      )}
+      {catRest > 0 && <span class:list={[CHIP, "tabular-nums text-ink-muted"]}>+{catRest}</span>}
     </div>
   </div>
 
