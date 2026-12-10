@@ -659,52 +659,88 @@ const meta = {
 
         <!-- 首页精选：人工指定哪些条目上首页、按什么顺序 -->
         <section id="tab-featured" hidden class="space-y-4">
-          <div class="rounded-2xl border border-border bg-surface p-4">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0">
-                <h2 class="text-sm font-semibold">首页精选</h2>
-                <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
-                  首页每张榜单展示哪些条目、按什么顺序，都在这里配置。顺序即首页顺序，与名次无关；某个榜不选条目时回落显示前 10 名。保存后需要重建整站，约 20 分钟生效。
-                </p>
+          <div class="rounded-2xl border border-border bg-surface px-5 py-4">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="flex min-w-0 items-start gap-3">
+                <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-sm text-primary">★</span>
+                <div class="min-w-0">
+                  <h2 class="text-sm font-semibold text-ink">首页精选</h2>
+                  <p class="mt-1 max-w-3xl text-xs leading-relaxed text-ink-secondary">
+                    首页每张榜单展示哪些条目、按什么顺序。
+                    <strong class="font-medium text-ink">新加入的条目按榜单名次落位</strong>，之后再拖动微调；
+                    某个榜不选条目时回落显示前 10 名。保存后需要重建整站，约 20 分钟生效。
+                  </p>
+                </div>
               </div>
-              <div id="featured-status" class="text-xs text-ink-muted">—</div>
+              <div class="flex shrink-0 flex-col items-end gap-1.5">
+                <span id="featured-dirty" class="hidden items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
+                  <span class="h-1.5 w-1.5 rounded-full bg-warning"></span>有未保存的改动
+                </span>
+                <div id="featured-status" class="text-[11px] text-ink-muted">—</div>
+              </div>
             </div>
             <div id="featured-banner" class="mt-3 hidden"></div>
           </div>
 
-          <div id="featured-board-tabs" class="flex gap-1 overflow-x-auto"></div>
+          <div class="overflow-x-auto rounded-xl border border-border bg-surface-2/70 p-1">
+            <div id="featured-board-tabs" role="tablist" aria-label="榜单" class="flex min-w-max gap-1"></div>
+          </div>
 
           <div class="grid gap-4 xl:grid-cols-2">
-            <div class="rounded-2xl border border-border bg-surface">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-                <h3 class="text-sm font-semibold">当前榜单条目</h3>
-                <input
-                  id="featured-search"
-                  type="search"
-                  placeholder="搜索名称或主键…"
-                  class="w-48 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <div id="featured-candidates" class="max-h-[26rem] overflow-y-auto"></div>
-            </div>
-
-            <div class="rounded-2xl border border-border bg-surface">
+            <!-- 左：当前榜单条目 -->
+            <div class="flex min-h-[30rem] flex-col rounded-2xl border border-border bg-surface">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
                 <div class="min-w-0">
-                  <h3 class="text-sm font-semibold">已选 · 顺序即首页顺序</h3>
+                  <h3 class="text-sm font-semibold text-ink">榜单条目</h3>
+                  <p id="featured-pool-count" class="mt-0.5 text-[11px] text-ink-muted">—</p>
+                </div>
+                <div class="relative">
+                  <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-ink-muted">⌕</span>
+                  <input
+                    id="featured-search"
+                    type="search"
+                    placeholder="搜索名称或主键…"
+                    class="w-52 rounded-lg border border-border bg-surface-2 py-1.5 pl-7 pr-2.5 text-xs text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div id="featured-candidates" class="max-h-[28rem] flex-1 overflow-y-auto"></div>
+            </div>
+
+            <!-- 右：首页顺序 -->
+            <div class="flex min-h-[30rem] flex-col rounded-2xl border border-border bg-surface">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+                <div class="min-w-0">
+                  <h3 class="flex items-center gap-2 text-sm font-semibold text-ink">
+                    首页顺序
+                    <span id="featured-custom-badge" class="hidden rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">自定义</span>
+                  </h3>
                   <p id="featured-selected-count" class="mt-0.5 text-[11px] text-ink-muted">—</p>
                 </div>
-                <span id="featured-ratio" class="text-xs font-medium text-ink-muted"></span>
+                <div class="flex items-center gap-2">
+                  <span id="featured-ratio" class="text-[11px] font-medium text-ink-muted"></span>
+                  <button
+                    id="featured-rank-sort"
+                    type="button"
+                    class="rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink disabled:opacity-40"
+                  >
+                    按排名重排
+                  </button>
+                </div>
               </div>
-              <div id="featured-selected" class="max-h-[26rem] overflow-y-auto"></div>
+              <div id="featured-selected" class="flex max-h-[28rem] flex-1 flex-col overflow-y-auto"></div>
+              <div class="border-t border-border px-4 py-2 text-[11px] text-ink-muted">
+                拖动行首 ≡ 或点 ↑ ↓ 调整顺序，顺序即首页顺序。
+              </div>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-surface px-4 py-3">
             <label class="flex items-center gap-2 text-xs text-ink-secondary">
-              <input id="featured-on" type="checkbox" class="h-3.5 w-3.5" />
+              <input id="featured-on" type="checkbox" class="h-3.5 w-3.5 rounded border-border" />
               在首页展示该榜
             </label>
+            <span class="h-4 w-px bg-border"></span>
             <button
               id="featured-save"
               type="button"
@@ -2878,6 +2914,30 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
       .admin-subtab[data-active="true"] {
         background: var(--c-surface-2);
         color: var(--c-ink);
+      }
+      /* 精选榜切换：容器本身是浅底，选中项要用白底 + 细阴影浮起来才看得出层级 */
+      .fx-seg {
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+        border-radius: 0.5rem;
+        padding: 0.4rem 0.7rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--c-ink-muted);
+        transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+      }
+      .fx-seg:hover {
+        color: var(--c-ink);
+      }
+      .fx-seg[data-active="true"] {
+        background: var(--c-surface);
+        color: var(--c-ink);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+      }
+      .fx-seg:focus-visible {
+        outline: 2px solid var(--c-primary);
+        outline-offset: 1px;
       }
     </style>
   </body>
