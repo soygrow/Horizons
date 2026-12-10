@@ -13,6 +13,7 @@
 import Base from "../../../layouts/Base.astro";
 import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
+import ToolHomeHead from "../../../components/ToolHomeHead.astro";
 import ToolRowCompact from "../../../components/ToolRowCompact.astro";
 import { resolveFeatured } from "../../../lib/featured";
 import { toolFilters, toolRows } from "../../../lib/dataset";
@@ -38,9 +39,11 @@ const shown = picks.rows.length;
 
     <LockedFilterBar filters={toolFilters} />
 
+    {/* 表头照常显示：读者要先看懂每列是什么，才知道自己缺的是哪部分数据 */}
     {
       shown > 0 ? (
         <div class="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+          <ToolHomeHead />
           {picks.rows.map((tool) => (
             <ToolRowCompact tool={tool} rank={tool.rank} />
           ))}

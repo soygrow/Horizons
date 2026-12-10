@@ -4,6 +4,7 @@ import SearchInput from "../components/SearchInput.astro";
 import BoardSection from "../components/BoardSection.astro";
 import OpportunityEngine from "../components/OpportunityEngine.astro";
 import ToolRowCompact from "../components/ToolRowCompact.astro";
+import { TOOL_HOME_COLUMNS } from "../components/ToolHomeHead.astro";
 import RepoRowCompact from "../components/RepoRowCompact.astro";
 import TrendRowCompact from "../components/TrendRowCompact.astro";
 import RevenueRowCompact from "../components/RevenueRowCompact.astro";
@@ -86,18 +87,6 @@ const WEEKLY_OPPORTUNITIES = 5;
  * 首页各榜列头：align 必须与对应行组件里的单元格同一种对齐。
  * 列序尽量与列表页一致（工具榜 11 列、收入榜 8 列 …），首页只是少几列，不是另一套口径。
  */
-const toolColumns = [
-  { label: "#", align: HEAD_LEFT },
-  { label: "工具", align: HEAD_LEFT },
-  { label: "描述", align: HEAD_LEFT },
-  { label: "流量趋势", align: HEAD_CENTER },
-  { label: "分类", align: HEAD_CENTER },
-  { label: "月访问量", hint: "SimilarWeb 月访问量", align: HEAD_RIGHT },
-  { label: "环比增长", hint: "相对上月的访问量变化", align: HEAD_RIGHT },
-  { label: "自然搜索", hint: "来自自然搜索的月访问量", align: HEAD_RIGHT },
-  { label: "全球排名", hint: "SimilarWeb 全球排名，越小越靠前", align: HEAD_RIGHT },
-];
-
 const repoColumns = [
   { label: "#", align: HEAD_LEFT },
   { label: "项目", align: HEAD_LEFT },
@@ -330,7 +319,7 @@ const description =
           title="AI 工具榜"
           subtitle="按综合得分排序：热度、流量、增长与付费能力加权，每条都能追到数据来源与采集日期"
           viewAllHref="/tools"
-          columns={toolColumns}
+          columns={TOOL_HOME_COLUMNS}
           gridClass={TOOL_HOME_GRID}
         >
           {picks.tools.rows.map((tool) => (
