@@ -1,14 +1,14 @@
 ---
 /** 趋势词榜表头：10 列，列宽与 lib/row-html.ts 的 TREND_GRID 同源 */
 import { TREND_GRID } from "../lib/row-html";
-import { HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
+import { HEAD_CENTER, HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
 
 const cols = [
   { label: "#", align: HEAD_LEFT },
   { label: "关键词 / 标准名称", align: HEAD_LEFT },
   { label: "类别", align: HEAD_LEFT },
   { label: "趋势状态", align: HEAD_LEFT },
-  { label: "增长（近 7 天）", align: HEAD_LEFT },
+  { label: "增长（近 7 天）", align: HEAD_CENTER },
   { label: "可信度", align: HEAD_LEFT },
   { label: "为什么值得关注", align: HEAD_LEFT },
   { label: "可能的机会", align: HEAD_LEFT },

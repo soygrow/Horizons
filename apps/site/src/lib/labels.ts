@@ -53,10 +53,10 @@ export function categoryListLabel(raw: string | null | undefined): string {
   return out.join("、");
 }
 
-/** 得分分级配色（与源站 scoreGradeTone 一致） */
+/** 得分分级配色：走 token，深色主题下才不会出现「比背景还暗」的徽标 */
 export const scoreGradeTone: Record<"S" | "A" | "B" | "C", string> = {
-  S: "border-emerald-500/40 bg-emerald-500/10 text-emerald-500",
+  S: "border-success/40 bg-success/10 text-success",
   A: "border-primary/40 bg-primary/10 text-primary",
-  B: "border-amber-500/40 bg-amber-500/10 text-amber-500",
+  B: "border-warning/40 bg-warning/10 text-warning",
   C: "border-border bg-surface-2 text-ink-muted",
 };

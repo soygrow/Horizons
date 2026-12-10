@@ -22,9 +22,10 @@ import {
   CELL_DATE,
   CELL_NUM,
   CELL_STRONG,
-  CELL_TEXT,
+  CELL_TEXT_2,
   CHART_CELL,
   CHIP,
+  CHIP_TRAY,
   RANK,
   RANK_TOP,
   TABLE_ROW,
@@ -57,19 +58,29 @@ const esc = (s: unknown) =>
  */
 /** 名次 · 名称 · 描述 · 趋势 · 分类 · 访问量 · 环比 · 自然搜索 · 全球排名 · 上线 */
 export const TOOL_GRID =
-  "grid-cols-[2.5rem_9.5rem_minmax(0,1fr)_5.5rem_5.5rem_4.5rem_4.5rem_4.5rem_4.5rem_5rem]";
+  "grid-cols-[2.5rem_10rem_minmax(0,1fr)_5rem_9.5rem_4rem_4.5rem_4.25rem_4.5rem_4.5rem]";
 
 /** 名次 · 项目 · 得分 · 星标趋势 · 星标 · 周均增速 · 语言 · 用途 · 最后提交 · 许可 */
 export const REPO_GRID =
-  "grid-cols-[2.5rem_minmax(0,2.4fr)_5.5rem_6.5rem_5rem_4.5rem_4.5rem_9rem_4.5rem_5rem]";
+  "grid-cols-[2.5rem_minmax(0,2.2fr)_4.75rem_5.75rem_3.75rem_4.25rem_5.25rem_9rem_4.25rem_5.25rem]";
 
 /** 首页 GitHub 榜单行：必须与 pages/index.astro 传入 BoardSection 的列头一致 */
 export const REPO_HOME_GRID =
-  "grid-cols-[1.75rem_minmax(0,1fr)_4.25rem] lg:grid-cols-[2.25rem_minmax(0,1fr)_8rem_4.75rem_4.25rem_5.75rem]";
+  "grid-cols-[1.75rem_minmax(0,1fr)_4.25rem] lg:grid-cols-[2.25rem_minmax(0,1fr)_6rem_9rem_7rem_4.5rem_4rem_5.5rem]";
+
+/**
+ * 首页工具榜：小屏 4 列紧凑，lg 起 9 列（图标列在表头里留空）。
+ * 表头从 lg 才显示，所以这里只描述 lg 的列宽。
+ */
+export const TOOL_HOME_GRID =
+  "lg:grid-cols-[2.75rem_2.75rem_minmax(0,1.1fr)_minmax(0,1.5fr)_4.5rem_4.5rem_4.5rem_5.5rem_5rem]";
+
+/** 首页趋势词榜：名次 · 关键词与理由 · 趋势图 · 增长 */
+export const TREND_HOME_GRID = "lg:grid-cols-[2.5rem_minmax(0,1fr)_5rem_6.5rem]";
 
 /** 名次 · 关键词 · 类别 · 状态 · 增长 · 可信度 · 为什么 · 机会 · 得分 · 更新 */
 export const TREND_GRID =
-  "grid-cols-[2.5rem_minmax(0,1.9fr)_5.5rem_5.5rem_6.5rem_4.5rem_minmax(0,1.7fr)_5.5rem_5.5rem_4.75rem]";
+  "grid-cols-[2.5rem_minmax(0,1.9fr)_6.5rem_6.5rem_6.5rem_4.25rem_minmax(0,1.7fr)_8.5rem_4.75rem_4.25rem]";
 
 /** 名次 · 模型 · 模态 · 类型 · 上下文 · 最大输出 · 输入 · 输出 · 缓存 · 性价比 · 得分 */
 export const MODEL_GRID =
@@ -194,24 +205,32 @@ export function sparklineSvg(
 }
 
 /**
- * 标签列：只显示 1 个，其余收进「+N」，完整清单挂在 title 上。
+ * 标签列：最多 3 个，换行成最多两行，其余收进「+N」，完整清单挂在 title 上。
  *
- * 一行里竖着堆 2–3 个标签会把行高撑到 80px 以上，同一张表里行高参差，
- * 表格左边缘看起来就是锯齿。信息没有丢，只是折叠到悬停里。
+ * 托盘高度锁死两行，所以「只有 1 个标签」和「有 3 个标签」的行一样高；
+ * 若让高度跟着标签数量走，同一列的行高就会参差，表格左边缘变锯齿。
  */
-export function chipCell(labels: string[], max = 1): string {
+export function chipCell(labels: string[], max = 3, cols: 1 | 2 = 2): string {
   const list = labels.filter((l) => !!l);
   if (list.length === 0) return `<span class="text-[11px] text-ink-muted">—</span>`;
   const shown = list.slice(0, Math.max(1, max));
   const rest = list.length - shown.length;
+  /*
+   * 格子总数（含「+N」）为奇数时，最后一格横跨两列。
+   * 不补这一格的话，3 个标签是「两格 + 半格」，只有 1 个标签时更是只占左半格，
+   * 右半边空着，读者会以为这一列和下一列之间有个缺口。
+   */
+  const total = shown.length + (rest > 0 ? 1 : 0);
+  const spanLast = cols === 2 && total % 2 === 1;
+  const chip = (i: number, inner: string, extra = "") =>
+    `<span class="${CHIP}${spanLast && i === total - 1 ? " col-span-2" : ""}${extra}">${inner}</span>`;
+
   return (
-    `<div class="flex min-w-0 items-center gap-1" title="${esc(list.join(" · "))}">` +
+    `<div class="${CHIP_TRAY} ${cols === 1 ? "grid-cols-1" : "grid-cols-2"}" title="${esc(list.join(" · "))}">` +
     shown
-      .map((l) => `<span class="${CHIP}"><span class="min-w-0 truncate">${esc(l)}</span></span>`)
+      .map((l, i) => chip(i, `<span class="min-w-0 truncate">${esc(l)}</span>`))
       .join("") +
-    (rest > 0
-      ? `<span class="shrink-0 text-[11px] tabular-nums text-ink-muted">+${rest}</span>`
-      : "") +
+    (rest > 0 ? chip(shown.length, `+${rest}`, " justify-center tabular-nums text-ink-muted") : "") +
     `</div>`
   );
 }
@@ -268,7 +287,7 @@ export function toolRowHtml(t: ToolRow): string {
     `<div class="flex items-center gap-1.5"><h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(t.name)}</h3></div>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted">${esc(t.domain)}</p>` +
     `</div></div>` +
-    `<p class="${CELL_TEXT}" title="${esc(t.desc)}">${esc(t.desc)}</p>` +
+    `<p class="${CELL_TEXT_2}" title="${esc(t.desc)}">${esc(t.desc)}</p>` +
     `<div class="${CHART_CELL}">${sparklineSvg(t.spark, 72, 24)}</div>` +
     chipCell(t.cats.map((c) => categoryLabel(c))) +
     `<span class="${CELL_NUM}">${t.visits !== null ? formatCount(t.visits) : "—"}</span>` +
@@ -356,7 +375,7 @@ export function repoRowHtml(r: RepoRow): string {
     dvTag +
     `<span class="shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] ${diffCls}">${esc(r.diff)}</span>` +
     `</div>` +
-    `<p class="mt-0.5 truncate text-xs text-ink-secondary" title="${esc(r.intro)}">${esc(r.intro)}</p>` +
+    `<p class="mt-0.5 line-clamp-2 text-xs leading-snug text-ink-secondary" title="${esc(r.intro)}">${esc(r.intro)}</p>` +
     `</div></div>` +
     `<div class="text-right">` +
     `<div class="flex items-baseline justify-end gap-1">` +
@@ -366,7 +385,8 @@ export function repoRowHtml(r: RepoRow): string {
     `<div class="ml-auto mt-1 h-1 w-14 overflow-hidden rounded-full bg-surface-2">` +
     `<div class="h-full rounded-full bg-primary" style="width:${scoreBar}%"></div>` +
     `</div></div>` +
-    `<div class="${CHART_CELL}">${sparklineSvg(r.spark, 88, 26)}</div>` +
+    // 曲线比列窄一圈（72 在 92 里居中）：紧贴列边会让它和左侧的综合得分挤在一起
+    `<div class="${CHART_CELL}">${sparklineSvg(r.spark, 72, 26)}</div>` +
     `<span class="${CELL_NUM}">${formatCount(r.stars)}</span>` +
     `<span class="${CELL_NUM} ${g30Cls}"${rate ? ` title="平均每${rate.unit}新增 ${formatRate(rate.v)} 颗星标（全周期均值）"` : ""}>${g30Text}</span>` +
     `<span class="truncate text-[13px] text-ink-secondary">${r.lang ? esc(r.lang) : "—"}</span>` +
@@ -380,6 +400,10 @@ export function repoRowHtml(r: RepoRow): string {
 /* ------------------------------ AI 趋势词行 ------------------------------ */
 
 export function trendRowHtml(t: TrendRow): string {
+  /* 机会列：最多两个方向标签 + 一个「N 个方向」尾格；格子总数为奇数时尾格跨两列 */
+  const oppShown = t.oppTypes.slice(0, 2);
+  const oppSpan = (oppShown.length + 1) % 2 === 1;
+
   return (
     `<a href="/trends/${esc(t.slug)}" ` +
     `class="${TABLE_ROW} ${TREND_GRID}">` +
@@ -396,18 +420,22 @@ export function trendRowHtml(t: TrendRow): string {
     `<span title="${esc(t.statusHint)}" class="inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${t.statusCls}">` +
     `<span class="h-1.5 w-1.5 rounded-full ${t.statusDot}"></span>${esc(t.statusLabel)}</span>` +
     `</div>` +
-    `<div class="flex flex-col items-start gap-0.5">` +
+    `<div class="flex flex-col items-center gap-0.5 text-center">` +
     sparklineSvg(t.spark, 80, 20) +
     `<span class="text-[11px] tabular-nums ${t.growthCls}">${esc(t.growthText)}` +
     `<span class="ml-1 text-ink-muted">基线 ${esc(t.baselineText)}</span></span>` +
     `</div>` +
     `<span title="${esc(t.confHint)}" class="inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${t.confCls}">${esc(t.confLabel)}</span>` +
-    `<p class="${CELL_TEXT}" title="${esc(t.why)}">${esc(t.why)}</p>` +
-    `<div class="flex min-w-0 items-center gap-1" title="${esc(t.oppTypes.map((o) => o.label).join(" · ") || "暂无方向")}">` +
-    (t.oppTypes.length
-      ? `<span class="rounded-md border px-1.5 py-0.5 text-[10px] leading-4 ${t.oppTypes[0].cls}"><span class="whitespace-nowrap">${esc(t.oppTypes[0].label)}</span></span>`
-      : "") +
-    `<span class="shrink-0 whitespace-nowrap rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[10px] leading-4 tabular-nums text-ink-muted">${t.oppCount} 个方向</span>` +
+    `<p class="${CELL_TEXT_2}" title="${esc(t.why)}">${esc(t.why)}</p>` +
+    `<div class="${CHIP_TRAY} grid-cols-2" title="${esc(t.oppTypes.map((o) => o.label).join(" · ") || "暂无方向")}">` +
+    oppShown
+      .map(
+        (o) =>
+          `<span class="inline-flex h-5 min-w-0 max-w-full items-center justify-self-stretch rounded-md border px-1.5 text-[10px] leading-none ${o.cls}"><span class="min-w-0 truncate">${esc(o.label)}</span></span>`,
+      )
+      .join("") +
+    // 尾格是方向总数；与标签凑成奇数格时横跨两列，托盘右下角不留空
+    `<span class="inline-flex h-5 items-center justify-self-stretch whitespace-nowrap rounded-md border border-border bg-surface-2 px-1.5 text-[10px] leading-none tabular-nums text-ink-muted ${oppSpan ? "col-span-2" : ""}">${t.oppCount} 个方向</span>` +
     `</div>` +
     `<div class="flex flex-col items-end gap-0.5 text-[11px] tabular-nums">` +
     (t.scored
@@ -470,8 +498,8 @@ export function modelRowHtml(m: ModelRow): string {
     `<div class="h-full rounded-full bg-primary" style="width:${scoreBar}%"></div>` +
     `</div></div>` +
     (m.desc
-      ? `<p class="col-span-full truncate pl-[5.625rem] pr-2 text-[11.5px] leading-[1.125rem] text-ink-muted transition group-hover:text-ink-secondary" title="${esc(m.desc)}">${esc(m.desc)}</p>`
-      : `<span class="col-span-full h-[1.125rem]" aria-hidden="true"></span>`) +
+      ? `<p class="col-span-5 col-start-2 line-clamp-2 pr-2 text-[11.5px] leading-[1.125rem] text-ink-muted transition group-hover:text-ink-secondary" title="${esc(m.desc)}">${esc(m.desc)}</p>`
+      : `<span class="col-span-5 col-start-2 h-[2.25rem]" aria-hidden="true"></span>`) +
     `</a>`
   );
 }
@@ -612,8 +640,8 @@ export function revenueRowHtml(
     `<h3 class="truncate text-sm font-semibold leading-snug text-ink group-hover:text-primary">${esc(r.name)}</h3>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted">${esc(r.domain)}</p>` +
     `</div></div>` +
-    `<p class="${CELL_TEXT}" title="${esc(r.desc || "")}">${esc(r.desc || "—")}</p>` +
-    chipCell(r.cats) +
+    `<p class="${CELL_TEXT_2}" title="${esc(r.desc || "")}">${esc(r.desc || "—")}</p>` +
+    chipCell(r.cats.map((c) => categoryLabel(c)), 3, 2) +
     `<span class="${CELL_STRONG}">${formatCount(r.signal)}</span>` +
     tail +
     `</a>`;

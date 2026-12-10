@@ -32,6 +32,9 @@ const HEAD_BASE =
 /** 桌面表头：浅灰底 + 11px 灰字，五个榜单同一件外衣 */
 export const TABLE_HEAD = `grid ${HEAD_BASE}`;
 
+/** 首页板块表头：小屏行是紧凑布局，表头从 lg 起才出现 */
+export const TABLE_HEAD_LG = `hidden lg:grid ${HEAD_BASE}`;
+
 /** 收入榜表头：移动端整块隐藏（改为卡片行），所以只从 md 起显示 */
 export const TABLE_HEAD_DESKTOP = `hidden md:grid ${HEAD_BASE}`;
 
@@ -40,8 +43,11 @@ export const HEAD_LEFT = "text-left";
 export const HEAD_RIGHT = "text-right";
 export const HEAD_CENTER = "text-center";
 
-/** 单元格：文本 */
+/** 单元格：文本（单行） */
 export const CELL_TEXT = "min-w-0 truncate text-[13px] text-ink-secondary";
+/** 单元格：描述 —— 最多两行，两行封顶才能让同一列的行高一致 */
+export const CELL_TEXT_2 =
+  "min-w-0 text-[13px] leading-snug text-ink-secondary line-clamp-2";
 /** 单元格：数值（右对齐 + 等宽数字，位数才能纵向对齐） */
 export const CELL_NUM = "text-right text-[13px] tabular-nums text-ink-secondary";
 /** 单元格：主指标（收入信号 / 综合得分这类一眼要读的） */
@@ -58,12 +64,28 @@ export const TONE_UP = "text-accent";
 export const TONE_DOWN = "text-danger";
 export const TONE_FLAT = "text-ink-muted";
 
-/** 标签：单行、不换行、最多 1 个 + 「+N」，否则一列标签会把整行撑高一倍 */
+/**
+ * 标签：单行、超宽省略。
+ *
+ * 宽度撑满栅格单元（justify-self-stretch）而不是跟着文字走：
+ * 跟着文字走时「AI 对话」只占 50px，右边空出近 100px，读者会以为这一列和下一列之间
+ * 有个大缺口；撑满后每个标签等宽，一列读起来是齐的矩阵。
+ */
 export const CHIP =
-  "inline-flex h-5 min-w-0 items-center whitespace-nowrap rounded-md border border-border bg-surface-2 px-1.5 text-[11px] leading-none text-ink-secondary";
+  "inline-flex h-5 min-w-0 max-w-full items-center justify-self-stretch rounded-md border border-border bg-surface-2 px-1.5 text-[11px] leading-none text-ink-secondary";
 
-/** 图表列：靠列首对齐，比居中更容易和上一行形成竖线 */
-export const CHART_CELL = "flex items-center justify-start";
+/**
+ * 标签托盘：固定成两行 2 列的标签矩阵（长标签自动省略）。
+ *
+ * 用 flex-wrap 会让标签宽度跟着文字走，两个 5 字标签各占一行、第三个被挤出可视区，
+ * 一列看起来又空又乱；改成等宽两列后每行最多两个、最多三格，行高锁在 2.75rem，
+ * 只有 1 个标签的行也不会比别人矮，整张表左边缘是齐的。
+ * 奇数个格子时最后一个横跨两列（见 chipCell），右半边不会留空。
+ */
+export const CHIP_TRAY = "grid h-[2.75rem] content-start gap-1 overflow-hidden";
+
+/** 图表列：居中，两侧留白相等，和前后的数值列不会一边贴一边远 */
+export const CHART_CELL = "flex items-center justify-center";
 
 /** 表格上方的计数文案（「共 N 项 · 第 P/T 页」） */
 export const TABLE_META = "text-[13px] text-ink-muted";

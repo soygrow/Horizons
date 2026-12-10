@@ -1,13 +1,13 @@
 ---
 /** GitHub 榜表头：10 列，列宽与 lib/row-html.ts 的 REPO_GRID 同源 */
 import { REPO_GRID } from "../lib/row-html";
-import { HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
+import { HEAD_CENTER, HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
 
 const cols = [
   { label: "#", align: HEAD_LEFT },
   { label: "项目", align: HEAD_LEFT },
   { label: "综合得分", align: HEAD_RIGHT },
-  { label: "星标趋势", align: HEAD_LEFT },
+  { label: "星标趋势", align: HEAD_CENTER },
   { label: "星标", align: HEAD_RIGHT },
   { label: "周均增速", align: HEAD_RIGHT },
   { label: "语言", align: HEAD_LEFT },

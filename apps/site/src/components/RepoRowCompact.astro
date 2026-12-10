@@ -1,7 +1,7 @@
 ---
 /**
  * 首页 GitHub 榜行
- * 列：名次 · 项目 · 周均增速 · 星标 · 难度 · 综合得分
+ * 列：名次 · 项目 · 语言 · 用途 · 周均增速 · 星标 · 难度 · 综合得分
  * 网格模板与 pages/index.astro 传给 BoardSection 的列头共用 REPO_HOME_GRID
  */
 import Sparkline from "./Sparkline.astro";
@@ -9,6 +9,7 @@ import { formatCount } from "../lib/format";
 import { categoryLabel, scoreGradeTone } from "../lib/labels";
 import { formatRate } from "../lib/repo";
 import { REPO_HOME_GRID } from "../lib/row-html";
+import { CHIP, CHIP_TRAY } from "../lib/table-styles";
 import type { RepoRow } from "../lib/types";
 
 interface Props {
@@ -27,27 +28,33 @@ const growthTone =
   rate === null
     ? "border-border bg-surface-2 text-ink-muted"
     : rate.v >= 0
-      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-500"
-      : "border-rose-500/25 bg-rose-500/10 text-rose-400";
+      ? "border-success/25 bg-success/10 text-success"
+      : "border-danger/25 bg-danger/10 text-danger";
 
 const growthText = rate === null ? "—" : `${rate.v > 0 ? "+" : ""}${formatRate(rate.v)}/${rate.unit}`;
 
 const diffTone =
   repo.diff === "低"
-    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+    ? "border-success/30 bg-success/10 text-success"
     : repo.diff === "高"
-      ? "border-amber-500/30 bg-amber-500/10 text-amber-500"
+      ? "border-warning/30 bg-warning/10 text-warning"
       : "border-border bg-surface-2 text-ink-secondary";
+
+/* 用途列：最多三个标签 + 「+N」尾格，与列表页同一套托盘；奇数个格子时尾格横跨两列 */
+const catShown = repo.cats.slice(0, 3);
+const catRest = repo.cats.length - catShown.length;
+const catTotal = catShown.length + (catRest > 0 ? 1 : 0);
+const catSpan = catTotal % 2 === 1;
 ---
 
 <a
   href={`/github/${repo.owner}/${repo.repo}`}
   class:list={[
-    "group grid items-center gap-3 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2 sm:px-5",
+    "group grid items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
     REPO_HOME_GRID,
   ]}
 >
-  <span class:list={["text-center text-[13px] font-bold tabular-nums", rankTone]}>
+  <span class:list={["text-left text-[13px] font-bold tabular-nums", rankTone]}>
     {repo.rank}
   </span>
 
@@ -72,17 +79,31 @@ const diffTone =
         <h3 class="truncate text-[15px] font-semibold leading-5 text-ink group-hover:text-primary">
           {repo.fullName}
         </h3>
-        {repo.cats[0] && (
-          <span class="hidden shrink-0 rounded border border-border/70 px-1.5 py-px text-[10px] leading-4 text-ink-muted sm:inline">
-            {categoryLabel(repo.cats[0])}
-          </span>
-        )}
       </div>
-      <p class="mt-1 line-clamp-1 text-[12px] leading-4 text-ink-secondary">{repo.intro}</p>
+      <p class="mt-1 line-clamp-2 text-[12px] leading-4 text-ink-secondary">{repo.intro}</p>
     </div>
   </div>
 
-  <div class="hidden items-center justify-center gap-1.5 lg:flex">
+  <span class="hidden min-w-0 truncate text-[13px] text-ink-secondary lg:block">
+    {repo.lang ?? "—"}
+  </span>
+
+  <div class="hidden min-w-0 lg:block" title={repo.cats.map(categoryLabel).join(" · ")}>
+    <div class:list={[CHIP_TRAY, "grid-cols-2"]}>
+      {catShown.map((c, i) => (
+        <span class:list={[CHIP, catSpan && i === catTotal - 1 && "col-span-2"]}>
+          <span class="min-w-0 truncate">{categoryLabel(c)}</span>
+        </span>
+      ))}
+      {catRest > 0 && (
+        <span class:list={[CHIP, "justify-center tabular-nums text-ink-muted", catSpan && "col-span-2"]}>
+          +{catRest}
+        </span>
+      )}
+    </div>
+  </div>
+
+  <div class="hidden items-center justify-end gap-1.5 lg:flex">
     <Sparkline
       points={repo.spark}
       width={64}
@@ -101,17 +122,17 @@ const diffTone =
     </span>
   </div>
 
-  <span class="hidden text-center text-[13px] text-ink-secondary tabular-nums lg:block">
+  <span class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block">
     ★ {formatCount(repo.stars)}
   </span>
 
-  <div class="hidden justify-center lg:flex">
+  <div class="hidden justify-start lg:flex">
     <span class:list={["rounded-md border px-1.5 py-0.5 text-[11px] font-medium", diffTone]}>
       {repo.diff}
     </span>
   </div>
 
-  <div class="flex items-center justify-center gap-1.5">
+  <div class="flex items-center justify-end gap-1.5">
     <span class="text-[17px] font-bold leading-none text-ink tabular-nums">
       {repo.score.toFixed(1)}
     </span>

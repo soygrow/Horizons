@@ -8,7 +8,8 @@ import RepoRowCompact from "../components/RepoRowCompact.astro";
 import TrendRowCompact from "../components/TrendRowCompact.astro";
 import { toolRows, repoRows, trendRows, modelRows } from "../lib/dataset";
 import { homePicks, PICKS_PER_BOARD } from "../lib/home-picks";
-import { REPO_HOME_GRID } from "../lib/row-html";
+import { REPO_HOME_GRID, TOOL_HOME_GRID, TREND_HOME_GRID } from "../lib/row-html";
+import { HEAD_LEFT, HEAD_RIGHT } from "../lib/table-styles";
 
 // 三张榜单的抽样直接吃同一份榜单数据：数据一变，下面的数字与抽样结果同步变化
 const picks = homePicks({ tools: toolRows, repos: repoRows, trends: trendRows });
@@ -66,22 +67,47 @@ const trendRank = new Map(trendRows.map((r, i) => [r.slug, i + 1]));
  */
 const repoHomeRows = [...repoRows].sort((a, b) => a.rank - b.rank).slice(0, PICKS_PER_BOARD);
 
-/** GitHub 榜列头：cls 必须与 RepoRowCompact 中对应单元格的显隐一致 */
+/** 首页三张榜单的列头：align 必须与对应行组件里的单元格同一种对齐 */
+const toolColumns = [
+  { label: "#", align: HEAD_LEFT },
+  { label: "", align: HEAD_LEFT },
+  { label: "工具", align: HEAD_LEFT },
+  { label: "描述", align: HEAD_LEFT },
+  { label: "流量趋势", align: HEAD_LEFT },
+  { label: "规模", hint: "SimilarWeb 月访问量", align: HEAD_RIGHT },
+  { label: "定价", align: HEAD_LEFT },
+  { label: "热度", hint: "综合热度得分（0–100）", align: HEAD_RIGHT },
+  { label: "采集日期", align: HEAD_RIGHT },
+];
+
 const repoColumns = [
-  { label: "#", cls: "text-center" },
-  { label: "项目", cls: "" },
-  { label: "周均增速", hint: "平均每周新增星标（全周期均值）；上线不足一周的项目显示日均", cls: "hidden text-center lg:block" },
-  { label: "星标", hint: "当前累计星标数", cls: "hidden text-center lg:block" },
+  { label: "#", align: HEAD_LEFT },
+  { label: "项目", align: HEAD_LEFT },
+  { label: "语言", align: HEAD_LEFT },
+  { label: "用途", hint: "仓库解决的产品问题分类", align: HEAD_LEFT },
+  {
+    label: "周均增速",
+    hint: "平均每周新增星标（全周期均值）；上线不足一周的项目显示日均",
+    align: HEAD_RIGHT,
+  },
+  { label: "星标", hint: "当前累计星标数", align: HEAD_RIGHT },
   {
     label: "难度",
     hint: "做成产品的上手门槛：低 = 基本直接可用，高 = 需要较多改造",
-    cls: "hidden text-center lg:block",
+    align: HEAD_LEFT,
   },
   {
     label: "综合得分",
     hint: "热度 15 + 增长 15 + 可开发性 20 + 商业化 30 + 活跃度 10 + 落地门槛 10",
-    cls: "text-center",
+    align: HEAD_RIGHT,
   },
+];
+
+const trendColumns = [
+  { label: "#", align: HEAD_LEFT },
+  { label: "趋势词 / 为什么值得关注", align: HEAD_LEFT },
+  { label: "趋势", align: HEAD_LEFT },
+  { label: "增长", hint: "近 7 天搜索量变化", align: HEAD_RIGHT },
 ];
 
 const title = "Horizons — 越过地平线，找到还没被抢走的机会";
@@ -258,6 +284,8 @@ const description =
       subtitle="按综合得分排序：热度、流量、增长与付费能力加权，每条都能追到数据来源与采集日期"
       meta={`共 ${counts.tools} 个工具`}
       viewAllHref="/tools"
+      columns={toolColumns}
+      gridClass={TOOL_HOME_GRID}
     >
       {
         picks.tools.map((tool) => (
@@ -302,6 +330,8 @@ const description =
       subtitle="按趋势强度排序：标注为什么在升温、可信度多高、现在可以做哪个方向"
       meta={`共 ${counts.trends} 个趋势词`}
       viewAllHref="/trends"
+      columns={trendColumns}
+      gridClass={TREND_HOME_GRID}
     >
       {
         picks.trends.map((trend, i) => (

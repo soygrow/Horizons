@@ -4,7 +4,7 @@
  * 对齐规则：文本列左、数值列右 —— 表头必须和行里同一种对齐，否则一眼就看得出错版。
  */
 import { TOOL_GRID } from "../lib/row-html";
-import { HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
+import { HEAD_CENTER, HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
 
 export { TOOL_GRID };
 
@@ -12,7 +12,7 @@ const cols = [
   { label: "#", align: HEAD_LEFT },
   { label: "名称", align: HEAD_LEFT },
   { label: "描述", align: HEAD_LEFT },
-  { label: "流量趋势", align: HEAD_LEFT },
+  { label: "流量趋势", align: HEAD_CENTER },
   { label: "分类", align: HEAD_LEFT },
   { label: "月访问量", align: HEAD_RIGHT },
   { label: "环比增长", align: HEAD_RIGHT },
