@@ -73,8 +73,26 @@ let board: Board = "tools";
 /** 每个榜的候选缓存：切榜/搜索时按 board 复用，避免反复打接口 */
 const candidates: Partial<Record<Board, Candidate[]>> = {};
 const totals: Partial<Record<Board, number>> = {};
-/** key → 展示信息，渲染「已选」列表时用（候选没加载到的条目退化成只显示 key） */
-const meta = new Map<string, Candidate>();
+/**
+ * key → 展示信息，渲染「已选」列表时用（候选没加载到的条目退化成只显示 key）。
+ *
+ * 必须按榜分桶，不能共用一个 Map：工具榜和收入榜的主键都是域名，
+ * 共用一个 Map 会让后加载的收入榜名次覆盖工具榜名次 —— 右侧会显示成
+ * 另一个榜的 #名次（例如工具榜 #121 被显示成收入榜 #149），
+ * 而且「按名次落位」也会插错位置。
+ */
+const meta: Record<Board, Map<string, Candidate>> = {
+  tools: new Map(),
+  revenue: new Map(),
+  github: new Map(),
+  trends: new Map(),
+  models: new Map(),
+};
+
+/** 当前榜的展示信息表 */
+function metaOf(): Map<string, Candidate> {
+  return meta[board];
+}
 
 function rule(): BoardRule {
   return state!.config.boards[board];
@@ -85,7 +103,7 @@ function isMissing(key: string): boolean {
 }
 
 function rankOf(key: string): number | null {
-  const r = meta.get(key)?.rank;
+  const r = metaOf().get(key)?.rank;
   return typeof r === "number" ? r : null;
 }
 
@@ -163,7 +181,12 @@ function renderPoolCount(): void {
     el.textContent = `匹配 ${rows.length} 条${total ? ` · 全榜 ${total} 条` : ""}`;
     return;
   }
-  el.textContent = `共 ${total ?? rows.length} 条 · 按名次排列`;
+  // 接口只回前 300 条：总数和已加载数不一致时要说明，否则会以为列表被截断出了 bug
+  const shown = rows.length;
+  el.textContent =
+    total && total > shown
+      ? `共 ${total} 条 · 显示前 ${shown} 名（超出用搜索定位）`
+      : `共 ${total ?? shown} 条 · 按名次排列`;
 }
 
 function renderCandidates(): void {
@@ -272,7 +295,7 @@ function renderSelected(): void {
 
   host.innerHTML = items
     .map((key, i) => {
-      const m = meta.get(key);
+      const m = metaOf().get(key);
       const gone = isMissing(key);
       const rank = rankOf(key);
       return `<div draggable="true" data-row="${esc(key)}" data-index="${i}" class="group flex items-center gap-2 border-b border-border px-3 py-2.5 transition last:border-b-0 hover:bg-surface-2/50 ${
@@ -439,7 +462,7 @@ async function ensureCandidates(
   const query = q ? `&q=${encodeURIComponent(q)}` : "";
   try {
     const res = await apiGet<ItemsResponse>(`/featured/items?board=${target}${query}`);
-    for (const item of res.items) meta.set(item.key, item);
+    for (const item of res.items) meta[target].set(item.key, item);
     // 搜索命中的数量不能当成「全榜总数」，否则右侧占比会算错
     if (!q) totals[target] = res.total;
 
