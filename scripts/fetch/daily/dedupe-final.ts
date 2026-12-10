@@ -20,16 +20,39 @@ export interface DigestModule {
   items: DigestItem[];
 }
 
-const SYSTEM = `你是日报终审编辑。用户给你一栏里已经写好的条目标题，请找出「讲同一件事」的条目 —— 同一次发布、同一篇报道、同一件事被写成几条不同标题。
+const SYSTEM = `你是日报终审编辑。用户给你一栏里已经写好的条目标题，请找出「讲同一件事」的条目。
 
-判定标准：
-1. 同一事件的不同表述算重复；同一公司的不同事件不算重复。
-2. 一栏里同一事件最多保留一条：保留信息最完整的那条（数字/结论更全），其余合并进它。
-3. 拿不准就不要合并 —— 错删会让读者少看一条新闻。
+第一步：判断这两条是不是「同一个东西、同一次发布」？是就合并。
+
+同一个产品/模型的一次发布，经常被不同媒体拆成几条不一样的标题，以下都算同一件事：
+- 换了落地场景：企业版 / 个人版、登陆某个地区、接入某个平台、某个 App 里上线
+  （例：「Google 向企业开放 Gemini Agent」与「Workspace 上线 Gemini Minis」是同一次发布）
+  （例：「Meta Muse 登陆香港本地平台」与「Muse 接入 Messenger 和 Facebook」是同一次发布）
+- 拆成不同功能点：一条写能力、一条写定价、一条写可用范围
+- 一条中文、一条英文转述
+
+第二步：不是同一次发布，就一律不动。同一家公司的不同产品、不同时间的事件不算重复：
+- 「Google 发布 Gemini 3」与「Google 被判广告垄断」不是一件
+- 「OpenAI 发布 GPT-5.5」与「OpenAI 起诉某公司」不是一件
+- 「英伟达 CEO 民调」与「黄仁勋年薪 1 美元」不是一件
+
+合并方式：保留信息最完整的一条（数字、结论、时间更全），其余并入。
+判据只有一条：读者会不会觉得「这两个标题讲的是我看过的同一条」。会，就合并；
+共享同一个产品名但不能确定是同一次发布时，宁可分开 —— 错删会让读者少看一条新闻。
 
 输出必须是合法 JSON，只输出有重复的组：
 {"groups":[{"keep":3,"drop":[7,8],"why":"一句话说明为什么是同一件事"}]}
-keep 与 drop 都是条目编号（从 1 开始）。`;
+keep 与 drop 都是条目编号（从 1 开始）。
+
+特殊情形：如果用户额外给了「头条已发布」清单，说明这一栏不是头条。某条与本栏之外的头条讲的是
+同一件事时，它不该再出现一次——这种组只写 drop，不写 keep：
+{"groups":[{"drop":[2],"why":"头条第 5 条已经讲过 Meta Muse 上线"}]}
+只能删，不要试图把头条的条目挪进本栏。
+
+判断「同一件事」时不要被体裁骗过去：同一个产品同一次上线，一条写发布、另一条只写这轮上线的
+数据（月活、留存、DAU、下载量、收入），仍然是同一件事 —— 数据是这次发布的补充，不是新事件。
+（例：头条「Meta 将 Muse 接入 Messenger 和 Facebook」与本栏「Muse 月活 2600 万、D14 留存 32%」
+是同一件事，删本栏那条。）`;
 
 /**
  * 对每一栏做终审去重，并把被并条目的出处汇总到保留条目。
@@ -48,6 +71,13 @@ export async function dedupeFinal(modules: DigestModule[]): Promise<DigestModule
   if (!hasLLM()) return clamp(modules);
 
   const out: DigestModule[] = [];
+  // 头条是当天最重要的一条主线，别栏目里再出现同一次发布就是「隐性重复」：
+  // 12-10 实测 head 讲了「Meta Muse 登陆香港」，model 栏又有一条「Muse 月活 2600 万」。
+  // 把头条标题作为对照传给其他栏目，由模型判断要不要删（只删，不搬家）。
+  const headlineTitles = modules
+    .find((m) => m.key === "headline")
+    ?.items.map((it, i) => `${i + 1} | ${it.headline || it.title}`) ?? [];
+
   for (const m of modules) {
     if (m.items.length < 2) {
       out.push(m);
@@ -55,11 +85,15 @@ export async function dedupeFinal(modules: DigestModule[]): Promise<DigestModule
     }
 
     const lines = m.items.map((it, i) => `${i + 1} | ${it.headline || it.title}`);
+    const context =
+      m.key !== "headline" && headlineTitles.length > 0
+        ? `\n\n头条已发布（本栏条目若与其为同一件事，只输出 drop，不要保留副本）：\n${headlineTitles.join("\n")}`
+        : "";
     let res: { groups?: Array<{ keep?: number; drop?: number[]; why?: string }> };
     try {
       res = await chatJSON(
         SYSTEM,
-        `栏目：${m.key}\n条目：\n${lines.join("\n")}`,
+        `栏目：${m.key}\n条目：\n${lines.join("\n")}${context}`,
         6000,
         0,
       );
@@ -72,6 +106,18 @@ export async function dedupeFinal(modules: DigestModule[]): Promise<DigestModule
     const items = [...m.items];
     const removed = new Set<number>(); // 0-based
     for (const g of res.groups ?? []) {
+      // 没有 keep 的组 = 「与头条重复」：本栏这条直接删掉，出处也不搬（头条自己带着）
+      if (g.keep === undefined || g.keep === null) {
+        for (const raw of g.drop ?? []) {
+          const idx = Number(raw);
+          if (!Number.isInteger(idx) || idx < 1 || idx > items.length) continue;
+          removed.add(idx - 1);
+          console.log(
+            `[dedupe] ${m.key}：删去「${(items[idx - 1]!.headline || items[idx - 1]!.title).slice(0, 34)}」（头条已讲）${g.why ? `（${g.why.slice(0, 30)}）` : ""}`,
+          );
+        }
+        continue;
+      }
       const keepIdx = Number(g.keep);
       if (!Number.isInteger(keepIdx) || keepIdx < 1 || keepIdx > items.length) continue;
       const keep = items[keepIdx - 1]!;

@@ -2,7 +2,14 @@ import { analyzeEvent, digestSourceOf } from "./analyze";
 import { composeBrief } from "./compose";
 import { todayInTimezone } from "./config";
 import { mergeEvents } from "./events";
-import { allocate, isActionable, isBusiness, isMonetizeCandidate, scoreEvent, type Scored } from "./score";
+import {
+  allocate,
+  isActionable,
+  isCapitalEvent,
+  isMonetizeCandidate,
+  scoreEvent,
+  type Scored,
+} from "./score";
 import { fetchBodies } from "./sources/body";
 import { loadRawDigest } from "./store";
 import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
@@ -40,7 +47,7 @@ function tierOf(key: ModuleKey): ItemTier {
  * 宁可落到有硬指标的栏目，也不塞进头条冒充今日大事。
  */
 function moduleOf(s: Scored): ModuleKey {
-  if (isBusiness(s)) return "money";
+  if (isCapitalEvent(s)) return "money";
   // 与 allocate 同一口径：首发榜来源算「一人生意」，不靠标题关键词
   if (isMonetizeCandidate(s)) return "monetize";
   const primary = s.ev.items[0];
@@ -60,7 +67,10 @@ function signalsOf(primary: RawItem): Record<string, number> {
   if (sig.comments !== undefined) out.comments = sig.comments;
   if (sig.stars !== undefined) out.stars = sig.stars;
   if (sig.starDelta !== undefined) out.starDelta = sig.starDelta;
+  if (sig.starToday !== undefined) out.starToday = sig.starToday;
   if (sig.starPerDay !== undefined) out.starPerDay = sig.starPerDay;
+  if (sig.visits !== undefined) out.visits = sig.visits;
+  if (sig.mom !== undefined) out.mom = sig.mom;
   return out;
 }
 

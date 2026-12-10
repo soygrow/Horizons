@@ -320,13 +320,32 @@ export async function buildPick(): Promise<PickResult> {
   if (launched) keyData.push(`上线：${launched}`);
   if ((best.cats ?? []).length > 0) keyData.push(`品类：${(best.cats ?? []).slice(0, 2).join(" / ")}`);
 
+  /**
+   * 卡片标题是一行，超过 30 字在窄屏会折成三行。
+   *
+   * 简介常以产品名开头（「OpenBot 是一个本地桌面多智能体编排工具…」），直接拼会
+   * 变成「OpenBot：OpenBot 是一个…」；这里先摘掉开头的产品名，再把月流量补进标题 ——
+   * 这一栏选的是「有人真的在用、且还在涨」的成品站，访问量是它唯一的硬指标。
+   */
+  const blurb = (best.desc ?? copy.angle)
+    .replace(/^[（(]?[\u4e00-\u9fa5A-Za-z0-9 .-]{0,20}[）)]?\s*是一个?/, "是")
+    .replace(/。$/, "")
+    .replace(new RegExp(`^${best.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s：:，,、—\\-]*`), "")
+    // 取第一个短句：硬切 24 字会切出「可用自己的 Ch」这种半截英文
+    .split(/[，,。；;]/)[0]!
+    .replace(/^是(?:一个|一款|个)?/, "")
+    .trim();
+  const traffic = `月访问 ${fmtVisits(v)}`;
+  const headline = blurb
+    ? `${best.name}：${blurb.slice(0, 24)}（${traffic}）`
+    : `${best.name}：${traffic}，环比 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%`;
+
   const item: DigestItem = {
     id: `pick:${best.domain}`,
     status: "drafted",
     evidence: "verified",
     tier: "brief",
-    // 卡片标题是一行，超过 30 字在窄屏会折成三行
-    headline: `${best.name}：${(best.desc ?? copy.angle).replace(/。$/, "").slice(0, 30)}`,
+    headline,
     title: `${best.name} — ${best.domain}`,
     detail: {
       background: `${best.name}（${best.domain}）${launched ? `${launched}上线，` : ""}目前月访问 ${fmtVisits(v)}，环比 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%。`,

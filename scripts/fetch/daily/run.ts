@@ -15,6 +15,7 @@ import {
   saveSeenIndex,
   saveSourceHealth,
   saveStarState,
+  todayStarDelta,
 } from "./store";
 import type { RawDigest, RawItem, SourceReport } from "./types";
 
@@ -159,7 +160,12 @@ async function main(): Promise<void> {
       // 用采样历史算 Star 增量：只有一次采样时 delta 为 0，不能宣称「正在升温」
       for (const item of res.items) {
         const stars = res.stars[item.sourceItemId] ?? 0;
+        // 「今日新增」必须先算：基线取今天 00:00 之前的最后一次采样，
+        // 已经写进 history 的本次样本（ts ≥ 今天 0 点）会被忽略
+        const today = todayStarDelta(state[item.sourceItemId], stars, at);
         item.signals.starDelta = recordStarSample(state, item.sourceItemId, stars, at);
+        // 没有昨日基线就不写这个字段，成稿时标「新进榜」，不用别的口径顶替
+        if (today !== null) item.signals.starToday = today;
       }
       saveStarState(state);
       return res;

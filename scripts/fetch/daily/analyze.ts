@@ -246,9 +246,9 @@ const ACTION_RULES = `
 const MODEL_RULES = `
 
 【这条会放进「模型与论文」栏目】
-1. keyData 必须至少一条，内容只能是材料里出现的数字：参数量、上下文长度、跑分（含基线与分数）、价格、推理速度、训练量。
+1. keyData 必须至少一条：优先写材料里出现的数字——参数量、上下文长度、跑分（含基线与分数）、价格、推理速度、训练量。
 2. headline 要带一个关键数字或基准结论（例：「Qwen3 放出 235B 开源权重，AIME 2025 得分 91.2」），不要只写「发布新模型」。
-3. 论文写清「解决什么问题 + 相比基线的数字提升」，不要复述摘要套话；没有数字就写 [] 并让栏目剔除，不要编。`;
+3. 论文写清「解决什么问题 + 相比基线的提升」：材料里有数字就用数字；纯方法论文（摘要里没有跑分）改写可核对的事实——研究任务、对比基线、结论，不要为了凑数字编造参数或分数，也不要复述摘要套话。`;
 
 /**
  * 「GitHub 飙升榜」的额外口径：Star 数必须进标题。
@@ -259,9 +259,45 @@ const MODEL_RULES = `
 const GITHUB_RULES = `
 
 【这条会放进「GitHub 飙升榜」栏目】
-1. headline 末尾带上规模与增速（例：「…（★ 9.8 万，今日 +3.1k）」），数字只能用材料里给出的 Star 数据。
-2. keyData 至少一条：Star 总数、较上次新增、日均新增、语言或许可证。
+1. headline 只写「这个仓库是什么、为什么今天在涨」。不要自己拼 Star 数与增速——末尾的（★ 1.7 万，今日 +1.8 千）由程序按统一口径追加，你写了也会被替换。
+2. keyData 至少两条：Star 总数、今日新增；今日新增取不到就给语言、许可证。口径只有「今日」和「新进榜」两种，不要写「本次」或「日均」。
 3. 说清「这个仓库解决什么问题、为什么今天在涨」，不要只翻译 README 第一句。`;
+
+/**
+ * 「GitHub 飙升榜」的尾巴由代码统一拼，不让模型自由发挥。
+ *
+ * 12-10 那一版同一栏出现三种口径：「今日 +1847」「本次 +1592」「日均 +422」——
+ * 前两个是 starDelta（相对上次采样，间隔几小时到一天不等），第三个是 starPerDay
+ * （累计 Star ÷ 存活天数，老仓库其实是历史平均）。三个数字量级都不同，读者没法比。
+ *
+ * 现在一律（★ 总量，今日 +增量）；没有昨日基线（昨天没采过这个仓库）就写
+ * 「新进榜」，不拿别的字段冒充今日增量。
+ */
+function compactNum(n: number): string {
+  if (n >= 10_000) return `${(n / 10_000).toFixed(1)} 万`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)} 千`;
+  return String(Math.round(n));
+}
+
+function githubSuffix(sig: Record<string, number>): string {
+  const parts: string[] = [];
+  if (sig.stars !== undefined) parts.push(`★ ${compactNum(sig.stars)}`);
+  if (sig.starToday !== undefined) {
+    parts.push(sig.starToday > 0 ? `今日 +${compactNum(sig.starToday)}` : "今日持平");
+  } else {
+    parts.push("新进榜");
+  }
+  return `（${parts.join("，")}）`;
+}
+
+/** 摘掉模型自己拼的 Star 尾巴（「（★ 9.8 万，今日 +3.1k）」这类），换成统一写法 */
+function withGithubSuffix(headline: string, sig: Record<string, number>): string {
+  const stripped = headline
+    .replace(/\s*[（(][^（）()]*[★+＋][^（）()]*[）)]\s*$/u, "")
+    .replace(/\s*[（(][^（）()]*star[^（）()]*[）)]\s*$/iu, "")
+    .trim();
+  return `${stripped}${githubSuffix(sig)}`;
+}
 
 /* ------------------------------- 图片 ------------------------------- */
 
@@ -365,8 +401,12 @@ function fallbackOut(ev: Event, category: string, _tier: ItemTier): Omit<Analyze
   const blurb = primary.source === "github" ? blurbOf(desc) : "";
   const titleText = blurb ? `${primary.title}：${blurb}` : primary.title;
 
+  const fallbackHeadline = `${catZh}｜${titleText}`;
   return {
-    headline: `${catZh}｜${titleText}`,
+    headline:
+      primary.source === "github"
+        ? withGithubSuffix(fallbackHeadline, primary.signals)
+        : fallbackHeadline,
     detail: {
       background: "",
       coreEvent,
@@ -485,7 +525,10 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
         url: clean(r.url, 400) || undefined,
       }));
 
-    const headline = clean(raw.headline, 120) || primary.title;
+    const plain = clean(raw.headline, 120) || primary.title;
+    // 榜单的 Star 尾巴一律由代码统一追加，模型写的会被替换（见 withGithubSuffix）
+    const headline =
+      ctx.module === "github" ? withGithubSuffix(plain, primary.signals) : plain;
     // 模型偶尔返回空壳（全字段空）：按降级处理，避免出现空情报
     if (!detail.coreEvent && !why.coreValue && !headline) {
       const out = fallbackOut(ev, ctx.category, ctx.tier);

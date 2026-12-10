@@ -122,6 +122,47 @@ export function recordStarSample(
   return prev === null ? 0 : Math.max(0, stars - prev);
 }
 
+/**
+ * 「今日新增」Star：以距今天 00:00（北京时间）最近的一次采样为基线。
+ *
+ * 为什么不用别的字段：starDelta 是「相对上一次采样」，采集一天跑几次它就是几小时的
+ * 增量；starPerDay 是累计 Star ÷ 仓库存活天数（见 sources/github.ts），老仓库的
+ * 「日均 +139」其实是历史平均，不是今天涨的。两个字段都不是「今日」，以前成稿时
+ * 分别被写成「本次 +1592」「日均 +422」「今日 +1847」，同一栏三种口径，读者没法比。
+ *
+ * 算不出来（昨天没有采过这个仓库）返回 null —— 调用方写「新进榜」，不要拿别的
+ * 字段顶替成「今日」。
+ */
+export function todayStarDelta(
+  history: Array<{ at: string; stars: number }> | undefined,
+  stars: number,
+  at: string,
+): number | null {
+  if (!history || history.length === 0) return null;
+  const now = Date.parse(at);
+  if (Number.isNaN(now)) return null;
+  const CN_OFFSET = 8 * 3_600_000;
+  const dayStart = Math.floor((now + CN_OFFSET) / 86_400_000) * 86_400_000 - CN_OFFSET;
+
+  // 取「距今天 0 点最近」的那次采样当基线：0 点之后几分钟内通常就有一次采集，
+  // 比拿昨晚的采样当基线更接近「今日」（昨晚那次会把昨天的涨幅算进来）。
+  // 本次采集本身要排除，否则 delta 恒为 0。
+  let base: { at: string; stars: number } | null = null;
+  let bestGap = Number.POSITIVE_INFINITY;
+  for (const s of history) {
+    const ts = Date.parse(s.at);
+    if (Number.isNaN(ts) || now - ts < 5 * 60_000) continue;
+    const gap = Math.abs(ts - dayStart);
+    if (gap < bestGap) {
+      bestGap = gap;
+      base = s;
+    }
+  }
+  // 最近的基线离 0 点超过 12 小时，说明这一仓库今天没被采过：不给数字，标「新进榜」
+  if (!base || bestGap > 12 * 3_600_000) return null;
+  return Math.max(0, stars - base.stars);
+}
+
 /* ---------- 跨天源健康索引 ---------- */
 
 /** source -> 连续失败次数，用于区分「临时抽风」还是「源已经死了」 */

@@ -128,6 +128,18 @@ const LEGAL_RE = buildWordRe(LEGAL_HINTS);
 const MONETIZE_RE = buildWordRe(MONETIZE_HINTS);
 
 /**
+ * 资本信号：只有命中这些词，「资本动向」才收。
+ *
+ * 12-10 实测两条不该进来：
+ *   -「雷神科技确认参展 CES 2027」—— 展会预热公关稿，被 ithome 标成 business；
+ *   -「中兴通讯把 All in RISC-V 定为芯片主战略」—— 公司战略与产品发布，不是钱的事。
+ * 两条都命不中下面的词，所以这里改成**正向门**：不是「排除展会稿」，而是
+ * 「必须真的是融资/并购/财报/估值/上市」，否则不进。宁可少一条，不要拉低整栏。
+ */
+const CAPITAL_RE =
+  /融资|募资|收购|并购|IPO|上市|财报|营收|净利|亏损|估值|市值|参投|领投|入股|增持|减持|亿美元|亿元|破发|招股|(?:种子|天使|Pre-?A|[A-F])\+?\s*轮|valuation|raises?\b|funding|acquir|earnings|revenue|series [a-f]|seed round|\$\d/i;
+
+/**
  * 主体词：命中即说明「这条讲的就是 AI / 智能体 / 技术本身」。
  *
  * 与 config 里 keywordGroups 的分工不同 —— 那一组是「发现候选」的宽关键词，
@@ -540,6 +552,18 @@ export function isBusiness(s: Scored): boolean {
   return BUSINESS_RE.test(s.ev.items[0].title);
 }
 
+/**
+ * 「资本动向」只收钱的事：融资、并购、财报、估值、上市。
+ *
+ * isBusiness 会放过「参展 CES 2027」「把芯片定为公司主战略」这类 business 分类的
+ * 厂商稿，它们既不是投融资也不是财报，混进来会把这一栏拉成公关稿合集。
+ * 所以加一道正向门：标题必须真的命中资本信号才收。
+ */
+export function isCapitalEvent(s: Scored): boolean {
+  if (!isBusiness(s)) return false;
+  return CAPITAL_RE.test(s.ev.items[0].title);
+}
+
 /** 「生钱之道」：个人可以复制的赚钱机会，只在标题里找（同 isBusiness 一样避免正文误判） */
 export function isMonetize(s: Scored): boolean {
   if (s.category === "monetize") return true;
@@ -929,6 +953,46 @@ export function allocate(scored: Scored[]): Allocation {
   const HEADLINE_BUFFER = 4;
   const headlineCap = q.headline + HEADLINE_BUFFER;
 
+  const primaryText = (s: Scored): string => {
+    const p = s.ev.items[0];
+    const summary = String((p.raw as Record<string, unknown> | undefined)?.summary ?? "").slice(0, 300);
+    return `${p.title} ${summary} ${p.category ?? ""}`;
+  };
+
+  /**
+   * 纯论文：英文学术式标题（「Name: Subtitle」）+ 全英文摘要。
+   *
+   * 12-10 实测「Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code
+   * Representation」进了头条。它是多模态底层方法的论文，不是「今天发生了什么」，
+   * 读者要在【模型与论文】读结论，而不是在第一屏读摘要。这类条目改走 model 池，
+   * 头条席位留给事件。
+   */
+  const CJK_RE = /[\u4e00-\u9fa5]/;
+  const isAcademic = (s: Scored): boolean => {
+    const p = s.ev.items[0];
+    const title = p.title.trim();
+    if (CJK_RE.test(title) || !/:\s+\S/.test(title)) return false;
+    const summary = String((p.raw as Record<string, unknown> | undefined)?.summary ?? "").slice(0, 400);
+    return !CJK_RE.test(summary);
+  };
+
+  /**
+   * 常规软件微调：改字体 / 换图标 / 挪按钮 / 加个入口。
+   *
+   * 12-10 实测「微软公布 Win11 版 OneNote 全新视觉设计」进了头条第 3 位。
+   * 这类更新对读者不是「今天的大事」，而且没有任何可核对指标 —— 判据要求
+   * 「外观类名词 + 更新动词」同时出现，避免把「Gemini 更新支持 1M 上下文」
+   * 这种真发布一起清掉（上下文不是外观词）。
+   */
+  const COSMETIC_RE = /字体|图标|界面|视觉设计|主题|皮肤|深色模式|浅色模式|布局|入口|按钮|菜单|角标|圆角|动效|配色|排版/i;
+  const UPDATE_VERB_RE = /更新|升级|改版|优化|新增|增强|调整|重做|微调|换新/;
+  const isCosmetic = (s: Scored): boolean => {
+    const title = s.ev.items[0].title;
+    return COSMETIC_RE.test(title) && UPDATE_VERB_RE.test(title);
+  };
+  /** 不该占头条的两类：论文归模型栏，外观微调整期不发 */
+  const notHeadline = (s: Scored): boolean => isAcademic(s) || isCosmetic(s);
+
   const headline: Scored[] = [];
   const runRounds = (rounds: Round[]): void => {
     for (const round of rounds) {
@@ -938,6 +1002,7 @@ export function allocate(scored: Scored[]): Allocation {
           headlineCap - headline.length,
           (s) =>
             s.score >= round.min &&
+            !notHeadline(s) &&
             headlineEligible(s, round.allowReported === true, round.allowCommunity === true) &&
             (!round.strict || (!isSoft(s) && hasEntity(s))),
           round.perOrigin,
@@ -964,6 +1029,7 @@ export function allocate(scored: Scored[]): Allocation {
         s.heat >= 4 &&
         !s.ev.items[0].repeat &&
         s.ev.items[0].source !== "github" &&
+        !notHeadline(s) &&
         freshEnough(s),
     )
     .sort((a, b) => b.heat - a.heat || b.score - a.score);
@@ -1016,12 +1082,6 @@ export function allocate(scored: Scored[]): Allocation {
   const MODEL_METRIC_RE =
     /\d+(?:\.\d+)?\s*(?:B|M|K|G|亿|万|%|token|tokens|倍|分|维)|\d{2,}\s*(?:亿|万)?\s*参数|\d+\.\d+\s*分/i;
 
-  const primaryText = (s: Scored): string => {
-    const p = s.ev.items[0];
-    const summary = String((p.raw as Record<string, unknown> | undefined)?.summary ?? "").slice(0, 300);
-    return `${p.title} ${summary} ${p.category ?? ""}`;
-  };
-
   const modelPool = sorted.filter(
     (s) =>
       s.onTopic &&
@@ -1030,8 +1090,9 @@ export function allocate(scored: Scored[]): Allocation {
       s.ev.items[0].source !== "github" &&
       s.score >= 45 &&
       !isSoft(s) &&
-      MODEL_TOPIC_RE.test(primaryText(s)) &&
-      MODEL_METRIC_RE.test(primaryText(s)),
+      // 纯论文（英文学术标题 + 全英文摘要）即使原材料里没有跑分也归这一栏，
+      // 让模型去读结论；发布类条目仍然必须有可核对数字
+      ((MODEL_TOPIC_RE.test(primaryText(s)) && MODEL_METRIC_RE.test(primaryText(s))) || isAcademic(s)),
   );
 
   // 顺序即优先级：先认「公司商业动态」（money），再认「个人赚钱机会」（monetize），
@@ -1040,7 +1101,9 @@ export function allocate(scored: Scored[]): Allocation {
   //
   // pick（今日推荐）不在这里分：它取自工具榜（跑起来的成品站），不是新闻事件，
   // 由 build.ts 调 pick.ts 生成后插到第 5 位。
-  const money = take(rest, q.money, isBusiness);
+  // 「资本动向」用 isCapitalEvent 而不是 isBusiness：后者会把「参展 CES」这类
+  // 展会预热稿当成商业事件（12-10 实测雷神科技一条，见函数注释）
+  const money = take(rest, q.money, isCapitalEvent);
 
   /**
    * 「一人生意」用独立池，不挤 `eligible`（45 分）。

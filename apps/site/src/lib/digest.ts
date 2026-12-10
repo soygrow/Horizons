@@ -402,19 +402,29 @@ export function compactNumber(n: number): string {
 /**
  * 条目上的关键量，只显示原始材料里真实存在的。
  *
- * Star 与增速是「GitHub 飙升榜」的硬指标：榜单说的就是「今天涨得最快」，
- * 所以有 starPerDay 时优先显示日增（「+3.1k/日」），没有才退回累计增量
- * （「近期 +314」—— 采样间隔不固定，用「近期」而不是「今日」，避免夸大）。
+ * Star 增速只有一种口径：starToday（今天 00:00 到现在涨了多少，见 store.ts 的
+ * todayStarDelta）。以前这里优先显示 starPerDay，但它是「累计 Star ÷ 存活天数」，
+ * 老仓库的「+139/日」其实是历史平均，和「今日 +1847」并排出现就是三种口径打架。
+ * 没有昨日基线时写「新进榜」，不用别的字段顶替。
+ *
+ * 今日推荐（pick）显示月访问与环比：这是判断「是不是真的有人在用」的唯一硬指标。
  */
 export function signalText(item: DigestItem): string[] {
   const out: string[] = [];
   if (item.signals.points !== undefined) out.push(`HN ${item.signals.points} 分`);
   if (item.signals.comments !== undefined) out.push(`${item.signals.comments} 条评论`);
   if (item.signals.stars !== undefined) out.push(`${compactNumber(item.signals.stars)} Star`);
-  if (item.signals.starPerDay !== undefined && item.signals.starPerDay >= 1) {
-    out.push(`+${compactNumber(Math.round(item.signals.starPerDay))}/日`);
+  if (item.signals.starToday !== undefined) {
+    if (item.signals.starToday > 0) out.push(`今日 +${compactNumber(item.signals.starToday)}`);
   } else if (item.signals.starDelta !== undefined && item.signals.starDelta > 0) {
-    out.push(`近期 +${item.signals.starDelta}`);
+    // 旧期没有 starToday 字段，退回采样增量并写「近期」，不冒充今日
+    out.push(`近期 +${compactNumber(item.signals.starDelta)}`);
+  } else if (item.signals.stars !== undefined) {
+    out.push("新进榜");
+  }
+  if (item.signals.visits !== undefined) out.push(`月访问 ${compactNumber(item.signals.visits)}`);
+  if (item.signals.mom !== undefined && item.signals.mom !== 0) {
+    out.push(`环比 ${item.signals.mom > 0 ? "+" : ""}${item.signals.mom.toFixed(0)}%`);
   }
   return out;
 }

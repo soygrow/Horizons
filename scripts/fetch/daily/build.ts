@@ -79,7 +79,11 @@ function signalsOf(primary: RawItem): Record<string, number> {
   if (sig.comments !== undefined) out.comments = sig.comments;
   if (sig.stars !== undefined) out.stars = sig.stars;
   if (sig.starDelta !== undefined) out.starDelta = sig.starDelta;
+  if (sig.starToday !== undefined) out.starToday = sig.starToday;
   if (sig.starPerDay !== undefined) out.starPerDay = sig.starPerDay;
+  // 工具站流量（今日推荐）：月访问与环比，页面上要显示
+  if (sig.visits !== undefined) out.visits = sig.visits;
+  if (sig.mom !== undefined) out.mom = sig.mom;
   return out;
 }
 
