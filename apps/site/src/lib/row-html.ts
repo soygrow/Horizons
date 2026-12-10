@@ -69,11 +69,14 @@ export const REPO_HOME_GRID =
   "grid-cols-[1.75rem_minmax(0,1fr)_4.25rem] lg:grid-cols-[2.25rem_minmax(0,1fr)_6rem_9rem_7rem_4.5rem_4rem_5.5rem]";
 
 /**
- * 首页工具榜：窄屏 3 列（名次/工具/热度），lg 起 11 列，列序与工具榜列表页一致。
+ * 首页工具榜：窄屏 2 列（名次/工具），lg 起 10 列，列序与工具榜列表页一致。
  * 表头从 lg 才显示，所以这里只描述 lg 的列宽。
+ *
+ * 热度列已下线：多数站的采集值是 0，一列 0 比没有这一列更糟——它看起来像
+ * 「确认没热度」，实际只是没算过。综合得分里仍然含热度权重，只是不在首页单列。
  */
 export const TOOL_HOME_GRID =
-  "lg:grid-cols-[1.75rem_9.5rem_minmax(0,1.5fr)_4.25rem_7.5rem_4.25rem_4rem_4.25rem_4.25rem_3rem_4.25rem]";
+  "lg:grid-cols-[1.75rem_9.5rem_minmax(0,1.5fr)_4.25rem_7.5rem_4.25rem_4rem_4.25rem_4.25rem_4.25rem]";
 
 /** 首页趋势词榜：名次 · 关键词与理由 · 类别 · 增长（近 7 天）· 可能的机会 · 综合得分 */
 export const TREND_HOME_GRID =

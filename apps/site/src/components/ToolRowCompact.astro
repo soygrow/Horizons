@@ -1,9 +1,11 @@
 ---
 /**
- * 首页榜单行：窄屏 3 列（名次 / 工具 / 热度），lg 起 11 列，列序与工具榜列表页一致。
+ * 首页榜单行：窄屏 2 列（名次 / 工具），lg 起 10 列，列序与工具榜列表页一致。
  *
  * 列：名次 · 工具（图标 + 名称 + 域名）· 描述 · 流量趋势 · 分类 · 月访问量 ·
- *     环比增长 · 自然搜索 · 全球排名 · 热度 · 采集日期
+ *     环比增长 · 自然搜索 · 全球排名 · 采集日期
+ *
+ * 热度列已下线：它多数时候是 0（没算过热度，不是没热度），一列 0 只会误导读者。
  *
  * 图标并进「工具」格而不是单独占一列：独立图标列在表头里只能空着，
  * 首页看起来就像少了一个表头。列表页也是这个写法。
@@ -37,7 +39,7 @@ const momText = tool.mom === null ? "—" : `${tool.mom > 0 ? "+" : ""}${tool.mo
   target="_blank"
   rel="noopener noreferrer"
   class:list={[
-    "group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
+    "group grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
     TOOL_HOME_GRID,
   ]}
 >
@@ -97,10 +99,6 @@ const momText = tool.mom === null ? "—" : `${tool.mom > 0 ? "+" : ""}${tool.mo
     class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block"
   >
     {tool.grank !== null ? formatCount(tool.grank) : "—"}
-  </div>
-
-  <div class="text-right">
-    <div class="text-lg font-semibold leading-none text-ink tabular-nums">{tool.heat}</div>
   </div>
 
   <div class="hidden whitespace-nowrap text-right text-xs text-ink-muted tabular-nums lg:block">
