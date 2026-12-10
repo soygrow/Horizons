@@ -155,12 +155,22 @@ function render(host: HTMLElement, data: SignalPayload): void {
   const history = (data.history ?? []).filter((h) => Number.isFinite(h.signal));
 
   if (!data.found || !Number.isFinite(data.signal)) {
+    /*
+     * 公开详情页（精选免费看全文）也会请求这个接口，未登录拿到的是
+     * found:false + reason:"members_only" —— 那不是「没上榜」，只是没权限，
+     * 照原话渲染会把一条在榜的站说成不在榜。会员版拿到的路径不受影响。
+     */
+    const locked = data.reason === "members_only";
     host.innerHTML = `
       <p class="mt-1 text-sm leading-relaxed text-ink-muted">
-        还没进收入信号榜，暂时没有可比对的信号曲线。
+        ${
+          locked
+            ? "收款信号为会员内容，升级后可看该站的信号量级与月度曲线。"
+            : "还没进收入信号榜，暂时没有可比对的信号曲线。"
+        }
       </p>`;
     /* 没上榜就没有详情页：留着「收入信号详情 →」会点进 404（链接已在标题行，不在本卡内） */
-    document.querySelector("[data-revenue-detail-link]")?.remove();
+    if (!locked) document.querySelector("[data-revenue-detail-link]")?.remove();
     return;
   }
 

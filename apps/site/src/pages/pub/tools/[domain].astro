@@ -1,53 +1,81 @@
 ---
 /**
- * 公开版工具详情：只有「首页精选」里的工具才在这里生成页面。
+ * 公开版工具详情：**精选条目免费看全文**。
  *
- * 非精选工具没有公开页 —— 站点 Worker 找不到 `__pub` 对应文件时返回锁页，
- * 所以「把 URL 猜一遍」拿不到任何非精选条目的内容。
+ * 精选是我们主动放出来的样本（首页与 /tools 公开页那几条），读者点进去看到
+ * 的就是会员版同一个页面 —— 同一套组件、同一份数据。只有「收藏 / 复制数据」
+ * 这类账户操作不渲染，其余分区一个不少。
  *
- * 页面只输出 PublicDetail 接收的白名单字段，不引入会员版详情组件：
- * 那些组件的入参带着竞品、机会方向、上下条导航。
+ * 于是这里和会员版页面几乎同构：模板一旦分叉，两边迟早会各长一个样子，
+ * 读者从榜单点进来会以为自己进错了站。
  *
- * 不传 backHref / backText：榜单里的工具是新标签页打开的，原标签还停在
- * 列表上，详情页里再给一个「← 返回 AI 工具榜」只是多一次点击。
+ * 防泄漏不靠「少渲染字段」，靠 getStaticPaths 的白名单：只有
+ * resolveFeatured("tools", …) 里的 domain 才生成页面。其余条目既没有公开
+ * 详情页（Worker 找不到 pub 文件会退回榜单第一页），也没有任何链接指向它。
+ * paywall-audit 另外核对「公开详情页数量 = 精选行数」。
  */
 import Base from "../../../layouts/Base.astro";
-import PublicDetail from "../../../components/PublicDetail.astro";
+import ToolHero from "../../../components/detail/ToolHero.astro";
+import PerformanceSection from "../../../components/detail/sections/PerformanceSection.astro";
+import OpportunitySection from "../../../components/detail/sections/OpportunitySection.astro";
+import TrafficSection from "../../../components/detail/sections/TrafficSection.astro";
+import BusinessSection from "../../../components/detail/sections/BusinessSection.astro";
+import PlaybookSection from "../../../components/detail/sections/PlaybookSection.astro";
+import IdeasSection from "../../../components/detail/sections/IdeasSection.astro";
+import PublicCta from "../../../components/PublicCta.astro";
 import { toolRows } from "../../../lib/dataset";
 import { resolveFeatured } from "../../../lib/featured";
-import { formatCount, formatMom } from "../../../lib/format";
-import type { ToolRow } from "../../../lib/types";
 
 export function getStaticPaths() {
   const picks = resolveFeatured("tools", toolRows, (t) => t.domain);
-  return picks.rows.map((tool) => ({ params: { domain: tool.domain }, props: { tool } }));
+  const mods = import.meta.glob("../../../../../../content/dist/tools/detail/*.json", {
+    eager: true,
+  }) as Record<string, { data: Record<string, any> }>;
+
+  const byDomain = new Map(Object.values(mods).map((mod) => [String(mod.data.domain), mod.data]));
+  const missing = picks.rows.filter((tool) => !byDomain.has(tool.domain)).map((t) => t.domain);
+  if (missing.length) {
+    // 精选配了但详情没富化完：宁可不生成，也不要出一个半空的详情页
+    console.warn(`[pub] 精选工具缺少详情数据，未生成公开详情页：${missing.join(", ")}`);
+  }
+
+  return picks.rows
+    .filter((tool) => byDomain.has(tool.domain))
+    .map((tool) => ({
+      params: { domain: tool.domain },
+      props: { tool: byDomain.get(tool.domain)!, shown: picks.rows.length },
+    }));
 }
 
-const { tool } = Astro.props as { tool: ToolRow };
+const { tool, shown } = Astro.props as { tool: Record<string, any>; shown: number };
 const path = `/tools/${tool.domain}`;
-
-const metrics = [
-  { label: "月访问", value: formatCount(tool.visits), hint: "SimilarWeb 月访问量" },
-  { label: "近 30 天", value: formatMom(tool.mom), hint: "月访问量环比" },
-  { label: "自然搜索占比", value: tool.org === null ? "—" : `${tool.org}%` },
-  { label: "规模", value: tool.scale ?? "—" },
-];
 ---
 
-<Base
-  title={`${tool.name} · AI 工具榜`}
-  description={tool.desc}
-  canonicalPath={path}
-  noindex
->
-  <PublicDetail
-    eyebrow="AI 工具榜"
-    title={tool.name}
-    subtitle={tool.domain}
-    description={tool.desc}
-    metrics={metrics}
-    externalHref={tool.url}
-    externalText="访问官网"
-    path={path}
-  />
+<Base title={`${tool.name} · AI 工具榜`} description={tool.description} canonicalPath={path} noindex>
+  <div class="flex flex-col">
+    {/* 不传 markdown / actions：精选详情免费看，但「收藏」「复制数据」是账户功能 */}
+    <ToolHero tool={tool} actions={false} />
+
+    <div class="wrap-wide flex flex-col gap-16 px-4 py-12 sm:px-6">
+      <PerformanceSection tool={tool} />
+      <OpportunitySection tool={tool} />
+      <TrafficSection tool={tool} />
+      <BusinessSection tool={tool} />
+      <PlaybookSection tool={tool} />
+      <IdeasSection tool={tool} />
+
+      <PublicCta
+        board="AI 工具榜"
+        shown={shown}
+        total={toolRows.length}
+        headline={`解锁全部 ${toolRows.length} 个 AI 工具`}
+        blurb={`精选 ${shown} 个站点可以看到完整详情；升级后能查看全部 ${toolRows.length} 个站点的数据，并用条件检索筛出你想看的工具。`}
+      />
+    </div>
+  </div>
+
+  <script>
+    import { initToolDetail } from "../../../scripts/detail";
+    initToolDetail();
+  </script>
 </Base>
