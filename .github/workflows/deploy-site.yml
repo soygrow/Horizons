@@ -101,6 +101,45 @@ jobs:
           echo "连续 3 次部署失败：请确认 Cloudflare 状态页，以及 CLOUDFLARE_API_TOKEN 是否仍有 Workers Scripts:Edit 权限"
           exit 1
 
+      # 门禁必须真的在线生效，而不只是「代码写对了」。
+      #
+      # 这条是补出来的：horizons-site 曾漏配 SESSION_SECRET，resolveMember 返回
+      # enforced=false，整站按「谁都不拦」运行 —— 匿名能拿会员版、能直接下全量 JSON，
+      # 而产物断言、门禁用例、付费墙审计全都是绿的（它们只检查产物，不问线上）。
+      # 只有真的发一次匿名请求才能发现。所以这里阻塞，不放进非阻塞验收。
+      - name: 线上门禁自检（阻塞）
+        run: |
+          # secret 生效与新版本上线之间有几十秒，重试几次再判失败
+          full=000
+          for attempt in 1 2 3 4 5; do
+            full=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+              --retry 2 --retry-delay 2 --retry-all-errors \
+              "https://horizons.tools/data/tools.json" || true)
+            [ "$full" = "403" ] && break
+            echo "第 ${attempt}/5 次：匿名 /data/tools.json → ${full}（期望 403），10 秒后重试"
+            sleep 10
+          done
+          if [ "$full" != "403" ]; then
+            echo "::error::付费墙未生效：匿名访问 /data/tools.json 返回 ${full}（期望 403）。检查 horizons-site 的 SESSION_SECRET 是否与 horizons-api 一致、DB 绑定是否存在 —— 缺任意一项 resolveMember 都会退回 not_configured 并整站放行"
+            exit 1
+          fi
+
+          # 榜单：匿名必须拿公开版（public 缓存头），不是会员版（private）
+          board=$(curl -s -o /dev/null -D - --max-time 10 "https://horizons.tools/tools" || true)
+          if ! echo "$board" | grep -qi "^cache-control: public"; then
+            echo "::error::匿名访问 /tools 拿到的不是公开版（cache-control 应为 public）：门禁可能未生效"
+            exit 1
+          fi
+
+          # 整类会员内容：匿名必须拿锁页（noindex），不是内容本身
+          locked=$(curl -s -o /dev/null -D - --max-time 10 "https://horizons.tools/opportunity" || true)
+          if ! echo "$locked" | grep -qi "^x-robots-tag: noindex"; then
+            echo "::error::匿名访问 /opportunity 没有返回锁页：整类会员内容可能已经外泄"
+            exit 1
+          fi
+
+          echo "✓ 线上门禁自检通过（全量 JSON 403 / 榜单公开版 / 会员内容锁页）"
+
       # 部署已经成功，验收只用于暴露问题：失败不阻塞流水线，
       # 避免网络抖动把一次成功发布标成失败。
       - name: 线上验收（非阻塞）
