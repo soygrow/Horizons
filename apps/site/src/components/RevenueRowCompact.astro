@@ -1,14 +1,19 @@
 ---
 /**
- * 首页收入榜行：响应式 4 列 → lg 7 列。
+ * 首页收入榜行：窄屏 4 列 → lg 8 列。
  *
  * 与列表页 revenueRowHtml 的区别：列表行是 scale / growth 两套预渲染 HTML
  * （客户端筛选要拼字符串），首页只展示规模榜、纯静态，所以用组件写，
  * 保证 hover / 图标 / 徽标与其余首页行同一套写法。
+ *
+ * 口径一律跟列表页对齐：信号走 formatCount（12M，不是 12000000），
+ * 「近 3 个月收入信号」是走势图 + 变化文案，不是干巴巴一个百分比。
  */
 import ToolIcon from "./ToolIcon.astro";
+import Sparkline from "./Sparkline.astro";
 import { payBadgeHtml, REVENUE_HOME_GRID } from "../lib/row-html";
 import { formatCount } from "../lib/format";
+import { TONE_DOWN, TONE_FLAT, TONE_UP } from "../lib/table-styles";
 import type { RevenueRow } from "../lib/types";
 
 interface Props {
@@ -18,16 +23,16 @@ interface Props {
 
 const { row, rank } = Astro.props;
 const changeCls = row.change?.startsWith("+")
-  ? "text-success"
+  ? TONE_UP
   : row.change?.startsWith("-")
-    ? "text-danger"
-    : "text-ink-muted";
+    ? TONE_DOWN
+    : TONE_FLAT;
 ---
 
 <a
   href={`/revenue/${row.domain}`}
   class:list={[
-    "group grid grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
+    "group grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
     REVENUE_HOME_GRID,
   ]}
 >
@@ -44,18 +49,21 @@ const changeCls = row.change?.startsWith("+")
     <p class="line-clamp-2 text-sm leading-snug text-ink-secondary">{row.desc}</p>
   </div>
 
-  <div class="text-right lg:text-right">
-    <div class="text-[13px] font-semibold text-ink tabular-nums">{row.signal}</div>
-    <div class="mt-0.5 hidden text-[11px] text-ink-muted lg:block">{row.tier}</div>
-    <div class="mt-0.5 text-[11px] text-ink-muted lg:hidden">{row.growthText}</div>
+  <div class="text-right">
+    <div class="text-[13px] font-semibold text-ink tabular-nums">{formatCount(row.signal)}</div>
+    <div class:list={["mt-0.5 text-[11px] tabular-nums lg:hidden", changeCls]}>
+      {row.change ?? row.growthText}
+    </div>
   </div>
 
   <div class="hidden text-right text-[13px] text-ink-secondary tabular-nums lg:block">
     {row.visits === null ? <span class="text-ink-muted">—</span> : formatCount(row.visits)}
   </div>
 
-  <div class:list={["hidden text-right text-[13px] tabular-nums lg:block", changeCls]}>
-    {row.change ?? <span class="text-ink-muted">—</span>}
+  {/* 近 3 个月收入信号：走势 + 变化文案，与列表页同一格 */}
+  <div class="hidden flex-col items-end gap-0.5 lg:flex">
+    <Sparkline points={row.spark} width={56} height={18} />
+    <span class:list={["text-[11px] tabular-nums", changeCls]}>{row.change ?? "—"}</span>
   </div>
 
   <div class="hidden justify-end lg:flex" set:html={payBadgeHtml(row.pay, row.checkout)} />

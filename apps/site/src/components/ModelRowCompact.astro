@@ -25,7 +25,7 @@ const gradeCls =
 <a
   href={`/models/${model.slug}`}
   class:list={[
-    "group grid grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
+    "group grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
     MODEL_HOME_GRID,
   ]}
 >
@@ -51,6 +51,10 @@ const gradeCls =
       {model.provider}
       {model.open ? " · 开源" : " · 闭源"}
     </p>
+  </div>
+
+  <div class="hidden min-w-0 lg:block" title={model.desc ?? undefined}>
+    <p class="line-clamp-2 text-sm leading-snug text-ink-secondary">{model.desc ?? "—"}</p>
   </div>
 
   <div class="hidden lg:block">

@@ -1,5 +1,5 @@
 ---
-/** 首页榜单板块外壳：标题 + 规模信息 + 「查看全部」，行内容由调用方用 slot 传入 */
+/** 首页榜单板块外壳：标题 + 「查看全部」，行内容由调用方用 slot 传入 */
 import { HEAD_LEFT, TABLE_HEAD_LG } from "../lib/table-styles";
 
 interface Column {
@@ -15,8 +15,6 @@ interface Column {
 interface Props {
   title: string;
   subtitle?: string;
-  /** 标题右侧的规模/更新时间信息 */
-  meta?: string;
   viewAllHref?: string;
   viewAllText?: string;
   /** 列头：传入即渲染，需同时传 gridClass（与行模板一致） */
@@ -24,21 +22,13 @@ interface Props {
   gridClass?: string;
 }
 
-const { title, subtitle, meta, viewAllHref, viewAllText = "查看全部", columns, gridClass } =
-  Astro.props;
+const { title, subtitle, viewAllHref, viewAllText = "查看全部", columns, gridClass } = Astro.props;
 ---
 
 <section class="mt-12">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="min-w-0">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-xl font-bold tracking-tight text-ink">{title}</h2>
-        {meta && (
-          <span class="rounded-full border border-border bg-surface-2 px-2 py-0.5 text-[11px] text-ink-muted tabular-nums">
-            {meta}
-          </span>
-        )}
-      </div>
+      <h2 class="text-xl font-bold tracking-tight text-ink">{title}</h2>
       {subtitle && <p class="mt-1 text-sm text-ink-muted">{subtitle}</p>}
     </div>
     {viewAllHref && (

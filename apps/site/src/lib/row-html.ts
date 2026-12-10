@@ -60,7 +60,7 @@ const esc = (s: unknown) =>
 export const TOOL_GRID =
   "grid-cols-[2.5rem_10rem_minmax(0,1fr)_5rem_9.5rem_4rem_4.5rem_4.25rem_4.5rem_4.5rem]";
 
-/** 名次 · 项目 · 得分 · 星标趋势 · 星标 · 周均增速 · 语言 · 用途 · 最后提交 · 许可 */
+/** 名次 · 项目 · 得分 · 星标趋势 · 星标 · 周均增速 · 语言 · 标签 · 最后提交 · 许可 */
 export const REPO_GRID =
   "grid-cols-[2.5rem_minmax(0,2.2fr)_4.75rem_5.75rem_3.75rem_4.25rem_5.25rem_9rem_4.25rem_5.25rem]";
 
@@ -69,28 +69,29 @@ export const REPO_HOME_GRID =
   "grid-cols-[1.75rem_minmax(0,1fr)_4.25rem] lg:grid-cols-[2.25rem_minmax(0,1fr)_6rem_9rem_7rem_4.5rem_4rem_5.5rem]";
 
 /**
- * 首页工具榜：小屏 4 列紧凑，lg 起 9 列（图标列在表头里留空）。
+ * 首页工具榜：窄屏 3 列（名次/工具/热度），lg 起 11 列，列序与工具榜列表页一致。
  * 表头从 lg 才显示，所以这里只描述 lg 的列宽。
  */
 export const TOOL_HOME_GRID =
-  "lg:grid-cols-[2.75rem_2.75rem_minmax(0,1.1fr)_minmax(0,1.5fr)_4.5rem_4.5rem_4.5rem_5.5rem_5rem]";
+  "lg:grid-cols-[1.75rem_9.5rem_minmax(0,1.5fr)_4.25rem_7.5rem_4.25rem_4rem_4.25rem_4.25rem_3rem_4.25rem]";
 
-/** 首页趋势词榜：名次 · 关键词与理由 · 趋势图 · 增长 */
-export const TREND_HOME_GRID = "lg:grid-cols-[2.5rem_minmax(0,1fr)_5rem_6.5rem]";
+/** 首页趋势词榜：名次 · 关键词与理由 · 类别 · 增长（近 7 天）· 可能的机会 · 综合得分 */
+export const TREND_HOME_GRID =
+  "lg:grid-cols-[2rem_minmax(0,1fr)_8.5rem_8.5rem_9rem_5rem]";
 
 /**
- * 首页收入榜：名次 · 站标 · 站点 · 描述 · 收入信号 · 月访问 · 变化 · 支付
- * 小屏 4 列（名次/图标/站点/信号），lg 起 8 列（表头里站标那一格留空）。
+ * 首页收入榜：名次 · 站标 · 站点 · 描述 · 收入信号 · 月访问 · 近 3 个月收入信号 · 收款
+ * 窄屏 4 列（名次/图标/站点/信号），lg 起 8 列（表头里站标那一格留空）。
  */
 export const REVENUE_HOME_GRID =
-  "lg:grid-cols-[2.5rem_2.5rem_minmax(0,1.1fr)_minmax(0,1.5fr)_4rem_4.5rem_5rem_7rem]";
+  "lg:grid-cols-[2rem_2.5rem_minmax(0,1.1fr)_minmax(0,1.5fr)_4.5rem_4.5rem_7.5rem_7rem]";
 
 /**
- * 首页模型榜：名次 · 厂商 logo · 模型 · 模态 · 上下文 · 输入 · 输出 · 性价比 · 得分
- * 小屏 4 列（名次/logo/模型/得分），lg 起 9 列（表头里 logo 那一格留空）。
+ * 首页模型榜：名次 · 厂商 logo · 模型 · 描述 · 模态 · 上下文 · 输入 · 输出 · 性价比 · 得分
+ * 窄屏 4 列（名次/logo/模型/得分），lg 起 10 列（表头里 logo 那一格留空）。
  */
 export const MODEL_HOME_GRID =
-  "lg:grid-cols-[2.5rem_2.5rem_minmax(0,1.5fr)_4.5rem_4.5rem_4rem_4rem_4.5rem_5.5rem]";
+  "lg:grid-cols-[2rem_2.5rem_minmax(0,1.3fr)_minmax(0,1.5fr)_4.5rem_4.5rem_4rem_4rem_4.5rem_5rem]";
 
 /** 名次 · 关键词 · 类别 · 状态 · 增长 · 可信度 · 为什么 · 机会 · 得分 · 更新 */
 export const TREND_GRID =

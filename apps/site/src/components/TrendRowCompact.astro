@@ -1,8 +1,15 @@
 ---
-/** 首页趋势词榜行：显示榜单真实名次 + 状态 / 增长 / 为什么值得关注 */
+/**
+ * 首页趋势词榜行：窄屏 3 列（名次 / 关键词 / 得分），lg 起 6 列，列序与趋势词榜列表页对齐。
+ *
+ * 列：名次 · 关键词与理由 · 类别 · 增长（近 7 天）· 可能的机会 · 综合得分
+ *
+ * 类别从标题行里挪出来单占一列：挤在标题后面时，名字长短不同的行标签位置全在飘。
+ */
 import Sparkline from "./Sparkline.astro";
 import { stripTrendFigures } from "../lib/trends-meta";
 import { TREND_HOME_GRID } from "../lib/row-html";
+import { CHIP_TRAY } from "../lib/table-styles";
 import type { TrendRow } from "../lib/types";
 
 interface Props {
@@ -11,12 +18,23 @@ interface Props {
 }
 
 const { trend, rank } = Astro.props;
+
+/* 机会列：最多两个方向标签 + 一个方向总数尾格，与列表页同一套写法 */
+const oppShown = trend.oppTypes.slice(0, 2);
+
+/* 增长胶囊：与 GitHub 榜「周均增速」同一套绿涨红跌 */
+const growthTone =
+  trend.growth === null
+    ? "border-border bg-surface-2 text-ink-muted"
+    : trend.growth >= 0
+      ? "border-success/25 bg-success/10 text-success"
+      : "border-danger/25 bg-danger/10 text-danger";
 ---
 
 <a
   href={`/trends/${trend.slug}`}
   class:list={[
-    "group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
+    "group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3 transition last:border-b-0 hover:bg-surface-2/60 sm:px-5",
     TREND_HOME_GRID,
   ]}
 >
@@ -39,23 +57,65 @@ const { trend, rank } = Astro.props;
         <span class:list={["h-1.5 w-1.5 rounded-full", trend.statusDot]}></span>
         {trend.statusLabel}
       </span>
-      <span class="hidden shrink-0 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[10px] leading-4 text-ink-secondary sm:inline">
-        {trend.catLabel}
-      </span>
     </div>
-    <p class="mt-0.5 line-clamp-2 text-xs leading-snug text-ink-secondary">{stripTrendFigures(trend.why)}</p>
+    <p class="mt-0.5 line-clamp-2 text-xs leading-snug text-ink-secondary">
+      {stripTrendFigures(trend.why)}
+    </p>
   </div>
 
-  <div class="hidden items-center justify-center lg:flex">
-    <Sparkline points={trend.spark} width={64} height={24} />
-  </div>
+  <span class="hidden min-w-0 truncate text-[13px] text-ink-secondary lg:block" title={trend.catLabel}>
+    {trend.catLabel}
+  </span>
 
-  <div class="shrink-0 text-right">
-    <div class:list={["text-[13px] font-semibold tabular-nums", trend.growthCls]}>
+  <div class="hidden items-center justify-end gap-1.5 lg:flex">
+    <Sparkline points={trend.spark} width={56} height={22} strokeWidth={2} fillOpacity={0.18} />
+    <span
+      class:list={[
+        "shrink-0 rounded-md border px-1 py-0.5 text-[11px] font-semibold tabular-nums",
+        growthTone,
+      ]}
+      title="近 7 天搜索量变化"
+    >
       {trend.growthText}
-    </div>
-    <div class="text-[11px] text-ink-muted tabular-nums">
-      {trend.scored ? `趋势 ${trend.tv} · 机会 ${trend.op}` : "数据不足"}
-    </div>
+    </span>
+  </div>
+
+  <div
+    class:list={["hidden min-w-0 lg:block", CHIP_TRAY]}
+    title={trend.oppTypes.map((o) => o.label).join(" · ") || "暂无方向"}
+  >
+    {
+      oppShown.map((o) => (
+        <span
+          class:list={[
+            "inline-flex h-5 max-w-full items-center rounded-md border px-1.5 text-[10px] leading-none",
+            o.cls,
+          ]}
+        >
+          <span class="truncate">{o.label}</span>
+        </span>
+      ))
+    }
+    {
+      trend.oppCount > oppShown.length && (
+        <span class="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-border bg-surface-2 px-1.5 text-[10px] leading-none tabular-nums text-ink-muted">
+          +{trend.oppCount - oppShown.length}
+        </span>
+      )
+    }
+  </div>
+
+  <div class="text-right">
+    {
+      trend.scored ? (
+        <div class="text-[15px] font-semibold leading-none text-ink tabular-nums">
+          {trend.overall.toFixed(1)}
+        </div>
+      ) : (
+        <div class="text-xs text-ink-muted" title="采样点不足 14 个，暂不评分">
+          —
+        </div>
+      )
+    }
   </div>
 </a>
