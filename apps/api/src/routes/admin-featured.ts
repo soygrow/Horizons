@@ -31,8 +31,15 @@ import { currentVersion } from "../lib/versions";
 
 export const adminFeatured = new Hono<{ Bindings: Env }>();
 
-/** 候选列表一次最多回多少条：523 条的工具榜也够用，再多的靠搜索 */
-const MAX_CANDIDATES = 300;
+/**
+ * 候选列表一次最多回多少条。
+ *
+ * 必须覆盖整张榜：后台是要「浏览着挑」，截断了就只能靠搜索，
+ * 想选第 400 名附近的条目根本翻不到。当前各榜 570 条上下，
+ * 全量返回约 70KB，后台一次性拿完最省事（前端有滚动容器，不做虚拟列表也够）。
+ * 1000 只是防御未来的上限，触发时前端会提示总数与实际条数不一致。
+ */
+const MAX_CANDIDATES = 1000;
 
 interface Candidate {
   key: string;

@@ -146,6 +146,8 @@ function renderTabs(): void {
   for (const el of host.querySelectorAll<HTMLButtonElement>("[data-board]")) {
     el.onclick = () => {
       board = el.dataset.board as Board;
+      // 换榜是换了另一张列表，从头看
+      $("featured-candidates").scrollTop = 0;
       renderAll();
     };
   }
@@ -189,9 +191,16 @@ function renderPoolCount(): void {
       : `共 ${total ?? shown} 条 · 按名次排列`;
 }
 
-function renderCandidates(): void {
+/**
+ * 左卡渲染。570 条的长列表里，点一次「加入」就整表重绘，
+ * 如果不管滚动位置，列表会弹回顶部 —— 翻到第 400 名选一条就被打回开头，
+ * 等于还是选不到。所以除了切榜/搜索，其余重绘都原地保留 scrollTop。
+ */
+function renderCandidates(resetScroll = false): void {
   const host = $("featured-candidates");
+  const keep = host.scrollTop;
   const rows = candidates[board];
+
   if (!rows) {
     // 骨架屏而不是「加载中…」：切榜时列表高度不跳
     host.innerHTML = Array.from({ length: 6 })
@@ -205,6 +214,7 @@ function renderCandidates(): void {
         </div>`,
       )
       .join("");
+    host.scrollTop = 0;
     return;
   }
   if (rows.length === 0) {
@@ -212,6 +222,7 @@ function renderCandidates(): void {
     host.innerHTML = `<div class="px-4 py-10 text-center text-xs text-ink-muted">${
       q ? `没有匹配「${esc(q)}」的条目` : "这个榜还没有线上数据"
     }</div>`;
+    host.scrollTop = 0;
     return;
   }
 
@@ -246,6 +257,8 @@ function renderCandidates(): void {
       </div>`;
     })
     .join("");
+
+  host.scrollTop = resetScroll ? 0 : keep;
 
   for (const el of host.querySelectorAll<HTMLButtonElement>("[data-add]")) {
     el.onclick = () => toggle(el.dataset.add!);
@@ -474,7 +487,8 @@ async function ensureCandidates(
       }
     } else {
       candidates[target] = res.items;
-      if (target === board) renderCandidates();
+      // 搜索结果是另一份列表，从顶部看起
+      if (target === board) renderCandidates(true);
     }
 
     if (target === board) {
