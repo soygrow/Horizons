@@ -292,12 +292,14 @@ export const categoryLabels: Record<string, string> = {
 const LEGACY_TAGLINE = /能收钱的小产品/;
 
 /**
- * 项目简介：优先真实中文定位（精编 / 大模型生成），
- * 没有就回落到 GitHub 上的原始项目简介，保证每条都不一样。
+ * 项目简介：优先真实中文定位（精编 / 大模型生成），其次是英文简介的中文翻译，
+ * 最后才回落到 GitHub 上的英文原文 —— 榜单上不该出现英文句子。
  */
 export function repoIntro(r: GitHubRepo): string {
   const tagline = r.insight?.taglineZh?.trim();
   if (tagline && !LEGACY_TAGLINE.test(tagline)) return tagline;
+  const zh = r.descriptionZh?.trim();
+  if (zh) return zh;
   const desc = r.description?.trim();
   if (desc) return desc;
   return `${categoryLabel(r.categories[0] ?? "Other")} 方向的开源项目`;

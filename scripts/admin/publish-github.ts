@@ -26,6 +26,7 @@ import { computeProductScore, diffRepoRanks, toRepoRankRow } from "@horizons/sha
 import type { GitHubRepo, RepoRankRow, RepoStagingFile, StagingCandidate } from "@horizons/shared";
 import { config } from "../fetch/config"; // 顺带加载 .env.local
 import { historyMeta, upsertSnapshot } from "../fetch/github-utils";
+import { translateGithubDescriptions } from "../fetch/translate-github-desc";
 import { RANKING_RULE_VERSION } from "../fetch/github-ranking-rules";
 import { clearCandidates, listCandidates, syncCandidates } from "./board-items";
 import { syncBoardToD1 } from "./board-sync";
@@ -424,6 +425,18 @@ async function main(): Promise<void> {
     if (n > 0) console.log(`[publish] D1 候选池已清空，保留拒绝名单 ${n} 条`);
   } else {
     console.log("\n[publish] --dry：未写入库");
+  }
+
+  /* 中文简介：整榜口径是 descriptionZh ?? description，这里补齐中文再写库。
+     存量首次发布一次翻完，之后只翻新进榜和源侧改过简介的条目（见 translate-github-desc.ts）。
+     dry 不调 LLM：试跑不该花 token。 */
+  if (!DRY) {
+    const zh = await translateGithubDescriptions(kept);
+    if (zh.translated || zh.failed) {
+      console.log(
+        `[publish] 简介中文化：新译 ${zh.translated} 条${zh.failed ? `，失败 ${zh.failed} 条（下轮重试）` : ""}`,
+      );
+    }
   }
 
   /* 6) 同步 D1：这是唯一落点，写不进去就等于没发布 */

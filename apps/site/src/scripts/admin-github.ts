@@ -51,6 +51,8 @@ interface ListedRepo {
   forks: number;
   language: string | null;
   description: string | null;
+  /** 卡片里的中文简介；存量行没有，为 null */
+  descriptionZh: string | null;
   grade: string | null;
   pushedAt: string | null;
   lastCrawledAt: string | null;
@@ -93,6 +95,8 @@ interface CandidateView {
   fullName: string;
   owner: string;
   description?: string;
+  /** 中文简介（发布时翻译）；没有就退回英文原文 */
+  descriptionZh?: string;
   language?: string;
   topics: string[];
   stars: number;
@@ -430,7 +434,12 @@ function renderJobs(jobs: Job[]): void {
 function visibleCandidates(data: StagingResp): CandidateView[] {
   const q = state.q.toLowerCase();
   return data.candidates.filter((c) => {
-    if (q && !c.fullName.toLowerCase().includes(q) && !(c.description ?? "").toLowerCase().includes(q)) {
+    if (
+      q &&
+      !c.fullName.toLowerCase().includes(q) &&
+      !(c.description ?? "").toLowerCase().includes(q) &&
+      !(c.descriptionZh ?? "").toLowerCase().includes(q)
+    ) {
       return false;
     }
     if (state.filter === "new") return !c.inBoard && !c.rejected;
@@ -481,7 +490,7 @@ function renderStaging(data: StagingResp): void {
       return `<tr class="transition hover:bg-surface-2/50">
           <td class="max-w-[300px] px-4 py-2.5">
             <a href="https://github.com/${esc(row.fullName)}" target="_blank" rel="noopener" class="block max-w-full truncate text-left font-medium text-ink hover:text-primary">${esc(row.fullName)}</a>
-            <div class="mt-0.5 truncate text-[11px] text-ink-muted">${esc(row.description || "（无简介）")}</div>
+            <div class="mt-0.5 truncate text-[11px] text-ink-muted" title="${esc(row.description || "")}">${esc(row.descriptionZh || row.description || "（无简介）")}</div>
           </td>
           <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${fmtStars(row.stars)}</td>
           <td class="px-4 py-2.5 text-right text-xs font-medium tabular-nums text-ink">${row.score.toFixed(1)}${scoreDelta}</td>
@@ -665,7 +674,12 @@ function visibleListed(data: ListedResp): ListedRepo[] {
   return data.items.filter((row) => {
     /* 数据日筛选：和「更新时间」列同一口径（lastCrawledAt 的前 10 位） */
     if (state.listedDay && (row.lastCrawledAt ?? "").slice(0, 10) !== state.listedDay) return false;
-    if (q && !row.fullName.toLowerCase().includes(q) && !(row.description ?? "").toLowerCase().includes(q)) {
+    if (
+      q &&
+      !row.fullName.toLowerCase().includes(q) &&
+      !(row.description ?? "").toLowerCase().includes(q) &&
+      !(row.descriptionZh ?? "").toLowerCase().includes(q)
+    ) {
       return false;
     }
     /* 从未采集按「很久没更新」算，落在所有未更新档里 */
@@ -828,7 +842,7 @@ function renderListed(data: ListedResp): void {
           <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-muted">#${row.rank}</td>
           <td class="max-w-[320px] px-4 py-2.5">
             <a href="https://github.com/${esc(row.fullName)}" target="_blank" rel="noopener" class="block max-w-full truncate font-medium text-ink hover:text-primary">${esc(row.fullName)}</a>
-            <div class="mt-0.5 truncate text-[11px] text-ink-muted">${esc(row.description || "（无简介）")}</div>
+            <div class="mt-0.5 truncate text-[11px] text-ink-muted" title="${esc(row.description || "")}">${esc(row.descriptionZh || row.description || "（无简介）")}</div>
           </td>
           <td class="px-4 py-2.5 text-xs text-ink-secondary">${esc(row.language || "—")}</td>
           <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${fmtStars(row.stars)}</td>

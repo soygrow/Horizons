@@ -996,6 +996,10 @@ export interface GitHubRepo {
   repo: string;
   name: string;
   description?: string;
+  /** 中文简介：description 的翻译，展示侧优先用它（英文原文保留在 description 里可回溯） */
+  descriptionZh?: string;
+  /** descriptionZh 是从哪段英文翻出来的；源侧改了简介才重译 */
+  descriptionZhSrc?: string;
   htmlUrl: string;
   homepage?: string;
   avatarUrl?: string;

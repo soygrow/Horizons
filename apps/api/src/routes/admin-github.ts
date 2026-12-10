@@ -49,6 +49,8 @@ interface CandidateView {
   fullName: string;
   owner: string;
   description?: string;
+  /** 中文简介（发布时翻译），后台列表优先显示它 */
+  descriptionZh?: string;
   language?: string;
   topics: string[];
   stars: number;
@@ -114,6 +116,7 @@ function buildView(file: RepoStagingFile): {
       fullName: c.repo.fullName,
       owner: c.repo.owner,
       description: c.repo.description,
+      descriptionZh: c.repo.descriptionZh,
       language: c.repo.language,
       topics: c.repo.topics ?? [],
       stars: c.repo.stars,
@@ -324,6 +327,8 @@ interface ListedRepoRow {
   forks: number | null;
   language: string | null;
   description: string | null;
+  /** 卡片里的中文简介；存量行没有这个字段，为 null */
+  description_zh: string | null;
   pushed_at: string | null;
   last_crawled: string | null;
   grade: string | null;
@@ -371,6 +376,7 @@ github.get("/listed", async (c) => {
     c.env.DB.prepare(
       `SELECT item_key, rank, score, name, url,
               stars, forks, language, description,
+              json_extract(card, '$.descriptionZh') AS description_zh,
               pushed_at,
               COALESCE(last_crawled_at, json_extract(card, '$.lastCrawledAt')) AS last_crawled,
               grade
@@ -398,6 +404,7 @@ github.get("/listed", async (c) => {
     forks: r.forks ?? 0,
     language: r.language,
     description: r.description,
+    descriptionZh: r.description_zh,
     grade: r.grade,
     pushedAt: r.pushed_at,
     /**

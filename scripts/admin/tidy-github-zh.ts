@@ -25,8 +25,12 @@ import { tidyZhDeep } from "../fetch/github-utils";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const GITHUB_PATH = path.join(ROOT, "content/github.json");
 
-/** 只洗这三处：前两个是模型生成的中文情报，readmeSummary 偶尔也是中文摘要 */
-const FIELDS = ["insight", "derivative", "readmeSummary"] as const;
+/**
+ * 只洗这四处：前两个是模型生成的中文情报，readmeSummary 偶尔也是中文摘要，
+ * descriptionZh 是发布时翻的英文简介 —— 同样会把「调用其 API 执行」翻成
+ * 「调用其 接口 执行」，一起洗掉。
+ */
+const FIELDS = ["insight", "derivative", "readmeSummary", "descriptionZh"] as const;
 
 type Board = {
   updatedAt?: string;

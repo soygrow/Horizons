@@ -200,8 +200,8 @@ function toRepoRow(r: (typeof githubRepos)[number], rank: number): RepoRow {
     url: r.htmlUrl,
     avatar: r.avatarUrl ?? null,
     intro: repoIntro(r).slice(0, 120),
-    // 搜索口径与现站一致：fullName + description + repoIntro
-    desc: r.description ?? null,
+    // 搜索口径与现站一致：fullName + description + repoIntro；展示与检索都用中文
+    desc: r.descriptionZh ?? r.description ?? null,
     diff: repoDifficulty(r),
     cats: r.categories,
     lang: r.language ?? null,
