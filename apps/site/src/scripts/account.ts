@@ -9,7 +9,7 @@
 
 import { getPaddle, loadPaddleJs, type PaddleEnv } from "../lib/paddle-overlay";
 import { confirmAction } from "../lib/confirm";
-import { clearPending, readPending, writePending } from "../lib/pending-order";
+import { clearPending, readPending } from "../lib/pending-order";
 import { hideToast, showToast } from "../lib/toast";
 import { formatCount, formatMom } from "../lib/format";
 import {
@@ -62,8 +62,6 @@ interface BillingMe {
   orders: Order[];
 }
 
-type PlanId = "month" | "year";
-
 /** 同一笔只轮询一次，否则每次进账户页都要空等半分钟 */
 const SETTLE_TRIED_KEY = "hzn_settle_tried";
 /** 太旧的待确认单不自动查：多半是用户根本没付，让他盯着「正在确认」30 秒毫无意义 */
@@ -72,12 +70,6 @@ const POLL_INTERVAL_MS = 2500;
 const POLL_ATTEMPTS = 12;
 
 
-
-/** 与 Paddle 后台的价格保持一致；仅用于展示，真实金额由结算页决定 */
-const PRICES = {
-  USD: { month: 2000, year: 16000, yearOriginal: 24000, onceMonth: 2300, onceYear: 18000 },
-  CNY: { month: 14900, year: 109900, yearOriginal: 159900, onceMonth: 16900, onceYear: 129900 },
-} as const;
 
 const ORDER_STATUS: Record<string, string> = {
   paid: "已支付",
@@ -178,7 +170,7 @@ export function initAccount() {
     favs: document.getElementById("acct-favs"),
     favsSummary: document.getElementById("acct-favs-summary"),
     logout: document.getElementById("acct-logout"),
-    plans: document.getElementById("acct-plans"),
+    subscribe: document.getElementById("acct-subscribe"),
     sub: document.getElementById("acct-sub"),
     subLine: document.getElementById("acct-sub-line"),
     subNext: document.getElementById("acct-sub-next"),
@@ -193,10 +185,6 @@ export function initAccount() {
   };
   if (!els.main) return;
 
-  const buyButtons = Array.from(
-    document.querySelectorAll<HTMLButtonElement>("[data-plan]"),
-  );
-
   let busy = false;
 
   function showNotice(text: string) {
@@ -209,10 +197,6 @@ export function initAccount() {
 
   function setBusy(next: boolean) {
     busy = next;
-    for (const btn of buyButtons) {
-      btn.disabled = next || btn.dataset.enabled !== "1";
-      btn.classList.toggle("opacity-60", next);
-    }
     for (const btn of [els.cancel, els.resume, els.portal, els.pendingPay]) {
       if (btn instanceof HTMLButtonElement) btn.disabled = next;
     }
@@ -279,45 +263,11 @@ export function initAccount() {
     }
   }
 
-  function renderPrices(currency: "USD" | "CNY") {
-    const price = PRICES[currency] ?? PRICES.USD;
-    const table: Record<string, number> = {
-      month: price.month,
-      year: price.year,
-      "year-original": price.yearOriginal,
-      "once-month": price.onceMonth,
-      "once-year": price.onceYear,
-    };
-    document.querySelectorAll<HTMLElement>("[data-price]").forEach((el) => {
-      const cents = table[el.dataset.price ?? ""];
-      if (typeof cents === "number") el.textContent = formatAmount(cents, currency);
-    });
-  }
-
-  function renderSubscription(billing: BillingMe, isPro: boolean) {
+  function renderSubscription(billing: BillingMe) {
     const sub = billing.subscription;
-    const canManage = Boolean(sub) && sub!.status !== "canceled";
 
     // 门户只需要「有客户记录」，和订阅状态无关：必须在下面的空订阅早退之前处理
     if (els.portalBox) els.portalBox.style.display = billing.portalAvailable ? "" : "none";
-
-    // 有生效权益就收起购买入口（订阅在下面管理，一次性买断没有管理区）；
-    // 已取消的订阅保留到期末，此时允许重新下单
-    const hidePlans = isPro && (sub ? sub.status !== "canceled" : true);
-    if (els.plans) els.plans.style.display = hidePlans ? "none" : "";
-
-    // 一次性按钮额外依赖「Paddle 后台建过一次性价格」，没配就置灰而不是报错
-    for (const btn of buyButtons) {
-      const oneTime = btn.dataset.autorenew === "0";
-      const available = billing.configured && (!oneTime || billing.oneTimeAvailable);
-      btn.dataset.enabled = available ? "1" : "0";
-      btn.disabled = !available;
-      btn.title = !billing.configured
-        ? "Paddle 尚未配置，暂时无法下单"
-        : oneTime && !available
-          ? "一次性购买暂未开放，可用自动续费下单"
-          : "";
-    }
 
     if (!els.sub) return;
     if (!sub) {
@@ -364,7 +314,9 @@ export function initAccount() {
       typeof billing.proUntil === "number" &&
       billing.proUntil > Date.now();
 
-    renderPrices(billing.currency === "CNY" ? "CNY" : "USD");
+    // 免费用户只留一个「订阅会员」入口，方案与支付统一走 /pricing，
+    // 不在个人中心复制第二套价格与支付渠道
+    if (els.subscribe) els.subscribe.style.display = isPro ? "none" : "";
 
     if (els.plan) {
       if (isPro && billing.proUntil) {
@@ -385,7 +337,7 @@ export function initAccount() {
         : "shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-muted";
     }
 
-    renderSubscription(billing, isPro);
+    renderSubscription(billing);
 
     if (!billing.configured) {
       showNotice("支付通道尚未配置完成（缺少 Paddle 密钥或价格 ID），暂时无法下单。");
@@ -442,12 +394,6 @@ export function initAccount() {
     joinedAt: number;
     updateCount: number;
     lastAt: number;
-  }
-
-  function formatDateTime(ms: number): string {
-    const d = new Date(ms);
-    const p = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
 
   /** 构建期注入的 slug→标题映射；查不到说明该机会已下架 */
@@ -721,82 +667,6 @@ export function initAccount() {
     if (still) showPendingBanner(still.plan);
   }
 
-  function wireBuyButtons() {
-    for (const btn of buyButtons) {
-      btn.addEventListener("click", async () => {
-        if (busy) return;
-        const plan = btn.dataset.plan as PlanId | undefined;
-        if (plan !== "month" && plan !== "year") return;
-
-        // 默认自动续费；只有按钮显式标了 data-autorenew="0" 才走一次性
-        const autoRenew = btn.dataset.autorenew !== "0";
-
-        setBusy(true);
-        hideNotice();
-
-        const res = await postJson<{
-          transactionId: string;
-          checkoutUrl: string | null;
-          clientToken?: string | null;
-          paddleEnv?: PaddleEnv;
-          proUntil?: number | null;
-          paddleError?: string;
-        }>("/api/billing/checkout", { plan, autoRenew });
-
-        if (res.status === 409) {
-          setBusy(false);
-          const until = res.data?.proUntil;
-          showNotice(
-            typeof until === "number"
-              ? `你当前已是 Pro，有效期至 ${formatDateTime(until).slice(0, 10)}，到期后可再次购买。`
-              : "你已有一个生效中的订阅，无需重复下单。",
-          );
-          void refresh();
-          return;
-        }
-
-        if (!res.ok || !res.data?.transactionId) {
-          setBusy(false);
-          showNotice(
-            res.data?.paddleError
-              ? `创建订单失败：${res.data.paddleError}`
-              : res.status === 503
-                ? "支付通道尚未配置完成，暂时无法下单。"
-                : "创建订单失败，请稍后重试。",
-          );
-          return;
-        }
-
-        const { transactionId } = res.data;
-        const planLabel = `${plan === "month" ? "月付" : "年付"}${autoRenew ? "" : "一次性"}`;
-        // 连方案名一起记下，让「继续支付」的提示能说清是哪一笔
-        writePending(transactionId, planLabel);
-
-        // 优先 overlay：不离开站点，付完就地轮询权益；
-        // 中途关掉就把「继续支付」亮出来，别让人以为钱白付了
-        const opened = await openOverlay(
-          transactionId,
-          res.data.clientToken,
-          res.data.paddleEnv,
-          () => showPendingBanner(planLabel),
-        );
-        if (opened) {
-          setBusy(false);
-          return;
-        }
-
-        // 兜底：跳 Paddle 返回的结算链接（需后台配好默认支付链接）
-        if (res.data.checkoutUrl) {
-          window.location.href = res.data.checkoutUrl;
-          return;
-        }
-
-        setBusy(false);
-        showNotice("结算页未能打开，请刷新后重试，或联系 woshizhanghao1125@gmail.com。");
-      });
-    }
-  }
-
   function wireSubscriptionActions() {
     els.cancel?.addEventListener("click", async () => {
       if (busy) return;
@@ -946,7 +816,6 @@ export function initAccount() {
 
     renderProfile(me.user);
     els.main?.classList.remove("hidden");
-    wireBuyButtons();
     wireSubscriptionActions();
     wireFavoriteRemoval();
     wireDoingLeave();
