@@ -1,12 +1,15 @@
 // LLM 客户端（OpenAI 兼容接口）：中文描述 / 分类 / 定价提取 / 机会榜成稿
 //
-// 供应商通过环境变量切换，调用点不用改：
-//   LLM_BASE_URL  OpenAI 兼容 base（如 https://dashscope.aliyuncs.com/compatible-mode/v1），
+// 默认走阿里云百炼（DashScope 兼容模式）。所有调用点都用这里的函数取端点，
+// 换供应商只动环境变量：
+//   LLM_PROVIDER  dashscope（默认）| deepseek，选一个预设
+//   LLM_BASE_URL  覆盖预设 base（如 https://dashscope-intl.aliyuncs.com/compatible-mode/v1），
 //                 直接写完整的 /chat/completions 也认
-//   LLM_API_KEY   百炼 / DeepSeek / 任何兼容网关的 key
-//   LLM_MODEL     模型名，必须是该端点下真实存在的名字
+//   LLM_MODEL     覆盖预设模型名，必须是该端点下真实存在的名字
+//   LLM_API_KEY   供应商 key；百炼也认更明确的 DASHSCOPE_API_KEY
 //
-// 三者都留空时行为与历史版本一致：DeepSeek 官方 + deepseek-flash + DEEPSEEK_API_KEY。
+// 旧的 DEEPSEEK_API_KEY 已废弃，不再读取：DeepSeek 也统一用 LLM_API_KEY，
+// 这样「切回 DeepSeek」只是把 LLM_PROVIDER 改成 deepseek，不用换 secret 名。
 import { setDefaultResultOrder } from "node:dns";
 import { proxyPostJSON } from "../proxy";
 
@@ -22,21 +25,46 @@ try {
   // 老版本 Node 没有这个函数，忽略
 }
 
-const DEFAULT_BASE_URL = "https://api.deepseek.com";
-const DEFAULT_MODEL = "deepseek-flash";
+/**
+ * 供应商预设。base 与 model 成对出现：只给 base 不给 model 时模型名会 404，
+ * 只给 model 不给 base 时请求会打到旧供应商的端点 —— 两个默认值必须一起换。
+ *
+ * 百炼的 qwen-plus 输出上限 8k，长 JSON（机会榜成稿）要用 qwen3-max 这类，
+ * 换的时候记得同时把 LLM_MAX_OUTPUT 调上去，否则正文会被掐断。
+ */
+const PROVIDERS = {
+  dashscope: {
+    label: "阿里云百炼",
+    base: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    model: "qwen-plus",
+  },
+  deepseek: {
+    label: "DeepSeek",
+    base: "https://api.deepseek.com",
+    model: "deepseek-chat",
+  },
+} as const;
 
-/** key：LLM_API_KEY 优先，回落到旧的 DEEPSEEK_API_KEY（老 CI secret 不用马上改名） */
+type ProviderName = keyof typeof PROVIDERS;
+
+/** 写错的 provider 不静默变成百炼之外的东西：认不出来就按默认走，日志里会有端点可查 */
+function preset(): (typeof PROVIDERS)[ProviderName] {
+  const raw = (process.env.LLM_PROVIDER ?? "").trim().toLowerCase();
+  return raw === "deepseek" ? PROVIDERS.deepseek : PROVIDERS.dashscope;
+}
+
+/** key：通用名优先，其次百炼专用名。DEEPSEEK_API_KEY 已废弃，不再兜底 */
 export function llmKey(): string {
-  return (process.env.LLM_API_KEY ?? "").trim() || (process.env.DEEPSEEK_API_KEY ?? "").trim();
+  return (process.env.LLM_API_KEY ?? "").trim() || (process.env.DASHSCOPE_API_KEY ?? "").trim();
 }
 
 export function llmModel(): string {
-  return (process.env.LLM_MODEL ?? "").trim() || DEFAULT_MODEL;
+  return (process.env.LLM_MODEL ?? "").trim() || preset().model;
 }
 
 /** 完整对话地址：只写 base 或写全路径都行，尾部斜杠会被吃掉 */
 export function llmEndpoint(): string {
-  const base = ((process.env.LLM_BASE_URL ?? "").trim() || DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const base = ((process.env.LLM_BASE_URL ?? "").trim() || preset().base).replace(/\/+$/, "");
   return base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
 }
 
@@ -162,7 +190,7 @@ export async function probeLLM(
   timeoutMs = Number(process.env.LLM_PROBE_TIMEOUT_MS ?? 12_000),
 ): Promise<LlmProbe> {
   const key = llmKey();
-  if (!key) return { ok: false, ms: 0, detail: "未配置 LLM_API_KEY（或 DEEPSEEK_API_KEY）" };
+  if (!key) return { ok: false, ms: 0, detail: "未配置 LLM_API_KEY（或 DASHSCOPE_API_KEY）" };
 
   const started = Date.now();
   try {
@@ -236,8 +264,8 @@ function growLimit(limit: number, cap: number): number {
 }
 
 /**
- * 默认模型由 LLM_MODEL 决定，未配置时 deepseek-flash（DeepSeek 官方 API 当前有效名，
- * 对应 V4.1-Flash-1017）。描述/分类/翻译等常规任务与机会榜成稿（长 JSON 输出）都走它。
+ * 默认模型由 LLM_MODEL 决定，未配置时取 LLM_PROVIDER 预设（默认百炼 qwen-plus）。
+ * 描述/分类/翻译等常规任务与机会榜成稿（长 JSON 输出）都走它。
  *
  * 换到输出上限更低的模型（如 qwen-plus 8192）时，调用方传的 maxTokens 会被该模型
  * 直接 400 拒绝 —— 用 LLM_MAX_OUTPUT 在环境变量里压住上限，不必改代码。
@@ -253,10 +281,23 @@ export async function chatJSON<T>(
   model = llmModel(),
 ): Promise<T> {
   const key = llmKey();
-  if (!key) throw new Error("未配置 LLM_API_KEY（或 DEEPSEEK_API_KEY）");
+  if (!key) throw new Error("未配置 LLM_API_KEY（或 DASHSCOPE_API_KEY）");
 
-  const cap = Number(process.env.LLM_MAX_OUTPUT ?? 0);
+  let cap = Number(process.env.LLM_MAX_OUTPUT ?? 0);
   let limit = cap > 0 ? Math.min(maxTokens, cap) : maxTokens;
+
+  /** 已经因为「模型输出上限比我们要的小」压过一次预算了吗（只压一次，压完还失败就是真失败） */
+  let squeezed = false;
+
+  /*
+   * 两个「端点不认这个参数」的开关。
+   *
+   * 换供应商时最容易踩的就在这里：百炼的部分模型要求 prompt 里出现 json 字样才允许
+   * JSON mode，也有模型不认 enable_thinking。这两种 400 都是「参数本身不被支持」，
+   * 摘掉参数就能跑，不该让整条数据失败。
+   */
+  let dropJsonFormat = false;
+  let dropThinking = false;
 
   /** 可选：显式关掉思考（百炼 / DeepSeek 的 OpenAI 兼容体都认这个开关，不支持会 400） */
   const thinking = (process.env.LLM_THINKING ?? "").trim();
@@ -274,10 +315,10 @@ export async function chatJSON<T>(
           { role: "system", content: system },
           { role: "user", content: user },
         ],
-        response_format: { type: "json_object" },
+        ...(dropJsonFormat ? {} : { response_format: { type: "json_object" } }),
         temperature,
         max_tokens: limit,
-        ...(thinkingOff ? { enable_thinking: false } : {}),
+        ...(thinkingOff && !dropThinking ? { enable_thinking: false } : {}),
       });
 
       const res = await proxyPostJSON(llmEndpoint(), body, {
@@ -285,9 +326,54 @@ export async function chatJSON<T>(
         timeoutMs: TIMEOUT_MS,
       });
       if (!res.ok) {
-        throw new Error(
-          `${llmLabel()} 请求失败 ${res.status}: ${(await res.text()).slice(0, 200)}`,
-        );
+        const detail = (await res.text()).slice(0, 300);
+
+        /*
+         * 400 + 提到 max_tokens：不是参数写错，是「模型输出上限比这次请求的预算小」。
+         * 换成百炼后这条会经常出现——机会榜成稿按 16000 请求，而 qwen-plus 只到 8192。
+         * 原样重试永远是 400，所以压到 8192 再跑一次，并把后续「截断了就加倍」的上限
+         * 一起钉在 8192，免得又翻回 16000 再撞一次。
+         */
+        if (
+          !squeezed &&
+          res.status === 400 &&
+          limit > 8192 &&
+          /max_tokens|max output|output tokens|maximum context|长度/i.test(detail)
+        ) {
+          squeezed = true;
+          const fallback = Math.min(limit, 8192);
+          console.warn(
+            `[llm] ${model} 不接受 max_tokens=${limit}，压到 ${fallback} 重试：${detail.slice(0, 120)}`,
+          );
+          limit = fallback;
+          cap = cap > 0 ? Math.min(cap, fallback) : fallback;
+          continue;
+        }
+
+        /* 端点不认 enable_thinking / response_format：摘掉再试，别把整条数据判死 */
+        if (
+          res.status === 400 &&
+          thinkingOff &&
+          !dropThinking &&
+          /enable_thinking|thinking/i.test(detail)
+        ) {
+          dropThinking = true;
+          console.warn(`[llm] ${model} 不认 enable_thinking，摘掉该参数重试：${detail.slice(0, 120)}`);
+          continue;
+        }
+        if (
+          res.status === 400 &&
+          !dropJsonFormat &&
+          /response_format|json_object|json mode|json mode is not supported/i.test(detail)
+        ) {
+          dropJsonFormat = true;
+          console.warn(
+            `[llm] ${model} 不接受 response_format=json_object，摘掉后重试（改为让 extractJSON 兜底）：${detail.slice(0, 120)}`,
+          );
+          continue;
+        }
+
+        throw new Error(`${llmLabel()} 请求失败 ${res.status}: ${detail.slice(0, 200)}`);
       }
 
       const raw = await res.text();

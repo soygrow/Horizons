@@ -48,7 +48,7 @@ function visitsOf(t: AITool): number | undefined {
 
 async function main(): Promise<void> {
   if (!hasLLM()) {
-    console.error("[sweep] 未配置 LLM_API_KEY / DEEPSEEK_API_KEY，无法复核");
+    console.error("[sweep] 未配置 LLM_API_KEY / DASHSCOPE_API_KEY，无法复核");
     process.exit(1);
   }
   if (!d1Configured()) {

@@ -100,7 +100,8 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           # 入库前把英文 tagline 翻成中文：后台列表直接展示 description，
           # 不翻的话人工审核看到的是英文；富化阶段才产中文，中间这段太长。
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
@@ -163,7 +164,8 @@ jobs:
       - name: 补齐候选池中文描述
         if: steps.fetch.outputs.added != '0'
         env:
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}

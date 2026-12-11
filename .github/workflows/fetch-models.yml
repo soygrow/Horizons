@@ -99,7 +99,8 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           GITHUB_ACTOR: ${{ github.actor }}
           # 写库前把英文简介翻成中文：首次全量会补齐全榜，之后只翻新的和源侧改过简介的
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           # 网关与模型名必须一起传：只给 key 不给 base，请求会打到 DeepSeek 官方，
           # 百炼/其他网关的 key 到那里只会拿到 401，简介中文化就静默失败。
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
@@ -114,7 +115,8 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           GITHUB_ACTOR: ${{ github.actor }}
           MODELS: ${{ inputs.models }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           # 网关与模型名必须一起传：只给 key 不给 base，请求会打到 DeepSeek 官方，
           # 百炼/其他网关的 key 到那里只会拿到 401，简介中文化就静默失败。
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
