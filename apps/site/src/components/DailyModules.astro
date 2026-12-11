@@ -16,9 +16,14 @@ import type { ModuleKey } from "../lib/digest";
 interface Props {
   /** 按阅读顺序排好的六个栏目（MODULE_ORDER.map(k => MODULE_META[k])） */
   modules: (typeof MODULE_META)[ModuleKey][];
+  /**
+   * 顶部那条分隔线。锁页不画：它上面紧跟着「这一期」的面板，面板自己带边框，
+   * 再叠一条通栏细线就成了双线，视觉上把两块断成两截。
+   */
+  divider?: boolean;
 }
 
-const { modules } = Astro.props;
+const { modules, divider = true } = Astro.props;
 
 const rule = {
   title: "只发能核对的",
@@ -30,12 +35,15 @@ const rule = {
 };
 ---
 
-<section id="modules" class="border-t border-border/60">
+<section id="modules" class:list={["border-border/60", divider && "border-t"]}>
   <div class="wrap-std px-4 py-12 sm:px-6 sm:py-14">
     <div class="max-w-2xl">
-      <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">六个模块，固定顺序</h2>
-      <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
-        六块顺序不变：先看变了什么，再看能用什么、钱往哪流、有什么生钱机会，最后是今天能动手的下一步。但不是每期六块都齐 —— 当天没有够格的内容就整块留空，宁可少发也不凑数。
+      <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">六个栏目，顺序固定</h2>
+      <p class="mt-2.5 text-sm leading-[1.9] text-ink-secondary">
+        每天按同一套顺序走一遍：先看今天变了什么，再看能上手用什么、钱往哪流、有没有一个人就能做的生意，最后落到今天能动手的一步。
+      </p>
+      <p class="mt-1.5 text-sm leading-[1.9] text-ink-secondary">
+        不强求填满 —— 哪一块当天没有够格的内容就空着，宁可少发，也不往里凑。
       </p>
     </div>
 

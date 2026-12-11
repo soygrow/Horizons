@@ -306,7 +306,9 @@ function main() {
   } else {
     const html = read(dailyLock);
     if (!html.includes("会员")) fail("pub/daily 不含订阅提醒文案");
-    if (!html.includes("六个模块")) fail("pub/daily 缺少「每日情报有什么内容」的栏目说明");
+    // 栏目说明是锁页的核心说服力：标题 + 至少一个真实栏目名都要在
+    if (!html.includes("六个栏目")) fail("pub/daily 缺少「每日情报有什么内容」的栏目说明");
+    if (!html.includes("资本动向") || !html.includes("今日推荐")) fail("pub/daily 的六个栏目没渲染出来");
     if (html.includes("/data/")) fail("pub/daily 引用了 /data/ 资源");
     // 情报正文只在会员版详情页上带版本戳，锁页出现它就意味着内容漏了
     if (html.includes("data-digest-rev")) fail("pub/daily 出现了情报正文（data-digest-rev）");
