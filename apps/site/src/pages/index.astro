@@ -333,6 +333,40 @@ const description =
         </BoardSection>
       )
     }
+
+    <!--
+      订阅提醒：五张榜单读完给一个明确的下一步。
+      转化提示统一收在页尾 —— 夹在榜单中间的「订阅每日情报」条会打断阅读，
+      而首屏数字条已经有「查看全部」，这里只需要说清「免费看到哪、订阅多拿到什么」。
+    -->
+    <section class="mb-16 mt-14 overflow-hidden rounded-2xl border border-border bg-surface">
+      <div class="flex flex-wrap items-center justify-between gap-6 px-6 py-7 sm:px-8">
+        <div class="min-w-0 max-w-2xl">
+          <h2 class="text-lg font-bold tracking-tight text-ink">每天一份情报，五张榜单持续更新</h2>
+          {/* 拆两段而不是一段长句：一段时空格只剩半行，断行会落在「收款 / 方式」这种词中间 */}
+          <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+            免费能看到每张榜单的编辑精选和每日情报。
+          </p>
+          <p class="mt-1 text-sm leading-relaxed text-ink-secondary">
+            订阅后解锁完整榜单与条件检索：按流量、增长、定价筛选，每条都能回查来源与采集日期。
+          </p>
+        </div>
+        <div class="flex shrink-0 flex-wrap items-center gap-3">
+          <a
+            href="/pricing"
+            class="rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
+          >
+            查看订阅方案 →
+          </a>
+          <a
+            href="/daily"
+            class="rounded-lg border border-border px-4 py-2 text-[13px] text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+          >
+            先看今天的情报
+          </a>
+        </div>
+      </div>
+    </section>
   </div>
 </Base>
 
