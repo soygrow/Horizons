@@ -5,6 +5,8 @@
  * 服务端直出（每批 5 条，不需要浏览器筛选），原则区块与 docs/16-机会榜收录原则.md 同源。
  */
 import Base from "../../layouts/Base.astro";
+import OpportunityLead from "../../components/opportunity/OpportunityLead.astro";
+import OpportunityPolicy from "../../components/opportunity/OpportunityPolicy.astro";
 import {
   OPPORTUNITY_WEIGHTS,
   gradeTone,
@@ -14,9 +16,7 @@ import {
   archivedOpportunityRows,
   latestOpportunityRows,
   opportunityIndex,
-  opportunityPolicy,
 } from "../../lib/dataset";
-import { formatDate } from "../../lib/format";
 
 const { policy } = opportunityIndex;
 const rows = latestOpportunityRows;
@@ -47,31 +47,7 @@ const actionPoints = [
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
     <header class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-14">
-      <div class="min-w-0">
-        <h1 class="text-3xl font-bold leading-[1.15] tracking-tight text-ink sm:text-[2.5rem]">
-          机会榜
-        </h1>
-
-        <p class="mt-4 max-w-2xl text-[15px] leading-7 text-ink-secondary">
-          这里只回答一个问题：<span class="font-medium text-ink">一个人、几千块、六周内，现在能站哪个位置</span>。
-          趋势词告诉你谁在搜，工具榜告诉你谁在付费，GitHub 告诉你地基是否已经写好，模型榜告诉你成本降到了哪里。
-          四种信号交叉处如果还留着一道缝，那才是一条一个人能动手的机会。
-        </p>
-
-        <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted">
-          <span>信号来自</span>
-          {policy.boards.map((b) => (
-            <a
-              href={`/${b.key}`}
-              class="text-ink-secondary underline decoration-border decoration-1 underline-offset-4 transition hover:text-primary hover:decoration-primary/40"
-            >
-              {b.label}
-            </a>
-          ))}
-          <span class="hidden h-3 w-px bg-border sm:inline" />
-          <a href="#policy" class="transition hover:text-ink">收录原则 ↓</a>
-        </p>
-      </div>
+      <OpportunityLead />
 
       <!--
         本期速览：沿用每日情报卡的刊头结构（图标 + 名称 / 右侧元信息 / 细分割线），
@@ -280,112 +256,7 @@ const actionPoints = [
       ))}
     </div>
 
-    <section id="policy" class="mt-16 scroll-mt-24">
-      <div class="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-14">
-        <div class="lg:sticky lg:top-24 lg:self-start">
-          <div class="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">收录原则</div>
-          <h2 class="mt-2 text-xl font-bold leading-snug tracking-tight text-ink">
-            什么样的机会<br class="hidden lg:block" />能进这张榜
-          </h2>
-          <p class="mt-3 text-xs leading-6 text-ink-secondary">{policy.intro}</p>
-          <p class="mt-4 font-mono text-[11px] text-ink-muted">v{policy.version} · {formatDate(policy.updatedAt)}</p>
-        </div>
-
-        <div class="min-w-0 space-y-6">
-          <ol class="overflow-hidden rounded-2xl border border-border bg-surface">
-            {policy.rules.map((rule) => (
-              <li
-                class:list={[
-                  "grid gap-1 border-b border-border px-5 py-4 last:border-b-0 sm:grid-cols-[2.5rem_11rem_minmax(0,1fr)] sm:items-baseline sm:gap-5",
-                  rule.id === "00" && "bg-primary/[0.04]",
-                ]}
-              >
-                <span
-                  class:list={[
-                    "font-mono text-[11px] tabular-nums",
-                    rule.id === "00" ? "font-semibold text-primary" : "text-ink-muted",
-                  ]}
-                >
-                  {rule.id}
-                </span>
-                <h3 class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
-                  {rule.name}
-                  {rule.id === "00" && (
-                    <span class="rounded bg-primary/10 px-1.5 py-px text-[10px] font-medium text-primary">准入否决</span>
-                  )}
-                </h3>
-                <p class="text-xs leading-6 text-ink-secondary">{rule.desc}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div class="rounded-2xl border border-border bg-surface p-5 sm:p-6">
-            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 class="text-sm font-semibold text-ink">评分口径</h3>
-              <code class="font-mono text-[11px] tracking-tight text-ink-muted">{policy.formula}</code>
-            </div>
-
-            <ul class="mt-5 space-y-3 sm:space-y-2.5">
-              {policy.weights.map((w, i) => (
-                <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)_3rem]">
-                  <span class="order-1 flex items-center gap-2 text-xs text-ink-secondary">
-                    <span class:list={["h-1.5 w-1.5 shrink-0 rounded-full", weightDots[i] ?? "bg-primary"]} />
-                    {w.label}
-                  </span>
-                  <span class="order-3 col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-2 sm:order-2 sm:col-span-1">
-                    <span
-                      class:list={["block h-full rounded-full", weightBars[i] ?? "bg-primary/60"]}
-                      style={`width: ${w.weight * 100}%`}
-                    />
-                  </span>
-                  <span class="order-2 text-right font-mono text-[11px] tabular-nums text-ink-muted sm:order-3">
-                    {Math.round(w.weight * 100)}%
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            <div class="mt-5 border-t border-border pt-4">
-              <div class="text-[11px] text-ink-muted">分档</div>
-              <div class="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
-                {policy.grades.map((g) => (
-                  <div class:list={["flex items-baseline gap-2 px-3 py-3", gradeTone[g.grade] ?? gradeTone.C]}>
-                    <span class="text-lg font-bold leading-none">{g.grade}</span>
-                    <span class="font-mono text-[11px] leading-none opacity-75">{g.range}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-border bg-surface p-5 sm:p-6">
-            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 class="text-sm font-semibold text-ink">构建期硬闸门</h3>
-              <span class="text-[11px] text-ink-muted">机器只取数、校验、渲染；任一条不通过即中断构建</span>
-            </div>
-            <div class="mt-4 grid gap-y-2 sm:grid-cols-2 sm:gap-x-0 sm:divide-x sm:divide-border">
-              {[policy.gates.slice(0, Math.ceil(policy.gates.length / 2)), policy.gates.slice(Math.ceil(policy.gates.length / 2))].map(
-                (col, ci) => (
-                  <ul class:list={["space-y-2", ci === 0 ? "sm:pr-6" : "sm:pl-6"]}>
-                    {col.map((g) => (
-                      <li class="flex gap-2 text-xs leading-6 text-ink-secondary">
-                        <span class="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-amber-500" />
-                        <span>{g}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ),
-              )}
-            </div>
-          </div>
-
-          <p class="text-[11px] leading-6 text-ink-muted">
-            所有分数是基于公开信号的相对排序，不是成功率预测；榜单只做方向判断与路径拆解，不构成投资、法律或商业承诺。证据数值来自各榜单采集快照，可能滞后于真实世界。
-            {policy.policyDoc && <span class="ml-1">完整原则见仓库 {policy.policyDoc}。</span>}
-          </p>
-        </div>
-      </div>
-    </section>
+    <OpportunityPolicy policy={policy} />
 
     <section class="mt-16">
       <div class="flex flex-wrap items-end justify-between gap-3">

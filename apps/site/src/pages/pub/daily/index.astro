@@ -172,37 +172,7 @@ const description = latest
 </Base>
 
 <script>
-  /**
-   * 锁页上的「登录态」：静态产物不认人，所以先渲染一个都不显示，再由 /api/me 二选一。
-   *
-   * 为什么默认藏起来而不是默认露出再去改：已经登录的人看到「已有账号？去登录」会以为
-   * 登录没生效 —— 藏起来再露，最坏情况是少一个次要入口，不会说错话。
-   * 请求失败（网络问题、接口挂了）就两个都不显示，保持沉默，不猜。
-   *
-   * 与 nav-auth 同一套做法，区别只在 nav 是「登录 → 头像」，这里是「登录 → 换个账号」。
-   */
-  interface SessionUser {
-    id: string;
-    email: string;
-  }
-
-  const loginLink = document.querySelector("[data-lock-login]");
-  const note = document.querySelector("[data-lock-note]");
-  const who = document.querySelector("[data-lock-user]");
-
-  fetch("/api/me", { headers: { accept: "application/json" }, credentials: "same-origin" })
-    .then((res) => (res.ok ? (res.json() as Promise<{ user: SessionUser | null }>) : null))
-    .then((data) => {
-      if (!data) return;
-      if (!data.user) {
-        loginLink?.removeAttribute("hidden");
-        return;
-      }
-      // 能走到锁页就说明这个账号没有会员权益（有的话 Worker 不会给锁页）
-      if (who) who.textContent = data.user.email;
-      note?.removeAttribute("hidden");
-    })
-    .catch(() => {
-      /* 同前：拿不到登录态就保持沉默 */
-    });
+  // 登录态：未登录露「去登录」，已登录露「当前账号 + 换个账号」；见 scripts/lock-cta.ts
+  import { initLockCta } from "../../../scripts/lock-cta";
+  initLockCta();
 </script>

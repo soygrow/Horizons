@@ -6,8 +6,9 @@
  *   2. /pub/*            一律 404：公开版只作为「返回给 /tools 的内容」存在，
  *                        不能自己成为可访问 URL，否则等于多出一份可索引的重复站
  *   3. /data/*           白名单之外一律非会员 403（全量 JSON 是最大的一个洞）
- *   4. /opportunity /daily  整类会员内容，非会员给锁页（daily 用的是保留
- *                        日报语境的专用锁页，其余走通用锁页）
+ *   4. /opportunity /daily  整类会员内容，非会员给锁页。这两类各有一份保留
+ *                        自身语境的专用锁页（pub/daily、pub/opportunity），
+ *                        其余会员内容走通用锁页 membership
  *   5. 五张榜单           非会员拿 /pub 里的精选版，会员拿全量版
  *   6. /screenshots/*    R2 截图
  *   7. 其余              静态资产
@@ -71,6 +72,19 @@ const LOCK_PAGE = "/membership";
  * 产物在 pages/pub/daily，与公开版榜单同目录：只能由本 Worker 取用，直连 404。
  */
 const DAILY_LOCK_PAGE = "/pub/daily";
+/**
+ * 机会榜专用的锁页。
+ *
+ * 通用锁页是三档价格的墙，机会榜的读者落地时想的却是「这周有什么能做的」。
+ * 这份锁页保留同一份页头与同一份收录原则，只把正文那 5 条换成订阅提醒 ——
+ * 头尾和会员看到的一致，人不会觉得自己被踢出了这个频道。
+ *
+ * 顺带解决一个死链：会员版的「历史机会归档」指向 /opportunity/archive，
+ * 而 archive 也被锁，点过去仍返回锁页（URL 变了内容没变）。锁页里那个入口只写「会员可见」。
+ *
+ * 产物在 pages/pub/opportunity，与公开版榜单同目录：只能由本 Worker 取用，直连 404。
+ */
+const OPPORTUNITY_LOCK_PAGE = "/pub/opportunity";
 /** 一期详情的路径形态，探测时用它从 URL 里取出期号 */
 const DIGEST_DAY_RE = /^\/daily\/(\d{4}-\d{2}-\d{2})$/;
 
@@ -206,8 +220,14 @@ function forbidden(path?: string, reason?: string): Response {
  * 只给探测请求、只泄漏一个时间戳，正文一个字都不外露。
  */
 async function lockResponse(url: URL, env: Env): Promise<Response> {
-  // /daily 用日报自己的锁页（保留情报语境），其余会员内容仍走通用锁页
-  const page = under(normalizePath(url.pathname), "/daily") ? DAILY_LOCK_PAGE : LOCK_PAGE;
+  // 被锁的品类各有自己的锁页：日报保留情报语境、机会榜保留榜单语境，
+  // 其余会员内容仍走通用锁页
+  const path = normalizePath(url.pathname);
+  const page = under(path, "/daily")
+    ? DAILY_LOCK_PAGE
+    : under(path, "/opportunity")
+      ? OPPORTUNITY_LOCK_PAGE
+      : LOCK_PAGE;
   const res = await fetchAsset(page, url, env);
   if (!res || res.status !== 200) {
     // 锁页缺失时宁可 403，也不能退化成「放行」或「404 掉整站」
@@ -216,7 +236,7 @@ async function lockResponse(url: URL, env: Env): Promise<Response> {
   const locked = withCache(res, "no-store", "noindex, nofollow");
 
   if (!url.searchParams.has("probe")) return locked;
-  const day = DIGEST_DAY_RE.exec(normalizePath(url.pathname))?.[1];
+  const day = DIGEST_DAY_RE.exec(path)?.[1];
   if (!day) return locked;
   const rev = await digestRev(`/daily/${day}`, url, env);
   if (!rev) return locked;

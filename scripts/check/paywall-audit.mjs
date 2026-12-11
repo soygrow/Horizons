@@ -290,14 +290,35 @@ function main() {
     }
   }
 
-  // 10b. 机会榜没有公开版；每日情报有一份 —— 但那是锁页，不是公开版。
+  // 10b. 两张专用锁页：pub/daily 与 pub/opportunity。
   //
-  //      日报的锁页保留顶部（同一个 DailyHero）+ 六栏说明，正文换成订阅提醒，
-  //      所以它落在 pub/daily（同样只能由 Worker 取用、直连 404），
-  //      而 /opportunity 仍然只有一张通用锁页。两者的判定必须分开：
-  //      「pub/<x> 存在」在 daily 是预期，在 opportunity 是要拦的漏内容。
-  if (exists(path.join(CLIENT, "pub", "opportunity"))) {
-    fail("pub/opportunity 不应存在：机会榜是整类会员内容，没有公开版");
+  //      它们不是公开版（公开版给的是精选条目，见第 1 段），而是「同一份页头 + 订阅提醒」
+  //      的锁页产物：只由 Worker 取用、直连 404、不进 sitemap、不索引。
+  //      「pub/<x> 存在」对五张榜意味着漏内容，对这两类意味着门禁没把人踢出语境 ——
+  //      判定必须分开写，不能一句话概括。
+  const oppLock = path.join(CLIENT, "pub", "opportunity", "index.html");
+  if (!exists(oppLock)) {
+    fail("缺少 pub/opportunity/index.html：非会员访问 /opportunity 会退化成通用墙或 403");
+  } else {
+    const html = read(oppLock);
+    if (html.includes("/data/")) fail("pub/opportunity 引用了 /data/ 资源");
+    // 正文泄漏最直接的特征：指向机会详情页的链接，锁页里一个都不该有
+    if (/\/opportunity\/[a-z0-9]/i.test(html)) {
+      fail("pub/opportunity 出现了机会详情链接：本期条目漏到锁页了");
+    }
+    // 归档页同样被锁，做成按钮就是一个「点了没反应」的死链
+    if (html.includes('href="/opportunity/archive"')) {
+      fail("pub/opportunity 把 /opportunity/archive 做成了链接：点过去还是同一张锁页");
+    }
+    if (!html.includes("历史机会归档")) fail("pub/opportunity 缺少归档入口的位置说明");
+    if (!html.includes("收录原则")) fail("pub/opportunity 缺少收录原则：锁页只剩一句「买吧」");
+    if (/<(input|select|form)\b/i.test(html)) fail("pub/opportunity 出现真实表单控件");
+    if (!/data-lock-login[^>]*\bhidden\b/.test(html)) {
+      fail("pub/opportunity 的登录入口没有默认隐藏：已登录读者会被问「已有账号？」");
+    }
+    if (!/data-lock-note[^>]*\bhidden\b/.test(html)) {
+      fail("pub/opportunity 的登录态提示没有默认隐藏：未登录读者会被按上一个账号");
+    }
   }
 
   const dailyLock = path.join(CLIENT, "pub", "daily", "index.html");
