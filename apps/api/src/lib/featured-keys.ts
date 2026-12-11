@@ -46,11 +46,16 @@ export async function featuredKeys(
   let keys: Partial<Record<FeaturedBoard, Set<string>>> = {};
 
   try {
+    /*
+     * 列名是 `val`，不是 `value`。写错的代价是静默的：查询抛错 → catch 返回 null
+     * → 门禁把「名单不存在」当成「一条都没放行」，于是公开版列表里明明公开的
+     * 收入信号，在工具详情页卡片上全变成「会员内容」，后台怎么配精选都不生效。
+     */
     const row = await db
-      .prepare("SELECT value FROM app_config WHERE key = ?")
+      .prepare("SELECT val FROM app_config WHERE key = ?")
       .bind(FEATURED_CONFIG_KEY)
-      .first<{ value: string }>();
-    const cfg = normalizeFeaturedConfig(row?.value ? JSON.parse(row.value) : null);
+      .first<{ val: string }>();
+    const cfg = normalizeFeaturedConfig(row?.val ? JSON.parse(row.val) : null);
     for (const [key, rule] of Object.entries(cfg.boards)) {
       if (!rule.items.length) continue;
       keys[key as FeaturedBoard] = new Set(rule.items);
