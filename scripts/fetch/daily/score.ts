@@ -35,6 +35,45 @@ const BIG_ORGS = [
  * 只收确定的实体名。一条只说「多模态推理很重要」的文章不该和
  * 「Gemini 3 开放 API」拿同样的相关性分。
  */
+/**
+ * 「哪家公司的新闻」识别表，只用于头条的公司级席位上限。
+ *
+ * 12-11 实测：一条头条是 AWS 官方博客、第二条也是 AWS 官方博客、第三条还是
+ * 亚马逊（Ars 报道 2027 年移动 AI 设备）—— 三条讲的事互不重复，但读者看到的是
+ * 「亚马逊刷屏」。原有的上限只看 feed 与域名：前两条同源被卡在 2 条，
+ * 第三条换了媒体出口就漏过去了。
+ *
+ * 顺序即优先级：一条标题同时提到两家时，按先出现的条目归属，
+ * 宁可少算一家，也不要把「微软与亚马逊合作」算成两条冲突的计数。
+ */
+const COMPANY_PATTERNS: Array<[string, RegExp]> = [
+  ["Amazon", /\bamazon\b|\baws\b|\bbedrock\b|\bsagemaker\b|亚马逊/i],
+  ["Google", /\bgoogle\b|\balphabet\b|\bgemini\b|\bdeepmind\b|谷歌/i],
+  ["Microsoft", /\bmicrosoft\b|\bazure\b|\bcopilot\b|微软/i],
+  ["Meta", /\bmeta\b|\bfacebook\b|\bllama\b/i],
+  ["OpenAI", /\bopenai\b|\bchatgpt\b|\bgpt\b|gpt-\d/i],
+  ["Anthropic", /\banthropic\b|\bclaude\b/i],
+  ["DeepSeek", /\bdeepseek\b|深度求索/i],
+  ["Nvidia", /\bnvidia\b|英伟达/i],
+  ["Apple", /\bapple\b|苹果/i],
+  ["xAI", /\bxai\b|\bgrok\b/i],
+  ["Alibaba", /\balibaba\b|\bqwen\b|阿里|通义|千问/i],
+  ["ByteDance", /\bbytedance\b|\btiktok\b|字节|豆包/i],
+  ["Tencent", /\btencent\b|腾讯/i],
+  ["Baidu", /\bbaidu\b|百度|文心/i],
+  ["Huawei", /\bhuawei\b|华为/i],
+  ["Xiaomi", /\bxiaomi\b|小米/i],
+  ["Mistral", /\bmistral\b/i],
+  ["Perplexity", /\bperplexity\b/i],
+  ["Tesla", /\btesla\b|特斯拉/i],
+  ["Samsung", /\bsamsung\b|三星/i],
+];
+
+function companyOf(title: string): string {
+  for (const [name, re] of COMPANY_PATTERNS) if (re.test(title)) return name;
+  return "";
+}
+
 const ENTITY_HINTS = [
   "claude", "gemini", "gemma", "llama", "qwen", "deepseek", "kimi", "glm",
   "grok", "sora", "veo", "whisper", "flux", "midjourney", "copilot", "cursor",
@@ -710,6 +749,8 @@ export function allocate(scored: Scored[]): Allocation {
    * 上限只管头条：工具榜、行动榜本来就该被同源占满（一个仓库方发多条很正常）。
    */
   const MAX_PER_ORIGIN_HEADLINE = 2;
+  /** 同一家公司在头条最多占几席（详见 takeHeadline 里的说明） */
+  const MAX_PER_COMPANY_HEADLINE = 2;
 
   function originOf(s: Scored): string {
     const feed = s.ev.items[0].raw.feed;
@@ -859,11 +900,22 @@ export function allocate(scored: Scored[]): Allocation {
       return "";
     }
   };
+  /**
+   * 公司级席位上限：同一家公司在头条里最多占 2 席。
+   *
+   * feed 与域名两道闸只看「出口」，改换出口就漏过去了 —— 12-11 头条里两条来自
+   * AWS 官方博客（AgentCore 可观测性、SageMaker 编目集成），第三条是 Ars 报的
+   * 亚马逊 2027 移动 AI 设备，三件事互不重复，但头十条里三成是同一家公司，
+   * 读者第一眼就是「亚马逊刷屏」。补位时放宽到 3，与同源上限同一节奏。
+   */
+  const headlineCompany = new Map<string, number>();
+  const companySkips = new Map<string, number>();
   const takeHeadline = (
     n: number,
     pick: (s: Scored) => boolean,
     perOrigin = MAX_PER_ORIGIN_HEADLINE,
     maxDomain = 2,
+    maxCompany = MAX_PER_COMPANY_HEADLINE,
   ): Scored[] => {
     const out: Scored[] = [];
     for (const s of headlinePool) {
@@ -884,8 +936,16 @@ export function allocate(scored: Scored[]): Allocation {
       const host = hostOf(s.ev.items[0].url);
       const hostCount = host ? (headlineDomain.get(host) ?? 0) : 0;
       if (host && hostCount >= maxDomain) continue;
+      // 公司闸放在最后：先让分高、来源合规的条目排上，再看同一家是否已占满
+      const company = companyOf(s.ev.items[0].title);
+      const companyCount = company ? (headlineCompany.get(company) ?? 0) : 0;
+      if (company && companyCount >= maxCompany) {
+        companySkips.set(company, (companySkips.get(company) ?? 0) + 1);
+        continue;
+      }
       headlineOrigin.set(origin, count + 1);
       if (host) headlineDomain.set(host, hostCount + 1);
+      if (company) headlineCompany.set(company, companyCount + 1);
       used.add(s.ev.id);
       out.push(s);
     }
@@ -924,6 +984,8 @@ export function allocate(scored: Scored[]): Allocation {
     allowCommunity?: boolean;
     /** 同一域名在头条最多占几席（正常 2；源少时逐级放开） */
     maxDomain?: number;
+    /** 同一家公司在头条最多占几席（正常 2；补位时放到 3） */
+    maxCompany?: number;
   }
   // 正常阶梯：分数从高到低，同源上限从小放到 3，最后才放弃「点名实体 / 不是教程」
   const headlineRounds: Round[] = [
@@ -940,11 +1002,15 @@ export function allocate(scored: Scored[]): Allocation {
    * 席位是硬指标，这里明确接受质量让步：允许单一来源的权威媒体，
    * 再把分数底线从 40 放到 30。rumor 依然不进 —— 那是「查不到出处」，
    * 与「不够重要」不是一回事。
+   *
+   * 公司席位不跟着放大：兜底阶段同源能放到 4-6，是因为「把 10 席填满」比
+   * 「别总是同一家媒体」更要紧；但一家公司占三席以上，读者不会觉得是媒体多，
+   * 只觉得是这家公司在刷屏。只有最后的社区兜底（源最少的日子）才放到 3。
    */
   const fallbackRounds: Round[] = [
-    { min: 40, perOrigin: 4, strict: false, allowReported: true, maxDomain: 3 },
-    { min: 30, perOrigin: 6, strict: false, allowReported: true, maxDomain: 4 },
-    { min: 30, perOrigin: 6, strict: false, allowReported: true, allowCommunity: true, maxDomain: 6 },
+    { min: 40, perOrigin: 4, strict: false, allowReported: true, maxDomain: 3, maxCompany: MAX_PER_COMPANY_HEADLINE },
+    { min: 30, perOrigin: 6, strict: false, allowReported: true, maxDomain: 4, maxCompany: MAX_PER_COMPANY_HEADLINE },
+    { min: 30, perOrigin: 6, strict: false, allowReported: true, allowCommunity: true, maxDomain: 6, maxCompany: 3 },
   ];
 
   // 头条超取 4 条：终审去重（dedupe-final.ts）会删掉同事件的重复项，
@@ -1007,6 +1073,7 @@ export function allocate(scored: Scored[]): Allocation {
             (!round.strict || (!isSoft(s) && hasEntity(s))),
           round.perOrigin,
           round.maxDomain ?? MAX_PER_ORIGIN_HEADLINE,
+          round.maxCompany ?? MAX_PER_COMPANY_HEADLINE,
         ),
       );
     }
@@ -1046,6 +1113,15 @@ export function allocate(scored: Scored[]): Allocation {
 
   // 正常阶梯 + 高热度传闻仍不满 10 条：降标准补满（末两席）
   runRounds(fallbackRounds);
+
+  if (companySkips.size > 0) {
+    const detail = [...companySkips].map(([c, n]) => `${c} ${n} 条`).join("、");
+    console.log(`[allocate] 公司席位闸（每司 ≤${MAX_PER_COMPANY_HEADLINE}）：挡下 ${detail}`);
+  }
+  const dense = [...headlineCompany].filter(([, n]) => n >= 2);
+  if (dense.length > 0) {
+    console.log(`[allocate] 头条里不止一条的公司：${dense.map(([c, n]) => `${c} ${n} 条`).join("、")}`);
+  }
 
   const rest = eligible;
 

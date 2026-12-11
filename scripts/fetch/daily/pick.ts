@@ -218,6 +218,8 @@ async function recentDomains(): Promise<Set<string>> {
 }
 
 interface PickCopy {
+  /** 卡片标题用的钩子：一句话说清它替谁干掉了哪件麻烦事 */
+  hook: string;
   angle: string;
   traffic: string;
   copyable: string;
@@ -225,8 +227,10 @@ interface PickCopy {
 
 function fallbackCopy(t: ToolRow): PickCopy {
   const v = visitsOf(t);
+  const cat = (t.cats ?? [])[0] ?? "通用";
   return {
-    angle: `${t.name} 切的是「${(t.cats ?? [])[0] ?? "通用"}」这个具体场景，没有做全平台，只把一件事做到能直接出结果。`,
+    hook: `${cat} 里只做一件事的单点工具`,
+    angle: `${t.name} 切的是「${cat}」这个具体场景，没有做全平台，只把一件事做到能直接出结果。`,
     traffic: `月访问 ${fmtVisits(v)}，环比 ${momOf(t) > 0 ? "+" : ""}${momOf(t).toFixed(0)}%${t.pricing ? "，有公开定价页" : ""}。`,
     copyable: `先找一个你每天都在重复的小动作，把它做成一个能独立收钱的单点工具，定价页第一天就挂上去。`,
   };
@@ -247,18 +251,21 @@ async function copyOf(t: ToolRow): Promise<PickCopy> {
     const out = await chatJSON<PickCopy>(
       [
         "你是独立开发者视角的产品分析师。读者是一人公司/小团队，想照着做一个能收钱的小工具。",
-        "根据给定的工具站数据，输出三段中文分析，每段 40–70 字，不要套话，不要编造数据（只能引用输入里的数字）：",
-        '1. "angle"：它切的场景与做法，说清「只做一件事」具体是哪件事；',
-        '2. "traffic"：流量与增长说明了什么（规模、是否还在长、定价痕迹）；',
-        '3. "copyable"：读者一个人一周内能照着做的第一步，要具体到做什么。',
-        '只输出 JSON：{"angle":"...","traffic":"...","copyable":"..."}',
+        "根据给定的工具站数据，输出四段中文，不要套话，不要编造数据（只能引用输入里的数字）：",
+        '0. "hook"：卡片标题用的一句话钩子，20 字以内，写清「谁在什么场景下用它、省掉了哪件麻烦事」；' +
+          "要具体、可想象（「把国会交易数据包成一行 API」好过「强大的数据服务」），不要形容词堆砌，不要出现产品名；",
+        '1. "angle"：它切的场景与做法，说清「只做一件事」具体是哪件事（40–70 字）；',
+        '2. "traffic"：流量与增长说明了什么（规模、是否还在长、定价痕迹）（40–70 字）；',
+        '3. "copyable"：读者一个人一周内能照着做的第一步，要具体到做什么（40–70 字）。',
+        '只输出 JSON：{"hook":"...","angle":"...","traffic":"...","copyable":"..."}',
       ].join("\n"),
       JSON.stringify(payload),
-      900,
+      1000,
       0.5,
     );
     const ok = (s: unknown) => typeof s === "string" && s.trim().length > 10;
-    if (!ok(out.angle) || !ok(out.traffic) || !ok(out.copyable)) return fallbackCopy(t);
+    const okHook = (s: unknown) => typeof s === "string" && s.trim().length >= 6;
+    if (!okHook(out.hook) || !ok(out.angle) || !ok(out.traffic) || !ok(out.copyable)) return fallbackCopy(t);
     return out;
   } catch {
     return fallbackCopy(t);
@@ -315,7 +322,8 @@ export async function buildPick(): Promise<PickResult> {
   const mom = momOf(best);
   const launched = fmtLaunched(best.launchedAt);
 
-  const keyData = [`月访问 ${fmtVisits(v)}`, `环比 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%`];
+  const momText = mom === 0 ? "环比持平" : `环比 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%`;
+  const keyData = [`月访问 ${fmtVisits(v)}`, momText];
   if (best.pricing) keyData.push(`定价：${best.pricing}`);
   if (launched) keyData.push(`上线：${launched}`);
   if ((best.cats ?? []).length > 0) keyData.push(`品类：${(best.cats ?? []).slice(0, 2).join(" / ")}`);
@@ -323,9 +331,12 @@ export async function buildPick(): Promise<PickResult> {
   /**
    * 卡片标题是一行，超过 30 字在窄屏会折成三行。
    *
-   * 简介常以产品名开头（「OpenBot 是一个本地桌面多智能体编排工具…」），直接拼会
-   * 变成「OpenBot：OpenBot 是一个…」；这里先摘掉开头的产品名，再把月流量补进标题 ——
-   * 这一栏选的是「有人真的在用、且还在涨」的成品站，访问量是它唯一的硬指标。
+   * 标题只用「钩子」：读者在列表里滑过时，决定点不点的是「这东西替我解决了什么」，
+   * 不是「月访问 2.5 万」—— 数据放卡片上的指标条（月访问 / 环比增速）与正文里，
+   * 塞进标题只会把钩子挤掉（12-11 的标题就只剩「金融另类数据 API」这种品类名）。
+   *
+   * 钩子优先用模型写的 copy.hook；拿不到就退回简介第一句（先摘掉开头的产品名，
+   * 否则会变成「OpenBot：OpenBot 是一个…」）。
    */
   const blurb = (best.desc ?? copy.angle)
     .replace(/^[（(]?[\u4e00-\u9fa5A-Za-z0-9 .-]{0,20}[）)]?\s*是一个?/, "是")
@@ -335,10 +346,10 @@ export async function buildPick(): Promise<PickResult> {
     .split(/[，,。；;]/)[0]!
     .replace(/^是(?:一个|一款|个)?/, "")
     .trim();
-  const traffic = `月访问 ${fmtVisits(v)}`;
-  const headline = blurb
-    ? `${best.name}：${blurb.slice(0, 24)}（${traffic}）`
-    : `${best.name}：${traffic}，环比 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%`;
+  const hook = (copy.hook || blurb).replace(/[。；;，,、\s]+$/, "").trim();
+  const headline = hook
+    ? `${best.name}：${hook.slice(0, 26)}`
+    : `${best.name}：月访问 ${fmtVisits(v)}，${momText}`;
 
   const item: DigestItem = {
     id: `pick:${best.domain}`,
@@ -348,7 +359,7 @@ export async function buildPick(): Promise<PickResult> {
     headline,
     title: `${best.name} — ${best.domain}`,
     detail: {
-      background: `${best.name}（${best.domain}）${launched ? `${launched}上线，` : ""}目前月访问 ${fmtVisits(v)}，环比 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%。`,
+      background: `${best.name}（${best.domain}）${launched ? `${launched}上线，` : ""}目前月访问 ${fmtVisits(v)}，${momText}。`,
       coreEvent: best.desc ?? copy.angle,
       keyChange: copy.angle,
       keyData,
@@ -357,7 +368,7 @@ export async function buildPick(): Promise<PickResult> {
     why: {
       coreValue: copy.angle,
       industryImpact: copy.traffic,
-      trend: `月访问 ${fmtVisits(v)}、环比 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%，${
+      trend: `月访问 ${fmtVisits(v)}、${momText}，${
         mom > 20 ? "还在爬坡，说明需求没被满足" : "已经进入平稳期，靠复购而不是拉新"
       }。`,
       opportunity: copy.copyable,

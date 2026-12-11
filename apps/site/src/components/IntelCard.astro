@@ -35,9 +35,19 @@ const actionMode = moduleKey === "action";
 /** 今日推荐：不是新闻，是一份「别人怎么做成的」样本，用蓝色区分开 */
 const pickMode = moduleKey === "pick";
 const pickVisits = pickMode ? Number((item.signals as Record<string, number> | undefined)?.visits ?? 0) : 0;
-const pickBadge =
-  pickVisits > 0 ? `月访问 ${pickVisits >= 10000 ? `${(pickVisits / 10000).toFixed(1)} 万` : `${Math.round(pickVisits / 1000)} 千`}` : "";
-const signals = signalText(item);
+const pickMom = pickMode ? Number((item.signals as Record<string, number> | undefined)?.mom ?? NaN) : NaN;
+/**
+ * 徽标只放「环比增速」：月访问已经在右边的指标条里出现过一次，
+ * 两处重复写同一组数字，等于浪费了卡片上最抢眼的位置 ——
+ * 这一栏真正想让读者感知的是「它还在涨」。
+ */
+const pickBadge = Number.isFinite(pickMom) && pickMom !== 0
+  ? `环比 ${pickMom > 0 ? "+" : ""}${Math.round(pickMom)}%`
+  : pickVisits > 0
+    ? `月访问 ${pickVisits >= 10000 ? `${(pickVisits / 10000).toFixed(1)} 万` : `${Math.round(pickVisits / 1000)} 千`}`
+    : "";
+/** 今日推荐的环比已经上移到徽标，指标条里不再重复一遍 */
+const signals = signalText(item).filter((s) => !(pickMode && s.startsWith("环比")));
 /** 卡片默认态的一行摘要：优先「核心事件」，退而取「核心价值 / 机会 / 背景」 */
 const teaser = detail.coreEvent || why.coreValue || why.opportunity || detail.background || "";
 
