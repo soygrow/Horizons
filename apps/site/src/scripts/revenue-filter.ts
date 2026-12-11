@@ -112,6 +112,17 @@ export function initRevenueFilter(): void {
   const pager = document.getElementById("list-pager");
   if (!rowsBox || !meta || !pager) return;
 
+  /*
+   * 静态页（RevenueListStatic）：两榜的行在构建期就渲染好了，筛选与切榜全在
+   * DOM 里做，一个请求都不发。
+   *
+   * 之前这里是指向 /data/revenue.json 的：那个文件属于会员门禁，匿名 403，
+   * 会员要下几 MB；而点「增长榜」要等这一趟请求回来才有任何视觉变化，
+   * 看起来就是「点了没反应」。现在切榜只是显隐两个容器。
+   */
+  const growthBox = document.getElementById("list-rows-growth");
+  const staticMode = rowsBox.hasAttribute("data-static-rows");
+
   const pageSize = Number(pager.dataset.pageSize || 20);
   /* 分页页是 /revenue/page/N，一旦改条件就该回到不带页码的规范地址，
      否则会出现 /revenue/page/2?q=xx 这种「路径说第 2 页、内容却是第 1 页」 */
@@ -178,6 +189,12 @@ export function initRevenueFilter(): void {
   async function render(): Promise<void> {
     const p = new URLSearchParams(location.search);
     const s = readState(p);
+
+    if (staticMode) {
+      renderStatic(s);
+      return;
+    }
+
     const data = await load();
 
     const source = s.board === "growth" ? data.growth : data.scale;
@@ -194,6 +211,68 @@ export function initRevenueFilter(): void {
     if (empty) empty.classList.toggle("hidden", slice.length > 0);
     meta.textContent = `共 ${filtered.length} 项 · 第 ${page}/${total} 页`;
     pager.innerHTML = pagerHtml(page, total);
+  }
+
+  /**
+   * 静态页的本地判定：值来自构建期挂在行上的 data-*（见 lib/row-html.ts），
+   * 语义与 matchRow 一一对应 —— 两处口径必须一致，否则同一组条件在
+   * 「首屏静态行」和「客户端重渲染」下会筛出不同的结果。
+   */
+  function rowMatches(el: HTMLElement, s: State): boolean {
+    const d = el.dataset;
+    if (s.q && !(d.q || "").includes(s.q.toLowerCase())) return false;
+    if (s.cat && !(d.cat || "").split("|").includes(s.cat)) return false;
+    if (s.tier && d.tier !== s.tier) return false;
+
+    if (s.models) {
+      const keys = (d.model || "").split("|").filter(Boolean);
+      if (s.models === "none") {
+        if (keys.length > 0) return false;
+      } else if (!keys.includes(s.models)) return false;
+    }
+
+    if (s.pay) {
+      if (s.pay === "self-serve" || s.pay === "contact") {
+        const want = s.pay === "self-serve" ? "self-serve" : "sales-led";
+        if (d.checkout !== want) return false;
+      } else if (!(d.pay || "").split("|").includes(s.pay)) return false;
+    }
+
+    if (s.visits) {
+      const v = Number(d.visits || "");
+      if (!Number.isFinite(v) || v < Number(s.visits)) return false;
+    }
+
+    return true;
+  }
+
+  /** 每行有桌面/移动两段（href 相同），按 href 去重才不会把 20 项数成 40 项 */
+  function countVisible(box: HTMLElement): number {
+    const seen = new Set<string>();
+    for (const el of box.querySelectorAll<HTMLAnchorElement>(".revenue-row:not(.hidden)")) {
+      seen.add(el.getAttribute("href") || "");
+    }
+    return seen.size;
+  }
+
+  function renderStatic(s: State): void {
+    paintHeads(s.board);
+    paintControls(s);
+
+    const box = s.board === "growth" ? growthBox : rowsBox;
+    rowsBox.hidden = s.board !== "scale";
+    if (growthBox) growthBox.hidden = s.board !== "growth";
+    if (!box) return;
+
+    for (const el of box.querySelectorAll<HTMLElement>(".revenue-row")) {
+      el.classList.toggle("hidden", !rowMatches(el, s));
+    }
+
+    const shown = countVisible(box);
+    if (empty) empty.classList.toggle("hidden", shown > 0);
+    /* 只有当前页这一批行，翻页是另一张静态页；这里的分页器留着只会误导 */
+    meta.textContent = `共 ${shown} 项`;
+    pager.innerHTML = "";
   }
 
   /** 改条件时回第一页；改页码时保留条件 */
@@ -253,6 +332,15 @@ export function initRevenueFilter(): void {
   const dirty =
     FILTER_KEYS.some((k) => params.get(k)) ||
     (Number(params.get("page") || 1) > 1);
+
+  /*
+   * 静态页无论带不带参数都跑一次：分页器要按本页样本收掉，
+   * `?board=growth` 这类分享链接也要在首屏就生效。
+   */
+  if (staticMode) {
+    renderStatic(readState(params));
+    return;
+  }
 
   /* 默认状态（无参数、规模榜第 1 页）首屏已经是正确内容，不再拉数据重渲染 */
   if (dirty) void render();

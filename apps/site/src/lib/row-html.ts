@@ -659,8 +659,22 @@ export function revenueRowHtml(
         `<span class="${CELL_NUM}">${r.scaleRank ?? "—"}</span>` +
         `<div class="flex min-w-0 justify-start">${payBadgeHtml(r.pay, r.checkout)}</div>`;
 
+  /*
+   * 判定用的原始值挂在行上：静态页只有一页数据，筛选在 DOM 里做，
+   * 不再为了一次切榜/筛选去下载几 MB 的全量 JSON。
+   * 桌面、移动两段各挂一份，条件相同，隐藏时一起消失。
+   */
+  const filterAttrs =
+    ` data-q="${esc(`${r.name} ${r.domain} ${r.desc}`.toLowerCase())}"` +
+    ` data-cat="${esc(r.cats.join("|"))}"` +
+    ` data-tier="${esc(r.tier)}"` +
+    ` data-model="${esc(r.modelKeys.join("|"))}"` +
+    ` data-pay="${esc(r.pay.join("|"))}"` +
+    ` data-checkout="${esc(r.checkout)}"` +
+    ` data-visits="${r.visits ?? ""}"`;
+
   const desktop =
-    `<a href="${href}" class="revenue-row ${TABLE_ROW_DESKTOP} ${grid}">` +
+    `<a href="${href}" class="revenue-row ${TABLE_ROW_DESKTOP} ${grid}"${filterAttrs}>` +
     `<span class="${RANK}">${r.rank}</span>` +
     `<div class="flex min-w-0 items-center gap-2.5">${iconHtml(r.domain, r.name)}` +
     `<div class="min-w-0">` +
@@ -674,7 +688,7 @@ export function revenueRowHtml(
     `</a>`;
 
   const mobile =
-    `<a href="${href}" class="revenue-row ${TABLE_ROW_MOBILE}">` +
+    `<a href="${href}" class="revenue-row ${TABLE_ROW_MOBILE}"${filterAttrs}>` +
     `<span class="w-6 shrink-0 text-left text-xs font-semibold tabular-nums text-ink-muted">${r.rank}</span>` +
     iconHtml(r.domain, r.name) +
     `<div class="min-w-0 flex-1">` +

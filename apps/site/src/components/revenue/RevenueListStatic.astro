@@ -38,6 +38,9 @@ const { scale, growth, filters } = index;
 /* 构建期按路由切页：URL 上的 ?page= 只在客户端接管后才生效，
    和工具榜一样——每一页必须是不执行 JS 也能看的那一页。 */
 const first: RevenueRow[] = scale.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+/* 增长榜同一页的行也在这里渲染好：切榜是纯 DOM 显隐，不再去拉 /data/revenue.json
+   （那个文件是非会员门禁的一部分，匿名 403；会员也要下载几 MB 才有反应） */
+const growthFirst: RevenueRow[] = growth.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 const totalPages = Math.max(1, Math.ceil(scale.length / PAGE_SIZE));
 
 const CAT_ALL = "";
@@ -220,8 +223,12 @@ const sel =
             <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>收款渠道</span>
           </div>
 
-          <div id="list-rows">
+          {/* 两榜的行都在构建期渲染好，data-static-rows 告诉脚本「本地过滤，别发请求」 */}
+          <div id="list-rows" data-rows="scale" data-static-rows>
             {first.map((r) => <Fragment set:html={r.h} />)}
+          </div>
+          <div id="list-rows-growth" data-rows="growth" data-static-rows hidden>
+            {growthFirst.map((r) => <Fragment set:html={r.h} />)}
           </div>
 
           <div id="list-empty" class:list={["hidden", TABLE_EMPTY]}>
