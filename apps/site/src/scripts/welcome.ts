@@ -22,10 +22,10 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** 结果页与文案同为中文，日期也写成中文，避免 2027-01-11 这种工程格式 */
 function formatDay(ms: number): string {
   const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
 }
 
 function render(state: State, proUntil?: number | null) {
@@ -33,11 +33,16 @@ function render(state: State, proUntil?: number | null) {
     panel.hidden = panel.dataset.panel !== state;
   }
 
+  // 页面的 20 秒兜底提示靠 data-state 判断「还停在 loading」，
+  // 之前这里没回写，导致已成功的页面也会在 20 秒后挂上「比预期慢」的提示
+  const root = document.querySelector<HTMLElement>("[data-welcome]");
+  if (root) root.dataset.state = state;
+
+  // 缺日期时保留占位而不是把这一行藏起来：结果页把「方案 / 有效期」并排展示，
+  // 藏掉半行会留下孤零零的「有效期至」标签
   const until = document.querySelector<HTMLElement>("[data-welcome-until]");
   if (until) {
-    const text = typeof proUntil === "number" && proUntil > 0 ? formatDay(proUntil) : "";
-    until.textContent = text;
-    until.hidden = !text;
+    until.textContent = typeof proUntil === "number" && proUntil > 0 ? formatDay(proUntil) : "—";
   }
 }
 

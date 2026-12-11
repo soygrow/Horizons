@@ -2,118 +2,219 @@
 /**
  * 结算成功后的落地页：只确认权益 + 给下一步，不放营销内容。
  * 不在 seo 白名单里，Base 会自动输出 noindex。
+ *
+ * 结构上五个状态共用同一张卡片：付完钱的人最先关心「到底买到了什么」，
+ * 所以成功态不是一句「已开通」就完事，而是把方案、到期日、已解锁内容摆清楚；
+ * 其余四个态内容本来就少，套同一个外框切换时不会整页重排。
  */
 import Base from "../layouts/Base.astro";
 
 const title = "开通成功 · Horizons";
 const description = "Horizons Pro 权益已开通，可立即查看全部榜单。";
+
+/** 与 /pricing 权益文案同口径：不写死张数，避免和锁页的频道清单对不上 */
+const unlocks = [
+  "全部榜单的完整条目，不只是编辑精选",
+  "全部筛选条件与交叉排序维度",
+  "机会榜完整证据链与评分拆解",
+  "每日情报，来源与采集日期可回查",
+];
 ---
 
 <Base title={title} description={description}>
-  <section class="mx-auto flex min-h-[68svh] max-w-xl items-center justify-center px-4 py-16 sm:py-20">
-    <div data-welcome data-state="loading" class="w-full text-center">
-      <!-- 确认中：转圈 + 骨架，给出「正在做事」的进度感，而不是一行静止文字 -->
-      <div data-panel="loading" class="space-y-4">
-        <div
-          class="mx-auto h-11 w-11 animate-spin rounded-full border-2 border-primary/15 border-t-primary"
-          aria-hidden="true"
-        >
+  {/* 不撑 min-h：卡片本身已经够高，居中留白会让上下不对称（上方还要让开导航） */}
+  <section class="mx-auto max-w-xl px-4 py-14 sm:px-6 sm:py-20">
+    <div data-welcome data-state="loading" class="w-full">
+      <div class="rounded-2xl border border-border bg-surface p-6 sm:p-7">
+        <!-- 确认中：转圈 + 骨架，给出「正在做事」的进度感，而不是一行静止文字 -->
+        <div data-panel="loading">
+          <div class="flex flex-col items-center text-center">
+            <div
+              class="h-11 w-11 animate-spin rounded-full border-2 border-primary/15 border-t-primary"
+              aria-hidden="true"
+            >
+            </div>
+            <h1 class="mt-4 text-2xl font-bold tracking-tight text-ink">正在确认支付结果…</h1>
+            <p class="mt-2 text-[13px] leading-relaxed text-ink-secondary">
+              通常几秒内完成，请不要关闭页面。
+            </p>
+          </div>
+          <div class="mt-6 space-y-2.5" aria-hidden="true">
+            <div class="h-3 w-3/4 animate-pulse rounded-full bg-surface-2"></div>
+            <div class="h-3 w-1/2 animate-pulse rounded-full bg-surface-2"></div>
+            <div class="h-3 w-2/3 animate-pulse rounded-full bg-surface-2"></div>
+          </div>
+          <p data-loading-hint hidden class="mt-4 text-xs leading-relaxed text-ink-muted">
+            比预期慢一些。可以刷新本页，或到账户页查看订单状态，已扣款的会自动补开。
+          </p>
         </div>
-        <h1 class="text-2xl font-bold tracking-tight text-ink">正在确认支付结果…</h1>
-        <p class="text-sm leading-relaxed text-ink-secondary">通常几秒内完成，请不要关闭页面。</p>
-        <div class="mx-auto mt-2 w-full max-w-sm space-y-2.5 pt-4" aria-hidden="true">
-          <div class="mx-auto h-3 w-3/4 animate-pulse rounded-full bg-surface-2"></div>
-          <div class="mx-auto h-3 w-1/2 animate-pulse rounded-full bg-surface-2"></div>
-        </div>
-        <p data-loading-hint hidden class="pt-3 text-xs leading-relaxed text-ink-muted">
-          比预期慢一些。可以刷新本页，或到账户页查看订单状态，已扣款的会自动补开。
-        </p>
-      </div>
 
-      <!-- 成功 -->
-      <div data-panel="success" hidden class="space-y-5">
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft">
-          <svg class="h-6 w-6 text-accent" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path
-              fill-rule="evenodd"
-              d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
-              clip-rule="evenodd"></path>
-          </svg>
-        </div>
-        <h1 class="text-2xl font-bold tracking-tight text-ink">Pro 权益已开通</h1>
-        <p class="text-sm leading-relaxed text-ink-secondary">
-          感谢支持。收据与发票由 Paddle 发到你的邮箱，可以在收件箱里搜 Paddle。
-        </p>
-        <p class="text-sm text-ink-secondary">
-          有效期至 <span class="font-medium text-ink" data-welcome-until></span>
-        </p>
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <a
-            href="/opportunity"
-            class="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
-          >
-            去看机会榜
-          </a>
-          <a
-            href="/account"
-            class="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
-          >
-            管理订阅
-          </a>
-        </div>
-      </div>
+        <!-- 成功 -->
+        <div data-panel="success" hidden>
+          <div class="flex items-start gap-3.5">
+            <span
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft"
+            >
+              <svg class="h-5 w-5 text-accent" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+                  clip-rule="evenodd"></path>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <h1 class="text-2xl font-bold tracking-tight text-ink">Pro 权益已开通</h1>
+              <p class="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">
+                已生效，用当前账号就能查看全部内容。
+              </p>
+            </div>
+          </div>
 
-      <!-- 已支付但还没到账 -->
-      <div data-panel="waiting" hidden class="space-y-5">
-        <h1 class="text-2xl font-bold tracking-tight text-ink">支付已提交，正在等确认</h1>
-        <p class="text-sm leading-relaxed text-ink-secondary">
-          Paddle 通常几秒内完成确认。如果几分钟后权益仍未开通，可以刷新本页，或到账户页查看订单状态；扣款成功但未开通的，会按订单自动补开。
-        </p>
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <a
-            href="/account"
-            class="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
-          >
-            查看账户
-          </a>
-          <a
-            href="/pricing"
-            class="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
-          >
-            返回定价
-          </a>
-        </div>
-      </div>
+          <dl class="mt-5 rounded-xl border border-border/70 bg-surface-2 px-4 py-3 text-[13px]">
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-ink-muted">当前方案</dt>
+              <dd class="font-medium text-ink">Pro</dd>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-3">
+              <dt class="text-ink-muted">有效期至</dt>
+              <dd class="font-medium text-ink" data-welcome-until>—</dd>
+            </div>
+          </dl>
 
-      <!-- 未登录 -->
-      <div data-panel="guest" hidden class="space-y-5">
-        <h1 class="text-2xl font-bold tracking-tight text-ink">登录后查看权益</h1>
-        <p class="text-sm leading-relaxed text-ink-secondary">
-          登录态已过期。用付款时同一个 Google 账号登录，权益会立即恢复。
-        </p>
-        <div class="pt-1">
-          <a
-            href={`/api/auth/google?next=${encodeURIComponent("/welcome")}`}
-            class="inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
-          >
-            用 Google 登录
-          </a>
-        </div>
-      </div>
+          <p class="mt-5 text-[12px] font-medium tracking-wide text-ink-muted">已解锁</p>
+          <ul class="mt-2.5 space-y-2 text-[13px] leading-relaxed text-ink-secondary">
+            {unlocks.map((item) => (
+              <li class="flex gap-2">
+                <svg
+                  class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill-rule="evenodd"
+                    d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+                    clip-rule="evenodd"></path>
+                </svg>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
 
-      <!-- 没有生效订阅 -->
-      <div data-panel="idle" hidden class="space-y-5">
-        <h1 class="text-2xl font-bold tracking-tight text-ink">还没有生效中的订阅</h1>
-        <p class="text-sm leading-relaxed text-ink-secondary">
-          可能是支付尚未完成，或这笔订单还没同步。可以回到定价页重新发起，未付完的订单会自动续上，不会重复扣款。
-        </p>
-        <div class="pt-1">
-          <a
-            href="/pricing"
-            class="inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
-          >
-            返回定价
-          </a>
+          <div class="mt-6 flex flex-wrap items-center gap-2.5">
+            <a
+              href="/opportunity"
+              class="rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
+            >
+              去看机会榜 →
+            </a>
+            <a
+              href="/account"
+              class="rounded-lg border border-border px-4 py-2.5 text-[13px] font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+            >
+              管理订阅
+            </a>
+          </div>
+
+          <p class="mt-5 border-t border-border pt-3.5 text-[12px] leading-relaxed text-ink-muted">
+            收据与发票由 Paddle 发到你的邮箱，可以在收件箱里搜「Paddle」。
+          </p>
+        </div>
+
+        <!-- 已支付但还没到账 -->
+        <div data-panel="waiting" hidden>
+          <div class="flex items-start gap-3.5">
+            <span
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-soft"
+            >
+              <svg class="h-5 w-5 text-warning" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-11.25a.75.75 0 00-1.5 0v4.5a.75.75 0 001.5 0v-4.5zM10 14a1 1 0 100-2 1 1 0 000 2z"
+                  clip-rule="evenodd"></path>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <h1 class="text-2xl font-bold tracking-tight text-ink">支付已提交，正在等确认</h1>
+              <p class="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">
+                Paddle 通常几秒内完成确认。几分钟后仍未开通，可以刷新本页，或到账户页查看订单状态；扣款成功但未开通的会按订单自动补开。
+              </p>
+            </div>
+          </div>
+          <div class="mt-5 flex flex-wrap items-center gap-2.5">
+            <a
+              href="/account"
+              class="rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
+            >
+              查看账户
+            </a>
+            <a
+              href="/pricing"
+              class="rounded-lg border border-border px-4 py-2.5 text-[13px] font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+            >
+              返回定价
+            </a>
+          </div>
+        </div>
+
+        <!-- 未登录 -->
+        <div data-panel="guest" hidden>
+          <div class="flex items-start gap-3.5">
+            <span
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2"
+            >
+              <svg class="h-5 w-5 text-ink-muted" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 1a4 4 0 00-4 4v2H5a2 2 0 00-2 2v7a2 2 0 002 2h10a2 2 0 002-2V9a2 2 0 00-2-2h-1V5a4 4 0 00-4-4zm2 6V5a2 2 0 10-4 0v2h4z"
+                  clip-rule="evenodd"></path>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <h1 class="text-2xl font-bold tracking-tight text-ink">登录后查看权益</h1>
+              <p class="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">
+                登录态已过期。用付款时同一个 Google 账号登录，权益会立即恢复。
+              </p>
+            </div>
+          </div>
+          <div class="mt-5">
+            <a
+              href={`/api/auth/google?next=${encodeURIComponent("/welcome")}`}
+              class="inline-block rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
+            >
+              用 Google 登录
+            </a>
+          </div>
+        </div>
+
+        <!-- 没有生效订阅 -->
+        <div data-panel="idle" hidden>
+          <div class="flex items-start gap-3.5">
+            <span
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2"
+            >
+              <svg class="h-5 w-5 text-ink-muted" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-11.25a.75.75 0 00-1.5 0v4.5a.75.75 0 001.5 0v-4.5zM10 14a1 1 0 100-2 1 1 0 000 2z"
+                  clip-rule="evenodd"></path>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <h1 class="text-2xl font-bold tracking-tight text-ink">还没有生效中的订阅</h1>
+              <p class="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">
+                可能是支付尚未完成，或这笔订单还没同步。可以回到定价页重新发起，未付完的订单会自动续上，不会重复扣款。
+              </p>
+            </div>
+          </div>
+          <div class="mt-5">
+            <a
+              href="/pricing"
+              class="inline-block rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
+            >
+              返回定价
+            </a>
+          </div>
         </div>
       </div>
     </div>
