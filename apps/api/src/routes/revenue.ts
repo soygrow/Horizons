@@ -61,8 +61,29 @@ revenue.get("/signal", async (c) => {
    */
   const member = await resolveMember(c.req.header("cookie") ?? null, c.env);
   const gated = member.enforced && !member.member;
-  /* null = 没配精选（构建期同样用「名次前 N」兜底）；Set = 按名单收紧 */
-  const allowed = gated ? await featuredKeys(c.env.DB, "revenue") : null;
+
+  /*
+   * 放行集合 = 收入榜精选 ∪ 工具榜精选。
+   *
+   * 只按收入榜精选放行时漏掉一大块：工具榜精选的 18 个站，它们的
+   * /tools/<domain> 详情页是公开的，页面上就有这张收入卡片。这些站多数
+   * 不在收入榜精选里，于是公开页面上挂着一句「收款信号为会员内容」——
+   * 读者只会觉得站坏了，而不会理解成「这站的收入数据要付费」。
+   *
+   * 两个名单各 18 条、交集为空，合并后 36 条，仍远小于规模榜的 566 条，
+   * 付费墙该挡的照挡。
+   *
+   * null = 两个榜都没配精选，此时公开版按「名次前 FALLBACK_HOME_ROWS」兜底，
+   * 这里也走同一条兜底（见下面的 row 判定）。
+   */
+  let allowed: Set<string> | null = null;
+  if (gated) {
+    const [rev, tools] = await Promise.all([
+      featuredKeys(c.env.DB, "revenue"),
+      featuredKeys(c.env.DB, "tools"),
+    ]);
+    if (rev || tools) allowed = new Set([...(rev ?? []), ...(tools ?? [])]);
+  }
 
   /*
    * 响应内容按身份不同，绝不能进共享缓存（public 会让会员数据被匿名读到）。
