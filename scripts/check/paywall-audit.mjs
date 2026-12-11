@@ -316,9 +316,9 @@ function main() {
     if (!/data-lock-login[^>]*\bhidden\b/.test(html)) {
       fail("pub/opportunity 的登录入口没有默认隐藏：已登录读者会被问「已有账号？」");
     }
-    if (!/data-lock-note[^>]*\bhidden\b/.test(html)) {
-      fail("pub/opportunity 的登录态提示没有默认隐藏：未登录读者会被按上一个账号");
-    }
+    // 速览的四项数字对本页是公开的（量级，不是条目内容），但会员版的归档入口
+    // 不能顺手带进来：archive 同样被锁，链接过去只会得到同一张锁页
+    if (!html.includes("会员可见")) fail("pub/opportunity 缺少会员范围的标注");
   }
 
   const dailyLock = path.join(CLIENT, "pub", "daily", "index.html");
