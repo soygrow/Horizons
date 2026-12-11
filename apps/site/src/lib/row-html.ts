@@ -113,13 +113,19 @@ export const TREND_GRID =
   "grid-cols-[2.5rem_minmax(0,1.9fr)_6.5rem_6.5rem_6.5rem_4.25rem_minmax(0,1.7fr)_8.5rem_4.75rem_4.25rem]";
 
 /**
- * 名次 · 模型 · 模态/类型 · 上下文 · 最大输出 · 输入 · 输出 · 缓存 · 性价比 · 得分
+ * 名次 · 模型 · 简介 · 模态/类型 · 上下文 · 最大输出 · 输入 · 输出 · 缓存 · 性价比 · 得分
  *
- * 模态和类型合成一列：两者都只是标签，各占一列时各留一片空白，
- * 合并后「多模态 · 闭源」并排，省下的整列宽度让模型列不再挤成两行。
+ * 三条定宽规则，和首页模型榜同一套逻辑：
+ * 1. 模型列固定 13rem —— 名字普遍 12~16 个字符，用 fr 会跟着容器变宽，
+ *    右边空出来的距离看着像模型列和简介列断了层。
+ * 2. 简介列吃剩余宽度（1fr），简介是唯一真正需要横向空间的列。
+ * 3. 数值列按「该列最长的值」定宽（上下文 1.1M、输出价 $10.00、得分 93.2 加徽章），
+ *    按整档给宽度只会把余量摊成列与列之间的空白。
+ *
+ * 模态和类型合成一列：两者都只是标签，各占一列时各留一片空白。
  */
 export const MODEL_GRID =
-  "grid-cols-[2.5rem_minmax(0,2.2fr)_7rem_4.5rem_4.5rem_4rem_4rem_4rem_4.75rem_5.25rem]";
+  "grid-cols-[2.5rem_14rem_minmax(0,1fr)_6.5rem_3.25rem_3.25rem_3.25rem_3.25rem_3.25rem_3.25rem_3.5rem]";
 
 const ICON_PALETTE = [
   "bg-indigo-500/20 text-indigo-300",
@@ -501,6 +507,7 @@ export function modelRowHtml(m: ModelRow): string {
     `</div>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted">${esc(m.provider)}${licenseText ? ` · ${esc(licenseText)}` : ""}${m.releasedAt ? ` · ${esc(formatDateShort(m.releasedAt))}` : ""}</p>` +
     `</div></div>` +
+    `<p class="line-clamp-2 min-w-0 text-[12.5px] leading-[1.15rem] text-ink-secondary transition group-hover:text-ink"${m.desc ? ` title="${esc(m.desc)}"` : ""}>${m.desc ? esc(m.desc) : '<span class="text-ink-muted">—</span>'}</p>` +
     `<div class="flex min-w-0 items-center gap-1.5">` +
     `<span class="truncate text-[13px] text-ink-secondary">${esc(m.modalityLabel)}</span>` +
     `<span class="inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${openCls}">${openText}</span>` +
@@ -523,14 +530,6 @@ export function modelRowHtml(m: ModelRow): string {
     `<div class="h-1 w-14 overflow-hidden rounded-full bg-surface-2">` +
     `<div class="h-full rounded-full bg-primary" style="width:${scoreBar}%"></div>` +
     `</div></div>` +
-    /*
-     * 简介单独占第二行：从模型列起跨到缓存列止，左缘用 pl 对齐模型名（图标 32 + 间距 10），
-     * 读起来是「名称 + 摘要」而不是被列宽切掉的一条尾巴。12.5px / 12px 行高，
-     * 与 13px 的数值列同一量级 —— 之前 11.5px 灰字像脚注，和整张表格对不上。
-     */
-    (m.desc
-      ? `<p class="col-span-7 col-start-2 line-clamp-2 pl-[42px] text-[12.5px] leading-[1.15rem] text-ink-secondary transition group-hover:text-ink" title="${esc(m.desc)}">${esc(m.desc)}</p>`
-      : `<span class="col-span-7 col-start-2 h-[2.3rem]" aria-hidden="true"></span>`) +
     `</a>`
   );
 }
