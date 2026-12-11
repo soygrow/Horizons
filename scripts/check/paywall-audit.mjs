@@ -106,14 +106,21 @@ function countLeafPages(root, dir) {
 /**
  * 未配置精选时的回落条数。
  *
- * 唯一来源是 apps/site/src/lib/featured.ts 的 FALLBACK_HOME_ROWS —— 这里再写
- * 一遍数字，改一处忘一处时审计会拿旧口径去比新产物，报一堆假失败。脚本是
- * .mjs，直接 import 不了 TS，就从源码里取这个常量。
+ * 唯一来源是 packages/shared/src/featured.ts 的 FALLBACK_HOME_ROWS（构建期发布
+ * 多少条公开详情页、运行期接口放行多少条，都用这一个数）。这里再写一遍数字，
+ * 改一处忘一处时审计会拿旧口径去比新产物，报一堆假失败。
+ *
+ * 站点里的 featured.ts 现在只是 re-export，所以两个位置都找一遍：
+ * 老版本仍写在站点里时也能读到，不至于悄悄退回默认值。
  */
 const FALLBACK_ROWS = (() => {
-  const file = path.join(ROOT, "apps/site/src/lib/featured.ts");
-  const hit = exists(file) ? read(file).match(/FALLBACK_HOME_ROWS\s*=\s*(\d+)/) : null;
-  return hit ? Number(hit[1]) : 10;
+  const candidates = ["packages/shared/src/featured.ts", "apps/site/src/lib/featured.ts"];
+  for (const rel of candidates) {
+    const file = path.join(ROOT, rel);
+    const hit = exists(file) ? read(file).match(/FALLBACK_HOME_ROWS\s*=\s*(\d+)/) : null;
+    if (hit) return Number(hit[1]);
+  }
+  return 10;
 })();
 
 /** 某榜按页面口径的前 N 个 key（构建数据源里算，不读 HTML） */
