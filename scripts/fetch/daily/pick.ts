@@ -197,13 +197,20 @@ function pickDomainsOf(payload: unknown, out: Set<string>): void {
  * 只读 D1 的 digest_issues —— 期文件不入库，CI 里根本不存在，本地能读到、
  * 线上读不到，等于线上从来没有去重。
  */
-async function recentDomains(): Promise<Set<string>> {
+async function recentDomains(excludeDate?: string): Promise<Set<string>> {
   const out = new Set<string>();
   if (!d1Configured()) return out;
   try {
-    const res = await createD1Client().query<{ payload: string }>(
-      "SELECT payload FROM digest_issues ORDER BY date DESC LIMIT 7",
-    );
+    // 重出某一期时必须把**这一期自己**排除掉：否则重跑当天时，选品去重会把
+    // 上午刚推过的那个站当成「近 7 天推过」直接踢掉，一重发就换了个工具。
+    const res = excludeDate
+      ? await createD1Client().query<{ payload: string }>(
+          "SELECT payload FROM digest_issues WHERE date <> ? ORDER BY date DESC LIMIT 7",
+          [excludeDate],
+        )
+      : await createD1Client().query<{ payload: string }>(
+          "SELECT payload FROM digest_issues ORDER BY date DESC LIMIT 7",
+        );
     for (const row of res.results) {
       try {
         pickDomainsOf(JSON.parse(row.payload), out);
@@ -276,7 +283,7 @@ async function copyOf(t: ToolRow): Promise<PickCopy> {
  * 生成今日推荐。没有合格候选时返回 item: null —— 这一栏宁可不发，
  * 也不拿一个大厂产品或者目录站凑数。
  */
-export async function buildPick(): Promise<PickResult> {
+export async function buildPick(opts: { date?: string } = {}): Promise<PickResult> {
   const tools = await readTools();
   if (tools.length === 0) {
     // 这一栏是固定席位，空了一定要喊出来 —— 之前只 return note，CI 日志里
@@ -285,7 +292,7 @@ export async function buildPick(): Promise<PickResult> {
     return { item: null, note: "工具榜为空（D1 board_listed 读不到当前版本）" };
   }
 
-  const seen = await recentDomains();
+  const seen = await recentDomains(opts.date);
   let pool = tools.filter((t) => eligible(t) && !seen.has(t.domain));
   let relaxed = false;
 

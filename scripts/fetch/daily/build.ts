@@ -247,7 +247,7 @@ async function main(): Promise<void> {
 
   // 今日推荐：取自工具榜（成品工具站），不进事件池竞争，固定第 5 位。
   // 没有合格候选就整栏不发 —— 拿大厂产品或目录站凑数比空着更糟。
-  const pick = await buildPick();
+  const pick = await buildPick({ date });
   if (pick.item) {
     modules.push({ key: "pick", items: [pick.item] });
     console.log(`  ✓ pick：${pick.note}`);
