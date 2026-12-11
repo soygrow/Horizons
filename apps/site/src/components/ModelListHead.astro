@@ -1,13 +1,12 @@
 ---
-/** 模型榜表头：11 列，列宽与 lib/row-html.ts 的 MODEL_GRID 同源 */
+/** 模型榜表头：10 列，列宽与 lib/row-html.ts 的 MODEL_GRID 同源 */
 import { MODEL_GRID } from "../lib/row-html";
 import { HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
 
 const cols = [
   { label: "#", align: HEAD_LEFT, hint: "" },
   { label: "模型 / 厂商", align: HEAD_LEFT, hint: "" },
-  { label: "模态", align: HEAD_LEFT, hint: "" },
-  { label: "类型", align: HEAD_LEFT, hint: "" },
+  { label: "模态 / 类型", align: HEAD_LEFT, hint: "多模态或文本，开源或闭源" },
   { label: "上下文", align: HEAD_RIGHT, hint: "单次请求可容纳的最大 token 数" },
   { label: "最大输出", align: HEAD_RIGHT, hint: "单次响应可生成的最大 token 数" },
   { label: "输入 /1M", align: HEAD_RIGHT, hint: "每 100 万输入 token 的美元价" },

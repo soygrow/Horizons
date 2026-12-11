@@ -246,7 +246,7 @@ const description =
 
     <!-- 列表：首屏静态渲染第 1 页，浏览器接管后按筛选条件重绘 -->
     <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-surface">
-      <div class="min-w-[1200px]">
+      <div class="min-w-[1120px]">
         <ModelListHead />
         <div id="models-rows">
           {firstPage.map((r) => <Fragment set:html={r.h} />)}
