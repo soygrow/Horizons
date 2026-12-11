@@ -27,6 +27,7 @@
     "enrich:llm": "tsx scripts/fetch/enrich-llm.ts",
     "zh:staging": "tsx scripts/admin/translate-staging.ts",
     "enrich:models:zh": "tsx scripts/fetch/enrich-models-zh.ts",
+    "models:zh": "tsx scripts/admin/hydrate-models.ts && tsx scripts/fetch/enrich-models-zh.ts && tsx scripts/admin/publish-models.ts --input content/models.json --full",
     "screenshot": "tsx scripts/fetch/screenshot.ts",
     "ph:oauth": "tsx scripts/fetch/ph-oauth.ts",
     "trends:collect": "tsx scripts/fetch/trends/run.ts",

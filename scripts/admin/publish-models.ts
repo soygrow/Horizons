@@ -135,6 +135,26 @@ async function main(): Promise<void> {
       `，榜单更新于 ${file.updatedAt ?? "未知"}`,
   );
 
+  /*
+   * 中文简介覆盖守卫。
+   *
+   * 展示口径是 descZh ?? desc，所以缺翻译的条目会以英文原文出现在前台。
+   * 发布本身不能因此中止（宁可先发英文，也不该拦住模型数据更新），
+   * 但必须在日志里喊出来 —— 上一整榜英文就是这么静默上线的：
+   * 采集端没配 LLM key → 翻译跳过 → 发布照常，没人发现。
+   */
+  const hasZh = (m: ModelRecord): boolean => {
+    const v = m.descZh;
+    return typeof v === "string" && v.trim() !== "";
+  };
+  const zhCovered = models.filter(hasZh).length;
+  if (zhCovered < models.length) {
+    console.warn(
+      `[models] 中文简介 ${zhCovered}/${models.length} 条，其余 ${models.length - zhCovered} 条前台显示英文原文` +
+        "\n         补齐：配好 LLM_API_KEY 后跑 pnpm models:zh（hydrate → 翻译 → 发布）",
+    );
+  }
+
   const res = await syncBoardToD1({
     board: "models",
     rows,

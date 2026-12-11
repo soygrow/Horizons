@@ -358,7 +358,8 @@ function toModelRow(
     value,
     score,
     grade: gradeOf(score),
-    desc: m.descZh ?? m.desc ?? null,
+    /* 空串也算没翻：descZh 是空的时候退回英文，别让卡片只剩一个空描述 */
+    desc: (m.descZh ?? "").trim() || m.desc || null,
     descEn: m.desc ?? null,
     knowledgeCutoff: m.knowledgeCutoff ?? null,
     releasedAt: m.releasedAt ?? null,
