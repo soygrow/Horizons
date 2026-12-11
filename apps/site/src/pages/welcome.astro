@@ -12,22 +12,27 @@ import Base from "../layouts/Base.astro";
 const title = "开通成功 · Horizons";
 const description = "Horizons Pro 权益已开通，可立即查看全部榜单。";
 
-/** 与 /pricing 权益文案同口径：不写死张数，避免和锁页的频道清单对不上 */
+/**
+ * 与 /pricing 权益文案同口径：不写死张数，避免和锁页的频道清单对不上。
+ * 每条都带一句「具体到能想象出画面」的注解——只有四行标题时整块读起来是空的。
+ */
 const unlocks = [
-  "全部榜单的完整条目",
-  "全部筛选条件与交叉排序",
-  "机会榜证据链与评分拆解",
-  "每日情报与来源回查",
+  { name: "全部榜单的完整条目", note: "每张榜全量解锁，不只是编辑精选" },
+  { name: "全部筛选条件与交叉排序", note: "热度、增速、定价可任意组合" },
+  { name: "机会榜证据链与评分拆解", note: "每个方向都能追到原始出处" },
+  { name: "每日情报与来源回查", note: "每天三五条，附采集日期" },
 ];
 
 /**
  * 买了之后能去的地方。清单说的是「买到了什么」，这里说的是「去哪看」——
  * 两层都写才不至于让人对着四行抽象权益发呆，但也不放任何营销话术。
+ * 四条的注解刻意控在 9-11 字，长度齐了行才不会显得零碎。
  */
 const nextStops = [
-  { href: "/opportunity", name: "机会榜", note: "本周还有空位的方向，带证据链" },
-  { href: "/daily", name: "每日情报", note: "当天值得看的三五条，含来源与日期" },
-  { href: "/revenue", name: "收入信号榜", note: "哪些工具真的在收钱、收多少" },
+  { href: "/tools", name: "AI 工具榜", note: "热度、定价、增长，一屏看完" },
+  { href: "/opportunity", name: "机会榜", note: "本周还没被占满的方向" },
+  { href: "/daily", name: "每日情报", note: "每天三五条，带原始链接" },
+  { href: "/revenue", name: "收入榜", note: "哪些工具真的在收钱" },
 ];
 ---
 
@@ -80,29 +85,32 @@ const nextStops = [
                 <div class="min-w-0">
                   <h1 class="text-2xl font-bold tracking-tight text-ink">Pro 权益已开通</h1>
                   <p class="mt-1.5 text-[13px] leading-relaxed text-ink-secondary">
-                    已生效，用当前账号就能查看全部内容。
+                    已生效，当前账号可直接查看全部榜单。
                   </p>
                 </div>
               </div>
 
-              <dl class="mt-5 rounded-xl border border-border/70 bg-surface-2 px-4 py-3 text-[13px]">
-                <div class="flex items-center justify-between gap-3">
-                  <dt class="text-ink-muted">当前方案</dt>
-                  <dd class="font-medium text-ink">Pro</dd>
+              {/* 两小块并排：方案和到期日各自成块，标签在上、值在下，「Pro」不用再飘到行尾留一大片空 */}
+              <dl
+                class="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/60"
+              >
+                <div class="bg-surface-2 px-4 py-3">
+                  <dt class="text-xs tracking-wide text-ink-muted">当前方案</dt>
+                  <dd class="mt-0.5 text-[14px] font-semibold text-ink">Pro</dd>
                 </div>
-                <div class="mt-2 flex items-center justify-between gap-3">
-                  <dt class="text-ink-muted">有效期至</dt>
-                  <dd class="font-medium text-ink" data-welcome-until>—</dd>
+                <div class="bg-surface-2 px-4 py-3">
+                  <dt class="text-xs tracking-wide text-ink-muted">有效期至</dt>
+                  <dd class="mt-0.5 text-[14px] font-semibold text-ink" data-welcome-until>—</dd>
                 </div>
               </dl>
 
               <p class="mt-6 text-[12px] font-medium tracking-wide text-ink-muted">已解锁</p>
-              {/* 左栏只有 460 上下，单列四行比两列更整齐，也不会出现参差的换行 */}
-              <ul class="mt-2.5 space-y-2 text-[13px] leading-relaxed text-ink-secondary">
+              {/* 每条配一句注解：四行裸标题撑不住这块高度，读着也抽象 */}
+              <ul class="mt-3 space-y-3 text-[13px]">
                 {unlocks.map((item) => (
-                  <li class="flex gap-2">
+                  <li class="flex gap-2.5">
                     <svg
-                      class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
+                      class="mt-1 h-3.5 w-3.5 shrink-0 text-accent"
                       viewBox="0 0 20 20"
                       fill="currentColor"
                       aria-hidden="true"
@@ -112,10 +120,30 @@ const nextStops = [
                         d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
                         clip-rule="evenodd"></path>
                     </svg>
-                    <span>{item}</span>
+                    <div class="min-w-0">
+                      <p class="font-medium leading-snug text-ink">{item.name}</p>
+                      <p class="mt-0.5 text-[12px] leading-relaxed text-ink-muted">{item.note}</p>
+                    </div>
                   </li>
                 ))}
               </ul>
+
+              {/* 移动端主动作提到清单前面：否则 4 条已解锁 + 4 条入口排完，
+                  按钮要滚一屏才露出来，付完钱的人第一屏看不到下一步 */}
+              <div class="mt-6 flex flex-col gap-2 sm:hidden">
+                <a
+                  href="/tools"
+                  class="rounded-lg bg-primary px-4 py-2.5 text-center text-[13px] font-medium text-white transition hover:bg-primary-hover"
+                >
+                  去看 AI 工具榜 →
+                </a>
+                <a
+                  href="/account"
+                  class="rounded-lg border border-border px-4 py-2 text-center text-[13px] font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+                >
+                  管理订阅
+                </a>
+              </div>
             </div>
 
             {/*
@@ -131,7 +159,7 @@ const nextStops = [
                   <li>
                     <a
                       href={stop.href}
-                      class="group flex items-start justify-between gap-2 py-2.5"
+                      class="group flex items-start justify-between gap-2 py-3"
                     >
                       <span class="min-w-0">
                         <span class="block text-[13px] font-medium text-ink transition group-hover:text-primary">
@@ -150,7 +178,7 @@ const nextStops = [
                 ))}
               </ul>
 
-              <div class="mt-auto border-t border-border/60 pt-3.5">
+              <div class="mt-auto hidden border-t border-border/60 pt-3.5 sm:block">
                 <a
                   href="/tools"
                   class="block rounded-lg bg-primary px-4 py-2.5 text-center text-[13px] font-medium text-white transition hover:bg-primary-hover"
