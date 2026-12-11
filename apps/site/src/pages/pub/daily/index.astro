@@ -103,13 +103,27 @@ const description = latest
             >
               订阅会员 →
             </a>
+            <!--
+              登录入口默认藏着，由下面那段脚本按 /api/me 决定露哪一个：
+              已经登录的人还被问一句「已有账号？」，等于当着他的面问他有没有账号。
+            -->
             <a
+              data-lock-login
+              hidden
               href="/api/auth/google?next=%2Fdaily"
               class="rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink"
             >
               已有账号？去登录
             </a>
           </div>
+
+          <!-- 已登录却还是被锁：说清是哪个账号，并留一条换账号的路（授权页带 select_account） -->
+          <p data-lock-note hidden class="mt-3 text-[12px] leading-relaxed text-ink-secondary">
+            当前账号 <span data-lock-user class="text-ink"></span> 还没有会员权益，<a
+              href="/api/auth/google?next=%2Fdaily"
+              class="underline decoration-border-strong underline-offset-2 transition hover:text-ink">换个账号</a
+            >。
+          </p>
 
           <p class="mt-4 text-[11px] leading-relaxed text-ink-muted">
             {
@@ -156,3 +170,39 @@ const description = latest
   <!-- 里面有什么：六个栏目的说明，锁页的核心说服力 -->
   <DailyModules modules={modules} divider={false} />
 </Base>
+
+<script>
+  /**
+   * 锁页上的「登录态」：静态产物不认人，所以先渲染一个都不显示，再由 /api/me 二选一。
+   *
+   * 为什么默认藏起来而不是默认露出再去改：已经登录的人看到「已有账号？去登录」会以为
+   * 登录没生效 —— 藏起来再露，最坏情况是少一个次要入口，不会说错话。
+   * 请求失败（网络问题、接口挂了）就两个都不显示，保持沉默，不猜。
+   *
+   * 与 nav-auth 同一套做法，区别只在 nav 是「登录 → 头像」，这里是「登录 → 换个账号」。
+   */
+  interface SessionUser {
+    id: string;
+    email: string;
+  }
+
+  const loginLink = document.querySelector("[data-lock-login]");
+  const note = document.querySelector("[data-lock-note]");
+  const who = document.querySelector("[data-lock-user]");
+
+  fetch("/api/me", { headers: { accept: "application/json" }, credentials: "same-origin" })
+    .then((res) => (res.ok ? (res.json() as Promise<{ user: SessionUser | null }>) : null))
+    .then((data) => {
+      if (!data) return;
+      if (!data.user) {
+        loginLink?.removeAttribute("hidden");
+        return;
+      }
+      // 能走到锁页就说明这个账号没有会员权益（有的话 Worker 不会给锁页）
+      if (who) who.textContent = data.user.email;
+      note?.removeAttribute("hidden");
+    })
+    .catch(() => {
+      /* 同前：拿不到登录态就保持沉默 */
+    });
+</script>

@@ -313,6 +313,14 @@ function main() {
     // 情报正文只在会员版详情页上带版本戳，锁页出现它就意味着内容漏了
     if (html.includes("data-digest-rev")) fail("pub/daily 出现了情报正文（data-digest-rev）");
     if (/<(input|select|form)\b/i.test(html)) fail("pub/daily 出现真实表单控件");
+    // 登录入口必须默认隐藏，由前端按 /api/me 决定露「去登录」还是「换个账号」：
+    // 静态产物不认人，直接渲染出来就会让已登录的读者以为自己没登上
+    if (!/data-lock-login[^>]*\bhidden\b/.test(html)) {
+      fail("pub/daily 的登录入口没有默认隐藏：已登录读者会被问「已有账号？」");
+    }
+    if (!/data-lock-note[^>]*\bhidden\b/.test(html)) {
+      fail("pub/daily 的登录态提示没有默认隐藏：未登录读者会被按上一个账号");
+    }
   }
 
   // 11. sitemap 不能收录公开版投递目录
