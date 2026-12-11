@@ -6,7 +6,8 @@
  *   2. /pub/*            一律 404：公开版只作为「返回给 /tools 的内容」存在，
  *                        不能自己成为可访问 URL，否则等于多出一份可索引的重复站
  *   3. /data/*           白名单之外一律非会员 403（全量 JSON 是最大的一个洞）
- *   4. /opportunity /daily  整类会员内容，非会员给锁页
+ *   4. /opportunity /daily  整类会员内容，非会员给锁页（daily 用的是保留
+ *                        日报语境的专用锁页，其余走通用锁页）
  *   5. 五张榜单           非会员拿 /pub 里的精选版，会员拿全量版
  *   6. /screenshots/*    R2 截图
  *   7. 其余              静态资产
@@ -22,7 +23,7 @@
  */
 import { handle } from "@astrojs/cloudflare/handler";
 import { resolveMember } from "@horizons/shared";
-import { classify, normalizePath, type GateVerdict } from "./lib/gate";
+import { classify, normalizePath, under, type GateVerdict } from "./lib/gate";
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -61,6 +62,15 @@ const ADMIN_PAGE = "/admin";
  */
 const PUB_PREFIX = "/pub";
 const LOCK_PAGE = "/membership";
+/**
+ * 每日情报专用的锁页。
+ *
+ * 通用锁页是一张「会员专享」的墙，读者一点进来就离开了内容语境；
+ * 日报不一样 —— 它的顶部本来就在讲「这份东西长什么样」，把那一段留住、
+ * 只在正文位置放一句订阅提醒，比换一张墙有效得多。
+ * 产物在 pages/pub/daily，与公开版榜单同目录：只能由本 Worker 取用，直连 404。
+ */
+const DAILY_LOCK_PAGE = "/pub/daily";
 /** 一期详情的路径形态，探测时用它从 URL 里取出期号 */
 const DIGEST_DAY_RE = /^\/daily\/(\d{4}-\d{2}-\d{2})$/;
 
@@ -196,7 +206,9 @@ function forbidden(path?: string, reason?: string): Response {
  * 只给探测请求、只泄漏一个时间戳，正文一个字都不外露。
  */
 async function lockResponse(url: URL, env: Env): Promise<Response> {
-  const res = await fetchAsset(LOCK_PAGE, url, env);
+  // /daily 用日报自己的锁页（保留情报语境），其余会员内容仍走通用锁页
+  const page = under(normalizePath(url.pathname), "/daily") ? DAILY_LOCK_PAGE : LOCK_PAGE;
+  const res = await fetchAsset(page, url, env);
   if (!res || res.status !== 200) {
     // 锁页缺失时宁可 403，也不能退化成「放行」或「404 掉整站」
     return forbidden();

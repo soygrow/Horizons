@@ -1,0 +1,70 @@
+---
+/**
+ * 「每天推什么」：六个栏目的说明 + 收录规则。
+ *
+ * 会员版 /daily 与非会员锁页共用。锁页要展示这一段，是因为被拦的读者最想知道
+ * 的恰恰是「这份情报里有什么值得我付钱」—— 内容看不到，栏目先讲清楚。
+ *
+ * 两条容易写错的：
+ *  1. 模块数是 6，不是 5（action 栏已停用、tools 已拆成 model + github）；
+ *  2. 不是每期六块都齐 —— 当天没有够格的内容就整块留空，所以文案不能写
+ *     「每期都是这六块」，那会让读者以为少一块是漏了。
+ */
+import { MODULE_META } from "../lib/digest";
+import type { ModuleKey } from "../lib/digest";
+
+interface Props {
+  /** 按阅读顺序排好的六个栏目（MODULE_ORDER.map(k => MODULE_META[k])） */
+  modules: (typeof MODULE_META)[ModuleKey][];
+}
+
+const { modules } = Astro.props;
+
+const rule = {
+  title: "只发能核对的",
+  desc: "官方公告、原始仓库、官方文档、可复现数据 —— 四条里至少踩中一条才进榜。只有媒体转述、拿不出一手材料的内容直接不发。",
+  points: [
+    "参数、金额、用户数这类数字，没有来源就不写",
+    "传闻、泄露、预告只在热度极高时少量收录（每期最多 2 条），并明确标注「未验证」",
+  ],
+};
+---
+
+<section id="modules" class="border-t border-border/60">
+  <div class="wrap-std px-4 py-12 sm:px-6 sm:py-14">
+    <div class="max-w-2xl">
+      <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">六个模块，固定顺序</h2>
+      <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+        六块顺序不变：先看变了什么，再看能用什么、钱往哪流、有什么生钱机会，最后是今天能动手的下一步。但不是每期六块都齐 —— 当天没有够格的内容就整块留空，宁可少发也不凑数。
+      </p>
+    </div>
+
+    <div class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {modules.map((m) => (
+        <article class="rounded-2xl border border-border bg-surface p-5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-ink">{m.name}</h3>
+            <span class="font-mono text-[11px] text-ink-muted/70">{m.no}</span>
+          </div>
+          <p class="mt-1 text-[10px] text-ink-muted">{m.cap} · 给{m.audience}</p>
+          <p class="mt-2.5 text-[13px] leading-relaxed text-ink-secondary">{m.desc}</p>
+        </article>
+      ))}
+    </div>
+
+    <div class="mt-4 rounded-2xl border border-primary/20 bg-primary/[0.04] p-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="text-sm font-semibold text-ink">{rule.title}</h3>
+      </div>
+      <p class="mt-3 max-w-3xl text-[13px] leading-[1.85] text-ink-secondary">{rule.desc}</p>
+      <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+        {rule.points.map((p) => (
+          <li class="flex items-start gap-1.5 text-[11px] text-ink-secondary">
+            <span class="mt-[3px] shrink-0 text-primary" aria-hidden="true">✓</span>
+            <span>{p}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>

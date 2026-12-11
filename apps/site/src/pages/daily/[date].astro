@@ -30,10 +30,13 @@ const total = digestCounts(digest);
 const issueNo = issueLabel(digest.date);
 
 /**
- * 「技术/开源」是栏目组：model（模型与论文）与 github（GitHub 飙升榜）同属一组。
+ * 「技术/开源」是栏目组：model（模型与论文）与 github 同属一组。
  * 旧期的 tools（开源速递）也算这一组，渲染旧期时标签仍成立。
+ *
+ * github 自己已经改名「技术/开源」，所以不再给它挂这个标签 —— 标签和标题
+ * 一模一样只会让人以为渲染错了。
  */
-const TECH_GROUP = new Set<string>(["model", "github", "tools"]);
+const TECH_GROUP = new Set<string>(["model", "tools"]);
 
 /**
  * 全局序号，跨模块连续编号。

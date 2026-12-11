@@ -1,0 +1,104 @@
+---
+/**
+ * 每日情报 Hero：会员版 /daily 与非会员锁页共用同一份。
+ *
+ * 抽出来的理由很具体 —— 非会员被拦时不该看到另一张陌生的会员墙，
+ * 而应该是「同一份日报的头部 + 一句订阅提醒」。两份一模一样的 markup
+ * 各写一次，改标题的人迟早只改一处。
+ *
+ * 头部本身不含任何情报正文：只有三个标题做引子（tipping），点进去才是内容。
+ */
+import { formatDate, issueLabel } from "../lib/digest";
+import type { Digest } from "../lib/digest";
+
+interface Props {
+  latest: Digest | null;
+  /** 本期条数 */
+  count: number;
+  /** 右侧卡片引子：第一头条 + 两条随机 */
+  featured: string[];
+}
+
+const { latest, count, featured } = Astro.props;
+/** 期号：某年第几期，如「2026第001期」，每年从第 1 期起算 */
+const issueNo = latest ? issueLabel(latest.date) : "—";
+---
+
+<section class="relative overflow-hidden border-b border-border/60">
+  <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_58%_at_30%_-10%,rgba(8,102,250,0.14),transparent),radial-gradient(50%_50%_at_92%_8%,rgba(112,63,244,0.10),transparent)]"></div>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0"
+    style="background-image: linear-gradient(to right, rgba(12,31,80,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(12,31,80,0.05) 1px, transparent 1px); background-size: 72px 72px; mask-image: radial-gradient(60% 55% at 30% 10%, black, transparent 78%); -webkit-mask-image: radial-gradient(60% 55% at 30% 10%, black, transparent 78%);"
+  ></div>
+
+  <div class="relative wrap-std px-4 pb-12 pt-12 sm:px-6 sm:pb-16 sm:pt-16">
+    <div class="grid items-center gap-10 lg:grid-cols-[1.06fr_0.94fr] lg:gap-12">
+      <div>
+        <h1 class="max-w-xl text-[1.45rem] font-bold leading-[1.28] tracking-tight text-ink sm:text-[2rem]">
+          每天更新，<br />
+          <span
+            class="bg-clip-text text-transparent"
+            style="background-image: linear-gradient(100deg, #0866fa 0%, #5b3cf3 55%, #703ff4 100%);"
+            >一份能直接用的 AI 情报</span
+          >
+        </h1>
+
+        <p class="mt-5 max-w-xl text-sm leading-[1.85] text-ink-secondary sm:text-[15px]">
+          每天精选几条值得一看的 AI 动态，讲清楚「发生了什么、为什么重要、能做什么」。
+        </p>
+
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          {
+            latest ? (
+              <a
+                href={`/daily/${latest.date}`}
+                class="rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+              >
+                读最新一期（{formatDate(latest.date)} · {count} 条）→
+              </a>
+            ) : (
+              <span class="rounded-xl border border-dashed border-border-strong px-5 py-2.5 text-sm font-medium text-ink-muted">第一期即将上线</span>
+            )
+          }
+          <a href="#modules" class="rounded-xl border border-border px-5 py-2.5 text-sm font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink">每天推什么</a>
+        </div>
+
+        <p class="mt-5 text-[11px] leading-relaxed text-ink-muted">
+          {
+            latest
+              ? `每天更新。本期读完 ${latest.stats.candidates} 条候选，留下 ${count} 条。`
+              : "第一期正在生成，下面是这份日报的取舍标准与更新方式。"
+          }
+        </p>
+      </div>
+
+      <div class="relative">
+        <div class="pointer-events-none absolute -inset-6 rounded-[2rem] bg-[radial-gradient(60%_60%_at_60%_20%,rgba(8,102,250,0.13),transparent_70%)] blur-xl" aria-hidden="true"></div>
+        <a
+          href={latest ? `/daily/${latest.date}` : "/daily"}
+          class="group relative block rounded-2xl border border-border bg-surface p-5 shadow-[0_18px_50px_-22px_rgba(12,31,80,0.35)] transition hover:border-border-strong sm:p-6"
+        >
+          <div class="flex items-center justify-between gap-3 border-b border-border pb-3">
+            <div class="flex items-center gap-2">
+              <img src="/brand/mark.png" alt="" width="239" height="112" class="h-5 w-auto" />
+              <span class="text-xs font-semibold text-ink">每日情报</span>
+            </div>
+            <span class="text-[11px] text-ink-muted tabular-nums">
+              {latest ? `${issueNo} · ${formatDate(latest.date)}` : "待生成"}
+            </span>
+          </div>
+
+          <ul class="mt-4 space-y-2.5">
+            {featured.map((t, i) => (
+              <li class="flex items-start gap-2.5">
+                <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-[10px] font-bold text-primary tabular-nums">{i + 1}</span>
+                <p class="line-clamp-2 text-[13px] leading-[1.65] text-ink">{t}</p>
+              </li>
+            ))}
+          </ul>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

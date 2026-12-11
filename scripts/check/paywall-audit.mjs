@@ -288,9 +288,29 @@ function main() {
     if (!exists(path.join(CLIENT, locked, "index.html"))) {
       fail(`缺少会员版 ${locked}/index.html`);
     }
-    if (exists(path.join(CLIENT, "pub", locked))) {
-      fail(`pub/${locked} 不应存在：${locked} 是整类会员内容，没有公开版`);
-    }
+  }
+
+  // 10b. 机会榜没有公开版；每日情报有一份 —— 但那是锁页，不是公开版。
+  //
+  //      日报的锁页保留顶部（同一个 DailyHero）+ 六栏说明，正文换成订阅提醒，
+  //      所以它落在 pub/daily（同样只能由 Worker 取用、直连 404），
+  //      而 /opportunity 仍然只有一张通用锁页。两者的判定必须分开：
+  //      「pub/<x> 存在」在 daily 是预期，在 opportunity 是要拦的漏内容。
+  if (exists(path.join(CLIENT, "pub", "opportunity"))) {
+    fail("pub/opportunity 不应存在：机会榜是整类会员内容，没有公开版");
+  }
+
+  const dailyLock = path.join(CLIENT, "pub", "daily", "index.html");
+  if (!exists(dailyLock)) {
+    fail("缺少 pub/daily/index.html：非会员访问 /daily 会退化成 403");
+  } else {
+    const html = read(dailyLock);
+    if (!html.includes("会员")) fail("pub/daily 不含订阅提醒文案");
+    if (!html.includes("六个模块")) fail("pub/daily 缺少「每日情报有什么内容」的栏目说明");
+    if (html.includes("/data/")) fail("pub/daily 引用了 /data/ 资源");
+    // 情报正文只在会员版详情页上带版本戳，锁页出现它就意味着内容漏了
+    if (html.includes("data-digest-rev")) fail("pub/daily 出现了情报正文（data-digest-rev）");
+    if (/<(input|select|form)\b/i.test(html)) fail("pub/daily 出现真实表单控件");
   }
 
   // 11. sitemap 不能收录公开版投递目录

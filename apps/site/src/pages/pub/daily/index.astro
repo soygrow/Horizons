@@ -1,0 +1,112 @@
+---
+/**
+ * 每日情报 · 非会员版（由站点 Worker 以 200 返回，URL 保持 /daily 或 /daily/<date>）。
+ *
+ * 三个刻意的选择：
+ *
+ * 1. **不复用 /membership 那张通用锁页。** 读者是从「每天更新一份能直接用的情报」
+ *    点进来的，一落地换成一张「会员专享」的墙，等于把他从内容语境里拽出来。
+ *    这里保留同一份顶部（DailyHero），只在正文位置放一句订阅提醒。
+ * 2. **正文一个字都不放。** 顶部右侧卡片的三条标题是引子（构建期从当期头条里取），
+ *    除此之外没有任何情报条目、来源链接、条数明细。
+ * 3. **必须讲清「里面有什么」。** 看不到内容的读者只关心值不值得订，所以六个栏目
+ *    的说明（DailyModules）照常展示 —— 这一段的复用也是它当初抽成组件的原因。
+ *
+ * 路径直连会被 Worker 404（/pub/* 一律不出网），只能由 lockResponse 内部取用。
+ */
+import Base from "../../../layouts/Base.astro";
+import DailyHero from "../../../components/DailyHero.astro";
+import DailyModules from "../../../components/DailyModules.astro";
+import {
+  latestDigest,
+  digestCounts,
+  MODULE_META,
+  MODULE_ORDER,
+  formatDate,
+} from "../../../lib/digest";
+
+const latest = latestDigest;
+const latestCount = latest ? digestCounts(latest) : 0;
+
+/** 顶部卡片引子：第一条固定取最新一期头条，另外两条从其余情报里随机取 */
+const allItems = latest ? latest.modules.flatMap((m) => m.items) : [];
+const firstItem = allItems[0];
+const randomTwo = [...allItems.slice(1)].sort(() => Math.random() - 0.5).slice(0, 2);
+const featured = [firstItem, ...randomTwo].filter(Boolean).map((it) => it.headline ?? it.title);
+
+const modules = MODULE_ORDER.map((key) => MODULE_META[key]);
+
+const title = "每日情报 · Horizons";
+const description = latest
+  ? `${formatDate(latest.date)} 的 AI 情报：${latestCount} 条。`
+  : "每天更新一份 AI 情报：新模型、能直接用的开源项目、价格与成本变化，以及今天就能动手的机会。";
+---
+
+<Base title={title} description={description} noindex>
+  <DailyHero latest={latest} count={latestCount} featured={featured} />
+
+  <!-- 订阅提醒：替代正文的位置，不展示任何情报条目 -->
+  <section class="wrap-std px-4 pt-10 sm:px-6 sm:pt-12">
+    <div class="relative overflow-hidden rounded-2xl border border-border bg-surface p-6 sm:p-8">
+      <div
+        class="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_60%_at_0%_0%,rgba(8,102,250,0.07),transparent_70%)]"
+        aria-hidden="true"
+      >
+      </div>
+
+      <div class="relative flex flex-wrap items-start justify-between gap-6">
+        <div class="min-w-0 max-w-xl">
+          <h2 class="text-lg font-bold tracking-tight text-ink sm:text-xl">
+            继续读这一期，需要会员权益
+          </h2>
+          <p class="mt-3 text-[13.5px] leading-[1.85] text-ink-secondary">
+            每日情报每期 20 条上下：一条头条讲清今天真正变的事，其余五栏按模型、技术/开源、钱、个人生意、工具站拆开。
+            顶部三条标题就是本期的引子，正文只对会员开放。
+          </p>
+          <p class="mt-2 text-[13px] leading-[1.85] text-ink-secondary">
+            订阅后可读本期与全部往期，同时解锁五张榜单的完整条目与条件检索。
+          </p>
+
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <a
+              href="/pricing"
+              class="rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+            >
+              订阅会员 →
+            </a>
+            <a
+              href="/api/auth/google?next=%2Fdaily"
+              class="rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink"
+            >
+              已有账号？去登录
+            </a>
+          </div>
+        </div>
+
+        <dl class="grid shrink-0 grid-cols-2 gap-x-8 gap-y-3">
+          <div>
+            <dt class="text-[11px] text-ink-muted">每期条数</dt>
+            <dd class="mt-0.5 text-lg font-semibold text-ink tabular-nums">20 条上下</dd>
+          </div>
+          <div>
+            <dt class="text-[11px] text-ink-muted">更新频率</dt>
+            <dd class="mt-0.5 text-lg font-semibold text-ink">每天</dd>
+          </div>
+          <div>
+            <dt class="text-[11px] text-ink-muted">本期候选</dt>
+            <dd class="mt-0.5 text-lg font-semibold text-ink tabular-nums">
+              {latest ? `${latest.stats.candidates} 条` : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-[11px] text-ink-muted">栏目</dt>
+            <dd class="mt-0.5 text-lg font-semibold text-ink">6 个</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 里面有什么：六个栏目的说明，锁页的核心说服力 -->
+  <DailyModules modules={modules} />
+</Base>
