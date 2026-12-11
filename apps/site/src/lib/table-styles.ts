@@ -19,6 +19,20 @@ const ROW_BASE =
 /** 桌面表格行：所有榜单的默认行 */
 export const TABLE_ROW = `group grid ${ROW_BASE} last:border-b-0`;
 
+/**
+ * 列多、列窄的榜单（模型榜 11 列）用紧凑间距：gap-x-3 的 12px 在十处间距上
+ * 共吃掉 120px，收到 8px 就是省出 40px —— 够简介列多显示一行字。
+ *
+ * 不能直接在行上叠 gap-x-2 去覆盖：两个 utility 同属性、同优先级，
+ * 谁生效取决于 Tailwind 的输出顺序，不是类名写在后面的那个。
+ * 所以宁可在这里多一份壳，也不要靠覆盖。
+ */
+const ROW_BASE_TIGHT =
+  "items-center gap-x-2 gap-y-1 border-b border-border px-4 py-3 transition hover:bg-surface-2/60 sm:px-5";
+
+/** 模型榜桌面行：与 TABLE_ROW 同外衣，列间距收一档 */
+export const TABLE_ROW_TIGHT = `group grid ${ROW_BASE_TIGHT} last:border-b-0`;
+
 /** 收入榜桌面行：移动端换成卡片行，所以显隐交给 md 断点 */
 export const TABLE_ROW_DESKTOP = `group hidden md:grid ${ROW_BASE} last:border-b-0`;
 
@@ -31,6 +45,9 @@ const HEAD_BASE =
 
 /** 桌面表头：浅灰底 + 11px 灰字，五个榜单同一件外衣 */
 export const TABLE_HEAD = `grid ${HEAD_BASE}`;
+
+/** 模型榜表头：列间距与 TABLE_ROW_TIGHT 配对，缺一不可 */
+export const TABLE_HEAD_TIGHT = `grid items-center gap-2 border-b border-border bg-surface-2/60 px-4 py-2.5 text-[11px] font-medium tracking-wide text-ink-muted sm:px-5`;
 
 /** 首页板块表头：小屏行是紧凑布局，表头从 lg 起才出现 */
 export const TABLE_HEAD_LG = `hidden lg:grid ${HEAD_BASE}`;

@@ -1,7 +1,7 @@
 ---
 /** 模型榜表头：11 列，列宽与 lib/row-html.ts 的 MODEL_GRID 同源 */
 import { MODEL_GRID } from "../lib/row-html";
-import { HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
+import { HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD_TIGHT } from "../lib/table-styles";
 
 const cols = [
   { label: "#", align: HEAD_LEFT, hint: "" },
@@ -18,7 +18,7 @@ const cols = [
 ];
 ---
 
-<div class:list={[TABLE_HEAD, MODEL_GRID]}>
+<div class:list={[TABLE_HEAD_TIGHT, MODEL_GRID]}>
   {
     cols.map((c) => (
       <span class:list={["truncate whitespace-nowrap", c.align]} title={c.hint || c.label}>
