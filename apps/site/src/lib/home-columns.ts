@@ -88,11 +88,11 @@ export const MODEL_HOME_COLUMNS: BoardColumn[] = [
   { label: "得分", hint: "能力 90% + 性价比 10%", align: HEAD_RIGHT },
 ];
 
-/** 收入榜：名次 · 图标 · 站点 · 描述 · 收入信号 · 月访问 · 近 3 个月信号 · 收款 */
+/** 收入榜：名次 · 图标 · 工具 · 描述 · 收入信号 · 月访问 · 近 3 个月信号 · 收款 */
 export const REVENUE_HOME_COLUMNS: BoardColumn[] = [
   { label: "#", align: HEAD_LEFT },
   { label: "", align: HEAD_LEFT },
-  { label: "站点", align: HEAD_LEFT },
+  { label: "工具", align: HEAD_LEFT },
   { label: "描述", align: HEAD_LEFT },
   { label: "收入信号", hint: "收入的相对大小，不是金额", align: HEAD_RIGHT },
   { label: "月访问", hint: "SimilarWeb 月访问量", align: HEAD_RIGHT },
