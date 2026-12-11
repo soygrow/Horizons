@@ -6,6 +6,7 @@
  */
 import raw from "../../../../content/featured.json";
 import {
+  FALLBACK_HOME_ROWS,
   FEATURED_BOARDS,
   isFeaturedBoard,
   normalizeFeaturedConfig,
@@ -18,15 +19,14 @@ export const featuredConfig: FeaturedConfig = normalizeFeaturedConfig(raw);
 /**
  * 某榜没有配置精选时的回落条数。
  *
+ * 值定义在 `@horizons/shared`：构建期用它决定公开版发布哪几个详情页，
+ * 运行期 `/api/revenue/signal` 用同一个数决定匿名能看哪几条 ——
+ * 两处各写一份就会漂移，最后表现为「收入榜页有数据、工具卡片说会员内容」。
+ *
  * 之所以要回落：首次上线 / 后台把某榜清空时，首页不能整块消失。
  * 回落取「按名次前 N」，恰好也是榜单本身的说服力来源。
- *
- * 18 是当前的暂定档：后台还没配 `site.featured`，公开版就先按这个数出免费
- * 样本（每榜 18 条，五榜合计 90 个公开详情页）。等后台把 items 配好，这个
- * 常量就不再参与决策，只作为「某榜被清空」时的兜底 —— 改它不影响任何已配
- * 置的榜。
  */
-export const FALLBACK_HOME_ROWS = 18;
+export { FALLBACK_HOME_ROWS };
 
 /**
  * 各榜「列表页自己的排序」。

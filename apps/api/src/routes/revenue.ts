@@ -10,7 +10,7 @@
  *   - 按 domain 精确取，不接受任何排序/分页参数，没有可注入的面。
  */
 import { Hono } from "hono";
-import { resolveMember } from "@horizons/shared";
+import { FALLBACK_HOME_ROWS, resolveMember } from "@horizons/shared";
 import type { Env } from "../env";
 import { featuredKeys } from "../lib/featured-keys";
 
@@ -52,21 +52,17 @@ revenue.get("/signal", async (c) => {
   if (!domain) return c.json({ error: "missing_domain" }, 400);
 
   /*
-   * 收入信号是付费内容的逐条出口：不设门禁的话，按 domain 枚举就能把
-   * 整张收入榜重建出来，静态产物锁得再严也白锁。
+   * 门禁口径必须与「收入榜公开版」一致，否则同一条数据会有两种说法：
+   * 公开版列表页和它发布的那批详情页对所有人开放，那边能看到 12M 和曲线；
+   * 这里若把匿名一律拒掉，工具详情页就会对着同一个站说「会员内容」。
    *
-   * 非会员只放行「收入榜精选」里的 domain —— 这些在公开版列表页上本来就可见，
-   * 放行它们不会多泄漏一条；其余一律当成不存在（而不是 403），
-   * 否则 403 / found:false 的差异本身就是一个「这个站在榜上」的探测器。
+   * 具体放行哪一批要等查到名次才能定（见下面的 row 判定），
+   * 所以身份先算出，名单先取到，不在这里直接返回。
    */
   const member = await resolveMember(c.req.header("cookie") ?? null, c.env);
-  if (member.enforced && !member.member) {
-    const allowed = await featuredKeys(c.env.DB, "revenue");
-    if (!allowed || !allowed.has(domain)) {
-      c.header("Cache-Control", "private, no-store");
-      return c.json({ domain, found: false, reason: "members_only" });
-    }
-  }
+  const gated = member.enforced && !member.member;
+  /* null = 没配精选（构建期同样用「名次前 N」兜底）；Set = 按名单收紧 */
+  const allowed = gated ? await featuredKeys(c.env.DB, "revenue") : null;
 
   /*
    * 响应内容按身份不同，绝不能进共享缓存（public 会让会员数据被匿名读到）。
@@ -98,6 +94,27 @@ revenue.get("/signal", async (c) => {
       tier: string;
       card: string | null;
     }>();
+
+  /*
+   * 非会员：放行「公开版也公开的那一批」，其余一律 members_only。
+   *
+   * 名单没配时公开版是「按名次前 FALLBACK_HOME_ROWS」，这里就必须放行同一批；
+   * 名单配了才按名单判。
+   *
+   * 被挡下的站，哪怕根本不在榜上，也返回同样的 members_only ——
+   * 让「在榜但收费」和「不在榜」共用一个响应，站外才没法拿这个接口
+   * 反推会员区里有哪些域名。
+   */
+  if (gated) {
+    const free =
+      allowed && allowed.size > 0
+        ? allowed.has(domain)
+        : row !== null && row.rank <= FALLBACK_HOME_ROWS;
+    if (!free) {
+      c.header("Cache-Control", "private, no-store");
+      return c.json({ domain, found: false, reason: "members_only" });
+    }
+  }
 
   if (!row) {
     return c.json({ domain, found: false, reason: "not_listed", batchId: batch.id });

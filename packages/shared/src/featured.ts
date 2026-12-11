@@ -20,6 +20,16 @@ export type FeaturedBoard = (typeof FEATURED_BOARDS)[number];
 export const FEATURED_CONFIG_KEY = "site.featured";
 
 /**
+ * 某榜没配精选时，公开版（免费详情页 + 匿名接口）回落的条数。
+ *
+ * 权威定义放在 shared：构建期用它决定「公开版发布哪几个详情页」，
+ * 运行期接口用它决定「匿名能看哪几条」。两边必须是同一个数 ——
+ * 否则同一个站在收入榜公开页能看到信号，在工具详情页卡片上却被说成
+ * 「会员内容」，读者只会认定其中一处是错的。
+ */
+export const FALLBACK_HOME_ROWS = 18;
+
+/**
  * 单条 key 的长度上限与单榜条数上限。
  * 这不是产品限制（产品上「配多少显示多少」），只是防止脏数据把配置撑爆：
  * 全站最大榜单也就 500 多条，1000 已经不可能被正常配置触达。
