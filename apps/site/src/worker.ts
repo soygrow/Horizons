@@ -61,6 +61,8 @@ const ADMIN_PAGE = "/admin";
  */
 const PUB_PREFIX = "/pub";
 const LOCK_PAGE = "/membership";
+/** 一期详情的路径形态，探测时用它从 URL 里取出期号 */
+const DIGEST_DAY_RE = /^\/daily\/(\d{4}-\d{2}-\d{2})$/;
 
 /** 截图按域名命名、内容极少变化，给长缓存；入口 URL 不变，改图时可用域名后缀或清缓存 */
 const CACHE_CONTROL = "public, max-age=604800, stale-while-revalidate=86400";
@@ -185,6 +187,13 @@ function forbidden(path?: string, reason?: string): Response {
 /**
  * 锁页：把 /membership 的内容以 200 返回，URL 保持原样。
  * 锁页本身必须 noindex —— 否则每个被锁路径都会以同一份内容进索引。
+ *
+ * 带 `?probe=` 的请求额外回写一个 `x-digest-rev`：推送脚本要确认「线上这一版
+ * 就是刚生成的那一版」才能把详情链接带上（见 scripts/fetch/daily/page-ready.ts）。
+ * 门禁上线后，匿名拿到的 /daily/<date> 是同一份锁页，里面没有那一期的
+ * data-digest-rev，探测只能一直判「页面还没上线」，于是每条推送都退化成无链接
+ * （12-11 就是这样）。所以这里替它把版本戳从**静态产物**里读出来放进响应头 ——
+ * 只给探测请求、只泄漏一个时间戳，正文一个字都不外露。
  */
 async function lockResponse(url: URL, env: Env): Promise<Response> {
   const res = await fetchAsset(LOCK_PAGE, url, env);
@@ -192,7 +201,25 @@ async function lockResponse(url: URL, env: Env): Promise<Response> {
     // 锁页缺失时宁可 403，也不能退化成「放行」或「404 掉整站」
     return forbidden();
   }
-  return withCache(res, "no-store", "noindex, nofollow");
+  const locked = withCache(res, "no-store", "noindex, nofollow");
+
+  if (!url.searchParams.has("probe")) return locked;
+  const day = DIGEST_DAY_RE.exec(normalizePath(url.pathname))?.[1];
+  if (!day) return locked;
+  const rev = await digestRev(`/daily/${day}`, url, env);
+  if (!rev) return locked;
+
+  const headers = new Headers(locked.headers);
+  headers.set("x-digest-rev", rev);
+  return new Response(locked.body, { status: locked.status, statusText: locked.statusText, headers });
+}
+
+/** 从静态产物里抠出这一期的版本戳；页面还不存在（构建没跑完）时返回 null */
+async function digestRev(pagePath: string, url: URL, env: Env): Promise<string | null> {
+  const res = await fetchAsset(pagePath, url, env);
+  if (!res || res.status !== 200) return null;
+  const html = await res.text();
+  return /data-digest-rev="([^"]+)"/.exec(html)?.[1] ?? null;
 }
 
 /**

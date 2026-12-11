@@ -12,6 +12,9 @@
  * `<div hidden data-digest-rev="…">`，旧版本的页面里没有这个新值，
  * 探测就会一直等到新版构建完成。
  *
+ * 会员门禁上线后还要多认一处：匿名请求拿到的是锁页而不是详情页，版本戳在
+ * 响应头 `x-digest-rev` 上（Worker 从静态产物里读出来回写），两种判据都认。
+ *
  * 用途：推送正文时想把详情链接一起带上，但 dispatch 只是排队，构建要几分钟。
  * 探到就绪再发，链接必然点得开；探不到就由调用方降级成「不带链接但正文照发」，
  * 而不是发一条点开是 404 或旧内容的链接，也不是拆成两条消息。
@@ -49,10 +52,25 @@ async function probe(url: string, date: string, rev?: string): Promise<Probe> {
       cache: "no-store",
     });
     if (!res.ok) return "down";
+
+    /*
+     * 付费墙之后，匿名拿到的 /daily/<date> 是同一份「会员专享」锁页：
+     * 里面既没有这一期的日期，也没有 data-digest-rev，正文判据只能永远判失败，
+     * 于是每条推送都退化成不带链接（12-11 实测）。Worker 会在锁页响应上
+     * 回写静态产物里的版本戳（见 apps/site/src/worker.ts 的 lockResponse），
+     * 这里优先认它 —— 它能同时证明「这一期的页面存在」和「是这一版」。
+     */
+    const headerRev = res.headers.get("x-digest-rev");
+    if (headerRev) {
+      const same = !rev || headerRev === rev;
+      await res.body?.cancel();
+      return same ? "live" : "stale";
+    }
+
     const html = await res.text();
+    if (rev && html.includes(rev)) return "live";
     if (!html.includes(date)) return "down";
-    if (rev && !html.includes(rev)) return "stale";
-    return "live";
+    return rev ? "stale" : "live";
   } catch {
     return "down";
   }
