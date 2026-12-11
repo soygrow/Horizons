@@ -97,9 +97,14 @@ export const REVENUE_HOME_GRID =
 /**
  * 首页模型榜：名次 · 厂商 logo · 模型 · 描述 · 模态 · 上下文 · 输入 · 输出 · 性价比 · 得分
  * 窄屏 4 列（名次/logo/模型/得分），lg 起 10 列（表头里 logo 那一格留空）。
+ *
+ * 模型名同样给固定 10rem，理由和收入榜一致：用 fr 时这一列会跟着容器一起变宽，
+ * 而模型名普遍只有 12~16 个字符，右边空出来的距离看着就像模型和描述之间断了层。
+ * 省下来的宽度给描述（2.4fr）—— 简介是英文长句，两行封顶，才真需要横向空间；
+ * 模态、性价比、得分也跟着各收半档，凑出来的几十像素都还给了描述。
  */
 export const MODEL_HOME_GRID =
-  "lg:grid-cols-[2rem_2.5rem_minmax(0,1.3fr)_minmax(0,1.5fr)_4.5rem_4.5rem_4rem_4rem_4.5rem_5rem]";
+  "lg:grid-cols-[2rem_2.5rem_10rem_minmax(0,2.4fr)_4rem_4.5rem_4rem_4rem_4.25rem_4.75rem]";
 
 /** 名次 · 关键词 · 类别 · 状态 · 增长 · 可信度 · 为什么 · 机会 · 得分 · 更新 */
 export const TREND_GRID =

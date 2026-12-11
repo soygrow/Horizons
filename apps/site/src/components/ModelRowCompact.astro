@@ -35,7 +35,12 @@ const gradeCls =
 
   <div class="min-w-0">
     <div class="flex items-center gap-1.5">
-      <h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">{model.name}</h3>
+      <h3
+        class="truncate text-sm font-semibold text-ink group-hover:text-primary"
+        title={model.name}
+      >
+        {model.name}
+      </h3>
       {
         model.hasFree && (
           <span
