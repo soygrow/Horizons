@@ -45,7 +45,7 @@ const totalPages = Math.max(1, Math.ceil(scale.length / PAGE_SIZE));
 
 const CAT_ALL = "";
 
-const tierOpts = [["", "全部档位"], ...filters.tiers.map((t) => [t.value, t.value] as const)];
+const tierOpts = [["", "全部档位"], ...filters.tiers.map((t) => [t.value, `${t.value} 档`] as const)];
 const modelOpts = [
   ["", "全部付费方式"],
   ["subscription", "订阅"],

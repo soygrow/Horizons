@@ -41,7 +41,7 @@ const resetHref = withParams(basePath, Astro.url.searchParams, {
 const dirty = Boolean(state.q || state.cat || state.tier || state.models || state.pay || state.visits);
 
 const opts = {
-  tier: [["", "全部档位"], ...tiers.map((t) => [t, t] as const)],
+  tier: [["", "全部档位"], ...tiers.map((t) => [t, `${t} 档`] as const)],
   models: [
     ["", "全部付费方式"],
     ["subscription", "订阅"],

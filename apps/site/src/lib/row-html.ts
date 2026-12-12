@@ -647,7 +647,7 @@ export function revenueRowHtml(
         (r.change ? `<span class="text-[11px] tabular-nums ${changeCls}">${esc(r.change)}</span>` : "") +
         `</div>` +
         `<div class="flex flex-col items-start gap-0.5">` +
-        `<span class="text-[13px] font-medium text-ink-secondary">${esc(r.tier)}</span>` +
+        `<span class="whitespace-nowrap text-[13px] font-medium text-ink-secondary">${esc(r.tier)} 档</span>` +
         `<span class="whitespace-nowrap text-[11px] tabular-nums text-ink-muted">${esc(r.percentileText ?? "—")}</span>` +
         `</div>` +
         `<span class="${CELL_NUM}">${r.visits !== null ? formatCount(r.visits) : "—"}</span>` +

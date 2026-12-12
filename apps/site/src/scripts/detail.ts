@@ -1,5 +1,5 @@
 /**
- * 工具详情页交互：复制 Markdown、收藏、截屏放大、收款信号曲线。
+ * 工具详情页交互：复制 Markdown、收藏、截屏放大、收入信号曲线。
  * 收藏：登录后写 D1（跨设备），未登录先存 localStorage，登录时自动合并。
  */
 import {
@@ -18,7 +18,7 @@ const FAV_ON =
   "inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-primary bg-primary-soft px-4 text-sm font-medium text-primary transition";
 
 export function initToolDetail() {
-  // 收款信号：静态页读不到 D1，这里补一次接口把曲线画进「变现蓝图」
+  // 收入信号：静态页读不到 D1，这里补一次接口把曲线画进「变现蓝图」
   initRevenueSignal();
 
   // 复制 Markdown
