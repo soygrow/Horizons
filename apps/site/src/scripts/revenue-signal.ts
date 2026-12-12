@@ -135,7 +135,7 @@ export function chart(points: SignalPoint[]): string {
    * 否则鼠标落在 area 填充上时 target 是 path，closest('[data-rs-hit]') 直接落空，
    * 悬停看着有反应却永远不出 tooltip。
    */
-  return `<div class="relative mt-1.5 w-full" style="height:clamp(68px, 7vw, 96px)" data-rs-chart>
+  return `<div class="relative w-full" style="height:clamp(60px, 6vw, 80px)" data-rs-chart>
     <svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" class="block h-full w-full text-primary"
          role="img" aria-label="近 ${n} 个月收款信号曲线">
       <path d="${area}" fill="currentColor" opacity="0.12" pointer-events="none" />
@@ -146,7 +146,7 @@ export function chart(points: SignalPoint[]): string {
     <div data-rs-tip
          class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-surface px-2 py-1 text-[11px] leading-tight whitespace-nowrap opacity-0 shadow-sm transition-opacity duration-100"></div>
   </div>
-  <div class="mt-1 flex items-center justify-between px-1 text-[10px] tabular-nums text-ink-muted">
+  <div class="mt-1 flex items-center justify-between px-0.5 text-[10px] tabular-nums text-ink-muted">
     ${points.map((p) => `<span>${esc(monthLabel(p.asOf))}</span>`).join("")}
   </div>`;
 }
@@ -198,24 +198,31 @@ function render(host: HTMLElement, data: SignalPayload): void {
    * 与收入榜列表/详情保持同一口径（那边也只有裸数字 + 档位）。
    */
   host.innerHTML = `
-    <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-      <div class="flex items-baseline gap-2">
-        <span class="text-xs text-ink-muted">收款信号</span>
-        <span class="text-xl font-semibold leading-none tracking-tight tabular-nums text-ink">${count(signal)}</span>
-        ${tierText ? `<span class="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] leading-none text-ink-secondary">${esc(tierText)}</span>` : ""}
+    <div class="grid gap-2.5 sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)] sm:items-center sm:gap-6">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span class="text-xs text-ink-muted">收款信号</span>
+          <span class="text-lg font-semibold leading-none tracking-tight tabular-nums text-ink">${count(signal)}</span>
+          ${tierText ? `<span class="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] leading-none text-ink-secondary">${esc(tierText)}</span>` : ""}
+        </div>
+        <div class="mt-1.5 flex items-center gap-2 text-[11px] tabular-nums ${momTone}" title="环比增速：本月信号 ÷ 上月信号">
+          <span class="font-medium">环比 ${mom}</span>
+          <span class="text-ink-muted">近 ${history.length} 个月</span>
+        </div>
       </div>
-      <span class="text-[11px] font-medium tabular-nums ${momTone}" title="环比增速：本月信号 ÷ 上月信号">环比 ${mom}</span>
-    </div>
-    ${
-      history.length >= 2
-        ? chart(history)
-        : `<p class="mt-2 text-[11px] text-ink-muted">信号点数不足两个月，暂不画曲线。</p>`
-    }
-    ${
-      history.length >= 2
-        ? `<p class="mt-1 text-[10px] text-ink-muted">纵轴按区间缩放 · 悬停看各月信号</p>`
-        : ""
-    }`;
+      <div class="min-w-0">
+        ${
+          history.length >= 2
+            ? chart(history)
+            : `<p class="text-[11px] text-ink-muted">信号点数不足两个月，暂不画曲线。</p>`
+        }
+        ${
+          history.length >= 2
+            ? `<p class="mt-1 text-[10px] text-ink-muted">纵轴按区间缩放 · 悬停看各月信号</p>`
+            : ""
+        }
+      </div>
+    </div>`;
 }
 
 function bindHover(host: HTMLElement, points: SignalPoint[]): void {

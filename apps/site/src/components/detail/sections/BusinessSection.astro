@@ -108,12 +108,12 @@ const showPlans = !!tool.pricing?.length;
         最需要看它有没有开始收钱的时候看不到。所以提到分支外面，独立成块。
       */}
       {paymentMode === "signal" ? (
-        <div class="mt-3 rounded-xl bg-surface-2 px-3.5 py-3">
+        <div class="mt-3 rounded-xl bg-surface-2 px-4 py-3.5">
           <div data-revenue-signal={tool.domain}>
             <p class="text-sm text-ink-muted">正在读取收入信号…</p>
           </div>
           {paymentTags.length ? (
-            <p class="mt-2.5 border-t border-border/60 pt-2 text-[11px] leading-relaxed text-ink-muted">
+            <p class="mt-3 border-t border-border/60 pt-2.5 text-[11px] leading-relaxed text-ink-muted">
               官网可验证的收款线索：{paymentTags.join(" · ")}
             </p>
           ) : null}
@@ -157,44 +157,54 @@ const showPlans = !!tool.pricing?.length;
               还让这一块占掉 220px。
             */}
             {showTiers || showPlans ? (
-              <div>
+              <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
                 <span class="text-xs text-ink-muted">{showTiers ? t.tiers : t.pricePlans}</span>
-                {showTiers ? (
-                  <ul class="mt-2 flex flex-col gap-2">
-                    {mb.tiers.map((tier: string) => (
-                      <li class="rounded-lg border border-border px-3 py-2 text-sm leading-relaxed break-words text-ink-secondary">
-                        {tier}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  /* 只有官方价格时排两列：单列时 plan 名和价格各顶一边，中间空一大片 */
-                  <ul class="mt-2 grid gap-2 sm:grid-cols-2">
-                    {tool.pricing.map((p: { plan?: string; price?: string; desc?: string }) => (
-                      <li class="rounded-lg border border-border px-3 py-2">
-                        <div class="flex items-baseline justify-between gap-3">
-                          <span class="text-sm font-medium break-words text-ink">{p.plan}</span>
-                          <span class="shrink-0 text-sm tabular-nums text-ink">{p.price}</span>
+                <div class="min-w-0">
+                  {showTiers ? (
+                    <ul class="flex flex-col gap-2">
+                      {mb.tiers.map((tier: string) => (
+                        <li class="rounded-lg border border-border px-3 py-2 text-sm leading-relaxed break-words text-ink-secondary">
+                          {tier}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    /*
+                     * 官方价格用「价签组」而不是整行卡片。
+                     *
+                     * 之前每档一张满宽卡片，方案名顶左边、价格顶右边，中间全是空白 ——
+                     * 三个方案就是三条拉到 950px 的长条，读起来像三行表单，也把卡片撑高 120px。
+                     * 价格是这一段的重点，档位名只是标签：把价签竖过来（名字在上、数字在下），
+                     * 三个并排，总高度不到原来一档的高度。
+                     */
+                    <dl class="flex flex-wrap items-start gap-x-10 gap-y-3">
+                      {tool.pricing.map((p: { plan?: string; price?: string; desc?: string }) => (
+                        <div class="min-w-0 max-w-[14rem]">
+                          {p.plan ? <dt class="text-[11px] leading-none text-ink-muted">{p.plan}</dt> : null}
+                          <dd class:list={["text-lg font-semibold leading-tight tabular-nums break-words text-ink", p.plan ? "mt-1.5" : ""]}>
+                            {p.price || "—"}
+                          </dd>
+                          {p.desc ? (
+                            <p class="mt-1 text-[11px] leading-snug break-words text-ink-muted">{p.desc}</p>
+                          ) : null}
                         </div>
-                        {p.desc ? (
-                          <p class="mt-1 text-xs leading-relaxed text-ink-muted">{p.desc}</p>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {showTiers && showPlans ? (
-                  <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
-                    {t.pricePlans}：
-                    {tool.pricing
-                      .map((p: { plan?: string; price?: string }) => `${p.plan} ${p.price}`)
-                      .join(" · ")}
-                  </p>
-                ) : null}
+                      ))}
+                    </dl>
+                  )}
+                  {showTiers && showPlans ? (
+                    <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
+                      {t.pricePlans}：
+                      {tool.pricing
+                        .map((p: { plan?: string; price?: string }) => `${p.plan} ${p.price}`)
+                        .join(" · ")}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             ) : null}
             {mb.pricingAdvice ? (
-              <div class="rounded-lg border border-primary/20 bg-primary-soft px-4 py-3">
+              /* 建议是「旁注」不是「告警」：去掉整块蓝底和描边，只留左侧一条竖线 */
+              <div class="border-l-2 border-primary/40 pl-3.5">
                 <span class="text-xs font-medium text-primary">{t.pricingAdvice}</span>
                 <p class="mt-1 text-sm leading-relaxed break-words text-ink-secondary">
                   {mb.pricingAdvice}
