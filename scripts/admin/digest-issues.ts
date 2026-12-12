@@ -18,11 +18,105 @@
  * 但「库里有几期，站点就有几期」靠的就是这里写成功 —— 所以失败不能静默。
  */
 import { createD1Client, d1Configured, type D1Statement } from "./d1-client";
+import fs from "node:fs";
+import path from "node:path";
 
 export interface DigestIssueLike {
   date: string;
   generatedAt?: string;
   [key: string]: unknown;
+}
+
+/** 往期已发布条目里，成稿阶段真正要用到的那几个字段 */
+export interface RecentItem {
+  module: string;
+  headline: string;
+  /** 原始标题（github 栏就是仓库全名） */
+  title: string;
+  stars?: number;
+}
+
+export interface RecentIssue {
+  date: string;
+  items: RecentItem[];
+}
+
+interface IssuePayload {
+  modules?: Array<{
+    key?: string;
+    items?: Array<{
+      headline?: string;
+      title?: string;
+      signals?: { stars?: number };
+      sources?: Array<{ title?: string }>;
+    }>;
+  }>;
+}
+
+function itemsOf(payload: string): RecentItem[] {
+  let parsed: IssuePayload;
+  try {
+    parsed = JSON.parse(payload) as IssuePayload;
+  } catch {
+    return [];
+  }
+  const out: RecentItem[] = [];
+  for (const m of parsed.modules ?? []) {
+    for (const it of m.items ?? []) {
+      out.push({
+        module: String(m.key ?? ""),
+        headline: String(it.headline ?? ""),
+        // github 栏的 title 是仓库全名（owner/repo），跨天认仓库要用它
+        title: String(it.title ?? it.sources?.[0]?.title ?? ""),
+        ...(typeof it.signals?.stars === "number" ? { stars: it.signals.stars } : {}),
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * 近 N 期**已发布**的条目，按日期倒序。
+ *
+ * 用途有两个，都是「今天该不该再发一次」的判断：
+ *   1. 跨天旧闻：10 号报过的发布，12 号被另一家媒体重写一遍还会进头条
+ *      （Qwen-SVG 就是这么穿透的）—— 光看 URL 查重挡不住换源转载；
+ *   2. 榜单口径：同一个仓库连续几天在飙升榜，标题不能天天写「新进榜」，
+ *      要写「较 12-10 +5 千」或「连续 3 天在榜」。
+ *
+ * `before` 必填且是「严格早于」：重出旧期时不能把之后几期当成历史，
+ * 否则重跑 12-10 会把 12-11、12-12 发过的东西当成「已经说过」而删掉。
+ */
+export async function loadRecentIssues(opts: { before: string; days?: number }): Promise<RecentIssue[]> {
+  const days = opts.days ?? 7;
+
+  if (d1Configured()) {
+    try {
+      const res = await createD1Client().query<{ date: string; payload: string }>(
+        "SELECT date, payload FROM digest_issues WHERE date < ? ORDER BY date DESC LIMIT ?",
+        [opts.before, days],
+      );
+      return res.results.map((row) => ({ date: row.date, items: itemsOf(row.payload) }));
+    } catch (e) {
+      console.warn(`[history] 读 D1 往期失败，改用本地期文件：${e instanceof Error ? e.message : e}`);
+    }
+  }
+
+  // 本地/离线兜底：content/digest/<date>.json
+  const dir = path.join(process.cwd(), "content", "digest");
+  const out: RecentIssue[] = [];
+  try {
+    for (const name of fs.readdirSync(dir).sort().reverse()) {
+      const date = name.replace(/\.json$/, "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date >= opts.before) continue;
+      const raw = fs.readFileSync(path.join(dir, name), "utf-8");
+      out.push({ date, items: itemsOf(raw) });
+      if (out.length >= days) break;
+    }
+  } catch {
+    /* 早期仓库没有 content/digest 目录：当作没有历史 */
+  }
+  return out;
 }
 
 const INSERT_SQL = `INSERT INTO digest_issues (date, payload, generated_at, updated_at)

@@ -259,9 +259,10 @@ const MODEL_RULES = `
 const GITHUB_RULES = `
 
 【这条会放进「GitHub 飙升榜」栏目】
-1. headline 只写「这个仓库是什么、为什么今天在涨」。不要自己拼 Star 数与增速——末尾的（★ 1.7 万，今日 +1.8 千）由程序按统一口径追加，你写了也会被替换。
-2. keyData 至少两条：Star 总数、今日新增；今日新增取不到就给语言、许可证。口径只有「今日」和「新进榜」两种，不要写「本次」或「日均」。
-3. 说清「这个仓库解决什么问题、为什么今天在涨」，不要只翻译 README 第一句。`;
+1. headline 必须以仓库名开头（「orca：…」「blender-skills 把…」），名字后面用冒号或直接接一句话。读者要靠这个名字去搜仓库，写成「把全球法律条文装进 Git」这种没有名字的句子等于没给入口。
+2. headline 只写「这个仓库是什么、为什么今天在涨」。不要自己拼 Star 数与增速——末尾的（★ 1.7 万，今日 +1.8 千）由程序按统一口径追加，你写了也会被替换。
+3. keyData 至少两条：Star 总数、今日新增；今日新增取不到就给语言、许可证。口径只有「今日」「较上次上榜」「新进榜」三种，不要写「本次」或「日均」。
+4. 说清「这个仓库解决什么问题、为什么今天在涨」，不要只翻译 README 第一句。`;
 
 /**
  * 「GitHub 飙升榜」的尾巴由代码统一拼，不让模型自由发挥。
@@ -279,11 +280,18 @@ function compactNum(n: number): string {
   return String(Math.round(n));
 }
 
-function githubSuffix(sig: Record<string, number>): string {
+function githubSuffix(sig: Record<string, number>, board: BoardInfo | null): string {
   const parts: string[] = [];
   if (sig.stars !== undefined) parts.push(`★ ${compactNum(sig.stars)}`);
   if (sig.starToday !== undefined) {
     parts.push(sig.starToday > 0 ? `今日 +${compactNum(sig.starToday)}` : "今日持平");
+  } else if (board?.lastDate && board.lastStars !== null && sig.stars !== undefined && sig.stars > board.lastStars) {
+    // 昨天没采到基线，但上次上榜时的总量是知道的：用两次上榜之间的净增，比「新进榜」准确
+    parts.push(`较 ${board.lastDate.slice(5)} +${compactNum(sig.stars - board.lastStars)}`);
+  } else if (board && board.streakDays >= 2) {
+    parts.push(`连续 ${board.streakDays} 天在榜`);
+  } else if (board?.lastDate) {
+    parts.push("再次上榜");
   } else {
     parts.push("新进榜");
   }
@@ -291,12 +299,25 @@ function githubSuffix(sig: Record<string, number>): string {
 }
 
 /** 摘掉模型自己拼的 Star 尾巴（「（★ 9.8 万，今日 +3.1k）」这类），换成统一写法 */
-function withGithubSuffix(headline: string, sig: Record<string, number>): string {
+function withGithubSuffix(headline: string, sig: Record<string, number>, board: BoardInfo | null): string {
   const stripped = headline
     .replace(/\s*[（(][^（）()]*[★+＋][^（）()]*[）)]\s*$/u, "")
     .replace(/\s*[（(][^（）()]*star[^（）()]*[）)]\s*$/iu, "")
     .trim();
-  return `${stripped}${githubSuffix(sig)}`;
+  return `${stripped}${githubSuffix(sig, board)}`;
+}
+
+/**
+ * 仓库名必须在标题里。
+ *
+ * 12-12 实测 5 条里 4 条以仓库名开头，独独一条写成「把全球法律条文按国家、
+ * 条款和日期装进 Git……」—— 内容没错，但读者没法复制关键词去搜，卡片上也没
+ * 任何可点的识别信息。模型偶尔会漏，这里补一道确定性兜底：没写名字就补在句首。
+ */
+function withRepoName(headline: string, sourceItemId: string): string {
+  const short = sourceItemId.split("/").pop() ?? "";
+  if (!short || headline.toLowerCase().includes(short.toLowerCase())) return headline;
+  return `${short}：${headline}`;
 }
 
 /* ------------------------------- 图片 ------------------------------- */
@@ -372,7 +393,12 @@ function blurbOf(desc: string): string {
  * （分类 / 来源 / Star / HN 分数）拼一个能看懂的中文结构；正文摘要保留原文，
  * 但明确标注「原文」，不再让读者看到一堆裸英文却不知道是什么。
  */
-function fallbackOut(ev: Event, category: string, _tier: ItemTier): Omit<AnalyzeOutput, "images"> {
+function fallbackOut(
+  ev: Event,
+  category: string,
+  _tier: ItemTier,
+  board: BoardInfo | null = null,
+): Omit<AnalyzeOutput, "images"> {
   const primary = ev.items[0];
   // 用成稿阶段重算后的分类，而不是 raw 里抓取时的快照（见 normalize.categoryOf）
   const catZh = categoryZh(category ?? "other");
@@ -405,7 +431,7 @@ function fallbackOut(ev: Event, category: string, _tier: ItemTier): Omit<Analyze
   return {
     headline:
       primary.source === "github"
-        ? withGithubSuffix(fallbackHeadline, primary.signals)
+        ? withGithubSuffix(fallbackHeadline, primary.signals, board)
         : fallbackHeadline,
     detail: {
       background: "",
@@ -440,6 +466,16 @@ export interface AnalyzeOutput {
   actionable: boolean;
 }
 
+/** 这个仓库在前几期榜单里的痕迹（没有历史就是 null） */
+export interface BoardInfo {
+  /** 最近一次上榜的日期（YYYY-MM-DD） */
+  lastDate: string;
+  /** 那次上榜时的 Star 总数；取不到为 null */
+  lastStars: number | null;
+  /** 连续在榜天数（不含今天） */
+  streakDays: number;
+}
+
 export interface AnalyzeContext {
   event: Event;
   category: string;
@@ -450,6 +486,8 @@ export interface AnalyzeContext {
   content: string | null;
   /** 当天其它候选（用于「相关信息」的候选池），按分数降序，最多取前若干 */
   peers: Array<{ title: string; url: string; label: string }>;
+  /** 仅 github 栏用：该仓库往期上榜情况，决定标题尾巴写「今日 +X」「较 12-10 +X」还是「新进榜」 */
+  board?: BoardInfo | null;
 }
 
 function emptyDetail(): IntelDetail {
@@ -469,6 +507,7 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
   const primary = ev.items[0];
   const material = materialOf(primary, ctx.content);
   const corroboration = corroborationOf(ev);
+  const board = ctx.board ?? null;
 
   const peersText =
     ctx.peers.length > 0
@@ -494,7 +533,7 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
 
   if (!hasLLM()) {
     // 降级稿没有可执行内容，但也不能因此清空栏目：交给评分与人工复核
-    const out = fallbackOut(ev, ctx.category, ctx.tier);
+    const out = fallbackOut(ev, ctx.category, ctx.tier, board);
     return { ...out, images: imagesOf(ev, out.headline), actionable: true };
   }
 
@@ -525,13 +564,15 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
         url: clean(r.url, 400) || undefined,
       }));
 
-    const plain = clean(raw.headline, 120) || primary.title;
+    const rawHeadline = clean(raw.headline, 120) || primary.title;
+    // 只有仓库栏补仓库名：RSS 的 sourceItemId 是 URL 片段，套上去会变成「?p=43999：…」
+    const plain = ctx.module === "github" ? withRepoName(rawHeadline, primary.sourceItemId) : rawHeadline;
     // 榜单的 Star 尾巴一律由代码统一追加，模型写的会被替换（见 withGithubSuffix）
     const headline =
-      ctx.module === "github" ? withGithubSuffix(plain, primary.signals) : plain;
+      ctx.module === "github" ? withGithubSuffix(plain, primary.signals, board) : plain;
     // 模型偶尔返回空壳（全字段空）：按降级处理，避免出现空情报
     if (!detail.coreEvent && !why.coreValue && !headline) {
-      const out = fallbackOut(ev, ctx.category, ctx.tier);
+      const out = fallbackOut(ev, ctx.category, ctx.tier, board);
       return { ...out, images: imagesOf(ev, out.headline), actionable: true };
     }
     // 只有「立即行动」需要这一判断；false 表示读完全文也没有读者能动手的下一步，
@@ -542,7 +583,7 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
     console.warn(
       `[analyze] ${ev.id} 分析失败，降级为模板：${e instanceof Error ? e.message.slice(0, 120) : e}`,
     );
-    const out = fallbackOut(ev, ctx.category, ctx.tier);
+    const out = fallbackOut(ev, ctx.category, ctx.tier, board);
     return { ...out, images: imagesOf(ev, out.headline), actionable: true };
   }
 }

@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import { resolve } from "node:path";
-import { analyzeEvent, digestSourceOf } from "./analyze";
+import { loadRecentIssues, type RecentIssue } from "../../admin/digest-issues";
+import { analyzeEvent, digestSourceOf, type BoardInfo } from "./analyze";
 import { clusterEvents } from "./cluster";
 import { composeBrief } from "./compose";
 import { dedupeFinal } from "./dedupe-final";
@@ -9,7 +10,13 @@ import { mergeEvents } from "./events";
 import { buildPick } from "./pick";
 import { allocate, isBusiness, scoreEvent, type Allocation, type Scored } from "./score";
 import { fetchBodies } from "./sources/body";
-import { loadRawDigest, saveDigest } from "./store";
+import {
+  loadRawDigest,
+  loadStarState,
+  saveDigest,
+  starBoardInfo,
+  type StarState,
+} from "./store";
 import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
 
 /**
@@ -40,6 +47,37 @@ const tierOf = (key: ModuleKey): ItemTier => (key === "headline" ? "headline" : 
 function argValue(name: string): string | undefined {
   const hit = process.argv.slice(2).find((a) => a.startsWith(`${name}=`));
   return hit ? hit.slice(name.length + 1) : undefined;
+}
+
+/**
+ * 这个仓库在往期采样里的痕迹，决定标题尾巴写什么。
+ *
+ * 12-12 实测：Orca、dsh-Go 在 12-10 就在榜上（17.1 万 / 4.3 万），今天再上榜
+ * 仍写「新进榜」—— 那个词原本只是「没拿到昨日基线」的兜底，被读者读成
+ * 「此前没见过」。采样历史每天都记，比日报更全（日报每期只收录 5 个仓库）。
+ */
+function boardOf(state: StarState, repo: string, at: string): BoardInfo | null {
+  if (!repo) return null;
+  const info = starBoardInfo(state[repo], at);
+  return info ? { lastDate: info.lastDate, lastStars: info.lastStars, streakDays: info.streakDays } : null;
+}
+
+/** 往期已发布条目的摘要行，交给成稿终审判「这条是不是旧闻重发」 */
+function recentLinesOf(history: RecentIssue[]): Array<{ date: string; lines: string[] }> {
+  const label: Record<string, string> = {
+    headline: "头条",
+    model: "模型",
+    github: "仓库",
+    money: "资本",
+    monetize: "一人生意",
+    pick: "今日推荐",
+  };
+  return history.map((iss) => ({
+    date: iss.date,
+    lines: iss.items
+      .slice(0, 24)
+      .map((i) => `${label[i.module] ?? i.module}｜${(i.headline || i.title).slice(0, 60)}`),
+  }));
 }
 
 /** 未采用的原因：先给结构性否决，再给分数与配额，避免把「配额满」误读成「不重要」 */
@@ -196,6 +234,13 @@ async function main(): Promise<void> {
 
   // 逐条深度分析：串行调用，避免短时间内打爆 DeepSeek 限流。
   const modules: Array<{ key: ModuleKey; items: DigestItem[] }> = [];
+  // 往期已发布条目，交给成稿终审拦「换个媒体重写一遍」的旧闻
+  const history = await loadRecentIssues({ before: date, days: 5 });
+  if (history.length > 0) {
+    console.log(`\n往期参考：${history.map((h) => `${h.date.slice(5)}(${h.items.length})`).join(" ")}`);
+  }
+  const starState = loadStarState();
+  const nowIso = new Date().toISOString();
   for (const m of allocation.modules) {
     const items: DigestItem[] = [];
     for (const s of m.items) {
@@ -208,6 +253,7 @@ async function main(): Promise<void> {
         module: m.key,
         content,
         peers: peers.filter((p) => p.id !== s.ev.id).map((p) => p.peer),
+        board: m.key === "github" ? boardOf(starState, primary.sourceItemId, nowIso) : null,
       });
       items.push({
         id: s.ev.id,
@@ -258,7 +304,7 @@ async function main(): Promise<void> {
   // 成稿终审：这一栏里有没有同一件事写了两遍。事件层已经并过一轮，
 // 但原始标题跨语言/措辞各异，总会漏几条；到成稿阶段标题已是统一的中文写法，
 // 让模型按「读者会不会觉得重复」再判一次，比在原始数据上抠判据准。
-  const finalized = await dedupeFinal(modules);
+  const finalized = await dedupeFinal(modules, { recent: recentLinesOf(history) });
   const published = finalized.reduce((n, m) => n + m.items.length, 0);
   const verified = finalized.reduce(
     (n, m) => n + m.items.filter((i) => i.evidence !== "rumor").length,

@@ -163,6 +163,54 @@ export function todayStarDelta(
   return Math.max(0, stars - base.stars);
 }
 
+/**
+ * 这个仓库在往期采样里的痕迹：上次是哪天采到、当时多少星、连着几天在榜。
+ *
+ * 为什么不用「往期日报里有没有这个仓库」判断：日报的榜单每期只取 5 条，
+ * 一个仓库在飙升榜上连着一周，也不会天天入选（12-10 的 Orca 就没进栏），
+ * 拿成稿历史判断会把「一直在榜」误判成「新进榜」。采样历史是每天都有的。
+ */
+export interface StarBoardInfo {
+  /** 上次采样日期（北京时间，YYYY-MM-DD） */
+  lastDate: string;
+  /** 上次采样时的 Star 总数 */
+  lastStars: number;
+  /** 连续在榜天数（含上次采样日，往今天方向数；不连续则为 1） */
+  streakDays: number;
+}
+
+export function starBoardInfo(
+  history: Array<{ at: string; stars: number }> | undefined,
+  at: string,
+): StarBoardInfo | null {
+  if (!history || history.length === 0) return null;
+  const now = Date.parse(at);
+  if (Number.isNaN(now)) return null;
+
+  const CN_OFFSET = 8 * 3_600_000;
+  const dayStart = Math.floor((now + CN_OFFSET) / 86_400_000) * 86_400_000 - CN_OFFSET;
+  const dayOf = (ts: number): number => Math.floor((ts + CN_OFFSET) / 86_400_000);
+
+  // 今天这次采样要排除：它正是「现在」的星数，不能拿来跟自己比
+  const prior = history.filter((s) => {
+    const ts = Date.parse(s.at);
+    return !Number.isNaN(ts) && ts < dayStart;
+  });
+  const last = prior[prior.length - 1];
+  if (!last) return null;
+
+  const lastDay = dayOf(Date.parse(last.at));
+  const days = new Set(prior.map((s) => dayOf(Date.parse(s.at))));
+  let streakDays = 1;
+  while (days.has(lastDay - streakDays)) streakDays += 1;
+
+  return {
+    lastDate: new Date(lastDay * 86_400_000).toISOString().slice(0, 10),
+    lastStars: last.stars,
+    streakDays,
+  };
+}
+
 /* ---------- 跨天源健康索引 ---------- */
 
 /** source -> 连续失败次数，用于区分「临时抽风」还是「源已经死了」 */

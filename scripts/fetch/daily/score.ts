@@ -359,6 +359,20 @@ function isRoundup(title: string): boolean {
   return (title.match(/[；;]/g) ?? []).length >= 2;
 }
 
+/**
+ * 招聘广告不是情报。
+ *
+ * 12-12 头条第 10 条是「Ars Technica 招聘资深 AI 记者」—— 标题里有 AI，
+ * 相关性判定放行，补位时又刚好够分，就顶上了头条。读者要的是「发生了什么」，
+ * 不是「谁在招人」。
+ *
+ * 只认招聘广告本身（媒体招记者、公司招工程师、官网 careers 的 we're hiring），
+ * 不认用工政策：「微软放缓招聘」「Meta 冻结招聘」是产业信号，照样要收。
+ * 所以「招聘/诚聘」必须和岗位名同现才算广告，光有「招聘」二字不算。
+ */
+const JOB_AD_RE =
+  /(招聘|诚聘|招募|急招)[^，。；]{0,12}(记者|编辑|主编|工程师|开发|设计师|运营|实习生|研究员)|we'?re hiring|now hiring|\bis hiring\b|looking to hire|to hire an?|join (?:our|the) team|job openings?\b|open roles\b|apply if that'?s you/i;
+
 function textOf(item: RawItem): string {
   const description = typeof item.raw.description === "string" ? item.raw.description : "";
   const summary = typeof item.raw.summary === "string" ? item.raw.summary : "";
@@ -400,6 +414,9 @@ export function isOnTopic(ev: Event): boolean {
 
   // 合辑不是事件：拆不开，也就无法写出「这件事为什么重要」
   if (isRoundup(title)) return false;
+
+  // 招聘广告不是事件：谁在招人不影响读者用什么工具
+  if (JOB_AD_RE.test(title)) return false;
 
   const text = ev.items.map(textOf).join(" ");
   // 标题点名了 AI 主体、或讲的是受众关心的技术/开发/独立开发/产业话题

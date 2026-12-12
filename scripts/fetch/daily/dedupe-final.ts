@@ -49,6 +49,13 @@ keep 与 drop 都是条目编号（从 1 开始）。
 {"groups":[{"drop":[2],"why":"头条第 5 条已经讲过 Meta Muse 上线"}]}
 只能删，不要试图把头条的条目挪进本栏。
 
+第三步：如果用户给了「往期已发布」清单（昨天及之前各期），再查一遍「旧闻重发」：
+- 同一件事以前报过，今天被另一家媒体换个标题又写一遍（二次搬运），要删：
+  {"groups":[{"drop":[2],"why":"12-10 已报道 Qwen-SVG"}]}
+- 判据仍然是「同一件事」，不是「同一个产品」：往期那条是发布，今天这条是后续进展
+  （价格、跑分、事故、监管决定），是新事件，保留。
+- 往期清单里已经写过的产品名、又不确定是不是同一件事时，保留 —— 少删不错删优先。
+
 判断「同一件事」时不要被体裁骗过去：同一个产品同一次上线，一条写发布、另一条只写这轮上线的
 数据（月活、留存、DAU、下载量、收入），仍然是同一件事 —— 数据是这次发布的补充，不是新事件。
 （例：头条「Meta 将 Muse 接入 Messenger 和 Facebook」与本栏「Muse 月活 2600 万、D14 留存 32%」
@@ -60,7 +67,22 @@ keep 与 drop 都是条目编号（从 1 开始）。
  * 失败（无 LLM / 调用出错 / 输出不合法）时原样返回：这一步是保险，
  * 不能因为它让整期停摆。
  */
-export async function dedupeFinal(modules: DigestModule[]): Promise<DigestModule[]> {
+export interface DedupeFinalOptions {
+  /**
+   * 昨天及之前各期已发布的条目（按日期倒序），每期一组摘要行。
+   *
+   * 12-12 实测的漏网之鱼：Qwen-SVG 在 12-10 的「模型与论文」里已经发过，
+   * 12-12 又被 The Decoder 换个标题重写一遍、进了头条第 2 条。事件层的
+   * `repeat` 是按 URL 认的，换源转载天然认不出来 —— 只有把「我们发过什么」
+   * 交给终审一起看，才能判出「这条是旧闻重发」。
+   */
+  recent?: Array<{ date: string; lines: string[] }>;
+}
+
+export async function dedupeFinal(
+  modules: DigestModule[],
+  opts: DedupeFinalOptions = {},
+): Promise<DigestModule[]> {
   // 头条在分配时是超取的（多 2 条用于去重后补位），无论走不走模型都要收口到配额，
   // 否则无 LLM 的机器上会发出 12 条头条。
   const clamp = (list: DigestModule[]): DigestModule[] =>
@@ -77,6 +99,7 @@ export async function dedupeFinal(modules: DigestModule[]): Promise<DigestModule
   const headlineTitles = modules
     .find((m) => m.key === "headline")
     ?.items.map((it, i) => `${i + 1} | ${it.headline || it.title}`) ?? [];
+  const recent = opts.recent ?? [];
 
   for (const m of modules) {
     if (m.items.length < 2) {
@@ -85,10 +108,17 @@ export async function dedupeFinal(modules: DigestModule[]): Promise<DigestModule
     }
 
     const lines = m.items.map((it, i) => `${i + 1} | ${it.headline || it.title}`);
-    const context =
+    const headlineContext =
       m.key !== "headline" && headlineTitles.length > 0
         ? `\n\n头条已发布（本栏条目若与其为同一件事，只输出 drop，不要保留副本）：\n${headlineTitles.join("\n")}`
         : "";
+    const recentContext =
+      recent.length > 0
+        ? `\n\n往期已发布（本栏条目若是其中某条的重复报道，只输出 drop）：\n${recent
+            .map((r) => `${r.date}\n${r.lines.map((l) => `  ${l}`).join("\n")}`)
+            .join("\n")}`
+        : "";
+    const context = `${headlineContext}${recentContext}`;
     let res: { groups?: Array<{ keep?: number; drop?: number[]; why?: string }> };
     try {
       res = await chatJSON(
@@ -113,7 +143,7 @@ export async function dedupeFinal(modules: DigestModule[]): Promise<DigestModule
           if (!Number.isInteger(idx) || idx < 1 || idx > items.length) continue;
           removed.add(idx - 1);
           console.log(
-            `[dedupe] ${m.key}：删去「${(items[idx - 1]!.headline || items[idx - 1]!.title).slice(0, 34)}」（头条已讲）${g.why ? `（${g.why.slice(0, 30)}）` : ""}`,
+            `[dedupe] ${m.key}：删去「${(items[idx - 1]!.headline || items[idx - 1]!.title).slice(0, 34)}」${g.why ? `（${g.why.slice(0, 34)}）` : "（与他处重复）"}`,
           );
         }
         continue;
