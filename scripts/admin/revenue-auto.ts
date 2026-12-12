@@ -83,7 +83,7 @@ function repoSlug(): string | null {
 /**
  * 重建静态站。
  *
- * 工具页的收款信号是运行时读库的（/api/revenue/signal），发布后 5 分钟内自动生效；
+ * 工具页的收入信号是运行时读库的（/api/revenue/signal），发布后 5 分钟内自动生效；
  * 需要重建的只有 /revenue 那批静态页。所以这个派发是「让静态页跟上」，
  * 不是「让数据生效」。
  */

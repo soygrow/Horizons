@@ -163,7 +163,7 @@ const SYSTEM_BASIC = `你是 AI 工具目录的资深编辑，面向"想创业�
   只写定性判断，禁止写具体数字、百分比、金额、访问量或排名（这些由采集数据统一在流量板块呈现，写在这里会与精确值冲突）。
 只输出 JSON。`;
 
-const SYSTEM_INSIGHT = `你是面向个人开发者创业者的 AI 产品分析师。基于给定的真实采集数据（流量/关键词/技术栈/收款信号/页面结构），输出客观、可执行的解读。输出 JSON：
+const SYSTEM_INSIGHT = `你是面向个人开发者创业者的 AI 产品分析师。基于给定的真实采集数据（流量/关键词/技术栈/收入信号/页面结构），输出客观、可执行的解读。输出 JSON：
 - aiInsight: {question,intro,before,now,comparison,audiences[3],hooks[{title,desc}×4],willingness{level:"低"|"中等"|"高",score:1|2|3,reason}}
   其中 before/now/comparison 是「以前/现在/相比之下」三段叙事，只讲用户处境的变化，不写数据结论。
   不要写 growthDriver / acquisition / moat / monetization / trafficQuality —— 增长、获客、壁垒、收费四个主题由 performanceInsight 统一负责，
@@ -180,7 +180,7 @@ const SYSTEM_INSIGHT = `你是面向个人开发者创业者的 AI 产品分析�
 只输出 JSON。`;
 
 const SYSTEM_OPPORTUNITY = `你是面向个人开发者创业者的创业顾问。基于给定数据，输出「这个赛道/产品值不值得入场」的行动建议。输出 JSON：
-- opportunity: {score:0~100, verdict:"值得入场"|"谨慎"|"别碰", reason:一句话结论, dimensions:[{label,score:0~100,note}×5]}，5 个维度固定为「竞争度」「变现成熟度」「增长可复制性」「技术门槛」「启动成本」。要求：每个 note 必须引用给定数据里的具体数值（如流量、关键词数、外链数、注册时间、技术栈、收款信号），给出准确、可验证的判断，不要泛泛而谈。verdict 三档必须与 score 及 reason 自洽：值得入场（score≈70~100，需求真、竞争可打、变现可行）、谨慎（score≈40~69，正面竞争有风险但细分/垂直/差异化有机会）、别碰（score≈0~39，需求伪/赛道死/垄断或合规雷，连细分都不值得做）。
+- opportunity: {score:0~100, verdict:"值得入场"|"谨慎"|"别碰", reason:一句话结论, dimensions:[{label,score:0~100,note}×5]}，5 个维度固定为「竞争度」「变现成熟度」「增长可复制性」「技术门槛」「启动成本」。要求：每个 note 必须引用给定数据里的具体数值（如流量、关键词数、外链数、注册时间、技术栈、收入信号），给出准确、可验证的判断，不要泛泛而谈。verdict 三档必须与 score 及 reason 自洽：值得入场（score≈70~100，需求真、竞争可打、变现可行）、谨慎（score≈40~69，正面竞争有风险但细分/垂直/差异化有机会）、别碰（score≈0~39，需求伪/赛道死/垄断或合规雷，连细分都不值得做）。
 - monetizationBlueprint: {model,tiers[string],paymentDetected[string],pricingAdvice}
 - growthPlaybook: {coldStart,channels[string],copyable[string 值得借鉴，用「借鉴/参考/沿用/复用」等表述，禁止出现「抄」字],avoid[string 是坑别踩]}
 - buildBlueprint: {techStack[string],thirdParty[string 依赖的API/模型],mvpScope,devTime,monthlyCost}
@@ -322,7 +322,7 @@ async function main(): Promise<void> {
   let collectedPeriod: string | undefined;
 
   if (!analysisOnly) {
-  // 1) 自建爬虫：页面结构 + 技术栈 + 收款信号 + 定价线索 + RDAP 注册时间
+  // 1) 自建爬虫：页面结构 + 技术栈 + 收入信号 + 定价线索 + RDAP 注册时间
   try {
     const { html, headers, finalUrl } = await fetchHome(tool.url);
     homeHtml = html;
@@ -330,7 +330,7 @@ async function main(): Promise<void> {
     pageStructure = audit.pageStructure;
     siteAudit = audit.siteAudit;
     paymentDetected = audit.paymentDetected;
-    // 收款信号：首页 + 定价页联合检测（首页可能未嵌入支付 SDK）
+    // 收入信号：首页 + 定价页联合检测（首页可能未嵌入支付 SDK）
     const morePayment = await detectPaymentSignals(tool.url, html);
     paymentDetected = [...new Set([...paymentDetected, ...morePayment])];
     // 注册时间：RDAP 优先（对 .ai 等 ccTLD 比 DFS whois 准）

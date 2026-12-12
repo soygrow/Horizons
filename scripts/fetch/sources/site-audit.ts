@@ -1,5 +1,5 @@
 /**
- * 自建站点审计（免费、合规）：只抓官网首页一次，用正则解析页面结构 + 技术栈 + 收款信号。
+ * 自建站点审计（免费、合规）：只抓官网首页一次，用正则解析页面结构 + 技术栈 + 收入信号。
  * 产出 V5 的 siteAudit / pageStructure / paymentDetected / outboundDomains。
  */
 import { createConnection } from "node:net";
@@ -182,7 +182,7 @@ export function auditSite(html: string, headers: Record<string, string>, baseUrl
   // 技术栈 + 分析工具
   const techStack = detectTechStack(html, headers);
 
-  // 收款信号
+  // 收入信号
   const paymentDetected = PAYMENT_PROVIDERS.filter((p) => p.pattern.test(html)).map((p) => p.label);
 
   // 正文字数
@@ -330,7 +330,7 @@ export async function fetchRegistrationDate(domain: string): Promise<string | un
   return undefined;
 }
 
-/** 收款信号：额外抓取定价页检测支付平台跳转（首页可能未嵌入支付 SDK） */
+/** 收入信号：额外抓取定价页检测支付平台跳转（首页可能未嵌入支付 SDK） */
 export async function detectPaymentSignals(homeUrl: string, homeHtml: string): Promise<string[]> {
   let origin = "";
   try {
