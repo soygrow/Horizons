@@ -895,21 +895,21 @@ function originTag(origin: string | null | undefined): string {
 }
 
 /**
- * 目录导入条目的 AI 判定标签。
+ * 「判定」列的结论标签：模型对这条的收录建议。
  *
- * 只在有 aiCheck 时出现：PH 采集与人工指定的条目走另一套判定，
- * 在这里挂「AI 推荐」会让人以为两条线的结论是同一回事。
+ * 文案与 retriage 日志同一口径（建议收录 / 待人工确认 / 建议跳过），
+ * 理由写在标签下面 —— 标签只回答「收不收」，不在这里重复讲是不是 AI 工具。
+ * 尺寸与 tierBadge 对齐，一列里两种来源的标签看起来是同一族。
  */
-function aiBadge(check: AiCheck | null | undefined): string {
-  if (!check) return "";
+function aiVerdictBadge(check: AiCheck): string {
   const tip = `${check.reason}${check.by === "rule" ? "（关键词规则判定，未走模型）" : ""}`;
   if (check.verdict === "skip") {
-    return `<span class="inline-block rounded bg-danger-soft px-1.5 py-0.5 align-middle text-[10px] leading-none font-medium text-danger" title="${esc(tip)}">非 AI</span>`;
+    return `<span class="inline-block rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold text-danger" title="${esc(tip)}">建议跳过</span>`;
   }
   if (check.verdict === "review") {
-    return `<span class="inline-block rounded bg-surface-2 px-1.5 py-0.5 align-middle text-[10px] leading-none text-ink-secondary" title="${esc(tip)}">AI 存疑</span>`;
+    return `<span class="inline-block rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-secondary" title="${esc(tip)}">待人工确认</span>`;
   }
-  return `<span class="inline-block rounded bg-primary-soft px-1.5 py-0.5 align-middle text-[10px] leading-none font-medium text-primary" title="${esc(tip)}">AI 推荐</span>`;
+  return `<span class="inline-block rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary" title="${esc(tip)}">建议收录</span>`;
 }
 
 /**
@@ -1720,13 +1720,22 @@ function renderStaging(data: StagingResp): void {
           ? `<a href="/preview/${esc(row.domain)}" target="_blank" rel="noopener" class="block w-full truncate font-medium text-primary hover:underline" title="在新窗口预览详情页（与线上同一套布局，需管理员登录）">${esc(row.name)}</a>`
           : `<button type="button" data-tool-open="${esc(row.domain)}" class="block w-full truncate text-left font-medium text-ink hover:text-primary" title="${esc(row.name)}">${esc(row.name)}</button>`;
         const desc = row.description?.trim() ?? "";
+        const origin = originTag(row.origin);
+        /*
+         * 判定列优先展示模型的收录建议。
+         *
+         * 候选池里的条目还没人定档，tier 一律是空 —— 那一列原来整列写「未判定」，
+         * 等于白占宽度，而真正要看的结论（模型说收还是跳过）只藏在卡片里没人展示。
+         */
+        const judgeBadge = row.aiCheck ? aiVerdictBadge(row.aiCheck) : tierBadge(row.tier);
+        const judgeNote = (row.aiCheck ? row.aiCheck.reason : reason) || "";
         return `<tr class="transition hover:bg-surface-2/50">
             <td class="px-2 py-2.5">
               <input type="checkbox" data-tool-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked}${locked ? ` disabled title="${esc(lockTitle)}"` : ""} aria-label="选择 ${esc(row.name)}" />
             </td>
             <td class="px-4 py-2.5">
               ${nameCell}
-              <div class="mt-1 flex flex-wrap items-center gap-1">${aiBadge(row.aiCheck)}${originTag(row.origin)}</div>
+              ${origin ? `<div class="mt-1">${origin}</div>` : ""}
             </td>
             <!-- 简介独立成列：它是审核时要通读的唯一长文本，原先挤在名称下面只能看到半行 -->
             <td class="px-4 py-2.5">
@@ -1741,8 +1750,12 @@ function renderStaging(data: StagingResp): void {
               <span class="block text-[11px] text-ink-muted" title="月访问量">${fmtVisits(row.monthlyVisits)}</span>
             </td>
             <td class="px-4 py-2.5">
-              ${tierBadge(row.tier)}
-              <div class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-ink-muted" title="${esc(reason)}">${esc(reason)}</div>
+              ${judgeBadge}
+              ${
+                judgeNote
+                  ? `<div class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-ink-muted" title="${esc(judgeNote)}">${esc(judgeNote)}</div>`
+                  : ""
+              }
             </td>
             <td class="px-4 py-2.5">${stageBadge(row.stage)}</td>
             <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${missing}</td>
@@ -2061,6 +2074,8 @@ interface DetailResp {
     heatScore?: number;
     trafficMetrics?: Record<string, unknown>;
     metrics?: Record<string, unknown>;
+    /** 目录导入条目的模型判定（卡片里的 aiCheck） */
+    aiCheck?: AiCheck | null;
   };
   tier: "core" | "watch" | null;
   rejected: boolean;
@@ -2101,6 +2116,15 @@ async function openDetail(domain: string): Promise<void> {
           : "—",
       ),
       field("描述", esc(t.description ?? "—")),
+      // 目录导入的条目还没人工定档，模型给的那条建议才是要看的结论
+      ...(t.aiCheck
+        ? [
+            field(
+              "AI 判定",
+              `${aiVerdictBadge(t.aiCheck)}<div class="mt-1 text-[11px] leading-relaxed text-ink-muted">${esc(t.aiCheck.reason)}</div>`,
+            ),
+          ]
+        : []),
       field("收录判定", `${tierBadge(data.tier)}${data.rejected ? ' <span class="ml-1 text-[11px] text-ink-muted">（已拒绝）</span>' : ""}`),
       field("PH 赞", fmtNum(t.phUpvotes ?? 0)),
       field("月访问", fmtVisits(visits)),

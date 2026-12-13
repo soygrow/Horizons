@@ -1312,6 +1312,16 @@ tools.get("/staging", async (c) => {
       kind: t.kind === "refresh" ? "refresh" : "new",
       // 来源渠道：trustmrr / iml / aiidelist / manual / null（0033 之前的老数据）
       origin: (t.origin as string | null) ?? null,
+      /*
+       * 目录导入时模型给的「是不是 AI 工具」结论。
+       *
+       * 它只存在卡片里，行上没有独立列 —— 这里漏掉映射，前端就永远拿不到
+       * aiCheck，「判定」列只能显示行上的 tier（候选池里一律是「未判定」），
+       * 模型判完也像没跑过一样。
+       */
+      aiCheck:
+        (t.aiCheck as { isAI?: boolean; verdict?: string; reason?: string; by?: string } | null) ??
+        null,
       // 一律按当前卡片实时算：存值只反映上次富化那一刻，采集入库的条目根本没有
       fieldGaps: fieldGapsOf(t),
       // 列表本身不含 rejected 行（它们只能从「已拒绝」抽屉里恢复），
