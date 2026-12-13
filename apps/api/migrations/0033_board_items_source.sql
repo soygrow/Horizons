@@ -1,0 +1,13 @@
+-- 候选条目的来源渠道。
+--
+-- 后台除了「Product Hunt 抓取」「人工指定网站」之外，多了从外部目录站
+-- （TrustMRR / IndieMakerList / AI IDE List）导入的方式。三种来源混在同一个
+-- 候选池里，人工审核时需要能一眼看出这条是从哪来的 —— 尤其是外部导入的条目
+-- 只有域名与简介，没有热度信号，跟 PH 抓来的不能按同一套预期去读。
+--
+-- 取值：trustmrr | iml | aiidelist | manual；NULL 表示本次迁移之前的老数据
+-- （按原有渠道理解，不回溯改写）。
+--
+-- 提成列而不是塞进 card：后台要按来源筛/计数，json_extract 整个池子既慢
+-- 又没法走索引；card 是 1–3KB 的自由格式 JSON，不适合做过滤条件。
+ALTER TABLE board_items ADD COLUMN source TEXT;

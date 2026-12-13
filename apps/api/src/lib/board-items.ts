@@ -336,6 +336,8 @@ interface BoardItemRow {
   judge: string | null;
   card: string | null;
   updated_at: number;
+  /** 来源渠道（0033）：trustmrr / iml / aiidelist / manual；老数据为 NULL */
+  source?: string | null;
 }
 
 export interface BoardWorkspace<T = Record<string, unknown>> {
@@ -366,9 +368,15 @@ function parse<T>(raw: string | null): T | null {
  */
 function toItem<T>(row: BoardItemRow): T {
   const card = parse<T>(row.card);
+  /*
+   * origin 是给后台看的「这批从哪来」，与 stage/kind 一样由行上的列覆盖卡片：
+   * 卡片是采集时刻的快照，来源渠道可能后来被人工改动（source 用 COALESCE 更新），
+   * 以库里的列为准才不会出现「列表标签说 iml、卡片里写着 manual」。
+   */
   if (card && typeof card === "object") {
     (card as Record<string, unknown>).stage = row.status;
     (card as Record<string, unknown>).kind = row.kind === "refresh" ? "refresh" : "new";
+    (card as Record<string, unknown>).origin = row.source ?? null;
     return card;
   }
   // 没有卡片时至少保留可用的最小结构，避免后台整行消失
@@ -378,6 +386,7 @@ function toItem<T>(row: BoardItemRow): T {
     url: row.url,
     stage: row.status,
     kind: row.kind ?? "new",
+    origin: row.source ?? null,
   } as T;
 }
 
@@ -483,12 +492,22 @@ export async function countWorkspaceStatuses(
   db: D1Database,
   board: string,
   q?: string,
+  origin?: string,
 ): Promise<WorkspaceCounts> {
   const where = ["board = ?"];
   const args: unknown[] = [board];
   if (q) {
     where.push("(lower(item_key) LIKE ? OR lower(name) LIKE ?)");
     args.push(`%${q}%`, `%${q}%`);
+  }
+  // 口径与 listWorkspacePage 完全一致，否则会出现「下拉写 5 条、列表 0 条」
+  if (origin && origin !== "all") {
+    if (origin === "manual") {
+      where.push("(source IS NULL OR source = 'manual')");
+    } else {
+      where.push("source = ?");
+      args.push(origin);
+    }
   }
   const { results } = await db
     .prepare(
@@ -515,6 +534,11 @@ export interface WorkspacePageQuery {
   statuses: readonly ItemStatus[];
   kind?: "new" | "refresh";
   q?: string;
+  /**
+   * 来源渠道（board_items.source，0033）。
+   * 传 "all" 或留空表示不筛；取值由后端白名单收口，不能直接拼用户输入。
+   */
+  origin?: string;
   limit: number;
   offset: number;
 }
@@ -540,10 +564,19 @@ export async function listWorkspacePage<T = Record<string, unknown>>(
     where.push("(lower(item_key) LIKE ? OR lower(name) LIKE ?)");
     args.push(`%${query.q}%`, `%${query.q}%`);
   }
+  if (query.origin && query.origin !== "all") {
+    // 老数据 source 为 NULL，用「人工」这一档来兜：它们本来就是人工渠道的
+    if (query.origin === "manual") {
+      where.push("(source IS NULL OR source = 'manual')");
+    } else {
+      where.push("source = ?");
+      args.push(query.origin);
+    }
+  }
 
   const { results } = await db
     .prepare(
-      `SELECT item_key, status, kind, name, url, cats, judge, card, updated_at
+      `SELECT item_key, status, kind, name, url, cats, judge, card, updated_at, source
          FROM board_items
         WHERE ${where.join(" AND ")}
         ORDER BY updated_at DESC

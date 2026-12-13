@@ -104,13 +104,20 @@ export interface BoardItemInput {
   judge?: unknown;
   /** 完整条目，后台读出来原样还原 */
   card?: unknown;
+  /**
+   * 来源渠道（0033 的 board_items.source）。
+   *
+   * trustmrr / iml / aiidelist / manual；不传就是 NULL（老渠道）。
+   * 只用于后台展示与筛选，不参与任何判定。
+   */
+  source?: string | null;
 }
 
 /**
  * D1 单条语句最多 100 个绑定参数。
- * 0023 起每行 11 个（多了 batch），→ 每批 9 行 = 99 个，卡在上限内。
+ * 0033 起每行 12 个（多了 source），→ 每批 8 行 = 96 个，卡在上限内。
  */
-const PARAMS_PER_ROW = 11;
+const PARAMS_PER_ROW = 12;
 const ROWS_PER_STATEMENT = Math.floor(99 / PARAMS_PER_ROW);
 
 function openClient(): D1Client | null {
@@ -185,6 +192,8 @@ interface CurrentItem {
   /** 解析后的卡片，keepHeat 要用 */
   card: Record<string, unknown> | undefined;
   batch: string | null;
+  /** 来源渠道（0033）；老数据为 NULL */
+  source: string | null;
 }
 
 /**
@@ -192,6 +201,25 @@ interface CurrentItem {
  * 与写入侧的 9 行/批不是一回事 —— 读只按参数个数卡。
  */
 const SELECT_KEYS_PER_STATEMENT = 90;
+
+/**
+ * 0033 迁移（board_items.source）是否已应用。
+ *
+ * 部署顺序不可控：脚本可能先于 `pnpm deploy api --migrate` 在跑。
+ * 没这一列时不能整批落库失败，也不能整批读空 —— 于是按老列集合读写，
+ * 只是丢掉来源标记。探测一次后缓存，避免每条 chunk 都多一次往返。
+ */
+let sourceColumnReady: boolean | null = null;
+async function hasSourceColumn(client: D1Client): Promise<boolean> {
+  if (sourceColumnReady !== null) return sourceColumnReady;
+  try {
+    await client.query("SELECT source FROM board_items LIMIT 1", []);
+    sourceColumnReady = true;
+  } catch {
+    sourceColumnReady = false;
+  }
+  return sourceColumnReady;
+}
 
 /**
  * 读回这批条目在库里的现状。
@@ -207,6 +235,10 @@ async function readCurrent(
 ): Promise<Map<string, CurrentItem>> {
   const out = new Map<string, CurrentItem>();
   if (keys.length === 0) return out;
+  const withSource = await hasSourceColumn(client);
+  const cols = withSource
+    ? "item_key, status, kind, name, url, cats, judge, card, batch, source"
+    : "item_key, status, kind, name, url, cats, judge, card, batch";
   try {
     for (let i = 0; i < keys.length; i += SELECT_KEYS_PER_STATEMENT) {
       const chunk = keys.slice(i, i + SELECT_KEYS_PER_STATEMENT);
@@ -221,8 +253,9 @@ async function readCurrent(
         judge: string | null;
         card: string | null;
         batch: string | null;
+        source?: string | null;
       }>(
-        `SELECT item_key, status, kind, name, url, cats, judge, card, batch
+        `SELECT ${cols}
            FROM board_items WHERE board = ? AND item_key IN (${holes})`,
         [board, ...chunk],
       );
@@ -241,6 +274,7 @@ async function readCurrent(
               ? (parsed as Record<string, unknown>)
               : undefined,
           batch: r.batch,
+          source: r.source ?? null,
         });
       }
     }
@@ -296,6 +330,7 @@ function sameRow(prev: CurrentItem, row: readonly unknown[]): boolean {
     prev.name === str(row[4]) &&
     (prev.url ?? null) === str(row[5]) &&
     (prev.batch ?? null) === str(row[9]) &&
+    (prev.source ?? null) === str(row[10]) &&
     sameJson(prev.cats, str(row[6])) &&
     sameJson(prev.judge, str(row[7])) &&
     sameJson(prev.cardRaw, str(row[8]))
@@ -332,6 +367,7 @@ export async function syncCandidates(
   const now = Date.now();
   let done = 0;
   let skipped = 0;
+  const withSource = await hasSourceColumn(client);
 
   try {
     // 票数只增不减：写入前先读回旧卡片合并，见 keepHeat()
@@ -357,6 +393,7 @@ export async function syncCandidates(
         jsonOrNull(it.judge),
         jsonOrNull(card),
         batchOf(card),
+        it.source ?? null,
         now,
       ];
       if (old && sameRow(old, row)) {
@@ -369,9 +406,21 @@ export async function syncCandidates(
 
     for (let i = 0; i < rows.length; i += ROWS_PER_STATEMENT) {
       const chunk = rows.slice(i, i + ROWS_PER_STATEMENT);
+      /*
+       * source 用 COALESCE 更新：外部目录导入写的是 trustmrr/iml/aiidelist，
+       * 人工指定网站写的是 NULL。同一条域名两种渠道都碰过时，保留已有标记，
+       * 别让后一次 NULL 把「这条从哪来」抹掉。
+       */
+      const cols = withSource
+        ? "board, item_key, kind, status, name, url, cats, judge, card, batch, source, updated_at"
+        : "board, item_key, kind, status, name, url, cats, judge, card, batch, updated_at";
+      const holes = withSource ? "(?,?,?,?,?,?,?,?,?,?,?,?)" : "(?,?,?,?,?,?,?,?,?,?,?)";
+      const touch = withSource
+        ? `source = COALESCE(excluded.source, board_items.source),`
+        : "";
       await client.query(
-        `INSERT INTO board_items (board, item_key, kind, status, name, url, cats, judge, card, batch, updated_at)
-         VALUES ${chunk.map(() => "(?,?,?,?,?,?,?,?,?,?,?)").join(",")}
+        `INSERT INTO board_items (${cols})
+         VALUES ${chunk.map(() => holes).join(",")}
          ON CONFLICT (board, item_key) DO UPDATE SET
            kind = excluded.kind,
            status = excluded.status,
@@ -381,8 +430,10 @@ export async function syncCandidates(
            judge = excluded.judge,
            card = excluded.card,
            batch = excluded.batch,
+           ${touch}
            updated_at = excluded.updated_at`,
-        chunk.flat(),
+        // 没这一列时把 source 从绑定参数里摘掉，否则参数个数与占位符对不上
+        chunk.map((r) => (withSource ? r : [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[11]])).flat(),
       );
       done += chunk.length;
     }

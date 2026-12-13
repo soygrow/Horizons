@@ -1058,6 +1058,87 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
             <p id="tools-fetch-estimate" class="px-4 pb-4 text-[11px] leading-relaxed text-ink-muted">—</p>
           </article>
 
+          <!-- 外部目录站导入：只采「域名 + 名称 + 简介」，直接落候选池。
+               与上面「获取新工具」的区别是渠道，不是产物 —— 采到的条目同样出现在
+               下面的候选池里，勾选后走 approve → 富化 的同一条链路。
+               之所以不并入上面那张卡片：这里不抓 PH、不判定、不翻译、不买流量，
+               参数也只有「源」和「条数」，混在一起会让人误以为也要花钱。 -->
+          <article class="rounded-2xl border border-border bg-surface">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+              <div>
+                <h2 class="text-sm font-semibold">从目录站导入</h2>
+                <!-- 三步写死在标题下：这条链路的前后两半隔着大半屏，
+                     不说清「导入后去哪」，人会以为点完按钮就完事了 -->
+                <p class="mt-1 text-xs text-ink-muted">
+                  ① 选源与条数 → ② 开始导入 → ③ 到下方「待发布」按来源筛选、勾选
+                </p>
+              </div>
+              <button
+                id="tools-import-btn"
+                type="button"
+                class="rounded-lg border border-border px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                开始导入
+              </button>
+            </div>
+            <div class="flex flex-wrap items-end gap-4 p-4">
+              <fieldset class="min-w-0">
+                <legend class="text-xs font-medium text-ink-secondary">数据源</legend>
+                <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1.5">
+                  <label class="flex items-center gap-1.5 text-xs text-ink-secondary">
+                    <input
+                      type="checkbox"
+                      class="tools-import-source h-3.5 w-3.5 accent-[var(--c-primary)]"
+                      value="trustmrr"
+                      checked
+                    />
+                    <span>TrustMRR<span class="ml-1 text-[11px] text-ink-muted">Stripe 真实营收</span></span>
+                  </label>
+                  <label class="flex items-center gap-1.5 text-xs text-ink-secondary">
+                    <input
+                      type="checkbox"
+                      class="tools-import-source h-3.5 w-3.5 accent-[var(--c-primary)]"
+                      value="iml"
+                      checked
+                    />
+                    <span>IndieMakerList<span class="ml-1 text-[11px] text-ink-muted">独立开发者档案</span></span>
+                  </label>
+                  <label class="flex items-center gap-1.5 text-xs text-ink-secondary">
+                    <input
+                      type="checkbox"
+                      class="tools-import-source h-3.5 w-3.5 accent-[var(--c-primary)]"
+                      value="aiidelist"
+                      checked
+                    />
+                    <span>AI IDE List<span class="ml-1 text-[11px] text-ink-muted">约 80 条</span></span>
+                  </label>
+                </div>
+              </fieldset>
+              <label class="block text-xs font-medium text-ink-secondary">
+                本轮上限
+                <select
+                  id="tools-import-count"
+                  class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary"
+                >
+                  <option value="100">100 条</option>
+                  <option value="300" selected>300 条（默认）</option>
+                  <option value="600">600 条</option>
+                  <option value="1000">1000 条（上限）</option>
+                </select>
+              </label>
+            </div>
+            <!-- 导入结果：由前端轮询 job 的 result 填，说明「新增 / 库内已有 / 批内重复」 -->
+            <p
+              id="tools-import-note"
+              class="mx-4 mb-3 hidden rounded-lg bg-accent-soft px-3 py-2 text-[11px] leading-relaxed text-ink-secondary"
+            ></p>
+            <p class="px-4 pb-4 text-[11px] leading-relaxed text-ink-muted">
+              只取域名、名称与简介，不买流量、不做判定。库内已有的域名（线上榜单 / 候选池 /
+              黑名单）自动跳过；导入条目的来源记为 TrustMRR / IndieMakerList / AI IDE List，
+              到下方「待发布」按来源筛选即可只处理这一批。
+            </p>
+          </article>
+
           <!-- 拒绝池重查：拒绝名单不是黑名单。
                当初因「无流量」被判死的条目里，相当一部分其实是 vortex 查询失败
                （和 Similarweb 真没收录在数据上一个样），需要能手动捞回来重查一次。
@@ -1176,6 +1257,19 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   <option value="enriched">待发布（含发布中）</option>
                   <option value="publish_failed">发布失败</option>
                   <option value="published">发布完成</option>
+                </select>
+                <!-- 按来源筛：外部目录导入的条目只有域名+简介，跟 PH 抓来的混在一起
+                     时没法一眼区分；「人工指定」同时兜住 0033 之前的老数据（source 为 NULL）。 -->
+                <select
+                  id="tools-staging-origin"
+                  title="按来源渠道筛选"
+                  class="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary"
+                >
+                  <option value="all">全部来源</option>
+                  <option value="manual">人工指定</option>
+                  <option value="trustmrr">TrustMRR</option>
+                  <option value="iml">IndieMakerList</option>
+                  <option value="aiidelist">AI IDE List</option>
                 </select>
                 <input
                   id="tools-staging-search"

@@ -55,6 +55,7 @@ type Ctx = Context<{ Bindings: Env }>;
 
 const GH_API = "https://api.github.com";
 const FETCH_WORKFLOW = "fetch-tools.yml";
+const IMPORT_WORKFLOW = "import-tools.yml";
 const ENRICH_WORKFLOW = "enrich-tools.yml";
 const PUBLISH_WORKFLOW = "publish-tools.yml";
 const AUDIT_WORKFLOW = "audit-tools.yml";
@@ -98,6 +99,24 @@ const MAX_REFRESH_DOMAINS = 24;
 const MAX_REVIVE = 50;
 /** 快速重查的缺省条数：够一次人工过一遍，又不至于让人盯太久 */
 const DEFAULT_REVIVE = 20;
+
+/**
+ * 外部目录导入的源标识，与 scripts/admin/import-sources.ts 的 SOURCES 键、
+ * board_items.source 的取值三处保持一致。
+ */
+const IMPORT_SOURCES = ["trustmrr", "iml", "aiidelist"] as const;
+type ImportSource = (typeof IMPORT_SOURCES)[number];
+const IMPORT_SOURCE_LABEL: Record<ImportSource, string> = {
+  trustmrr: "TrustMRR",
+  iml: "IndieMakerList",
+  aiidelist: "AI IDE List",
+};
+/**
+ * 单次导入上限，与脚本的 MAX_COUNT 一致。
+ * 默认 300：够把一个源的新域名补一批，又不至于一次吃掉几千行 D1 写配额。
+ */
+const MAX_IMPORT_COUNT = 1000;
+const DEFAULT_IMPORT_COUNT = 300;
 
 /**
  * 清洗后台「指定网站」输入。
@@ -965,6 +984,91 @@ tools.post("/jobs", async (c) => {
   return c.json({ job: results?.[0] ?? null, dedupe });
 });
 
+/**
+ * 从外部目录站导入新工具。
+ *
+ * 与上面 /jobs 的关系：这是另一条完全独立的采集线。
+ *   - /jobs 走 fetch-tools.yml：PH/HN 抓取 → 判定 → 翻译 → 富化 → 落库；
+ *   - /import 走 import-tools.yml：目录站拉「域名 + 名称 + 简介」→ 直接落候选池。
+ *
+ * 所以这里**没有** count 之外的参数：不选 topic、不选时间窗、不买流量。
+ * 采到的东西和人工在「指定网站」里贴一批域名等价 —— 后台勾选后照样走
+ * approve → enrich，只是少了富化前的判定与翻译（来源站已按 AI 分类筛过）。
+ *
+ * 去重全部交给脚本：库里已有的域名（线上 + 候选池 + 黑名单）在写之前跳过，
+ * 接口只管派发。这样后台点一次能看到「新增 N / 已有 M」，不必等前端的预检。
+ */
+tools.post("/import", async (c) => {
+  const cfg = ghConfig(c.env);
+  if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 503);
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    return c.json({ error: "invalid_json" }, 400);
+  }
+
+  /*
+   * 只认白名单里的源：source 会原样进 workflow inputs，
+   * 交给调用方自由拼串等于把 Actions 的入参开放给前端。
+   */
+  const asked = (Array.isArray(body.sources) ? body.sources : [body.source])
+    .map((v) => String(v ?? "").trim().toLowerCase())
+    .filter((v): v is ImportSource => (IMPORT_SOURCES as readonly string[]).includes(v));
+  const picked = [...new Set(asked)];
+  const sources: ImportSource[] = picked.length ? picked : [...IMPORT_SOURCES];
+
+  const count = Math.max(
+    1,
+    Math.min(
+      Number(body.count ?? DEFAULT_IMPORT_COUNT) || DEFAULT_IMPORT_COUNT,
+      MAX_IMPORT_COUNT,
+    ),
+  );
+
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  let run: WorkflowRun | null;
+  try {
+    run = await dispatchWorkflow(cfg, IMPORT_WORKFLOW, {
+      source: sources.join(","),
+      count: String(count),
+      job_id: id,
+    });
+  } catch (e) {
+    return c.json(
+      { error: "dispatch_failed", detail: e instanceof Error ? e.message : String(e) },
+      502,
+    );
+  }
+
+  await c.env.DB.prepare(
+    `INSERT INTO tool_jobs (id, kind, status, params, gh_run_id, run_url, created_at, updated_at)
+     VALUES (?, 'import', ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      run ? mapStatus(run, "queued") : "queued",
+      JSON.stringify({ sources, count }),
+      run?.id ?? null,
+      run?.html_url ?? null,
+      now,
+      now,
+    )
+    .run();
+
+  const { results } = await c.env.DB.prepare("SELECT * FROM tool_jobs WHERE id = ?")
+    .bind(id)
+    .all<JobRow>();
+  return c.json({
+    job: results?.[0] ?? null,
+    sources,
+    labels: sources.map((s) => IMPORT_SOURCE_LABEL[s]),
+    count,
+  });
+});
+
 tools.get("/jobs/:id", async (c) => {
   const { results } = await c.env.DB.prepare("SELECT * FROM tool_jobs WHERE id = ?")
     .bind(c.req.param("id"))
@@ -1060,6 +1164,16 @@ tools.get("/staging", async (c) => {
    * 两个 tab 的待审条目绝不混在一个列表里。
    */
   const source = c.req.query("source") ?? "all";
+  /**
+   * 来源渠道筛选（0033 的 board_items.source）。
+   *
+   * 注意参数名不能叫 source —— 上面那个 source 表示 new/refresh，
+   * 是「数据抓取 / 线上榜单」两个 tab 的隔离开关，两个语义撞在一起没法区分。
+   * 取值走白名单，非法值按 all 处理（后台下拉自己会收口，这里防手改 URL）。
+   */
+  const ORIGINS = ["all", "trustmrr", "iml", "aiidelist", "manual"] as const;
+  const originRaw = (c.req.query("origin") ?? "all").toLowerCase();
+  const origin = (ORIGINS as readonly string[]).includes(originRaw) ? originRaw : "all";
   const page = Math.max(1, Number(c.req.query("page") ?? 1) || 1);
   const pageSize = Math.min(Math.max(1, Number(c.req.query("pageSize") ?? 50) || 50), MAX_PAGE_SIZE);
   const since = Number(c.req.query("since") ?? 0) || 0;
@@ -1077,7 +1191,7 @@ tools.get("/staging", async (c) => {
     return c.json({ unchanged: true, updatedAt, total: 0, counts: {}, items: [] });
   }
 
-  const { byKindStatus } = await countWorkspaceStatuses(c.env.DB, "tools", q || undefined);
+  const { byKindStatus } = await countWorkspaceStatuses(c.env.DB, "tools", q || undefined, origin);
 
   /** 按 status 归并计数；source 决定是否只算某个 kind */
   const byStatus: Record<string, number> = {};
@@ -1145,6 +1259,7 @@ tools.get("/staging", async (c) => {
         statuses: restStatuses,
         kind: kindFilter,
         q: q || undefined,
+        origin,
         limit: pageSize,
         offset,
       })),
@@ -1157,6 +1272,7 @@ tools.get("/staging", async (c) => {
         statuses: pubStatuses,
         kind: kindFilter,
         q: q || undefined,
+        origin,
         limit: need,
         offset: Math.max(0, offset - restTotal),
       })),
@@ -1186,6 +1302,8 @@ tools.get("/staging", async (c) => {
       reason: verdict?.reason ?? null,
       stage: (t.stage as string) ?? "candidate",
       kind: t.kind === "refresh" ? "refresh" : "new",
+      // 来源渠道：trustmrr / iml / aiidelist / manual / null（0033 之前的老数据）
+      origin: (t.origin as string | null) ?? null,
       // 一律按当前卡片实时算：存值只反映上次富化那一刻，采集入库的条目根本没有
       fieldGaps: fieldGapsOf(t),
       // 列表本身不含 rejected 行（它们只能从「已拒绝」抽屉里恢复），

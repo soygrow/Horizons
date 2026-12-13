@@ -27,12 +27,17 @@ function fmtVisits(n: number | null | undefined): string {
 
 interface Job {
   id: string;
-  kind: "fetch" | "enrich" | "audit" | "publish";
+  kind: "fetch" | "enrich" | "audit" | "publish" | "refresh" | "import";
   status: string;
   params: string;
   run_url: string | null;
   /** 失败原因，后端存的可能是错误码（dispatch_unconfirmed 等） */
   error?: string | null;
+  /**
+   * 任务结果（JSON 字符串）。目前只有 import 会写：脚本跑完把
+   * 「新增 / 库内已有 / 批内重复」写回 tool_jobs.result，前端轮询读它来提示。
+   */
+  result?: string | null;
   created_at: number;
 }
 
@@ -88,6 +93,11 @@ interface StagingRow {
   /** 富化后仍缺的页面维度（key 列表） */
   fieldGaps: string[];
   rejected: boolean;
+  /**
+   * 来源渠道（0033）：trustmrr / iml / aiidelist / manual；
+   * 0033 之前的老数据与人工指定网站都是 null，后台按「人工」理解。
+   */
+  origin?: string | null;
 }
 
 interface StagingResp {
@@ -203,6 +213,8 @@ const state = {
   page: 1,
   q: "",
   tier: "all",
+  /** 来源渠道筛选（all = 不筛），与后端 staging 的 origin 参数一一对应 */
+  origin: "all",
   staging: null as StagingResp | null,
   /** 最近一次发布预览：勾选一变就要据此重算按钮数字，不能等接口回来 */
   preview: null as PreviewResp | null,
@@ -831,6 +843,62 @@ function statusBadge(status: string): { label: string; cls: string } {
   }
 }
 
+/**
+ * 外部目录来源的小标签。
+ *
+ * 只在导入来源上显示：人工指定 / 0033 之前的老数据都是「本来就该在这」，
+ * 每条都挂个「人工」标签只是噪音，反而看不出哪些是新导入的。
+ */
+const ORIGIN_LABEL: Record<string, string> = {
+  trustmrr: "TrustMRR",
+  iml: "IndieMakerList",
+  aiidelist: "AI IDE List",
+};
+
+/**
+ * 把候选池的来源筛选切到某一档，并滚到筛选框。
+ *
+ * 导入完成后用：新条目和池里已有的几千条混在一起，让人自己滚下去找下拉框
+ * 等于把最后一步也丢给人工。只在用户点「只看这批」时触发，不改动默认视图。
+ */
+function applyOriginFilter(origin: string): void {
+  state.origin = origin;
+  state.page = 1;
+  // 换筛选后旧列表的 updatedAt 不能再拿来短路轮询，交给 loadStaging 重新全量读
+  state.staging = null;
+  const sel = $("tools-staging-origin") as HTMLSelectElement | null;
+  if (sel) sel.value = origin;
+  void loadStaging();
+  sel?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+function originTag(origin: string | null | undefined): string {
+  const label = origin ? ORIGIN_LABEL[origin] : undefined;
+  if (!label) return "";
+  return `<span class="ml-1.5 inline-block rounded bg-accent-soft px-1.5 py-0.5 align-middle text-[10px] leading-none text-ink-secondary" title="从 ${esc(label)} 导入：只有域名与简介，未买流量">${esc(label)}</span>`;
+}
+
+/** 导入任务写回 tool_jobs.result 的结构（见 scripts/admin/import-sources.ts） */
+interface ImportResult {
+  fetched?: number;
+  added?: number;
+  skippedKnown?: number;
+  duplicatedInBatch?: number;
+  sources?: Record<string, number>;
+  failures?: { source: string; reason: string }[];
+  error?: string;
+}
+
+function parseImportResult(raw: string | null | undefined): ImportResult | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as unknown;
+    return o && typeof o === "object" ? (o as ImportResult) : null;
+  } catch {
+    return null;
+  }
+}
+
 function tierBadge(tier: "core" | "watch" | "reject" | null): string {
   if (tier === "core") {
     return `<span class="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">主榜</span>`;
@@ -1157,6 +1225,9 @@ function kindLabelOf(kind: string): string {
     case "refresh":
       // 线上榜单的「更新数据」也是走采集链路，混排在同一块里得让人认出来
       return "更新";
+    case "import":
+      // 目录站导入：不抓 PH、不判定、不花钱，跟「抓取」分开标
+      return "导入";
     default:
       return kind;
   }
@@ -1532,7 +1603,7 @@ function renderStaging(data: StagingResp): void {
               <input type="checkbox" data-tool-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked}${locked ? ` disabled title="${esc(lockTitle)}"` : ""} aria-label="选择 ${esc(row.name)}" />
             </td>
             <td class="max-w-[240px] px-4 py-2.5">
-              ${nameCell}
+              ${nameCell}${originTag(row.origin)}
               <div class="mt-0.5 max-w-full truncate text-[11px] text-ink-muted">${esc(row.description ?? "")}</div>
             </td>
             <td class="px-4 py-2.5 text-xs">
@@ -1796,6 +1867,7 @@ async function loadStaging(opts: { poll?: boolean } = {}): Promise<void> {
     tier: state.tier,
   });
   if (state.q) params.set("q", state.q);
+  if (state.origin !== "all") params.set("origin", state.origin);
   /*
    * 轮询时带上「上次看到的最新落库时间」：服务端先只读 1 行比对，
    * 没变就回 unchanged —— 后台开着不动不再每秒几千行地空转。
@@ -2082,6 +2154,97 @@ function bind(): void {
     }
   });
 
+  /*
+   * 目录站导入：只派发任务，不在请求里等采集。
+   *
+   * 采集要跑几分钟（TrustMRR 每条详情一抓、IndieMakerList 一个列表页就 1.9MB），
+   * 所以这里提交后轮询 job，把脚本写回的 result 摊成一句人话。
+   * 中途关掉后台不影响任务，结果仍在「运行记录」里。
+   */
+  $("tools-import-btn").addEventListener("click", async () => {
+    const btn = $("tools-import-btn") as HTMLButtonElement;
+    const note = $("tools-import-note");
+    const sources = [...document.querySelectorAll<HTMLInputElement>(".tools-import-source")]
+      .filter((el) => el.checked)
+      .map((el) => el.value);
+    if (sources.length === 0) {
+      window.alert("至少选一个数据源。");
+      return;
+    }
+    const count = Number(($("tools-import-count") as HTMLSelectElement).value) || 300;
+
+    btn.disabled = true;
+    btn.textContent = "提交中…";
+    note.classList.remove("hidden");
+    note.textContent = "正在派发导入任务…";
+    try {
+      const res = await apiPost<{ job: Job | null; labels: string[]; count: number }>(
+        "/tools/import",
+        { sources, count },
+      );
+      if (!res.job) {
+        note.textContent = "任务没有派发出去：检查 GitHub Actions 凭据是否配置。";
+        return;
+      }
+      btn.textContent = "已提交";
+      note.textContent = `已提交：${res.labels.join(" / ")}，上限 ${res.count} 条。采集期间可以继续用后台，跑完自动刷新候选池。`;
+      void loadJobs();
+
+      // 20 分钟兜底：iml 列表 40s + TrustMRR 300 条详情约 3 分钟，给足余量
+      const started = Date.now();
+      for (;;) {
+        await new Promise((r) => window.setTimeout(r, 6000));
+        if (Date.now() - started > 20 * 60_000) {
+          note.textContent += "（等待超时，去上方运行记录里看结果）";
+          break;
+        }
+        let job: Job | null = null;
+        try {
+          job = (await apiGet<{ job: Job }>(`/tools/jobs/${res.job.id}`)).job;
+        } catch {
+          break;
+        }
+        if (!job) break;
+        if (job.status === "success" || job.status === "failed" || job.status === "cancelled") {
+          const r = parseImportResult(job.result);
+          if (job.status === "success" && r) {
+            const perSource = Object.entries(r.sources ?? {})
+              .map(([k, v]) => `${k} ${v}`)
+              .join(" / ");
+            note.innerHTML =
+              `完成：新增 ${r.added ?? 0} 条，库内已有 ${r.skippedKnown ?? 0} 条，` +
+              `批内重复 ${r.duplicatedInBatch ?? 0} 条（抓取 ${r.fetched ?? 0}）` +
+              (perSource ? `｜来源：${esc(perSource)}` : "") +
+              `。` +
+              `<button type="button" id="tools-import-jump" class="ml-1 underline decoration-dotted underline-offset-2 transition hover:text-ink">只看这批 →</button>`;
+            /*
+             * 多源一起导时，跳到「本次新增最多」的那个源：
+             * 另外几个源多半一条没进来（都被去重挡了），直接跳过去是空列表。
+             */
+            const top = Object.entries(r.sources ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+            $("tools-import-jump")?.addEventListener("click", () => {
+              applyOriginFilter(top ?? "all");
+            });
+          } else {
+            note.textContent = `任务${job.status === "failed" ? "失败" : "已取消"}：${
+              r?.error ?? job.error ?? "去运行记录里看日志"
+            }`;
+          }
+          void loadJobs();
+          void loadStaging();
+          void loadOverview();
+          break;
+        }
+        note.textContent = `采集进行中…（已 ${Math.round((Date.now() - started) / 1000)} 秒）`;
+      }
+    } catch (e) {
+      note.textContent = `提交失败：${e instanceof Error ? e.message : String(e)}`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "开始导入";
+    }
+  });
+
   $("tools-publish-btn").addEventListener("click", async () => {
     const btn = $("tools-publish-btn") as HTMLButtonElement;
     if (btn.disabled) return;
@@ -2121,6 +2284,15 @@ function bind(): void {
   ($("tools-staging-tier") as HTMLSelectElement).addEventListener("change", (event) => {
     state.tier = (event.target as HTMLSelectElement).value;
     state.page = 1;
+    void loadStaging();
+  });
+
+  const originSelect = $("tools-staging-origin") as HTMLSelectElement | null;
+  originSelect?.addEventListener("change", () => {
+    state.origin = originSelect.value;
+    state.page = 1;
+    // 换筛选后旧列表的 updatedAt 不能再用来短路轮询，交给 loadStaging 重新全量读
+    state.staging = null;
     void loadStaging();
   });
 
