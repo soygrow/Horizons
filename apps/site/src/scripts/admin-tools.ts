@@ -98,6 +98,22 @@ interface StagingRow {
    * 0033 之前的老数据与人工指定网站都是 null，后台按「人工」理解。
    */
   origin?: string | null;
+  /**
+   * 目录导入时由模型给的「是不是 AI 工具」结论（卡片里的 aiCheck）。
+   * PH 采集与人工指定的条目没有这个字段 —— 那两条线本来就只收 AI 工具，
+   * 不需要再问一遍。
+   */
+  aiCheck?: AiCheck | null;
+}
+
+/** 与 scripts/fetch/ai-triage.ts 的 TriageCheck 对齐，只取展示要用的字段 */
+interface AiCheck {
+  isAI: boolean;
+  /** collect = 推荐收录；review = 沾边待确认；skip = 与 AI 工具无关 */
+  verdict: "collect" | "review" | "skip";
+  reason: string;
+  /** llm = 模型判的；rule = 关键词规则兜底 */
+  by: "llm" | "rule";
 }
 
 interface StagingResp {
@@ -878,6 +894,103 @@ function originTag(origin: string | null | undefined): string {
   return `<span class="ml-1.5 inline-block rounded bg-accent-soft px-1.5 py-0.5 align-middle text-[10px] leading-none text-ink-secondary" title="从 ${esc(label)} 导入：只有域名与简介，未买流量">${esc(label)}</span>`;
 }
 
+/**
+ * 目录导入条目的 AI 判定标签。
+ *
+ * 只在有 aiCheck 时出现：PH 采集与人工指定的条目走另一套判定，
+ * 在这里挂「AI 推荐」会让人以为两条线的结论是同一回事。
+ */
+function aiBadge(check: AiCheck | null | undefined): string {
+  if (!check) return "";
+  const tip = `${check.reason}${check.by === "rule" ? "（关键词规则判定，未走模型）" : ""}`;
+  if (check.verdict === "skip") {
+    return `<span class="ml-1 inline-block rounded bg-danger-soft px-1.5 py-0.5 align-middle text-[10px] leading-none font-medium text-danger" title="${esc(tip)}">非 AI</span>`;
+  }
+  if (check.verdict === "review") {
+    return `<span class="ml-1 inline-block rounded bg-surface-2 px-1.5 py-0.5 align-middle text-[10px] leading-none text-ink-secondary" title="${esc(tip)}">AI 存疑</span>`;
+  }
+  return `<span class="ml-1 inline-block rounded bg-primary-soft px-1.5 py-0.5 align-middle text-[10px] leading-none font-medium text-primary" title="${esc(tip)}">AI 推荐</span>`;
+}
+
+/**
+ * 轮询导入 / 回填任务，把脚本写回的 result 摊成一句人话。
+ *
+ * 20 分钟兜底：iml 列表 40s + TrustMRR 300 条详情约 3 分钟 + 300 条 LLM 判定
+ * 按 8 条一批也要几分钟，给足余量；超时只是不再刷新，任务本身照跑。
+ */
+async function pollImportJob(
+  jobId: string,
+  note: HTMLElement,
+  mode: "import" | "retriage" = "import",
+): Promise<void> {
+  const started = Date.now();
+  const verb = mode === "retriage" ? "回填" : "采集";
+
+  for (;;) {
+    await new Promise((r) => window.setTimeout(r, 6000));
+    if (Date.now() - started > 20 * 60_000) {
+      note.textContent += "（等待超时，去上方运行记录里看结果）";
+      return;
+    }
+    let job: Job | null = null;
+    try {
+      job = (await apiGet<{ job: Job }>(`/tools/jobs/${jobId}`)).job;
+    } catch {
+      return;
+    }
+    if (!job) return;
+    if (job.status !== "success" && job.status !== "failed" && job.status !== "cancelled") {
+      note.textContent = `${verb}进行中…（已 ${Math.round((Date.now() - started) / 1000)} 秒）`;
+      continue;
+    }
+
+    const r = parseImportResult(job.result);
+    if (job.status === "success" && r) {
+      const perSource = Object.entries(r.sources ?? {})
+        .map(([k, v]) => `${k} ${v}`)
+        .join(" / ");
+      const ai = r.ai;
+      const aiText = ai
+        ? `AI 判定：推荐 ${ai.collect ?? 0} / 待确认 ${ai.review ?? 0} / 非 AI ${ai.skip ?? 0}`
+        : "";
+      const skipHint = (ai?.skip ?? 0) > 0 ? "（标「非 AI」的可以直接批量拒绝）" : "";
+      const head =
+        mode === "retriage"
+          ? `完成：回填 ${r.added ?? 0} 条的中文简介与判定`
+          : `完成：新增 ${r.added ?? 0} 条，库内已有 ${r.skippedKnown ?? 0} 条，` +
+            `批内重复 ${r.duplicatedInBatch ?? 0} 条（抓取 ${r.fetched ?? 0}）`;
+
+      note.innerHTML =
+        head +
+        (perSource && mode !== "retriage" ? `｜来源：${esc(perSource)}` : "") +
+        (aiText ? `｜${aiText}` : "") +
+        `。${esc(skipHint)}` +
+        `<button type="button" id="tools-import-jump" class="ml-1 underline decoration-dotted underline-offset-2 transition hover:text-ink">只看这批 →</button>`;
+
+      /*
+       * 多源一起导时跳到「本次新增最多」的源：另外几个源多半一条没进来
+       * （都被去重挡了），直接跳过去只会看到空列表。
+       * 回填模式不换筛选 —— 它改的是池子里已有的条目，没有「本批」的概念。
+       */
+      const top =
+        mode === "retriage"
+          ? undefined
+          : Object.entries(r.sources ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+      $("tools-import-jump")?.addEventListener("click", () => {
+        applyOriginFilter(top ?? "all");
+      });
+    } else {
+      note.textContent = `任务${job.status === "failed" ? "失败" : "已取消"}：${
+        r?.error ?? job.error ?? "去运行记录里看日志"
+      }`;
+    }
+    void loadJobs();
+    void loadStaging();
+    void loadOverview();
+    return;
+  }
+}
+
 /** 导入任务写回 tool_jobs.result 的结构（见 scripts/admin/import-sources.ts） */
 interface ImportResult {
   fetched?: number;
@@ -885,6 +998,14 @@ interface ImportResult {
   skippedKnown?: number;
   duplicatedInBatch?: number;
   sources?: Record<string, number>;
+  /** 入库前的 AI 判定分布（scripts/fetch/ai-triage.ts） */
+  ai?: {
+    collect?: number;
+    review?: number;
+    skip?: number;
+    translated?: number;
+    fallback?: number;
+  };
   failures?: { source: string; reason: string }[];
   error?: string;
 }
@@ -1603,7 +1724,7 @@ function renderStaging(data: StagingResp): void {
               <input type="checkbox" data-tool-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked}${locked ? ` disabled title="${esc(lockTitle)}"` : ""} aria-label="选择 ${esc(row.name)}" />
             </td>
             <td class="max-w-[240px] px-4 py-2.5">
-              ${nameCell}${originTag(row.origin)}
+              ${nameCell}${aiBadge(row.aiCheck)}${originTag(row.origin)}
               <div class="mt-0.5 max-w-full truncate text-[11px] text-ink-muted">${esc(row.description ?? "")}</div>
             </td>
             <td class="px-4 py-2.5 text-xs">
@@ -2187,61 +2308,44 @@ function bind(): void {
         return;
       }
       btn.textContent = "已提交";
-      note.textContent = `已提交：${res.labels.join(" / ")}，上限 ${res.count} 条。采集期间可以继续用后台，跑完自动刷新候选池。`;
+      note.textContent = `已提交：${res.labels.join(" / ")}，上限 ${res.count} 条。采集与判定期间可以继续用后台，跑完自动刷新候选池。`;
       void loadJobs();
-
-      // 20 分钟兜底：iml 列表 40s + TrustMRR 300 条详情约 3 分钟，给足余量
-      const started = Date.now();
-      for (;;) {
-        await new Promise((r) => window.setTimeout(r, 6000));
-        if (Date.now() - started > 20 * 60_000) {
-          note.textContent += "（等待超时，去上方运行记录里看结果）";
-          break;
-        }
-        let job: Job | null = null;
-        try {
-          job = (await apiGet<{ job: Job }>(`/tools/jobs/${res.job.id}`)).job;
-        } catch {
-          break;
-        }
-        if (!job) break;
-        if (job.status === "success" || job.status === "failed" || job.status === "cancelled") {
-          const r = parseImportResult(job.result);
-          if (job.status === "success" && r) {
-            const perSource = Object.entries(r.sources ?? {})
-              .map(([k, v]) => `${k} ${v}`)
-              .join(" / ");
-            note.innerHTML =
-              `完成：新增 ${r.added ?? 0} 条，库内已有 ${r.skippedKnown ?? 0} 条，` +
-              `批内重复 ${r.duplicatedInBatch ?? 0} 条（抓取 ${r.fetched ?? 0}）` +
-              (perSource ? `｜来源：${esc(perSource)}` : "") +
-              `。` +
-              `<button type="button" id="tools-import-jump" class="ml-1 underline decoration-dotted underline-offset-2 transition hover:text-ink">只看这批 →</button>`;
-            /*
-             * 多源一起导时，跳到「本次新增最多」的那个源：
-             * 另外几个源多半一条没进来（都被去重挡了），直接跳过去是空列表。
-             */
-            const top = Object.entries(r.sources ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
-            $("tools-import-jump")?.addEventListener("click", () => {
-              applyOriginFilter(top ?? "all");
-            });
-          } else {
-            note.textContent = `任务${job.status === "failed" ? "失败" : "已取消"}：${
-              r?.error ?? job.error ?? "去运行记录里看日志"
-            }`;
-          }
-          void loadJobs();
-          void loadStaging();
-          void loadOverview();
-          break;
-        }
-        note.textContent = `采集进行中…（已 ${Math.round((Date.now() - started) / 1000)} 秒）`;
-      }
+      await pollImportJob(res.job.id, note, "import");
     } catch (e) {
       note.textContent = `提交失败：${e instanceof Error ? e.message : String(e)}`;
     } finally {
       btn.disabled = false;
       btn.textContent = "开始导入";
+    }
+  });
+
+  /*
+   * 回填：判定与翻译晚于导入上线，先导进来那批卡片里只有英文简介。
+   * 重跑导入没用 —— 去重会把它们整批跳过，所以单独派发一次 retriage。
+   */
+  $("tools-retriage-btn").addEventListener("click", async () => {
+    const btn = $("tools-retriage-btn") as HTMLButtonElement;
+    const note = $("tools-import-note");
+    btn.disabled = true;
+    btn.textContent = "提交中…";
+    note.classList.remove("hidden");
+    note.textContent = "正在派发回填任务…";
+    try {
+      const res = await apiPost<{ job: Job | null }>("/tools/import", { mode: "retriage" });
+      if (!res.job) {
+        note.textContent = "任务没有派发出去：检查 GitHub Actions 凭据是否配置。";
+        return;
+      }
+      btn.textContent = "已提交";
+      note.textContent =
+        "已提交回填任务：给候选池里还没有 AI 判定的导入条目补中文简介与结论。";
+      void loadJobs();
+      await pollImportJob(res.job.id, note, "retriage");
+    } catch (e) {
+      note.textContent = `提交失败：${e instanceof Error ? e.message : String(e)}`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "补判定与中文简介（历史导入）";
     }
   });
 

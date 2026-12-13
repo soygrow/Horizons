@@ -3,18 +3,19 @@ name: Import Tools (directory sources)
 # 后台「获取新工具 → 从目录站导入」按钮的落点。
 #
 # 跟 fetch-tools 的区别：
-#   - 不抓 Product Hunt / HN，不做 AI 判定、不翻译、不买流量；
-#   - 只从 TrustMRR / IndieMakerList / AI IDE List 拿「域名 + 名称 + 简介」，
-#     直接写 D1 候选池（status=candidate）；
-#   - 因此不需要浏览器、不需要 PH_TOKEN / APIFY_TOKEN / LLM key，成本只有
-#     GitHub Actions 的免费额度。
+#   - 不抓 Product Hunt / HN，不买流量、不抓官网正文；
+#   - 只从 TrustMRR / IndieMakerList / AI IDE List 拿「域名 + 名称 + 简介」；
+#   - 入库前用一次 LLM 调用同时产出中文简介与「是不是 AI 工具」的结论
+#     （scripts/fetch/ai-triage.ts），没有任何采集类付费接口；
+#   - 因此不需要浏览器、不需要 PH_TOKEN / APIFY_TOKEN。
 #
 # 为什么要单独一条 workflow 而不是复用 fetch-tools：
 #   fetch-tools 的前半段是 Playwright + PH 抓取 + 判定 + 翻译，外部目录导入
 #   一条都用不上；塞进同一个文件会让两件事互相牵连（改一个参数影响另一个）。
 #
-# 需要的仓库 Secrets（与 fetch-tools 相同，只为写 D1）：
-#   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / D1_DATABASE_ID
+# 需要的仓库 Secrets：
+#   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / D1_DATABASE_ID（写 D1）
+#   DASHSCOPE_API_KEY 或 LLM_API_KEY（中文简介 + AI 判定；没配则退回关键词规则）
 
 on:
   workflow_dispatch:
@@ -33,6 +34,12 @@ on:
         description: "后台任务 ID（用于把结果写回 tool_jobs）"
         required: false
         default: ""
+      # 判定与翻译晚于导入上线，先导进来那批卡片里只有英文简介；
+      # retriage 只读候选池，给它们补中文简介与 AI 判定，不重新采集。
+      mode:
+        description: "import = 采集新域名；retriage = 给已有候选条目补中文简介与 AI 判定"
+        required: false
+        default: "import"
 
 # 与 fetch-tools 同理：连点两次是想导两批，不能互相顶掉。
 # 但导入本身很轻，串行跑也不会积压，仍然用 FIFO 排队。
@@ -69,20 +76,31 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          # 中文简介与「是否 AI 工具」的判定在入库前一次做完，与其它采集线同一套供应商配置
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           # 从 input 走 env 再拼命令行：理由同 fetch-tools，别让自由文本进 shell
           IMPORT_SOURCE: ${{ inputs.source }}
           IMPORT_COUNT: ${{ inputs.count }}
+          IMPORT_MODE: ${{ inputs.mode }}
           JOB_ID: ${{ inputs.job_id }}
         run: |
-          echo "inputs: source=$IMPORT_SOURCE count=$IMPORT_COUNT job_id=[$JOB_ID]"
+          echo "inputs: mode=$IMPORT_MODE source=$IMPORT_SOURCE count=$IMPORT_COUNT job_id=[$JOB_ID]"
           EXTRA=()
           if [ -n "$JOB_ID" ]; then
             EXTRA+=(--job-id "$JOB_ID")
           fi
-          pnpm tsx scripts/admin/import-sources.ts \
-            --source "${IMPORT_SOURCE:-all}" \
-            --count "${IMPORT_COUNT:-300}" \
-            "${EXTRA[@]}"
+          if [ "${IMPORT_MODE:-import}" = "retriage" ]; then
+            pnpm tsx scripts/admin/import-sources.ts --retriage "${EXTRA[@]}"
+          else
+            pnpm tsx scripts/admin/import-sources.ts \
+              --source "${IMPORT_SOURCE:-all}" \
+              --count "${IMPORT_COUNT:-300}" \
+              "${EXTRA[@]}"
+          fi
 
       # 概览快照是从 D1 全量重算的派生文件，候选池变了就刷新一次，
       # 免得后台概览的数字比候选池列表落后一批。

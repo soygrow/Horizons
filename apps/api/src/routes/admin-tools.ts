@@ -1027,6 +1027,12 @@ tools.post("/import", async (c) => {
     ),
   );
 
+  /*
+   * retriage：不采集，只给候选池里「已导入但还没有 AI 判定」的条目补中文简介与判定。
+   * 与导入共用一个 workflow —— 两者都要 D1 + LLM，拆开只会多一份重复配置。
+   */
+  const mode = body.mode === "retriage" ? "retriage" : "import";
+
   const id = crypto.randomUUID();
   const now = Date.now();
   let run: WorkflowRun | null;
@@ -1035,6 +1041,7 @@ tools.post("/import", async (c) => {
       source: sources.join(","),
       count: String(count),
       job_id: id,
+      mode,
     });
   } catch (e) {
     return c.json(
@@ -1050,7 +1057,7 @@ tools.post("/import", async (c) => {
     .bind(
       id,
       run ? mapStatus(run, "queued") : "queued",
-      JSON.stringify({ sources, count }),
+      JSON.stringify({ mode, sources, count }),
       run?.id ?? null,
       run?.html_url ?? null,
       now,
@@ -1063,6 +1070,7 @@ tools.post("/import", async (c) => {
     .all<JobRow>();
   return c.json({
     job: results?.[0] ?? null,
+    mode,
     sources,
     labels: sources.map((s) => IMPORT_SOURCE_LABEL[s]),
     count,

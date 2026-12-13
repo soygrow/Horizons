@@ -1132,11 +1132,23 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
               id="tools-import-note"
               class="mx-4 mb-3 hidden rounded-lg bg-accent-soft px-3 py-2 text-[11px] leading-relaxed text-ink-secondary"
             ></p>
-            <p class="px-4 pb-4 text-[11px] leading-relaxed text-ink-muted">
-              只取域名、名称与简介，不买流量、不做判定。库内已有的域名（线上榜单 / 候选池 /
-              黑名单）自动跳过；导入条目的来源记为 TrustMRR / IndieMakerList / AI IDE List，
-              到下方「待发布」按来源筛选即可只处理这一批。
+            <p class="px-4 text-[11px] leading-relaxed text-ink-muted">
+              只取域名、名称与简介，不买流量、不抓官网。入库前统一生成中文简介，并判断是不是
+              AI 工具 —— 列表里会标「AI 推荐 / AI 存疑 / 非 AI」，非 AI 的可以直接批量拒绝。
+              库内已有的域名（线上榜单 / 候选池 / 黑名单）自动跳过；来源记为 TrustMRR /
+              IndieMakerList / AI IDE List，到下方「待发布」按来源筛选即可只处理这一批。
             </p>
+            <!-- 判定与翻译晚于导入上线：先导进来那批卡片里只有英文简介，
+                 重跑导入又会被去重整批跳过，所以单独留一个回填入口。 -->
+            <div class="px-4 pt-2 pb-4">
+              <button
+                id="tools-retriage-btn"
+                type="button"
+                class="text-[11px] text-ink-muted underline decoration-dotted underline-offset-2 transition hover:text-ink"
+              >
+                补判定与中文简介（历史导入）
+              </button>
+            </div>
           </article>
 
           <!-- 拒绝池重查：拒绝名单不是黑名单。
