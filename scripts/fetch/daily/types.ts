@@ -199,6 +199,14 @@ export interface DigestItem {
   heat: number;
   firstSeenAt: string | null;
   signals: Record<string, number>;
+  /**
+   * 「样本数据」一行，仅今日推荐（pick.ts）写：
+   * `2021 年 2 月上线，目前月访问 1.6 万，环比 +152.2%`。
+   *
+   * 卡片折叠态要能一眼看出这站多大、还长不长；signals 里是裸数字，
+   * 拼成一句话的逻辑放在生成端，避免站点各处各拼一遍。
+   */
+  sample?: string;
   /** 抓取原文正文（去标签后的纯文本，截断存储），供后台核对；抓取失败时无此字段 */
   content?: string;
 }

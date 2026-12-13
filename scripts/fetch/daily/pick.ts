@@ -330,9 +330,16 @@ export async function buildPick(opts: { date?: string } = {}): Promise<PickResul
   const launched = fmtLaunched(best.launchedAt);
 
   const momText = mom === 0 ? "环比持平" : `环比 ${mom > 0 ? "+" : ""}${mom.toFixed(1)}%`;
-  const keyData = [`月访问 ${fmtVisits(v)}`, momText];
+  /**
+   * 卡片折叠态的那一行数字：`2021 年 2 月上线，目前月访问 1.6 万，环比 +152.2%`。
+   *
+   * 三个数必须连成一句读：读者要判断的是「这生意多大、还长不长」，拆成徽标和
+   * 胶囊就得在两个位置来回对数字。写了这一行，关键数据里就不再重复同样三块，
+   * 只留定价与品类。
+   */
+  const sample = `${launched ? `${launched}上线，` : ""}目前月访问 ${fmtVisits(v)}，${momText}`;
+  const keyData: string[] = [];
   if (best.pricing) keyData.push(`定价：${best.pricing}`);
-  if (launched) keyData.push(`上线：${launched}`);
   if ((best.cats ?? []).length > 0) keyData.push(`品类：${(best.cats ?? []).slice(0, 2).join(" / ")}`);
 
   /**
@@ -366,7 +373,10 @@ export async function buildPick(opts: { date?: string } = {}): Promise<PickResul
     headline,
     title: `${best.name} — ${best.domain}`,
     detail: {
-      background: `${best.name}（${best.domain}）${launched ? `${launched}上线，` : ""}目前月访问 ${fmtVisits(v)}，${momText}。`,
+      // 规模数字已经在卡片顶部那行 sample 里，这里只交代它是什么、什么时候开始的
+      background: `${best.name}（${best.domain}）是「${(best.cats ?? [])[0] ?? "通用"}」方向的工具${
+        launched ? `，${launched}上线` : ""
+      }${best.pricing ? `，公开定价 ${best.pricing}` : ""}。`,
       coreEvent: best.desc ?? copy.angle,
       keyChange: copy.angle,
       keyData,
@@ -397,6 +407,7 @@ export async function buildPick(opts: { date?: string } = {}): Promise<PickResul
     heat: Math.min(5, Math.max(1, Math.round(mom / 20))),
     firstSeenAt: null,
     signals: { visits: v, ...(mom ? { mom: Math.round(mom) } : {}) },
+    sample,
   };
 
   return {

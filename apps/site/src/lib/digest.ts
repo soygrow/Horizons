@@ -104,6 +104,8 @@ export interface DigestItem {
   heat: number;
   firstSeenAt: string | null;
   signals: Record<string, number>;
+  /** 「样本数据」一行，仅今日推荐用（见 sampleLine） */
+  sample?: string;
   /** 旧结构字段，读入时规整进 detail/why 后删掉 */
   summary?: string;
   missing?: string;
@@ -409,6 +411,30 @@ export function compactNumber(n: number): string {
  *
  * 今日推荐（pick）显示月访问与环比：这是判断「是不是真的有人在用」的唯一硬指标。
  */
+/**
+ * 今日推荐卡片上的「样本数据」一行：`2021 年 2 月上线，目前月访问 1.6 万，环比 +152.2%`。
+ *
+ * 这一栏读者要判断的是「这生意多大、还长不长」，所以三个数得连成一句话看，
+ * 拆成徽标 + 胶囊反而要在两处来回对数字。
+ *
+ * 优先读 pick.ts 写入的 sample；早几期的 payload 没有这个字段（线上是直接读 D1 的，
+ * 不能指望重跑），就从 keyData 里把三块拼回去 —— 那三种写法是 pick.ts 自己产的，
+ * 格式稳定（「上线：2021 年 2 月」「月访问 1.6 万」「环比 +152.2%」），拼出来一字不差。
+ */
+export function sampleLine(item: DigestItem): string {
+  if (item.sample) return item.sample;
+  const kd = item.detail?.keyData ?? [];
+  const launched = kd.find((s) => s.startsWith("上线："))?.replace("上线：", "").trim();
+  const visits = kd.find((s) => s.startsWith("月访问"));
+  const mom = kd.find((s) => s.startsWith("环比"));
+  const parts: string[] = [];
+  if (launched) parts.push(`${launched}上线`);
+  if (visits) parts.push(`目前${visits}`);
+  if (mom) parts.push(mom);
+  // 只有月访问一条时没有信息量（几乎每条都有），至少两个数才值得占一行
+  return parts.length >= 2 ? parts.join("，") : "";
+}
+
 export function signalText(item: DigestItem): string[] {
   const out: string[] = [];
   if (item.signals.points !== undefined) out.push(`HN ${item.signals.points} 分`);

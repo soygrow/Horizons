@@ -12,6 +12,7 @@
  */
 import {
   categoryLabel,
+  sampleLine,
   signalText,
   type DigestItem,
   type IntelDetail,
@@ -34,20 +35,26 @@ const full = item.tier === "headline";
 const actionMode = moduleKey === "action";
 /** 今日推荐：不是新闻，是一份「别人怎么做成的」样本，用蓝色区分开 */
 const pickMode = moduleKey === "pick";
-const pickVisits = pickMode ? Number((item.signals as Record<string, number> | undefined)?.visits ?? 0) : 0;
-const pickMom = pickMode ? Number((item.signals as Record<string, number> | undefined)?.mom ?? NaN) : NaN;
 /**
- * 徽标只放「环比增速」：月访问已经在右边的指标条里出现过一次，
- * 两处重复写同一组数字，等于浪费了卡片上最抢眼的位置 ——
- * 这一栏真正想让读者感知的是「它还在涨」。
+ * 今日推荐折叠态的那一行数字：`2021 年 2 月上线，目前月访问 1.6 万，环比 +152.2%`。
+ *
+ * 这一栏不报事件、只报样本，读者第一眼要判断的是「这生意多大、还长不长」。
+ * 以前拆成「环比」徽标 + 指标条的「月访问」，两个位置来回对数字；现在合成一句，
+ * 徽标与指标条里的同类数字一并撤掉，同一组数在卡片上只出现一次。
  */
-const pickBadge = Number.isFinite(pickMom) && pickMom !== 0
-  ? `环比 ${pickMom > 0 ? "+" : ""}${Math.round(pickMom)}%`
-  : pickVisits > 0
-    ? `月访问 ${pickVisits >= 10000 ? `${(pickVisits / 10000).toFixed(1)} 万` : `${Math.round(pickVisits / 1000)} 千`}`
-    : "";
-/** 今日推荐的环比已经上移到徽标，指标条里不再重复一遍 */
-const signals = signalText(item).filter((s) => !(pickMode && s.startsWith("环比")));
+const pickSample = pickMode ? sampleLine(item) : "";
+const signals = pickMode ? [] : signalText(item);
+/**
+ * 关键数据里也撤掉同样的三块（规模 / 增长 / 上线时间）。
+ *
+ * 早几期的 payload 没有 sample 字段，这一行是从 keyData 拼出来的，
+ * 不撤掉的话展开后同一组数字会再出现一遍。
+ */
+const shownKeyData = pickSample
+  ? detail.keyData.filter(
+      (d) => !d.startsWith("月访问") && !d.startsWith("环比") && !d.startsWith("上线："),
+    )
+  : detail.keyData;
 /** 卡片默认态的一行摘要：优先「核心事件」，退而取「核心价值 / 机会 / 背景」 */
 const teaser = detail.coreEvent || why.coreValue || why.opportunity || detail.background || "";
 
@@ -102,9 +109,6 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
                 立即行动
               </span>
             )}
-            {pickMode && pickBadge && (
-              <span class="rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary tabular-nums">{pickBadge}</span>
-            )}
             {item.evidence === "rumor" && (
               <span class="inline-flex items-center gap-1 rounded-md border border-orange-500/30 bg-orange-500/10 px-1.5 py-0.5 font-medium text-orange-600 dark:text-orange-400">
                 <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -131,6 +135,10 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
             </svg>
           </h3>
+
+          {pickMode && pickSample && (
+            <p class="mt-1.5 text-[13px] leading-relaxed tabular-nums text-ink-secondary">{pickSample}</p>
+          )}
 
           {teaser && (
             <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-secondary">{teaser}</p>
@@ -177,11 +185,11 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
             </div>
           ) : null,
         )}
-        {detail.keyData.length > 0 && (
+        {shownKeyData.length > 0 && (
           <div class="grid gap-1 sm:grid-cols-[5.5rem_1fr]">
             <span class="text-[11px] font-medium text-ink-muted">关键数据</span>
             <ul class="flex flex-wrap gap-1.5">
-              {detail.keyData.map((d) => (
+              {shownKeyData.map((d) => (
                 <li class="rounded-md border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-ink-secondary tabular-nums">{d}</li>
               ))}
             </ul>
