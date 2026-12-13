@@ -4,11 +4,10 @@
  * 页面是静态预渲染的，构建时读不到 D1 里的收入数据，所以这里在浏览器侧
  * 补一次 `/api/revenue/signal`，把当前批次的收入信号 + 近 3 个月曲线画进卡片。
  *
- * 设计取舍：
- *   - 曲线 y 轴从 0 起，与收入榜详情页的走势图同口径；归一化虽然更好看，
- *     但会让 1.2M 和 12M 的两条线长得一模一样；
- *   - 数值只在悬停时给：卡片上同时出现「大字信号 + 3 个月份数字 + 分档 + 环比」
- *     会挤成一团，而静态读者真正要看的是量级和趋势方向。
+ * 一次请求填两个宿主：
+ *   - `[data-revenue-signal]`：左栏数字块（量级 / 档位 / 环比）；
+ *   - `[data-revenue-chart]`：右栏图区（标题 / 折线 / 口径说明）。
+ * 两个都在同一个卡片里，分开渲染是为了让图独占右栏，而不是挤在数字旁边。
  */
 
 interface SignalPoint {
@@ -72,18 +71,18 @@ function esc(s: string): string {
 /**
  * 近 N 个月的趋势图（当前 3 个月），折线 + 渐变面积。
  *
- * 尺寸是关键：260×112。之前那版拉到 352 宽、107 高，三个点横跨 350px，
- * 斜线又长又平，摆在一行短文字旁边像一条装饰性下划线；缩到 260 之后
- * 同样的 15% 涨幅只跨 224px，坡度立刻读得出来。
+ * 宽度自适应容器（`w-full` + viewBox 等比），右栏多宽图就多宽；
+ * 高度锁在 132，横轴因此不会随容器被拉长，三个点之间的坡度始终读得出来。
  *
- * 纵轴按区间缩放，不从 0 起。柱状图从 0 起当然更"诚实"，但 398K→460K
- * 在 64px 的柱区里几乎齐平，读者会以为这三个月停滞 —— 对一个「看涨还是跌」
- * 的迷你图，那才是更大的误导。真实数值全标在点上，左栏小字也写明了缩放。
+ * 纵轴按区间缩放，不从 0 起。从 0 起当然更"诚实"，但 398K→460K 在 130px 的
+ * 画布上会压成一条几乎水平的线，读者会以为这三个月停滞 —— 对一个只回答
+ * 「涨还是跌」的迷你图，那才是更大的误导。真实数值标在点上，图下方写明缩放。
  */
 export function chart(points: SignalPoint[]): string {
   const W = 300;
   const H = 132;
-  const PAD = { top: 26, right: 20, bottom: 26, left: 20 };
+  // 左右各留 28：横轴要放得下 `2026/08` 这种完整年月，PAD 太小时首尾标签会出界
+  const PAD = { top: 26, right: 28, bottom: 26, left: 28 };
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
   const baseY = PAD.top + innerH;
@@ -115,16 +114,16 @@ export function chart(points: SignalPoint[]): string {
         <text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle"
               class="fill-ink-secondary" font-size="11" font-weight="600">${esc(count(p.signal))}</text>
         <text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle"
-              class="fill-ink-muted" font-size="10">${esc(p.asOf.slice(5))}</text>`;
+              class="fill-ink-muted" font-size="10">${esc(monthLabel(p.asOf))}</text>`;
     })
     .join("");
 
-  return `<svg viewBox="0 0 ${W} ${H}" class="block h-auto max-w-full text-primary" style="width:${W}px"
+  return `<svg viewBox="0 0 ${W} ${H}" class="block h-auto w-full text-primary"
        role="img" aria-label="近 ${n} 个月收入信号：${points.map((p) => `${monthLabel(p.asOf)} ${count(p.signal)}`).join("，")}">
     <defs>
       <linearGradient id="rs-area" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="currentColor" stop-opacity="0.22" />
-        <stop offset="100%" stop-color="currentColor" stop-opacity="0.02" />
+        <stop offset="0%" stop-color="currentColor" stop-opacity="0.28" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0.03" />
       </linearGradient>
     </defs>
     <path d="${area}" fill="url(#rs-area)" />
@@ -136,42 +135,13 @@ export function chart(points: SignalPoint[]): string {
   </svg>`;
 }
 
-function render(host: HTMLElement, data: SignalPayload): void {
-  const history = (data.history ?? []).filter((h) => Number.isFinite(h.signal));
+/** 没有曲线可画时占位：虚线框与站内 Pending 同一种语言，不额外占文案 */
+const chartEmpty = `<p class="rounded-xl border border-dashed border-border px-4 py-12 text-center text-[11px] leading-relaxed text-ink-muted">
+  暂无月度信号曲线
+</p>`;
 
-  if (!data.found || !Number.isFinite(data.signal)) {
-    /*
-     * 公开详情页（精选免费看全文）也会请求这个接口，未登录拿到的是
-     * found:false + reason:"members_only" —— 那不是「没上榜」，只是没权限，
-     * 照原话渲染会把一条在榜的站说成不在榜。会员版拿到的路径不受影响。
-     */
-    const locked = data.reason === "members_only";
-    host.innerHTML = `
-      <p class="mt-1 text-sm leading-relaxed text-ink-muted">
-        ${
-          locked
-            ? "收入信号为会员内容，升级后可看该站的信号量级与月度曲线。"
-            : "还没进收入信号榜，暂时没有可比对的信号曲线。"
-        }
-      </p>`;
-    /* 没上榜就没有详情页：留着「收入信号详情 →」会点进 404（链接已在标题行，不在本卡内） */
-    if (!locked) document.querySelector("[data-revenue-detail-link]")?.remove();
-    return;
-  }
-
-  /*
-   * 信号为 0 的站是真的在榜（规模榜按访问量也能排进去），但没测到任何收款入口。
-   * 这种情况不能画成「0 + 一条贴底的线」—— 那看着像「确认没有收入」，
-   * 而我们知道的只是「没抓到」，两者对读者的判断完全相反。
-   */
-  if ((data.signal as number) <= 0) {
-    host.innerHTML = `
-      <p class="mt-1 text-sm leading-relaxed text-ink-muted">
-        已进收入信号榜${data.tier ? `（${esc(data.tier)} 档）` : ""}，但公开页面还没测到可验证的收入信号。
-      </p>`;
-    return;
-  }
-
+/** 左栏：量级 + 档位 + 环比 */
+function signalBlock(data: SignalPayload): string {
   const signal = data.signal as number;
   const tierText = data.tier ? `${data.tier} 档` : "";
   const mom = momLabel(data.mom);
@@ -182,32 +152,73 @@ function render(host: HTMLElement, data: SignalPayload): void {
    * 信号只是「相对量级」的指数，不是金额：任何位置都不出现货币符号或「美元」字样，
    * 与收入榜列表/详情保持同一口径（那边也只有裸数字 + 档位）。
    */
-  /*
-   * 左文字、右柱状图两栏，两端对齐：数字块贴左，柱图贴内容右边界。
-   * 柱图里有月份和每月数值，左栏不再重复列一遍。
-   * 窄屏折成上下两段，柱图在下面、最宽 300。
-   */
-  host.innerHTML = `
-    <div class="flex flex-wrap items-center justify-between gap-x-9 gap-y-4 md:flex-nowrap">
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span class="text-lg font-semibold leading-none tracking-tight tabular-nums text-ink">${count(signal)}</span>
-          ${tierText ? `<span class="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] leading-none text-ink-secondary">${esc(tierText)}</span>` : ""}
-          <span class="text-[11px] font-medium tabular-nums ${momTone}" title="环比增速：本月信号 ÷ 上月信号">环比 ${mom}</span>
-        </div>
-        <p class="mt-1.5 text-[11px] leading-none text-ink-muted">
-          近 ${history.length} 个月${history.length >= 2 ? " · 纵轴按区间缩放" : ""}
-        </p>
-      </div>
-      ${history.length >= 2 ? `<div class="shrink-0">${chart(history)}</div>` : ""}
+  return `<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <span class="text-lg font-semibold leading-none tracking-tight tabular-nums text-ink">${count(signal)}</span>
+      ${tierText ? `<span class="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[11px] leading-none text-ink-secondary">${esc(tierText)}</span>` : ""}
+      <span class="text-[11px] font-medium tabular-nums ${momTone}" title="环比增速：本月信号 ÷ 上月信号">环比 ${mom}</span>
     </div>`;
+}
+
+/** 右栏：标题 + 折线 + 口径说明（说明固定在图下方，不随数据变化） */
+function chartBlock(history: SignalPoint[]): string {
+  return `<figure class="m-0">
+      <figcaption class="text-xs font-medium text-ink-secondary">近 ${history.length} 个月收入信号</figcaption>
+      <div class="mt-3">${chart(history)}</div>
+      <p class="mt-3 text-[11px] leading-relaxed text-ink-muted">
+        收入信号基于公开数据计算，是用于横向比较的相对量级指数，不代表真实收入。纵轴按区间缩放，仅用于判断走势方向。
+      </p>
+    </figure>`;
+}
+
+/**
+ * 卡片有 4 种状态：接口挂了 / 未上榜（含会员锁）/ 在榜但信号为 0 / 正常。
+ * 一次性算出两个宿主的内容，避免两边各写一遍状态判断而口径不一致。
+ */
+function view(data: SignalPayload): { signal: string; chart: string } {
+  const locked = data.reason === "members_only";
+  const history = (data.history ?? []).filter((h) => Number.isFinite(h.signal));
+
+  if (!data.found || !Number.isFinite(data.signal)) {
+    /*
+     * 公开详情页（精选免费看全文）也会请求这个接口，未登录拿到的是
+     * found:false + reason:"members_only" —— 那不是「没上榜」，只是没权限，
+     * 照原话渲染会把一条在榜的站说成不在榜。
+     */
+    const msg = locked
+      ? "收入信号为会员内容，升级后可看该站的信号量级与月度曲线。"
+      : "还没进收入信号榜，暂时没有可比对的信号曲线。";
+    return {
+      signal: `<p class="text-sm leading-relaxed text-ink-muted">${msg}</p>`,
+      chart: chartEmpty,
+    };
+  }
+
+  /*
+   * 信号为 0 的站是真的在榜（规模榜按访问量也能排进去），但没测到任何收款入口。
+   * 这种情况不能画成「0 + 一条贴底的线」—— 那看着像「确认没有收入」，
+   * 而我们知道的只是「没抓到」，两者对读者的判断完全相反。
+   */
+  if ((data.signal as number) <= 0) {
+    return {
+      signal: `<p class="text-sm leading-relaxed text-ink-muted">
+        已进收入信号榜${data.tier ? `（${esc(data.tier)} 档）` : ""}，但公开页面还没测到可验证的收入信号。
+      </p>`,
+      chart: chartEmpty,
+    };
+  }
+
+  return {
+    signal: signalBlock(data),
+    chart: history.length >= 2 ? chartBlock(history) : chartEmpty,
+  };
 }
 
 /** 入口：详情页上只有一个这样的卡片，没有就静默返回 */
 export function initRevenueSignal(): void {
-  const host = document.querySelector<HTMLElement>("[data-revenue-signal]");
-  if (!host) return;
-  const domain = host.dataset.revenueSignal ?? "";
+  const signalHost = document.querySelector<HTMLElement>("[data-revenue-signal]");
+  const chartHost = document.querySelector<HTMLElement>("[data-revenue-chart]");
+  if (!signalHost && !chartHost) return;
+  const domain = signalHost?.dataset.revenueSignal || chartHost?.dataset.revenueChart || "";
   if (!domain) return;
 
   fetch(`/api/revenue/signal?domain=${encodeURIComponent(domain)}`, {
@@ -215,12 +226,24 @@ export function initRevenueSignal(): void {
     credentials: "same-origin",
   })
     .then((res) => (res.ok ? (res.json() as Promise<SignalPayload>) : Promise.reject(res.status)))
-    .then((data) => render(host, data))
+    .then((data) => {
+      const { signal, chart: figure } = view(data);
+      if (signalHost) signalHost.innerHTML = signal;
+      if (chartHost) chartHost.innerHTML = figure;
+
+      /* 没上榜就没有详情页：留着「收入信号详情 →」会点进 404（链接在标题行，不在本卡内） */
+      const locked = data.reason === "members_only";
+      if ((!data.found || !Number.isFinite(data.signal)) && !locked) {
+        document.querySelector("[data-revenue-detail-link]")?.remove();
+      }
+    })
     .catch(() => {
       /*
        * 接口挂了不影响页面主体：卡片给一句可读的说明，下面的「收入信号详情」
        * 链接仍然能点（那份数据由收入榜自己的 Worker 侧渲染）。
        */
-      host.innerHTML = `<p class="mt-1 text-sm text-ink-muted">收入信号暂时读取失败，可点下方链接到收入榜查看。</p>`;
+      const msg = `<p class="text-sm leading-relaxed text-ink-muted">收入信号暂时读取失败，可点上方链接到收入榜查看。</p>`;
+      if (signalHost) signalHost.innerHTML = msg;
+      if (chartHost) chartHost.innerHTML = chartEmpty;
     });
 }

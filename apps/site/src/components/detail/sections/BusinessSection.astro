@@ -103,127 +103,137 @@ const showPlans = !!tool.pricing?.length;
       </div>
       {/*
         收入信号是「事实层」，不依赖 AI 蓝图。
-        新工具通常是先上架、后跑分析生成 monetizationBlueprint；把它嵌在下面的
-        mb 分支里，新站整块只会显示「AI 分析生成中」，连信号都不渲染 —— 恰好在
-        最需要看它有没有开始收钱的时候看不到。所以提到分支外面，独立成行。
+        新工具通常是先上架、后跑分析生成 monetizationBlueprint；把它嵌进 mb 里，
+        新站整块只会显示「AI 分析生成中」，连信号都不渲染 —— 恰好在最需要看它
+        有没有开始收钱的时候看不到。所以它和商业模式 / 官方价格同级，永远渲染。
 
-        不再给它一块通栏灰底：3 个月的数据撑不满 950px，灰底会把剩下的空白
-        框成一块「没填满的牌」，越看越空。改成与「商业模式 / 官方价格」同构的
-        标签行，右侧留白由透明背景承担，和整张卡的语言一致。
+        版式：左栏放「事实 + 解读」的说明行（收入信号 / 商业模式 / 官方价格），
+        右栏只放近 3 个月的曲线。图本来只有 300×132，摆在一行标签右边会被
+        两侧的空白夹成一个孤岛；给它一整栏并配上标题和口径说明，图才有落点。
+        起步定价建议是结论，压通栏放在最下面。
       */}
-      {paymentMode === "signal" ? (
-        <div class="mt-4 grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
-          <span class="text-xs text-ink-muted">{t.payment}</span>
-          <div class="min-w-0">
-            <div data-revenue-signal={tool.domain}>
-              <p class="text-sm text-ink-muted">正在读取收入信号…</p>
+      <div
+        class:list={[
+          "mt-5 grid gap-x-8 gap-y-5",
+          paymentMode === "signal" && "md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
+        ]}
+      >
+        <div class:list={["flex min-w-0 flex-col gap-5", paymentMode === "signal" && "md:gap-7"]}>
+          {paymentMode === "signal" ? (
+            <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
+              <span class="text-xs text-ink-muted">{t.payment}</span>
+              <div class="min-w-0">
+                <div data-revenue-signal={tool.domain}>
+                  <p class="text-sm text-ink-muted">正在读取收入信号…</p>
+                </div>
+                {paymentTags.length ? (
+                  <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
+                    官网可验证的收款线索：{paymentTags.join(" · ")}
+                  </p>
+                ) : null}
+              </div>
             </div>
-            {paymentTags.length ? (
-              <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
-                官网可验证的收款线索：{paymentTags.join(" · ")}
-              </p>
-            ) : null}
+          ) : null}
+          {mb ? (
+            <>
+              {/* 商业模式 / 官方价格统一成「标签在左、内容在右」的说明行 */}
+              <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
+                <span class="text-xs text-ink-muted">{t.model}</span>
+                <p class="text-sm font-medium leading-relaxed break-words text-ink">{mb.model}</p>
+              </div>
+              {/*
+                收入榜详情页只看官网上能验证的收款线索，不重复画曲线；
+                是否渲染与蓝图无关的判断放在上面，这里只处理 facts 这一种。
+              */}
+              {paymentMode === "facts" ? (
+                <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
+                  <span class="text-xs text-ink-muted">{t.paymentFacts}</span>
+                  {paymentTags.length ? (
+                    <div class="flex flex-wrap gap-2">
+                      {paymentTags.map((p) => (
+                        <Badge>{p}</Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p class="text-sm text-ink-muted">未检测到</p>
+                  )}
+                </div>
+              ) : null}
+              {/*
+                定价只出现一次：
+                  - 有阶梯（AI 解读，带档位说明）就以阶梯为主体，官网标价压成一行小字核对用；
+                  - 阶梯与官方价格重合（见上方 showTiers）时，只留官方价格。
+              */}
+              {showTiers || showPlans ? (
+                <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
+                  <span class="text-xs text-ink-muted">{showTiers ? t.tiers : t.pricePlans}</span>
+                  <div class="min-w-0">
+                    {showTiers ? (
+                      <ul class="flex flex-col gap-2">
+                        {mb.tiers.map((tier: string) => (
+                          <li class="rounded-lg border border-border px-3 py-2 text-sm leading-relaxed break-words text-ink-secondary">
+                            {tier}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      /*
+                       * 官方价格用「价签组」而不是整行卡片。
+                       * 价格是这一段的重点，档位名只是标签：把价签竖过来
+                       * （名字在上、数字在下），三个并排，总高度不到原来一档的高度。
+                       */
+                      <dl class="flex flex-wrap items-start gap-x-10 gap-y-3">
+                        {tool.pricing.map((p: { plan?: string; price?: string; desc?: string }) => (
+                          <div class="min-w-0 max-w-[14rem]">
+                            {p.plan ? <dt class="text-[11px] leading-none text-ink-muted">{p.plan}</dt> : null}
+                            <dd class:list={["text-lg font-semibold leading-tight tabular-nums break-words text-ink", p.plan ? "mt-1.5" : ""]}>
+                              {p.price || "—"}
+                            </dd>
+                            {p.desc ? (
+                              <p class="mt-1 text-[11px] leading-snug break-words text-ink-muted">{p.desc}</p>
+                            ) : null}
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                    {showTiers && showPlans ? (
+                      <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
+                        {t.pricePlans}：
+                        {tool.pricing
+                          .map((p: { plan?: string; price?: string }) => `${p.plan} ${p.price}`)
+                          .join(" · ")}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+        {paymentMode === "signal" ? (
+          /*
+           * 右栏：一条竖线把「读数据」和「看走势」分开。
+           * 宽度交给栅格的 20rem，SVG 用 w-full 自适应，窄屏时这一栏折到下方。
+           */
+          <div class="min-w-0 md:border-l md:border-border md:pl-8">
+            <div data-revenue-chart={tool.domain}>
+              <p class="text-xs text-ink-muted">正在读取收入信号…</p>
+            </div>
           </div>
+        ) : null}
+      </div>
+      {/* 结论压通栏：它是基于上面所有信息给出的判断，不该缩在左栏里 */}
+      {mb?.pricingAdvice ? (
+        <div class="mt-5 border-l-2 border-primary/40 pl-3.5">
+          <span class="text-xs font-medium text-primary">{t.pricingAdvice}</span>
+          <p class="mt-1 text-sm leading-relaxed break-words text-ink-secondary">{mb.pricingAdvice}</p>
         </div>
       ) : null}
-      {
-        mb ? (
-          <div class="mt-5 flex flex-col gap-5">
-            {/*
-              商业模式 / 官方价格 / 起步建议统一成「标签在左、内容在右」的说明行。
-              商业模式通常只有一句话，之前并排成两个等高方框，左边会空出一大片。
-            */}
-            <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
-              <span class="text-xs text-ink-muted">{t.model}</span>
-              <p class="text-sm font-medium leading-relaxed break-words text-ink">{mb.model}</p>
-            </div>
-            {/*
-              收入榜详情页只看官网上能验证的收款线索，不重复画曲线；
-              是否渲染与蓝图无关的判断放在上面，这里只处理 facts 这一种。
-            */}
-            {paymentMode === "facts" ? (
-              <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
-                <span class="text-xs text-ink-muted">{t.paymentFacts}</span>
-                {paymentTags.length ? (
-                  <div class="flex flex-wrap gap-2">
-                    {paymentTags.map((p) => (
-                      <Badge>{p}</Badge>
-                    ))}
-                  </div>
-                ) : (
-                  <p class="text-sm text-ink-muted">未检测到</p>
-                )}
-              </div>
-            ) : null}
-            {/*
-              定价只出现一次：
-                - 有阶梯（AI 解读，带档位说明）就以阶梯为主体，官网标价压成一行小字核对用；
-                - 阶梯与官方价格重合（见上方 showTiers）时，只留官方价格。
-              原来两段上下堆叠：`Starter $15/月` 与 `方案 1 $15` 是同一件事说两遍，
-              还让这一块占掉 220px。
-            */}
-            {showTiers || showPlans ? (
-              <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
-                <span class="text-xs text-ink-muted">{showTiers ? t.tiers : t.pricePlans}</span>
-                <div class="min-w-0">
-                  {showTiers ? (
-                    <ul class="flex flex-col gap-2">
-                      {mb.tiers.map((tier: string) => (
-                        <li class="rounded-lg border border-border px-3 py-2 text-sm leading-relaxed break-words text-ink-secondary">
-                          {tier}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    /*
-                     * 官方价格用「价签组」而不是整行卡片。
-                     *
-                     * 之前每档一张满宽卡片，方案名顶左边、价格顶右边，中间全是空白 ——
-                     * 三个方案就是三条拉到 950px 的长条，读起来像三行表单，也把卡片撑高 120px。
-                     * 价格是这一段的重点，档位名只是标签：把价签竖过来（名字在上、数字在下），
-                     * 三个并排，总高度不到原来一档的高度。
-                     */
-                    <dl class="flex flex-wrap items-start gap-x-10 gap-y-3">
-                      {tool.pricing.map((p: { plan?: string; price?: string; desc?: string }) => (
-                        <div class="min-w-0 max-w-[14rem]">
-                          {p.plan ? <dt class="text-[11px] leading-none text-ink-muted">{p.plan}</dt> : null}
-                          <dd class:list={["text-lg font-semibold leading-tight tabular-nums break-words text-ink", p.plan ? "mt-1.5" : ""]}>
-                            {p.price || "—"}
-                          </dd>
-                          {p.desc ? (
-                            <p class="mt-1 text-[11px] leading-snug break-words text-ink-muted">{p.desc}</p>
-                          ) : null}
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                  {showTiers && showPlans ? (
-                    <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
-                      {t.pricePlans}：
-                      {tool.pricing
-                        .map((p: { plan?: string; price?: string }) => `${p.plan} ${p.price}`)
-                        .join(" · ")}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-            {mb.pricingAdvice ? (
-              /* 建议是「旁注」不是「告警」：去掉整块蓝底和描边，只留左侧一条竖线 */
-              <div class="border-l-2 border-primary/40 pl-3.5">
-                <span class="text-xs font-medium text-primary">{t.pricingAdvice}</span>
-                <p class="mt-1 text-sm leading-relaxed break-words text-ink-secondary">
-                  {mb.pricingAdvice}
-                </p>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <div class="mt-4">
-            <Pending text={`${t.monetization} · ${dict.analysis.awaitingAI}`} />
-          </div>
-        )
-      }
+      {!mb ? (
+        <div class="mt-4">
+          <Pending text={`${t.monetization} · ${dict.analysis.awaitingAI}`} />
+        </div>
+      ) : null}
     </div>
 
     <div class="rounded-2xl border border-border bg-surface p-6">
