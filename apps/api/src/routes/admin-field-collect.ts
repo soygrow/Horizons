@@ -180,7 +180,8 @@ adminFieldCollect.post("/", async (c) => {
     const run = await dispatchWorkflow(cfg, WORKFLOW, {
       url: target.url,
       job_id: id,
-      allow_non_ai: allowNonAi,
+      // workflow 的 boolean input 走 API 时按字符串传（"true"/"false"）
+      allow_non_ai: allowNonAi ? "true" : "false",
     });
     if (run) {
       await c.env.DB.prepare("UPDATE field_collect_runs SET gh_run_id = ?, run_url = ?, updated_at = ? WHERE id = ?")
