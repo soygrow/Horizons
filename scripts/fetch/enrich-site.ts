@@ -26,6 +26,7 @@ import {
 import { detectPricing } from "./sources/pricing";
 import { extractContact } from "./sources/contact";
 import { chatJSON, hasLLM } from "./sources/llm";
+import { ZH_RE } from "./translate";
 import { collectSite } from "../field-collect/collect";
 import { normalizeHistory } from "../field-collect/mapping";
 import { applyFields } from "./apply-fields";
@@ -389,6 +390,14 @@ async function main(): Promise<void> {
        * 逐月累积。更新链路以前完全不写表，曲线就永远停在「5 个 0 + 当月」；
        * 写入后每刷新一次补几个月，6 格会自己长满。
        */
+      /*
+       * 闸门结论落到卡片：这条没有流量到底是因为「站挂了 / 闸门判成非 AI / 没配 token」，
+       * 后台要能直接看出来，不必回 Actions 翻日志。目录导入的条目尤其需要 ——
+       * 导入阶段判 collect、富化阶段被闸门拦下，是这个流程唯一会产生「无流量」的岔口，
+       * 运营看到这条才知道该手动终结还是补配凭据重跑。
+       */
+      if (payload.aiGate) (tool as AITool & { aiGate?: unknown }).aiGate = payload.aiGate;
+
       // 闸门拦下时流量字段本来就是空的，这里说清原因，免得被当成「采集失败」排查
       if (payload.aiGate?.verdict === "not_ai") {
         console.warn(
@@ -636,9 +645,19 @@ async function main(): Promise<void> {
   ]);
 
   if (basic) {
-    if (basic.descriptionZh) {
+    /*
+     * 目录导入的条目在导入阶段就翻过一次中文简介，那句是按「原文没提的功能不写」
+     * 做的，比这里让模型一句话重写更贴近产品本体 —— 已有中文就保留。
+     * --force 是「显式刷新」，照常覆盖；PH 线的条目本来就是拿英文 tagline 重写，
+     * 也不在这个分支里。
+     */
+    const fromDirectory = (tool as AITool & { sourceType?: string }).sourceType === "directory";
+    const keepExisting = fromDirectory && ZH_RE.test(tool.description ?? "") && !force;
+    if (basic.descriptionZh && !keepExisting) {
       tool.description = basic.descriptionZh;
       tool.descriptionSource = "ai";
+    } else if (keepExisting) {
+      console.log("[enrich-site] 已有中文简介（目录导入），保留不覆盖；要重写请带 --force");
     }
     if (basic.segmentLabel) tool.segmentLabel = basic.segmentLabel;
     if (basic.categories?.length) {

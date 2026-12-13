@@ -21,7 +21,8 @@ import { fetchTrustMrr } from "../fetch/sources/trustmrr";
 import { fetchIndieMakerList } from "../fetch/sources/indiemakerlist";
 import { fetchAiIdeList } from "../fetch/sources/aiidelist";
 import type { ImportedTool } from "../fetch/sources/imported";
-import { triageInPlace, VERDICT_LABEL, type TriageCheck } from "../fetch/ai-triage";
+import { autoDropReason, triageInPlace, VERDICT_LABEL, type TriageCheck } from "../fetch/ai-triage";
+import { probeSites, type SiteProbe } from "../fetch/site-probe";
 
 const BOARD = "tools";
 /** 单次导入硬上限：D1 是行写配额计费的，一次几千条会把当天额度打穿 */
@@ -64,6 +65,10 @@ function parseSources(raw: string | undefined): SourceKey[] {
  * 人工点名时放行是明确意图，批量导入时把上千条被拒过的域名重新塞回池子
  * 只会让审核队列变脏。
  *
+ * discarded 例外：它是 AI 自动排除（非 AI / 官网打不开）的状态，不是人下的结论，
+ * 模型判错时要有机会翻案。所以只 Block 最近 30 天的 —— 再往前允许重新抓一次重判，
+ * 既不让误杀永久生效，也不会每次导入都把历史上所有跳过项重抓一遍（白花抓取与 LLM 钱）。
+ *
  * 只读 item_key，几千行也就几十 KB；分页是为了不吃单次查询的响应上限。
  */
 async function loadKnown(client: D1Client): Promise<Set<string>> {
@@ -78,10 +83,14 @@ async function loadKnown(client: D1Client): Promise<Set<string>> {
   for (const r of listed.results ?? []) known.add(r.item_key);
 
   const PAGE = 500;
+  const recheckAfter = Date.now() - 30 * 24 * 3600 * 1000;
   for (let offset = 0; ; offset += PAGE) {
     const page = await client.query<{ item_key: string }>(
-      `SELECT item_key FROM board_items WHERE board = ? LIMIT ? OFFSET ?`,
-      [BOARD, PAGE, offset],
+      `SELECT item_key FROM board_items
+        WHERE board = ?
+          AND (status <> 'discarded' OR updated_at > ?)
+        LIMIT ? OFFSET ?`,
+      [BOARD, recheckAfter, PAGE, offset],
     );
     const rows = page.results ?? [];
     for (const r of rows) known.add(r.item_key);
@@ -102,6 +111,8 @@ type PickedTool = ImportedTool & {
   source: SourceKey;
   check?: TriageCheck;
   descriptionSource?: string;
+  /** 官网预抓结果：既给判定当证据，也用于「官网确定打不开」的直接排除 */
+  probe?: SiteProbe;
 };
 
 function cardOf(t: PickedTool, now: string): Record<string, unknown> {
@@ -156,7 +167,9 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
         AND source IS NOT NULL
         AND status = 'candidate'
         AND (json_extract(card, '$.aiCheck') IS NULL
-             OR json_extract(card, '$.aiCheck.by') = 'rule')
+             OR json_extract(card, '$.aiCheck.by') = 'rule'
+             /* 已判 skip 的也重跑：旧判定只有 tagline，这次带官网证据，能翻案的翻案 */
+             OR json_extract(card, '$.aiCheck.verdict') = 'skip')
       LIMIT 1000`,
     [BOARD],
   );
@@ -190,10 +203,41 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
     return { row: r, card, tool };
   });
 
+  /*
+   * 回填同样补一次官网证据：这些条目当初只有 tagline，判定偏松。
+   * 尤其「已判 skip」的那批（SQL 里特意捞出来重跑），带官网重判才有机会翻案成 review。
+   */
+  const probes = await probeSites(
+    parsed.map((p) => p.tool.domain),
+    5,
+    (m) => console.log(m),
+  );
+  let filled = 0;
+  for (const p of parsed) {
+    p.tool.probe = probes.get(p.tool.domain);
+    if (!p.tool.description && (p.tool.probe?.metaDescription || p.tool.probe?.title)) {
+      p.tool.description = (p.tool.probe.metaDescription || p.tool.probe.title || "").slice(0, 300);
+      p.tool.descriptionSource = "site";
+      filled++;
+    }
+  }
+  const alive = parsed.filter((p) => p.tool.probe?.ok).length;
+  console.log(
+    `[retriage] 官网预抓：可访问 ${alive}/${parsed.length}` +
+      `${filled ? `｜${filled} 条源站没给简介，已用官网自述兜底` : ""}`,
+  );
+
   const triage = await triageInPlace(
     parsed.map((p) => p.tool),
     (m) => console.log(m),
   );
+
+  /* 重判后仍是非 AI / 官网打不开的，直接清出候选池（与新建导入同一口径） */
+  const dropReasons = new Map<string, string>();
+  for (const p of parsed) {
+    const reason = autoDropReason(p.tool);
+    if (reason) dropReasons.set(p.row.item_key, reason);
+  }
 
   const now = new Date().toISOString();
   const items: BoardItemInput[] = parsed.map(({ row, card, tool }) => ({
@@ -201,8 +245,8 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
     name: tool.name,
     url: typeof card.url === "string" ? card.url : `https://${row.item_key}`,
     cats: Array.isArray(card.categories) ? (card.categories as string[]) : ["Other"],
-    // 状态原样带回：这里只补卡片内容，不改条目在队列里的位置
-    status: row.status as BoardItemInput["status"],
+    // 状态原样带回，唯一的例外是重判后确认非 AI：那条要从候选池里清掉
+    status: dropReasons.has(row.item_key) ? "discarded" : (row.status as BoardItemInput["status"]),
     kind: row.kind as BoardItemInput["kind"],
     source: row.source,
     judge: {
@@ -223,7 +267,8 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
   console.log(`[retriage] 已更新 ${saved} 条`);
   console.log(
     `[retriage] 判定：收录 ${triage.collect} / 待确认 ${triage.review} / 跳过 ${triage.skip}` +
-      `｜中文简介 ${triage.translated} 条｜退回规则 ${triage.fallback + triage.failed} 条`,
+      `｜中文简介 ${triage.translated} 条｜退回规则 ${triage.fallback + triage.failed} 条` +
+      `｜清出候选池 ${dropReasons.size} 条`,
   );
 
   const summ = process.env.GITHUB_STEP_SUMMARY;
@@ -234,10 +279,12 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
       [
         "### 目录导入回填（中文简介 + AI 判定）",
         `- 待回填：${rows.length}`,
+        `- 官网预抓：${alive}/${parsed.length} 可访问`,
         `- 已更新：${saved}`,
         `- AI 判定：建议收录 ${triage.collect} / 待确认 ${triage.review} / 建议跳过 ${triage.skip}`,
+        `- 清出候选池：${dropReasons.size} 条（非 AI / 官网打不开）`,
         `- 中文简介：${triage.translated} 条由模型翻译`,
-        `- 退回关键词规则：${triage.fallback + triage.failed}`,
+        `- 退回关键词规则：${triage.fallback + triage.failed}（这类不自动排除）`,
         "",
       ].join("\n"),
     );
@@ -253,7 +300,9 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
         skip: triage.skip,
         translated: triage.translated,
         fallback: triage.fallback + triage.failed,
+        probed: alive,
       },
+      dropped: dropReasons.size,
       at: now,
     });
   }
@@ -360,6 +409,38 @@ async function main(): Promise<void> {
     return;
   }
 
+  /* -------------------- 官网预抓：给判定补证据 -------------------- */
+  /*
+   * 目录站的 tagline 常常只有一句营销话，模型只看它分不清「AI 主机商」和
+   * 「AI 写稿工具」，判 skip 很容易误杀。抓一次首页（纯 HTTP、免费、约 1~3 秒）
+   * 能拿到 title / 小标题 / 正文 / 技术栈，比判错一条（占人工 + 后面白买一次
+   * Apify）便宜得多。
+   *
+   * 顺带解决两件事：源站没给简介时用官网自述兜底（英文原文，照样交给 triage
+   * 翻成中文）；官网确定打不开（DNS 没了 / 404 / 源站挂死）的直接排除。
+   */
+  const probes = await probeSites(
+    picked.map((t) => t.domain),
+    5,
+    (m) => console.log(m),
+  );
+  let filledDesc = 0;
+  for (const t of picked) {
+    const p = probes.get(t.domain);
+    if (!p) continue;
+    t.probe = p;
+    if (!t.description && (p.metaDescription || p.title)) {
+      t.description = (p.metaDescription || p.title || "").slice(0, 300);
+      t.descriptionSource = "site";
+      filledDesc++;
+    }
+  }
+  const alive = picked.filter((t) => t.probe?.ok).length;
+  console.log(
+    `[import] 官网预抓：可访问 ${alive}/${picked.length}` +
+      `${filledDesc ? `｜${filledDesc} 条源站没给简介，已用官网自述兜底` : ""}`,
+  );
+
   /* -------------------- 中文简介 + 是否 AI 工具 -------------------- */
   // 放在去重之后：去重前调用等于给「最后也不会入库」的条目白付一次 LLM 钱
   const triage = await triageInPlace(picked, (m) => console.log(m));
@@ -370,13 +451,33 @@ async function main(): Promise<void> {
   );
 
   /* ------------------------------ 落库 ------------------------------ */
+  /*
+   * 自动排除：人工审核的时间该花在「拿不准」上，而不是点掉一堆明显不是 AI 的工具。
+   * 只排除确定性足够的两类（见 autoDropReason）：官网确定打不开、模型判 skip。
+   *
+   * 落库为 discarded —— 不进候选池列表、不参与发布；但记录保留，30 天后
+   * loadKnown 会放行重判（判错还有救）。不写库的话下次导入会重新抓一遍、
+   * 重新花一次 LLM 钱，反而更贵。
+   */
+  const dropped: { domain: string; reason: string }[] = [];
+  for (const t of picked) {
+    const reason = autoDropReason(t);
+    if (reason) dropped.push({ domain: t.domain, reason });
+  }
+  const droppedSet = new Set(dropped.map((d) => d.domain));
+  if (dropped.length) {
+    console.log(`[import] 自动排除 ${dropped.length} 条（不进候选池）：`);
+    for (const d of dropped.slice(0, 10)) console.log(`  · ${d.domain}：${d.reason}`);
+    if (dropped.length > 10) console.log(`  · 其余 ${dropped.length - 10} 条略`);
+  }
+
   const now = new Date().toISOString();
   const items: BoardItemInput[] = picked.map((t) => ({
     itemKey: t.domain,
     name: t.name,
     url: `https://${t.domain}`,
     cats: ["Other"],
-    status: "candidate",
+    status: droppedSet.has(t.domain) ? "discarded" : "candidate",
     kind: "new",
     source: t.source,
     /*
@@ -393,7 +494,9 @@ async function main(): Promise<void> {
   }));
 
   const saved = await syncCandidates(BOARD, items);
-  console.log(`[import] 已写入候选池 ${saved} 条`);
+  console.log(
+    `[import] 已写入 ${saved} 条：候选池 ${picked.length - dropped.length}｜自动排除 ${dropped.length}`,
+  );
 
   const summary = {
     sources: stats,
@@ -401,6 +504,9 @@ async function main(): Promise<void> {
     duplicatedInBatch,
     skippedKnown,
     added: picked.length,
+    /** 自动排除（非 AI / 官网打不开）的条数与原因，后台可以直接展示 */
+    dropped: dropped.length,
+    droppedItems: dropped.slice(0, 50),
     saved,
     /** 本次的 AI 判定分布，后台据此提示「建议跳过 N 条」 */
     ai: {
@@ -409,6 +515,9 @@ async function main(): Promise<void> {
       skip: triage.skip,
       translated: triage.translated,
       fallback: triage.fallback + triage.failed,
+      probed: alive,
+      /** 源站没给简介、由官网自述兜底的条数 */
+      descFromSite: filledDesc,
     },
     failures,
     at: now,
@@ -443,12 +552,17 @@ async function main(): Promise<void> {
       ``,
       `- 批内重复：${duplicatedInBatch}`,
       `- 库内已有：${skippedKnown}`,
-      `- 写入候选池：${saved}`,
+      `- 官网预抓：${alive}/${picked.length} 可访问（判定已带首页证据）`,
       `- AI 判定：建议收录 ${triage.collect} / 待确认 ${triage.review} / 建议跳过 ${triage.skip}`,
-      ...(triage.fallback + triage.failed > 0
-        ? [`- 退回关键词规则（LLM 不可用）：${triage.fallback + triage.failed}`]
+      `- 自动排除：${dropped.length}（非 AI / 官网打不开，不进候选池）`,
+      ...(dropped.length
+        ? [`  - ${dropped.slice(0, 8).map((d) => `${d.domain}（${d.reason}）`).join("；")}`]
         : []),
-      `- 中文简介：${triage.translated} 条由模型翻译`,
+      `- 写入候选池：${picked.length - dropped.length}`,
+      ...(triage.fallback + triage.failed > 0
+        ? [`- 退回关键词规则（LLM 不可用）：${triage.fallback + triage.failed}（这类不自动排除）`]
+        : []),
+      `- 中文简介：${triage.translated} 条由模型翻译${filledDesc ? `，${filledDesc} 条取自官网自述` : ""}`,
       ...(failures.length
         ? [``, `失败：${failures.map((f) => `${f.source}（${f.reason}）`).join("；")}`]
         : []),

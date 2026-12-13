@@ -6,14 +6,18 @@
  *   300 条一次出四个字段，反而比「先翻后判」更好写、更好对账。
  *
  * 与 fetch-staging 的判定不是一回事：
- *   那边有官网正文、月访问、PH 票数，判的是「值不值得上榜单」；
- *   这里只有目录站给的一行英文简介，只能回答「这产品本身是不是 AI 工具」，
- *   所以输出的是 collect / review / skip 三档建议，不写 tier（档位要等富化后才有依据）。
+ *   那边有月访问、PH 票数，判的是「值不值得上榜单」；这里判的是「产品本体是不是
+ *   AI 工具」，输出 collect / review / skip 三档建议，不写 tier（档位要等流量采回来）。
+ *
+ * 输入除了目录站的 tagline，还有 site-probe 抓到的官网实抓证据（title / 小标题 /
+ * 正文 / 技术栈）。目录站的简介经常是一句营销话，只看它分不清「AI 主机商」和
+ * 「AI 写稿工具」；有了首页证据，skip 才敢直接排除（见 autoDropReason）。
  *
  * 失败不抛错：端点抖动就让整批退回关键词规则，宁可标注粗一点，
  * 也不能因为 LLM 不可用把整轮导入丢掉。
  */
 import { aiRelevanceOf } from "./ai-relevance";
+import type { SiteProbe } from "./site-probe";
 import { chatJSON, hasLLM } from "./sources/llm";
 import { ZH_RE } from "./translate";
 
@@ -37,13 +41,15 @@ export interface TriageCheck {
   at: string;
 }
 
-/** 判定只用到这三项，与 ImportedTool 结构兼容，调用方传原对象即可 */
+/** 判定只用到这几项，与 ImportedTool 结构兼容，调用方传原对象即可 */
 export interface TriageItem {
   name: string;
   domain: string;
   description?: string;
   /** 简介被改写成中文时置 ai，落库时用它决定 descriptionSource */
   descriptionSource?: string;
+  /** 官网实抓证据（site-probe）；没抓到就是 undefined，判定按 tagline 兜底 */
+  probe?: SiteProbe;
   /** 判定结果与中文简介回写在这里 */
   check?: TriageCheck;
 }
@@ -66,15 +72,26 @@ export interface TriageStats {
  * 判定口径写在 system 里而不是靠字段名暗示：
  * 目录站里大量条目是「用 AI 做营销的普通 SaaS」（主机、域名、建站工具），
  * 只说「判断是不是 AI」会让模型把它们算成 true，这一批就白导了。
+ *
+ * 两条硬约束都是为了让「skip 直接剔除」站得住：
+ *   1. 有官网证据时以官网为准 —— tagline 是目录站自己写的营销话，经常与产品本体不符；
+ *   2. skip 必须点出具体品类证据，并明确告知 skip 会被直接丢弃、不再进人工队列，
+ *      让它在拿不准时选 review（review 只多占一次人工，skip 判错就再也回不来）。
  */
 const SYSTEM = `你是 AI 工具目录的审核编辑，读者是想找方向的独立开发者。
-用户给出若干候选工具的名称、域名与英文简介，逐条判断后输出 JSON：
+用户给出若干候选工具，每条含 name / domain / tagline（目录站给的一句英文简介），部分条目还带 home —— home 是我们实际抓取官网首页得到的证据：title、meta、headings（小标题）、excerpt（正文摘录）、stack（技术栈与 AI 痕迹）、pricing（是否有定价页）。
+逐条判断后输出 JSON：
 {"items":[{"id":<原样返回的 id>,"isAI":true或false,"verdict":"collect|review|skip","zh":"<中文简介>","reason":"<判定理由>"}]}
 判定口径：
-- isAI：产品本体是否以 AI / 模型能力为核心。只是拿「AI」当卖点的普通 SaaS、主机、域名、建站托管、通用营销工具，记 false；
-- verdict：collect = 确是 AI 工具且对个人开发者有参考价值；review = 沾 AI 但看不准（简介太笼统，或主营是与 AI 无关的通用服务）；skip = 明显不是 AI 工具；
-- zh：≤60 字中文，以工具名开头说清它是什么、能做什么。原文没提的功能、价格、用户量、排名一律不写；产品名保持原文；
-- reason：≤25 字中文，说明依据（例如「简介提到用 GPT 生成落地页」），不要复述简介。
+- 有 home 证据时以官网为准，tagline 只作参考；home.dead 表示官网确定打不开，直接 skip；
+- isAI：产品本体是否以 AI / 模型能力为核心。只是拿「AI」当卖点的普通 SaaS、主机、域名、建站托管、通用营销工具、招聘/电商代运营，记 false；
+- verdict：
+  · collect = 确是 AI 工具（模型能力是产品本体）且对个人开发者有参考价值；
+  · review = 看不准。tagline 太笼统、home 没抓到、证据互相矛盾，都属于这一档；
+  · skip = 你确定它不是 AI 工具。此时 reason 必须点出具体品类证据（例如「官网只卖域名与主机」「首页是招聘信息」），不能写「看起来不像」；
+- skip 会被系统直接剔除，不再进入人工复核队列，判错一次这条就再也回不来；拿不准时一律选 review；
+- zh：≤60 字中文，以工具名开头说清它是什么、能做什么。tagline 是英文时必须翻成中文；原文和官网都没提的功能、价格、用户量、排名一律不写；产品名保持原文；
+- reason：≤25 字中文，说明依据并尽量引用证据（例如「官网首页写着用 GPT 生成落地页」），不要复述简介。
 条数与输入一致，每条都要有结论，不要多余文本。`;
 
 /** 一批 8 条：再大输出容易撞 max_tokens，再小则调用次数翻倍 */
@@ -96,6 +113,27 @@ function sleep(ms: number): Promise<void> {
 function clip(s: string, max: number): string {
   const t = s.replace(/\s+/g, " ").trim();
   return t.length > max ? `${t.slice(0, max)}…` : t;
+}
+
+/**
+ * 把官网探测结果压成判定证据。
+ *
+ * 正文截 700 字：8 条一批，再长会把一批的输入推到上万 token，模型反而开始漏条；
+ * 一段正文开头通常已经把「这产品是干什么的」说完了，后面的定价表与页脚没有增量。
+ */
+function homeEvidence(p?: SiteProbe): Record<string, unknown> | undefined {
+  if (!p) return undefined;
+  if (p.dead) return { dead: p.dead };
+  if (!p.ok) return undefined;
+  const stack = [...new Set([...p.aiHints, ...p.techStack])].slice(0, 8);
+  return {
+    title: p.title?.slice(0, 120),
+    meta: p.metaDescription?.slice(0, 200),
+    headings: p.headings.slice(0, 6),
+    excerpt: p.excerpt.slice(0, 700),
+    stack: stack.length ? stack : undefined,
+    pricing: p.pricing,
+  };
 }
 
 /** 正则源码不适合直接给人看：`/\bgpt\b/i` → `gpt` */
@@ -131,10 +169,15 @@ function ruleCheck(t: TriageItem, at: string): TriageCheck {
     };
   }
   if (r.kind === "miss") {
+    /*
+     * 关键词没命中不判 skip：规则只看得见词，看不见产品本体，
+     * 而 skip 会被直接剔出候选池（见 autoDropReason），误杀一次就再也回不来。
+     * 名字和简介都不提 AI 更可能是「简介写得太营销」，交人工扫一眼最省事。
+     */
     return {
       isAI: false,
-      verdict: "skip",
-      reason: "名称与简介里没有任何 AI 相关信号",
+      verdict: "review",
+      reason: "名称与简介里没有 AI 相关词，需人工确认",
       by: "rule",
       at,
     };
@@ -150,6 +193,25 @@ function normalize(isAI: boolean | undefined, verdict: TriageVerdict): TriageChe
   const ai = isAI ?? verdict !== "skip";
   if (!ai && verdict === "collect") return false;
   return ai && verdict === "skip" ? false : ai;
+}
+
+/**
+ * 自动排除：落库前判断这条要不要直接丢掉（进 discarded，不在候选池出现）。
+ *
+ * 只认三种确定性足够的结论，其余一律留人工：
+ *   · 官网确定打不开（site-probe 给出 dead：DNS 没了 / 404 / 源站挂死）
+ *   · 模型判 skip 且 isAI=false（prompt 已要求这种结论必须点出具体品类证据）
+ *   · by=rule 的一概不排除 —— 规则只看得见词，看不见产品
+ *
+ * 别的都留着：review 只多占一次人工，误删一条永远回不来。
+ */
+export function autoDropReason(t: TriageItem): string | null {
+  if (t.probe?.dead) return t.probe.dead;
+  const c = t.check;
+  if (!c) return null;
+  if (c.by !== "llm") return null;
+  if (c.isAI !== false || c.verdict !== "skip") return null;
+  return c.reason || "AI 判定为非 AI 工具";
 }
 
 function tally(stats: TriageStats, items: readonly TriageItem[]): TriageStats {
@@ -206,6 +268,7 @@ export async function triageInPlace(
         domain: t.domain,
         // 简介截 300 字：目录站偶尔塞整段 marketing copy，全给会挤掉别的条目
         tagline: (t.description ?? "").slice(0, 300),
+        home: homeEvidence(t.probe),
       })),
     );
 
