@@ -21,6 +21,7 @@ import { loadPricingPage, loadSite, pickPricingUrls, type SiteSnapshot } from ".
 import { parsePricing } from "./pricing";
 import { computeKeywordDensity, parseProfile } from "./text";
 import { llmModel } from "../fetch/sources/llm";
+import { judgeAiGate, type AiGateResult } from "../fetch/ai-gate";
 import {
   commonCrawlEvidence,
   concludeLaunchDate,
@@ -76,6 +77,11 @@ export interface CollectPayload {
   cost?: CostReport;
   /** 命中缓存时回填：这批值是哪天采的、什么时候失效 */
   cache?: { hit: boolean; collectedAt: string; expiresAt: string };
+  /**
+   * 买流量前的 AI 相关性判定。
+   * not_ai 时本次不调 Similarweb / SERP，字段记 missing 并写明原因，钱不花。
+   */
+  aiGate?: AiGateResult;
 }
 
 export interface CostItem {
@@ -119,6 +125,13 @@ export interface CollectSiteOptions {
   persist?: boolean;
   /** 进度回调，CLI 用来打日志 */
   onStep?: (step: string) => void;
+  /**
+   * AI 闸门判成 not_ai 时仍然继续买流量。
+   *
+   * 只该在人工核对过、确认是 AI 站（或要看非 AI 站的流量做对比）时打开，
+   * CLI 对应 --allow-non-ai。
+   */
+  allowNonAi?: boolean;
 }
 
 /**
@@ -230,6 +243,10 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
   let snapshot: SiteSnapshot | null = null;
   let desktopShot: string | null = null;
   let mobileShot: string | null = null;
+  /** 第 2 步的 LLM 字段抽取结果：闸门要复用里面的语义判断，所以提到 try 外层 */
+  let profile: Awaited<ReturnType<typeof parseProfile>> | null = null;
+  /** 买流量前的 AI 相关性结论，写进 payload 供页面展示 */
+  let aiGate: AiGateResult | null = null;
 
   try {
     /* -------------------- 1. 官网：基础字段 + PC/手机截图 -------------------- */
@@ -320,7 +337,7 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
     if (snapshot) {
       const snap = snapshot;
       // 免费模式跳过 LLM：parseProfile 会退化为关键词规则，仍能给出占位分类
-      const profile = freeOnly
+      profile = freeOnly
         ? null
         : await track("DeepSeek 字段抽取", () =>
             parseProfile({
@@ -465,6 +482,29 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
     }
     raw.launchEvidence = { wayback, crawl, ssl };
 
+    /* ------------------ 5.5 AI 相关性闸门（买流量之前） ------------------ */
+    /*
+     * 放在这里的原因：下面一步的 vortex / SERP 是整条链路里唯一按域名计费的调用
+     * （约 $0.006~$0.01/站）。非 AI 站不该进榜，更不该为它买流量。
+     * 判据全部来自已经免费拿到的材料，不额外调用、不额外花钱。
+     * 拿不准时一律放行（unsure），只有明确的非 AI 品类才拦，避免误杀真产品。
+     */
+    aiGate = judgeAiGate({
+      name: textOrUndef(fields.get("name")),
+      description: textOrUndef(fields.get("description")),
+      headings: snapshot?.headings,
+      category: textOrUndef(fields.get("category")),
+      features: textOrUndef(fields.get("features")),
+      text: snapshot?.text,
+      llm: profile ? { isAi: profile.isAi, reason: profile.aiReason } : null,
+    });
+    raw.aiGate = aiGate;
+    if (aiGate.verdict === "not_ai") {
+      console.log(`[field-collect] AI 闸门：${aiGate.summary}`);
+      for (const r of aiGate.reasons) console.log(`[field-collect]   · ${r}`);
+    }
+    const blockedByGate = aiGate.verdict === "not_ai" && !opts.allowNonAi;
+
     /* ------------------ 6. Similarweb（三种模式 + 备选源） ------------------ */
     const sampleKeywords: string[] = [];
     if (freeOnly) {
@@ -472,6 +512,23 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
       for (const key of ["monthly_visits", "keyword_rank", "top10_count", "top20_count"]) {
         fields.missing(key, "免费模式未购买 Similarweb / SERP");
       }
+    } else if (blockedByGate) {
+      await markStep("AI 闸门未通过，跳过 Similarweb / SERP（未产生费用）");
+      for (const key of [
+        "monthly_visits",
+        "keyword_rank",
+        "top10_count",
+        "top20_count",
+        "domain_registered_at",
+      ]) {
+        fields.missing(key, `AI 相关性闸门未通过：${aiGate.summary}`);
+      }
+      sources.push({
+        name: "Apify（已跳过：非 AI 相关）",
+        ok: false,
+        ms: 0,
+        error: aiGate.summary,
+      });
     } else if (!hasApify()) {
       await markStep("未配置 APIFY_TOKEN，跳过 Similarweb / SERP");
       sources.push({ name: "Apify", ok: false, ms: 0, error: "未配置 APIFY_TOKEN" });
@@ -622,7 +679,7 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
     const launchQuery = needLaunchQuery ? `${snapshot?.siteName || snapshot?.title || domain} launch date` : "";
     const queries = [...sampleKeywords, launchQuery].filter((q) => q && q.trim());
 
-    if (!freeOnly && hasApify() && queries.length) {
+    if (!freeOnly && !blockedByGate && hasApify() && queries.length) {
       const serp = await track("Google Search Scraper", () => googleSearch(queries, { countryCode: "us" }));
       const pages: SerpPage[] = serp?.pages ?? [];
       if (pages.length) {
@@ -637,6 +694,10 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
         if (launchQuery && !fields.has("release_date")) applySerpReleaseDate(fields, pages, launchQuery, domain);
       } else if (serp?.error) {
         sources.push({ name: "Google Search 明细", ok: false, ms: 0, error: serp.error });
+      }
+    } else if (blockedByGate) {
+      for (const key of ["keyword_rank", "serp_title", "serp_url", "top10_count", "top20_count"]) {
+        fields.missing(key, `AI 相关性闸门未通过：${aiGate?.summary ?? "非 AI 相关"}`);
       }
     } else if (!hasApify()) {
       for (const key of ["keyword_rank", "serp_title", "serp_url", "top10_count", "top20_count", "release_date"]) {
@@ -681,7 +742,17 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
       sources,
       raw,
       cost: { total: Math.round(costs.reduce((sum, c) => sum + c.usd, 0) * 10_000) / 10_000, items: costs },
+      aiGate: aiGate ?? undefined,
     };
+
+    /*
+     * 非 AI 站不写月度缓存：缓存的是 73 个字段的一片空，
+     * 人工核对后加 --allow-non-ai 重采时会被它挡住，白白多等一轮。
+     */
+    if (aiGate?.verdict === "not_ai") {
+      console.warn(`[field-collect] AI 闸门拦下：${aiGate.summary}`);
+      console.warn("[field-collect] 已跳过流量与 SERP 付费调用；确认是 AI 站可用 --allow-non-ai 重采");
+    }
 
     /*
      * 落到 .cache/field-collect/<domain>.json，下次同域名在本月内直接复用，不再付费。
@@ -693,6 +764,8 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
      */
     if (freeOnly) {
       console.log("[field-collect] 免费模式，不写月度缓存（避免挡住后续付费采集）");
+    } else if (aiGate?.verdict === "not_ai") {
+      console.log("[field-collect] AI 闸门未通过，不写月度缓存（避免挡住人工复核后的重采）");
     } else if (coverage.filled >= Math.ceil(coverage.total * 0.5)) {
       const entry = writeCache(domain, payload);
       payload.cache = { hit: false, collectedAt, expiresAt: entry.expiresAt };
@@ -798,6 +871,8 @@ async function main(): Promise<void> {
     jobId: arg("job") || `local-${Date.now()}`,
     force: process.argv.includes("--refresh"),
     freeOnly: process.argv.includes("--free-only"),
+    // 人工核对后确认是 AI 站，才放行非 AI 判定继续买流量
+    allowNonAi: process.argv.includes("--allow-non-ai"),
     persist: true,
   });
 }

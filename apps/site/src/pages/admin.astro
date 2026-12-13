@@ -2764,7 +2764,8 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
               </p>
             </div>
             <div class="space-y-3 p-4">
-              <form id="ncol-form" class="flex flex-col gap-2 sm:flex-row">
+              <form id="ncol-form" class="flex flex-col gap-3">
+                <div class="flex flex-col gap-2 sm:flex-row">
                 <input
                   id="ncol-url"
                   type="text"
@@ -2781,9 +2782,24 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 >
                   开始采集
                 </button>
+                </div>
+                <!--
+                  非 AI 站默认不买流量（见 scripts/fetch/ai-gate.ts）。
+                  闸门判成非 AI 后，结果页会列出原因；人工核对确认是 AI 站被误判时，
+                  勾上这个再采一次，就会照常买 vortex 与 SERP。
+                -->
+                <label class="flex items-start gap-2 text-[11px] leading-relaxed text-ink-muted">
+                  <input
+                    id="ncol-allow-non-ai"
+                    type="checkbox"
+                    class="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                  />
+                  <span>已人工核对是 AI 站，跳过 AI 闸门（默认会为明显非 AI 的站省下流量费用）</span>
+                </label>
               </form>
               <p id="ncol-note" class="text-[11px] leading-relaxed text-ink-muted">
                 点「开始采集」会触发 GitHub Actions，在云端把文档里的 72 个字段跑一遍（含 PC / 手机截图）。
+                真正调用 Apify 查流量之前会先判 AI 相关性，判成非 AI 的站不买流量，结果页会给出原因。
               </p>
             </div>
           </div>

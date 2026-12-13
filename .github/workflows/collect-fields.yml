@@ -26,6 +26,11 @@ on:
         required: false
         default: ""
         type: string
+      allow_non_ai:
+        description: "AI 闸门判成非 AI 后仍继续买流量（人工核对后放行才勾）"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: collect-fields-${{ inputs.job_id || github.run_id }}
@@ -61,6 +66,7 @@ jobs:
         env:
           TARGET_URL: ${{ inputs.url }}
           JOB_ID: ${{ inputs.job_id }}
+          ALLOW_NON_AI: ${{ inputs.allow_non_ai }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
@@ -77,7 +83,9 @@ jobs:
             echo "::error::缺少必填输入 url"
             exit 1
           fi
-          pnpm exec tsx scripts/field-collect/index.ts --url "$TARGET_URL" --job "${JOB_ID:-gh-$GITHUB_RUN_ID}"
+          FLAGS=""
+          if [ "$ALLOW_NON_AI" = "true" ]; then FLAGS="--allow-non-ai"; fi
+          pnpm exec tsx scripts/field-collect/index.ts --url "$TARGET_URL" --job "${JOB_ID:-gh-$GITHUB_RUN_ID}" $FLAGS
 
       # 截图同时作为构建产物留一份：R2 上传依赖 token 的 R2 权限，
       # 万一没有，人或可从此处直接下载，不至于「字段采到了但看不到图」

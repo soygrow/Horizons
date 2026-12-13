@@ -48,6 +48,7 @@ import {
 } from "../fetch/apply-vortex";
 import { probeAll, fetchSiteMeta } from "./probe";
 import { aiRelevanceOf, type AiRelevance } from "../fetch/ai-relevance";
+import { gateByRules } from "../fetch/ai-gate";
 import {
   assessRelevanceBatch,
   relevanceReasonOf,
@@ -382,6 +383,8 @@ interface AdmissionResult {
   checked: Set<string>;
   /** checked 里真拿到月访问量的条数 */
   ok: number;
+  /** 被 AI 闸门挡下、本轮没买流量的域名（明显非 AI 相关） */
+  gated: string[];
 }
 
 /**
@@ -416,10 +419,10 @@ async function collectAdmission(
 ): Promise<AdmissionResult> {
   const out = new Map<string, VortexSnapshot>();
   const checked = new Set<string>();
-  if (items.length === 0) return { snapshots: out, checked, ok: 0 };
+  if (items.length === 0) return { snapshots: out, checked, ok: 0, gated: [] };
   if (!hasApify()) {
     console.warn("[staging] 未配置 APIFY_TOKEN，跳过准入流量采集");
-    return { snapshots: out, checked, ok: 0 };
+    return { snapshots: out, checked, ok: 0, gated: [] };
   }
   // 表缺了就会每轮重复买 vortex，付钱前先挡掉
   await assertStore();
@@ -460,7 +463,37 @@ async function collectAdmission(
     );
   }
 
-  if (pending.length === 0) return { snapshots: out, checked, ok: out.size };
+  /*
+   * ①.5 AI 闸门：明显非 AI 的站不买流量。
+   *
+   * 位置很关键 —— 这是整条采集链路里最大的一笔支出（每站 $0.008，一轮上限 30 站），
+   * 而候选池里混着后台手工提交的通用 SaaS、目录站抓来的建站/招聘工具。
+   * 只判明确非 AI 的（gateByRules 的 not_ai），unsure 一律照买，宁可漏拦不误杀。
+   * 被拦的站不进 checked，所以不会因为「没流量」被误判成 rejected 之外的状态。
+   */
+  const gated: string[] = [];
+  const buyable: AITool[] = [];
+  for (const tool of pending) {
+    const gate = gateByRules({
+      name: tool.name,
+      description: tool.description,
+      category: (tool.categories ?? []).join(" "),
+      features: [...(tool.featureTags ?? []), ...(tool.categoryTags ?? [])].join("；"),
+    });
+    if (gate.verdict === "not_ai") {
+      console.log(`[staging] AI 闸门：${tool.domain} 判为非 AI 相关（${gate.offtopic ?? "无 AI 信号"}），不买 vortex`);
+      gated.push(tool.domain);
+      continue;
+    }
+    buyable.push(tool);
+  }
+  if (gated.length > 0) {
+    console.log(`[staging] AI 闸门拦下 ${gated.length} 个，本轮节省 ≈$${(gated.length * VORTEX_BASE_USD).toFixed(4)}`);
+  }
+  pending.length = 0;
+  pending.push(...buyable);
+
+  if (pending.length === 0) return { snapshots: out, checked, ok: out.size, gated };
 
   /* ② 并发购买：外部调用并发，不碰 D1 */
   type Fetched = {
@@ -547,7 +580,7 @@ async function collectAdmission(
     `[staging] 准入采集完成 ${ok}/${pending.length} 个｜本次花费 ≈$${spent.toFixed(4)}` +
       `（命中缓存 ${budget.length - pending.length} 个未计费）`,
   );
-  return { snapshots: out, checked, ok: out.size };
+  return { snapshots: out, checked, ok: out.size, gated };
 }
 
 /* ------------------------------- 复活重查 ------------------------------- */
@@ -557,6 +590,8 @@ interface ReviveResult {
   revived: number;
   still: number;
   broken: number;
+  /** 被 AI 闸门挡下、本轮没买流量的条数（非 AI 相关，不是故障） */
+  gated: number;
   /**
    * 逐条落点，任务结束时写回 tool_jobs.result。
    *
@@ -566,6 +601,7 @@ interface ReviveResult {
   revivedKeys: string[];
   stillKeys: string[];
   brokenKeys: string[];
+  gatedKeys: string[];
 }
 
 /** 三种落点，全部为空（早退用），避免几处 `return` 各写一遍 */
@@ -573,9 +609,11 @@ const emptyRevive = (): ReviveResult => ({
   revived: 0,
   still: 0,
   broken: 0,
+  gated: 0,
   revivedKeys: [],
   stillKeys: [],
   brokenKeys: [],
+  gatedKeys: [],
 });
 
 interface ReviveOptions {
@@ -776,7 +814,22 @@ async function reviveBatch(
     const { tools, alive } = force
       ? await recollectAsNew(cards)
       : { tools: cards, alive: new Map<string, boolean | null>() };
-    const { snapshots, ok: fetched } = await collectAdmission(tools, { force });
+    const { snapshots, ok: fetched, gated } = await collectAdmission(tools, { force });
+
+    /*
+     * 整块都被 AI 闸门拦下：一条都没买，fetched 自然是 0。
+     * 这不是 vortex 故障，不能记 broken，也不该动它们的状态 ——
+     * 它们是「非 AI 相关」，留给人来看，下次人工点名仍可强制采集。
+     */
+    if (fetched === 0 && gated.length === tools.length) {
+      console.log(
+        `[staging] 第 ${i / REVIVE_CHUNK + 1} 块全部被 AI 闸门拦下（非 AI 相关），不买流量、不判定`,
+      );
+      for (const p of chunk) console.log(`[staging]   · ${p.itemKey} 非 AI 相关`);
+      total.gated += chunk.length;
+      total.gatedKeys.push(...chunk.map((p) => p.itemKey));
+      continue;
+    }
 
     /*
      * 这一块一条都没拿到 = vortex 故障（超配额、Actor 挂、token 失效），
@@ -1386,6 +1439,7 @@ async function main(): Promise<void> {
     const rejectedBefore = pool.filter((d) => d.status === "rejected").length;
     console.log(
       `[staging] 重查结束：放回待确认 ${res.revived}｜仍不合格 ${res.still}｜流量源异常未判定 ${res.broken}` +
+        (res.gated > 0 ? `｜非 AI 相关跳过 ${res.gated}` : "") +
         `｜拒绝池 ${rejectedBefore} → ${dryRun ? rejectedBefore : rejectedBefore - res.revived} 条`,
     );
     console.log(
@@ -1394,6 +1448,7 @@ async function main(): Promise<void> {
         revived: res.revived,
         still: res.still,
         broken: res.broken,
+        gated: res.gated,
         total: pool.length,
       }),
     );
@@ -1409,6 +1464,8 @@ async function main(): Promise<void> {
         revived: res.revivedKeys,
         still: res.stillKeys,
         broken: res.brokenKeys,
+        // 非 AI 相关、没买流量的条目：后台单独列出来，提示人工看，而不是混进「异常」
+        gated: res.gatedKeys,
         at: new Date().toISOString(),
       });
       if (!written) {

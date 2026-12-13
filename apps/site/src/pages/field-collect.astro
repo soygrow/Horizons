@@ -67,6 +67,8 @@ const description = "按 docs/18-AI工具字段采集方案.md 采集的单个�
         <p id="fc-step" class="mt-3 text-xs text-primary" hidden></p>
       </div>
 
+      <div id="fc-aigate" hidden></div>
+
       <div id="fc-shots" class="grid gap-4 sm:grid-cols-2"></div>
 
       <div id="fc-fields" class="space-y-4"></div>
@@ -113,6 +115,15 @@ const description = "按 docs/18-AI工具字段采集方案.md 采集的单个�
       filled: number;
     }
 
+    interface AiGate {
+      verdict: "ai" | "unsure" | "not_ai";
+      summary: string;
+      reasons: string[];
+      offtopic?: string;
+      aiSignal?: string;
+      source: "rules" | "llm" | "rules+llm";
+    }
+
     interface Payload {
       url: string;
       domain: string;
@@ -123,6 +134,8 @@ const description = "按 docs/18-AI工具字段采集方案.md 采集的单个�
       coverage: { total: number; filled: number; missing: number; error: number; groups: GroupSummary[] };
       screenshots: { desktop: string | null; mobile: string | null };
       sources: { name: string; ok: boolean; ms: number; error?: string }[];
+      /** 买流量前的 AI 相关性判定；判成 not_ai 时流量与 SERP 字段会被跳过 */
+      aiGate?: AiGate;
       raw?: unknown;
     }
 
@@ -271,6 +284,28 @@ const description = "按 docs/18-AI工具字段采集方案.md 采集的单个�
       </div>`;
     }
 
+    function aiGateCard(gate: AiGate): string {
+      const notAi = gate.verdict === "not_ai";
+      const tone = notAi ? "border-danger/40 bg-danger/5" : "border-border bg-surface-2/40";
+      const title = notAi ? "AI 相关性闸门：判定为非 AI 相关" : "AI 相关性闸门：未能确认";
+      const sourceText =
+        gate.source === "llm" ? "模型判断" : gate.source === "rules+llm" ? "规则 + 模型" : "关键词规则";
+      const footer = notAi
+        ? "已跳过 Similarweb / SERP 的付费调用，本次不产生流量费用。若确认是 AI 站被误判，带 --allow-non-ai 重跑即可补齐流量字段。"
+        : "没有明确证据判成非 AI，按 AI 站正常采集。若你确认它与 AI 无关，可以直接放弃这一条。";
+      return `<div class="rounded-2xl border ${tone} p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold ${notAi ? "text-danger" : "text-ink"}">${esc(title)}</h2>
+          <span class="text-[11px] text-ink-muted">判定来源：${esc(sourceText)}</span>
+        </div>
+        <p class="mt-2 text-sm text-ink-secondary">${esc(gate.summary)}</p>
+        <ul class="mt-2 space-y-1 text-[11px] text-ink-muted">
+          ${gate.reasons.map((r) => `<li>· ${esc(r)}</li>`).join("")}
+        </ul>
+        <p class="mt-3 text-[11px] text-ink-muted">${esc(footer)}</p>
+      </div>`;
+    }
+
     function render(run: RunDetail): void {
       const payload = run.result;
       const name = $("fc-name");
@@ -323,6 +358,18 @@ const description = "按 docs/18-AI工具字段采集方案.md 采集的单个�
           stepEl.textContent = `采集中：${run.step ?? "排队中"}`;
         } else {
           stepEl.hidden = true;
+        }
+      }
+
+      const gateBox = $("fc-aigate");
+      if (gateBox) {
+        const gate = payload.aiGate;
+        // ai 结论不占版面：正常情况下一屏之内就能看到字段，不必再多一张卡
+        if (gate && gate.verdict !== "ai") {
+          gateBox.hidden = false;
+          gateBox.innerHTML = aiGateCard(gate);
+        } else {
+          gateBox.hidden = true;
         }
       }
 

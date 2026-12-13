@@ -148,12 +148,18 @@ adminFieldCollect.post("/", async (c) => {
   const cfg = ghConfig(c.env);
   if (!cfg) return c.json(notConfigured(c.env), 503);
 
-  let body: { url?: unknown };
+  let body: { url?: unknown; allowNonAi?: unknown };
   try {
-    body = (await c.req.json()) as { url?: unknown };
+    body = (await c.req.json()) as { url?: unknown; allowNonAi?: unknown };
   } catch {
     return c.json({ error: "invalid_json" }, 400);
   }
+
+  /*
+   * 人工核对后放行：AI 闸门判成非 AI 的站，默认不买流量。
+   * 确认它其实是 AI 产品（简介写得太泛被误判）时，前端带 allowNonAi 重跑一次。
+   */
+  const allowNonAi = body.allowNonAi === true;
 
   const target = normalize(typeof body.url === "string" ? body.url : "");
   if (!target) return c.json({ error: "invalid_url", message: "请输入有效的网站地址，例如 example.com" }, 400);
@@ -171,7 +177,11 @@ adminFieldCollect.post("/", async (c) => {
     .run();
 
   try {
-    const run = await dispatchWorkflow(cfg, WORKFLOW, { url: target.url, job_id: id });
+    const run = await dispatchWorkflow(cfg, WORKFLOW, {
+      url: target.url,
+      job_id: id,
+      allow_non_ai: allowNonAi,
+    });
     if (run) {
       await c.env.DB.prepare("UPDATE field_collect_runs SET gh_run_id = ?, run_url = ?, updated_at = ? WHERE id = ?")
         .bind(run.id, run.html_url, Date.now(), id)

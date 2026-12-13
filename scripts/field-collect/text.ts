@@ -13,6 +13,16 @@ export interface ProfileParsed {
   category: string | null;
   features: string | null;
   targetAudience: string | null;
+  /**
+   * 产品本体是不是以 AI 能力为核心卖点。
+   *
+   * 顺带在同一次调用里问出来（prompt 只多两个字段，不额外计费），
+   * 采集端拿它当「买流量前」的闸门：false 就跳过 Similarweb / SERP。
+   * 没配 LLM 或调用失败时为 null，闸门退化为关键词规则（见 fetch/ai-gate.ts）。
+   */
+  isAi: boolean | null;
+  /** 模型给出的中文理由，20 字以内 */
+  aiReason: string | null;
   source: "deepseek" | "heuristic";
   note?: string;
 }
@@ -79,15 +89,28 @@ async function llmProfile(payload: {
   description: string;
   headings: string[];
   text: string;
-}): Promise<{ category: string; features: string; targetAudience: string } | null> {
+}): Promise<{
+  category: string;
+  features: string;
+  targetAudience: string;
+  isAi: boolean | null;
+  aiReason: string | null;
+} | null> {
   if (!hasLLM()) return null;
 
   const system = "你是 AI 工具目录的字段整理助手，只输出合法 JSON。";
   const user = [
     "根据官网信息输出 JSON：",
-    '{"category":"一级分类（AI 写作/AI 编程/AI 图像/AI 视频/AI 音频/AI 搜索与研究/AI 客服/AI Agent/自动化/AI 数据与分析/AI 营销与增长/AI 效率与办公/其他）",',
+    '{"isAi": true 或 false,',
+    '"aiReason":"判定理由，中文，25 字以内",',
+    '"category":"一级分类（AI 写作/AI 编程/AI 图像/AI 视频/AI 音频/AI 搜索与研究/AI 客服/AI Agent/自动化/AI 数据与分析/AI 营销与增长/AI 效率与办公/其他）",',
     '"features":"核心功能，中文，3-6 个短语，用「；」分隔",',
     '"targetAudience":"目标用户，中文一句话，20 字以内"}',
+    "",
+    "isAi 的判定口径：把 AI 抽掉，核心流程是否照旧成立？成立就是 false。",
+    "true 的例子：AI 写作、生图、视频生成、客服、转写、编程助手、搜索、Agent，以及围绕 LLM 的网关 / 评测 / 检索 / 可观测。",
+    "false 的例子：虚拟主机、域名、建站、笔记、表单、项目管理、纯 SEO 工具、招聘、电商、返利、VPN、记账、播客托管、社媒排期、客户评价、邮件群发、安防硬件、遥感数据。",
+    "不确定时给 false 并在 aiReason 里写「待人工确认」，不要为了凑分类而判 true。",
     "",
     `网站名称：${payload.title || "未知"}`,
     `网站介绍：${payload.description || "无"}`,
@@ -97,6 +120,8 @@ async function llmProfile(payload: {
 
   try {
     const parsed = await chatJSON<{
+      isAi?: unknown;
+      aiReason?: unknown;
       category?: string;
       features?: string;
       targetAudience?: string;
@@ -106,6 +131,8 @@ async function llmProfile(payload: {
       category: (parsed.category ?? "").trim(),
       features: (parsed.features ?? "").trim(),
       targetAudience: (parsed.targetAudience ?? "").trim(),
+      isAi: typeof parsed.isAi === "boolean" ? parsed.isAi : null,
+      aiReason: typeof parsed.aiReason === "string" ? parsed.aiReason.trim() : null,
     };
   } catch {
     return null;
@@ -124,6 +151,8 @@ export async function parseProfile(input: {
       category: llm.category || null,
       features: llm.features || null,
       targetAudience: llm.targetAudience || null,
+      isAi: llm.isAi,
+      aiReason: llm.aiReason,
       source: "deepseek",
       note: `LLM 可用（${llmModel()}），走模型抽取`,
     };
@@ -134,6 +163,9 @@ export async function parseProfile(input: {
     category: heuristicCategory(haystack),
     features: heuristicFeatures(input.headings, input.text),
     targetAudience: heuristicAudience(input.text),
+    // 规则分支没有语义结论，交给采集端的 ai-gate 用关键词判
+    isAi: null,
+    aiReason: null,
     source: "heuristic",
     note: hasLLM() ? "LLM 调用失败，退回关键词规则" : "未配置 LLM_API_KEY，走关键词规则",
   };

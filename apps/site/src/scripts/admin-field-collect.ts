@@ -137,6 +137,8 @@ async function startCollect(e: Event): Promise<void> {
   const note = $("ncol-note");
 
   const url = input.value.trim();
+  // 人工核对过才允许放行；默认 false，非 AI 站不买流量
+  const allowNonAi = $<HTMLInputElement>("ncol-allow-non-ai").checked;
   if (!url) {
     note.textContent = "请输入要采集的网站地址。";
     input.focus();
@@ -147,8 +149,9 @@ async function startCollect(e: Event): Promise<void> {
   button.textContent = "提交中…";
   note.textContent = "正在触发 GitHub Actions…";
   try {
-    await apiPost<{ run: RunSummary | null }>("/field-collect", { url });
+    await apiPost<{ run: RunSummary | null }>("/field-collect", { url, allowNonAi });
     input.value = "";
+    $<HTMLInputElement>("ncol-allow-non-ai").checked = false;
     note.textContent = "已提交，采集开始。下方记录会每 5 秒自动刷新。";
     await loadRuns();
   } catch (err) {

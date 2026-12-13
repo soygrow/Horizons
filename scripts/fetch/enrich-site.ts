@@ -389,6 +389,13 @@ async function main(): Promise<void> {
        * 逐月累积。更新链路以前完全不写表，曲线就永远停在「5 个 0 + 当月」；
        * 写入后每刷新一次补几个月，6 格会自己长满。
        */
+      // 闸门拦下时流量字段本来就是空的，这里说清原因，免得被当成「采集失败」排查
+      if (payload.aiGate?.verdict === "not_ai") {
+        console.warn(
+          `[enrich-site] ${domain} 被判为非 AI 相关，本轮未买流量：${payload.aiGate.summary}`,
+        );
+      }
+
       const histField = payload.fields.find((f) => f.key === "monthly_visits_history");
       const fieldMonths = Array.isArray(histField?.value)
         ? (histField.value as { month?: string; visits?: number }[])
