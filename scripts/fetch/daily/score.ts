@@ -1181,7 +1181,7 @@ export function allocate(scored: Scored[], opts: { now?: number } = {}): Allocat
   const MODEL_TOPIC_RE =
     /模型|大模型|论文|评测|跑分|权重|参数|上下文|推理|微调|预训练|蒸馏|MoE|model|paper|benchmark|weights|context|fine-?tun|pretrain|distill/i;
   const MODEL_METRIC_RE =
-    /\d+(?:\.\d+)?\s*(?:B|M|K|G|亿|万|%|token|tokens|倍|分|维)|\d{2,}\s*(?:亿|万)?\s*参数|\d+\.\d+\s*分/i;
+    /\d+(?:\.\d+)?\s*(?:B|M|K|G|亿|万|%|token|tokens|倍|分|维)|\d{2,}\s*(?:亿|万)?\s*参数|\d+\.\d+\s*分|\d+(?:\.\d+)?\s*[- ]?(?:billion|million|thousand)\b/i;
 
   /**
    * 「模型与论文」的准入是硬规则，不是排序偏好。
@@ -1298,6 +1298,33 @@ export function allocate(scored: Scored[], opts: { now?: number } = {}): Allocat
   const monetize = take(monetizePool, q.monetize, isMonetizeCandidate);
 
   const model = take(modelPool, q.model);
+
+  /**
+   * 模型栏空了、头条却把模型稿先拿走了：从头条让回一条。
+   *
+   * 头条先排，`used` 是全局的，排在前面的栏先吃池子。12-13 实测：Ai2 把 Molmo 3
+   * （4B/8B 开放权重）开源了，它分数够高排进头条第 9 席，模型栏因此一条不剩 ——
+   * 结果那一栏被一台惠普迷你工作站顶上来，正是这次要修的病。
+   *
+   * 只让最靠后的一条：头条的排序本身有意义（越靠前越是「今天真正变的事」），
+   * 让出去的这条在新栏里是唯一一条，两边都不至于失衡；腾出的席位再按原阶梯补。
+   */
+  if (model.length === 0) {
+    let lastModelAt = -1;
+    headline.forEach((s, i) => {
+      if (isModelMaterial(s)) lastModelAt = i;
+    });
+    // 至少留 3 条在头条：整期只有模型稿的日子，不能把头条掏空
+    if (lastModelAt >= 0 && headline.length > 3) {
+      const moved = headline.splice(lastModelAt, 1)[0];
+      if (moved) {
+        model.push(moved);
+        runRounds(headlineRounds);
+        console.log(`[allocate] 模型与论文：从头条让回「${moved.ev.items[0].title.slice(0, 40)}」`);
+      }
+    }
+  }
+
   const github = take(githubPool, q.github);
 
   /**
