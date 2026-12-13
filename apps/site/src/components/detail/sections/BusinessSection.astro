@@ -107,18 +107,18 @@ const showPlans = !!tool.pricing?.length;
         新站整块只会显示「AI 分析生成中」，连信号都不渲染 —— 恰好在最需要看它
         有没有开始收钱的时候看不到。所以它和商业模式 / 官方价格同级，永远渲染。
 
-        版式：左栏放「事实 + 解读」的说明行（收入信号 / 商业模式 / 官方价格），
-        右栏只放近 3 个月的曲线。图本来只有 300×132，摆在一行标签右边会被
-        两侧的空白夹成一个孤岛；给它一整栏并配上标题和口径说明，图才有落点。
-        起步定价建议是结论，压通栏放在最下面。
+        版式：左栏一条竖列读完「事实 + 解读」（收入信号 / 商业模式 / 官方价格 /
+        起步定价建议），右栏只放近 3 个月的曲线。图摆在一行标签右边会被两侧的
+        空白夹成一个孤岛；给它一整栏并配上标题和口径说明，图才有落点。
+        建议跟着左栏走：它读的是上面那三行，断开成通栏反而像卡片外的另一段。
       */}
       <div
         class:list={[
           "mt-5 grid gap-x-8 gap-y-5",
-          paymentMode === "signal" && "md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
+          paymentMode === "signal" && "md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]",
         ]}
       >
-        <div class:list={["flex min-w-0 flex-col gap-5", paymentMode === "signal" && "md:gap-7"]}>
+        <div class="flex min-w-0 flex-col gap-5">
           {paymentMode === "signal" ? (
             <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
               <span class="text-xs text-ink-muted">{t.payment}</span>
@@ -207,13 +207,20 @@ const showPlans = !!tool.pricing?.length;
                   </div>
                 </div>
               ) : null}
+              {/* 起步定价建议：结论落在左栏末尾，与上面三行同一套标签/内容对齐 */}
+              {mb.pricingAdvice ? (
+                <div class="grid gap-1.5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:items-baseline md:gap-5">
+                  <span class="text-xs font-medium text-primary">{t.pricingAdvice}</span>
+                  <p class="text-sm leading-relaxed break-words text-ink-secondary">{mb.pricingAdvice}</p>
+                </div>
+              ) : null}
             </>
           ) : null}
         </div>
         {paymentMode === "signal" ? (
           /*
            * 右栏：一条竖线把「读数据」和「看走势」分开。
-           * 宽度交给栅格的 20rem，SVG 用 w-full 自适应，窄屏时这一栏折到下方。
+           * 宽度交给栅格的 24rem，SVG 用 w-full 自适应，窄屏时这一栏折到下方。
            */
           <div class="min-w-0 md:border-l md:border-border md:pl-8">
             <div data-revenue-chart={tool.domain}>
@@ -222,13 +229,6 @@ const showPlans = !!tool.pricing?.length;
           </div>
         ) : null}
       </div>
-      {/* 结论压通栏：它是基于上面所有信息给出的判断，不该缩在左栏里 */}
-      {mb?.pricingAdvice ? (
-        <div class="mt-5 border-l-2 border-primary/40 pl-3.5">
-          <span class="text-xs font-medium text-primary">{t.pricingAdvice}</span>
-          <p class="mt-1 text-sm leading-relaxed break-words text-ink-secondary">{mb.pricingAdvice}</p>
-        </div>
-      ) : null}
       {!mb ? (
         <div class="mt-4">
           <Pending text={`${t.monetization} · ${dict.analysis.awaitingAI}`} />
