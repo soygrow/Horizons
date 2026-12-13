@@ -732,7 +732,15 @@ export interface Allocation {
  * 原先还留了一档 pending 并在页面上标「待核实」，读者看到的第一反应是
  * 「你自己都没核实，为什么发给我」—— 既然拿不出可核对的出处，就不该占版面。
  */
-export function allocate(scored: Scored[]): Allocation {
+export function allocate(scored: Scored[], opts: { now?: number } = {}): Allocation {
+  /**
+   * 时效闸门的时间基准。
+   *
+   * 默认是「现在」，但重出旧期必须传采集时刻 —— 12-13 重跑 12-12 那期时，
+   * 头条池里的 52 条全部被判成「超过 24h」，头十条一条都排不出来，整栏直接空掉。
+   * 稿子的新鲜度是相对**它被采集的那一刻**说的，不是相对重跑的那一天。
+   */
+  const nowMs = opts.now ?? Date.now();
   const sorted = [...scored].sort((a, b) => b.score - a.score);
   const eligible = sorted.filter(
     (s) =>
@@ -796,7 +804,7 @@ export function allocate(scored: Scored[]): Allocation {
   const ageHours = (iso?: string): number | null => {
     if (!iso) return null;
     const t = Date.parse(iso);
-    return Number.isNaN(t) ? null : (Date.now() - t) / 3_600_000;
+    return Number.isNaN(t) ? null : (nowMs - t) / 3_600_000;
   };
   const freshEnough = (s: Scored): boolean => {
     const h = ageHours(s.ev.items[0].publishedAt);
@@ -1175,6 +1183,74 @@ export function allocate(scored: Scored[]): Allocation {
   const MODEL_METRIC_RE =
     /\d+(?:\.\d+)?\s*(?:B|M|K|G|亿|万|%|token|tokens|倍|分|维)|\d{2,}\s*(?:亿|万)?\s*参数|\d+\.\d+\s*分/i;
 
+  /**
+   * 「模型与论文」的准入是硬规则，不是排序偏好。
+   *
+   * 这一栏只回答一个问题：**AI 本身进化到哪了**。所以只收三类：
+   *   1. 新发布的模型（开源/闭源权重、API 新模型）；
+   *   2. arXiv / 顶会论文（NeurIPS、ICLR、CVPR、ACL…）；
+   *   3. 核心算法或架构突破。
+   *
+   * 三类硬性排除，都是「看起来很技术、其实归别处」的稿子：
+   *   - 硬件：芯片、GPU/TPU/NPU、工作站、整机、服务器、数据中心 —— 那是产业新闻，归头条；
+   *   - 商业落地：客户案例、行业部署、签约接入 —— 是应用新闻，归头条；
+   *   - 开发者工具：CLI、SDK、插件、IDE、MCP、脚手架 —— 是「拿来用」的东西，归 GitHub 飙升榜或一人生意。
+     *
+    * 12-13 实测漏网的四条：Google「眼科 AI 筛查落地 10 年、100 万次」（应用成果）、
+    * 「Sex, drugs, and security clearances…」（政策评论）、「Decision Models for
+    * Security」（厂商横评）、「Into the Omniverse…」（平台宣传）。前两条是标题里
+    * 有数字、后两条只是「英文 + 冒号 + 副标题」被 isAcademic 当成论文放了进来。
+    * 所以「像论文」不等于「是论文」，见 isPaper。
+    *
+    * 排除表先跑，论文放行在后：`case`、`framework` 这类词在论文标题里很常见，
+    * 但真正的论文会在标题里带 arXiv/顶会，或正文有方法学叙述，不会误伤。
+    */
+    const MODEL_HARDWARE_RE =
+     /芯片|显卡|工作站|整机|主板|内存|固态|散热|服务器|数据中心|机架|算力卡|晶圆|代工|封装|制程|AI ?PC|一体机|\bGPU\b|\bTPU\b|\bNPU\b|\bHBM\b|\bSSD\b/i;
+    const MODEL_TOOLING_RE =
+     /\bCLI\b|命令行|\bSDK\b|插件|plugin|扩展|extension|\bIDE\b|VS ?Code|Cursor|\bMCP\b|脚手架|工具链|toolkit|桌面客户端|npm|pip install/i;
+    /** 商业落地：客户案例、行业部署、规模化应用成果 —— 归头条 */
+    const MODEL_COMMERCIAL_RE =
+     /客户案例|案例|落地|商用|接入|部署于|上线运行|企业实践|行业实践|case study|customer story|screenings?\b|deploy(?:ed|ment)\b|in production\b|rollout\b|\d+\s*(?:million|万|亿)\s*(?:次|人|patients|customers|users|images)/i;
+    const MODEL_RELEASE_RE =
+     /发布|上线|开源|开放|推出|释出|放出|宣布|available|release|launch|introduc|unveil|open-?sourc|weights?/i;
+
+  /** 标题里就写着 arXiv / 顶会 / 论文 —— 这一条最硬，命中即算 */
+  const PAPER_MARK_RE =
+    /arxiv|openreview|neurips|iclr|icml|cvpr|iccv|eccv|\bacl\b|emnlp|naacl|aaai|ijcai|jmlr|预印本|论文|paper|preprint/i;
+  /** 方法学叙述：论文会说「我们提出」、会给数据集与消融，新闻不会 */
+  const PAPER_METHOD_RE =
+    /we (?:propose|present|introduce|show|find)|our (?:method|approach|model|framework|work)|et al\.|实验|数据集|消融|ablation|state-of-the-art|\bSOTA\b/i;
+
+  /**
+   * 真论文：先得「像论文」（英文学术式标题 + 全英文摘要），再得有学术信号。
+   *
+   * 只靠「英文 + 冒号」会把两类东西放进来，12-13 实测各一条：
+   *   - 「Decision Models for Security: Gemini Leads…」—— 标题里有 Models，
+   *     其实是厂商的横评文章；
+   *   - 「Into the Omniverse: How Developers Turn Ideas Into Simulations」——
+   *     开发者平台的宣传稿，归头条或 GitHub。
+   * 所以「像论文」只是入场券：标题里必须有 arXiv/顶会/论文，或者标题讲模型
+   * 且正文有方法学叙述（we propose、数据集、消融实验）。
+   */
+  const isPaper = (s: Scored): boolean => {
+    const title = s.ev.items[0].title;
+    if (PAPER_MARK_RE.test(title)) return true;
+    if (!isAcademic(s)) return false;
+    return MODEL_TOPIC_RE.test(title) && PAPER_METHOD_RE.test(primaryText(s));
+  };
+
+  const isModelMaterial = (s: Scored): boolean => {
+    const title = s.ev.items[0].title;
+    const text = primaryText(s);
+    // 只看标题：摘要里提一句「需要 GPU」「客户案例见附录」不该把整条砍掉
+    if (MODEL_HARDWARE_RE.test(title) || MODEL_TOOLING_RE.test(title) || MODEL_COMMERCIAL_RE.test(title)) {
+      return false;
+    }
+    if (isPaper(s)) return true;
+    return MODEL_RELEASE_RE.test(title) && MODEL_TOPIC_RE.test(text);
+  };
+
   const modelPool = sorted.filter(
     (s) =>
       s.onTopic &&
@@ -1183,9 +1259,10 @@ export function allocate(scored: Scored[]): Allocation {
       s.ev.items[0].source !== "github" &&
       s.score >= 45 &&
       !isSoft(s) &&
-      // 纯论文（英文学术标题 + 全英文摘要）即使原材料里没有跑分也归这一栏，
-      // 让模型去读结论；发布类条目仍然必须有可核对数字
-      ((MODEL_TOPIC_RE.test(primaryText(s)) && MODEL_METRIC_RE.test(primaryText(s))) || isAcademic(s)),
+      isModelMaterial(s) &&
+      // 纯论文即使原材料里没有跑分也归这一栏，让模型去读结论；
+      // 发布类条目仍然必须有可核对数字
+      ((MODEL_TOPIC_RE.test(primaryText(s)) && MODEL_METRIC_RE.test(primaryText(s))) || isPaper(s)),
   );
 
   // 顺序即优先级：先认「公司商业动态」（money），再认「个人赚钱机会」（monetize），
@@ -1222,6 +1299,18 @@ export function allocate(scored: Scored[]): Allocation {
 
   const model = take(modelPool, q.model);
   const github = take(githubPool, q.github);
+
+  /**
+   * 「模型与论文」是唯一允许整栏缺席的栏目。
+   *
+   * 空栏由下面的 `modules.filter(items.length > 0)` 自动隐藏，站点与简报都按
+   * 「这一期有哪些栏目」渲染（见 site 的 publishedDigest、compose.ts 的 countOf）。
+   * 这里只负责喊一声：0 条时不是出错，是当天真的没有模型进展 —— 拿芯片稿、
+   * 客户案例凑数才是错的。
+   */
+  if (model.length === 0) {
+    console.log("[allocate] 模型与论文：今日 0 条符合硬性准入，栏目隐藏");
+  }
 
   const modules: Array<{ key: ModuleKey; items: Scored[] }> = [
     { key: "headline", items: headline },

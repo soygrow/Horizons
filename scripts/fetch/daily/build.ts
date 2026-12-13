@@ -157,7 +157,8 @@ async function main(): Promise<void> {
     const rank = Math.max(...ev.items.map((i) => i.signals.rank ?? 0));
     return scoreEvent(ev, rank, now);
   });
-  const allocation = allocate(scored);
+  // 时效闸门同样以采集时刻为准：重出旧期时，否则头条池会被整池判成「超过 24h」
+  const allocation = allocate(scored, { now });
 
   console.log(`\n成稿 ${date}｜原始 ${raw.items.length} 条 → 事件 ${events.length} 个`);
   const borderline = events.filter((e) => e.mergedByTitle);
@@ -288,6 +289,11 @@ async function main(): Promise<void> {
         }
       }
     }
+    // 全被剔除就整栏不发：「模型与论文」宁可缺席，也不拿一条没有数字的稿子凑数
+    if (items.length === 0 && m.key !== "headline") {
+      console.log(`  ✗ ${m.key}：今日无合格条目，栏目隐藏`);
+      continue;
+    }
     modules.push({ key: m.key, items });
   }
 
@@ -304,7 +310,12 @@ async function main(): Promise<void> {
   // 成稿终审：这一栏里有没有同一件事写了两遍。事件层已经并过一轮，
 // 但原始标题跨语言/措辞各异，总会漏几条；到成稿阶段标题已是统一的中文写法，
 // 让模型按「读者会不会觉得重复」再判一次，比在原始数据上抠判据准。
-  const finalized = await dedupeFinal(modules, { recent: recentLinesOf(history) });
+  const deduped = await dedupeFinal(modules, { recent: recentLinesOf(history) });
+  // 终审把某栏删空时整栏不发：站点侧 publishedDigest 也按这条口径过滤
+  for (const m of deduped) {
+    if (m.items.length === 0) console.log(`  ✗ ${m.key}：终审后无条目，栏目隐藏`);
+  }
+  const finalized = deduped.filter((m) => m.items.length > 0);
   const published = finalized.reduce((n, m) => n + m.items.length, 0);
   const verified = finalized.reduce(
     (n, m) => n + m.items.filter((i) => i.evidence !== "rumor").length,
