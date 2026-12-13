@@ -186,6 +186,71 @@ export async function getRaw<T = unknown>(
   }
 }
 
+/**
+ * 批量读原始响应：一次导入可能要看几百个域名的缓存，逐条查等于几百次 D1 往返。
+ *
+ * D1 单语句绑定参数上限 100，这里按 80 个域名一批（+ source/period 两个参数）。
+ * 只返回命中的行；调用方按「没命中 = 需要买」处理。
+ */
+export async function getRawMany<T = unknown>(
+  domains: readonly string[],
+  source: CollectSource,
+  period = "",
+): Promise<Map<string, RawRecord<T>>> {
+  const out = new Map<string, RawRecord<T>>();
+  const client = db();
+  if (!client || domains.length === 0) return out;
+
+  const monthly = MONTHLY_SOURCES.has(source);
+  const list = [...new Set(domains.map((d) => d.toLowerCase()).filter(Boolean))];
+  const PER = 80;
+  for (let i = 0; i < list.length; i += PER) {
+    const chunk = list.slice(i, i + PER);
+    const holes = chunk.map(() => "?").join(",");
+    const args: unknown[] = monthly ? [source, period, ...chunk] : [source, ...chunk];
+    const where = monthly
+      ? `source=? AND period=? AND domain IN (${holes})`
+      : `source=? AND domain IN (${holes})`;
+    try {
+      const res = await client.query<{
+        domain: string;
+        source: string;
+        period: string;
+        ok: number;
+        payload: string | null;
+        error: string | null;
+        cost_usd: number;
+        via: string | null;
+        fetched_at: number;
+      }>(
+        "SELECT domain, source, period, ok, payload, error, cost_usd, via, fetched_at " +
+          `FROM collect_raw WHERE ${where}`,
+        args,
+      );
+      for (const row of res.results ?? []) {
+        out.set(row.domain.toLowerCase(), {
+          domain: row.domain,
+          source: row.source as CollectSource,
+          period: row.period ?? "",
+          ok: row.ok === 1,
+          payload: row.payload ? (JSON.parse(row.payload) as T) : null,
+          error: row.error ?? null,
+          costUsd: row.cost_usd ?? 0,
+          via: row.via ?? "",
+          fetchedAt: row.fetched_at,
+        });
+      }
+    } catch (e) {
+      console.warn(
+        `[collect] 批量读取 ${source} 失败（按未命中处理）：${
+          e instanceof Error ? e.message.slice(0, 160) : String(e)
+        }`,
+      );
+    }
+  }
+  return out;
+}
+
 /** 写一条原始响应（按 domain+source+period 覆盖） */
 export async function saveRaw<T = unknown>(
   record: Omit<RawRecord<T>, "fetchedAt" | "period"> & { period?: string },

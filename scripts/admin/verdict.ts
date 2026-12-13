@@ -130,6 +130,14 @@ export interface JudgeOptions {
   a1Downgrade?: boolean;
   /** A1 不通过的具体理由（如「疑似非 AI 品类：web hosting」） */
   a1Reason?: string;
+  /**
+   * 无月访问量时放进观察区，而不是判「A4 无流量且社区热度不足」。
+   *
+   * 传的是原因文案，会原样写进结论。用在「流量已经问过了、Similarweb 就是没这个站」
+   * 的场景：人工指定（审核员点名要看）与目录导入（判定阶段已买过一次 base_data）。
+   * 这类站没数据不等于没人用，尤其新上线产品，判死等于永远收不进来。
+   */
+  bypassTraffic?: string;
 }
 
 /**
@@ -194,6 +202,10 @@ export function judge(
   // 判定端与展示端口径一旦不同，后台算出的「下榜」就会和线上实际不符。
   // 新星时效交给采集端控制（只抓最近发布的那批），而不是让老条目随时间流逝自动掉榜。
   if (v === undefined) {
+    if (opts?.bypassTraffic) {
+      checks.a4 = true;
+      return { tier: "watch", reason: `无流量数据·${opts.bypassTraffic}（观察区）`, checks };
+    }
     const votes = t.phUpvotes ?? 0;
     if (votes >= WATCH_PH_UPVOTES) {
       checks.a4 = true;
@@ -216,6 +228,20 @@ export function judge(
   }
 
   if (v < MIN_VISITS_WATCH) {
+    /*
+     * 人工指定的站连低流量也不判死：审核员点名要看，说明它可能有别的价值
+     * （刚发布、垂直小众、流量还没起来）。数字照样写进结论，由人判断要不要收，
+     * 而不是让一个 <1,000 的阈值替他决定。
+     */
+    if (opts?.bypassTraffic) {
+      checks.a4 = true;
+      return {
+        tier: "watch",
+        reason: `月访问 ${v.toLocaleString()}·${opts.bypassTraffic}（低于进榜门槛，观察区）`,
+        checks,
+        monthlyVisits: v,
+      };
+    }
     return {
       tier: "reject",
       reason: `A4 月访问 ${v.toLocaleString()} < 1,000`,

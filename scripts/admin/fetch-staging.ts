@@ -1753,6 +1753,11 @@ async function main(): Promise<void> {
       {
         a1Downgrade: manual || rel.kind === "suspect",
         a1Reason: a1 ? undefined : a1ReasonOf(rel),
+        /*
+         * 人工指定但 Similarweb 没这个站：审核员点名要看，不能因为「查不到流量」
+         * 就判 A4 进拒绝池（那样候选池里根本看不到它）。放观察区，理由写明。
+         */
+        bypassTraffic: manual ? "人工指定" : undefined,
       },
     );
     /*

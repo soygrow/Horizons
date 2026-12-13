@@ -104,6 +104,11 @@ interface StagingRow {
    * 不需要再问一遍。
    */
   aiCheck?: AiCheck | null;
+  /**
+   * 判定阶段因「单轮购买上限」没查到流量：档位是「无数据·观察区」，
+   * 不是 Similarweb 真没收录。重跑判定会优先补买，这里只做提示。
+   */
+  previewPending?: boolean;
 }
 
 /** 与 scripts/fetch/ai-triage.ts 的 TriageCheck 对齐，只取展示要用的字段 */
@@ -954,6 +959,16 @@ async function pollImportJob(
         ? `AI 判定：推荐 ${ai.collect ?? 0} / 待确认 ${ai.review ?? 0} / 非 AI ${ai.skip ?? 0}`
         : "";
       const skipHint = (ai?.skip ?? 0) > 0 ? "（标「非 AI」的可以直接批量拒绝）" : "";
+      /*
+       * 档位分布：判定阶段买过流量才有数。没买（无 APIFY_TOKEN 或该站没收录）
+       * 只报「无数据」，不假装是结论 —— 这一栏决定后面要不要花富化的钱。
+       */
+      const tr = r.traffic;
+      const trafficText = tr
+        ? `档位：收录 ${tr.core ?? 0} / 观察 ${tr.watch ?? 0} / 不收 ${tr.reject ?? 0}` +
+          `${tr.costUsd ? `（流量花费 $${tr.costUsd}）` : "（流量 $0 复用缓存）"}` +
+          `${tr.pending ? `｜${tr.pending} 条未买，可再点一次回填` : ""}`
+        : "";
       const head =
         mode === "retriage"
           ? `完成：回填 ${r.added ?? 0} 条的中文简介与判定`
@@ -964,6 +979,7 @@ async function pollImportJob(
         head +
         (perSource && mode !== "retriage" ? `｜来源：${esc(perSource)}` : "") +
         (aiText ? `｜${aiText}` : "") +
+        (trafficText ? `｜${esc(trafficText)}` : "") +
         `。${esc(skipHint)}` +
         `<button type="button" id="tools-import-jump" class="ml-1 underline decoration-dotted underline-offset-2 transition hover:text-ink">只看这批 →</button>`;
 
@@ -1005,6 +1021,20 @@ interface ImportResult {
     skip?: number;
     translated?: number;
     fallback?: number;
+  };
+  /**
+   * 判定阶段的流量预估：买了多少、花了多少、据此算出的档位分布。
+   * 这是「值不值得富化」的唯一客观依据，所以要在完成提示里露出来。
+   */
+  traffic?: {
+    bought?: number;
+    got?: number;
+    costUsd?: number;
+    noData?: number;
+    core?: number;
+    watch?: number;
+    reject?: number;
+    pending?: number;
   };
   failures?: { source: string; reason: string }[];
   error?: string;
@@ -1486,7 +1516,11 @@ function syncEnrichButton(jobs: Job[]): void {
       ? picked.length
         ? "勾选的条目都已富化或正在富化，没有可富化的"
         : "没有待富化的条目：先在「待确认」里确认收录"
-      : "";
+      : /*
+         * 每站 ≈ $0.01：vortex base_data $0.002 + aitdk $0.002（当月缓存命中则 $0），
+         * 加 3 段 LLM。点之前先说个数，别让人对着「开始富化」猜这一下要花多少钱。
+         */
+        `本次 ${runnable} 条，预计花费 ≈ $${(runnable * 0.01).toFixed(2)}（按每条 $0.01 估）`;
 }
 
 /** 任务失败原因悬停提示：后端存的是错误码，翻成人话 */
@@ -1722,13 +1756,21 @@ function renderStaging(data: StagingResp): void {
         const desc = row.description?.trim() ?? "";
         const origin = originTag(row.origin);
         /*
-         * 判定列优先展示模型的收录建议。
+         * 判定列的取值顺序：有档位就以档位为准，没有才退回「模型的收录建议」。
          *
-         * 候选池里的条目还没人定档，tier 一律是空 —— 那一列原来整列写「未判定」，
-         * 等于白占宽度，而真正要看的结论（模型说收还是跳过）只藏在卡片里没人展示。
+         * 目录导入的条目在判定阶段买到流量后会写 verdict（档位已综合流量 + AI 证据），
+         * 这与 PH 线完全同构；还没买到流量（超本轮上限、Similarweb 无收录）的条目
+         * tier 为空，就显示模型建议，至少让人看到 AI 怎么想，而不是一片「未判定」。
          */
-        const judgeBadge = row.aiCheck ? aiVerdictBadge(row.aiCheck) : tierBadge(row.tier);
-        const judgeNote = (row.aiCheck ? row.aiCheck.reason : reason) || "";
+        const judgeBadge = row.tier
+          ? tierBadge(row.tier)
+          : row.aiCheck
+            ? aiVerdictBadge(row.aiCheck)
+            : tierBadge(row.tier);
+        const judgeNote =
+          (((row.tier ? reason : row.aiCheck?.reason) ?? reason) || "") +
+          // 没买到流量时档位只是「观察区」兜底，说清楚免得被当成 Similarweb 真没收录
+          (row.previewPending ? "（本轮未查流量，重跑判定可补）" : "");
         return `<tr class="transition hover:bg-surface-2/50">
             <td class="px-2 py-2.5">
               <input type="checkbox" data-tool-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked}${locked ? ` disabled title="${esc(lockTitle)}"` : ""} aria-label="选择 ${esc(row.name)}" />

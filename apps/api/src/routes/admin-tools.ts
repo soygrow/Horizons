@@ -1322,6 +1322,12 @@ tools.get("/staging", async (c) => {
       aiCheck:
         (t.aiCheck as { isAI?: boolean; verdict?: string; reason?: string; by?: string } | null) ??
         null,
+      /*
+       * 判定阶段因「本轮购买上限」没查到流量的条目标了这个字段：
+       * 它的档位是「无数据·观察区」，不是查过之后得出的结论。
+       * 后台据此提示「可重跑判定补流量」，不然会被当成 Similarweb 真没收录。
+       */
+      previewPending: t.previewPending === true,
       // 一律按当前卡片实时算：存值只反映上次富化那一刻，采集入库的条目根本没有
       fieldGaps: fieldGapsOf(t),
       // 列表本身不含 rejected 行（它们只能从「已拒绝」抽屉里恢复），

@@ -21,13 +21,48 @@ import { fetchTrustMrr } from "../fetch/sources/trustmrr";
 import { fetchIndieMakerList } from "../fetch/sources/indiemakerlist";
 import { fetchAiIdeList } from "../fetch/sources/aiidelist";
 import type { ImportedTool } from "../fetch/sources/imported";
+import type { AITool } from "@horizons/shared";
 import { autoDropReason, triageInPlace, VERDICT_LABEL, type TriageCheck } from "../fetch/ai-triage";
 import { probeSites, type SiteProbe } from "../fetch/site-probe";
+import { hasApify } from "../fetch/sources/apify";
+import { fetchVortexMode, type SimilarwebItem } from "../field-collect/apify";
+import { assertStore, currentPeriod, getRawMany, saveRaw } from "../fetch/collect-store";
+import { applyVortexAdmission, parseVortexBase, type VortexSnapshot } from "../fetch/apply-vortex";
+import { judge } from "./verdict";
 
 const BOARD = "tools";
 /** 单次导入硬上限：D1 是行写配额计费的，一次几千条会把当天额度打穿 */
 const MAX_COUNT = 1000;
 const DEFAULT_COUNT = 300;
+
+/**
+ * 判定阶段最多给多少条买 vortex base_data。
+ *
+ * 单站 $0.002、单次 30~60s、并发 4 —— 60 条 ≈ 8 分钟 + $0.12，加上官网预抓
+ * 与判定，整轮仍在 import-tools.yml 的 30 分钟预算内。超出的不丢弃：条目照样
+ * 进候选池并打上 previewPending，后台「重跑判定」会把没买的补齐（见 retriage）。
+ */
+const MAX_PREVIEW_BUY = 60;
+const VORTEX_CONCURRENCY = 4;
+/** 参考单价，只用于日志估算 */
+const VORTEX_BASE_USD = 0.002;
+
+async function runPool<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
 
 const SOURCES = {
   trustmrr: fetchTrustMrr,
@@ -115,7 +150,15 @@ type PickedTool = ImportedTool & {
   probe?: SiteProbe;
 };
 
-function cardOf(t: PickedTool, now: string): Record<string, unknown> {
+/** 判定阶段的流量与档位：与 PH 线卡片同构，后台「月访问 / 判定」两列直接读得到 */
+type PreviewedTool = PickedTool & {
+  trafficMetrics?: AITool["trafficMetrics"];
+  verdict?: AITool["verdict"];
+  /** 本轮因购买上限没查到流量：落库标记，后台「重跑判定」会优先补 */
+  previewPending?: boolean;
+};
+
+function cardOf(t: PreviewedTool, now: string): Record<string, unknown> {
   return {
     id: `tool-${t.domain.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`,
     name: t.name,
@@ -129,6 +172,14 @@ function cardOf(t: PickedTool, now: string): Record<string, unknown> {
      * 按 queue 里的 reason 直接读即可，不必回 Actions 日志里翻。
      */
     aiCheck: t.check ?? null,
+    /*
+     * 流量与档位用和 PH 线完全相同的字段名：候选池的「月访问」列读 trafficMetrics、
+     * 「判定」列读 verdict.tier，前端不需要为目录来源写分支。
+     * 富化时 collectSite 会用同一份缓存覆盖，字段不会打架。
+     */
+    ...(t.verdict ? { verdict: t.verdict } : {}),
+    ...(t.trafficMetrics ? { trafficMetrics: t.trafficMetrics } : {}),
+    ...(t.previewPending ? { previewPending: true } : {}),
     categories: ["Other"],
     industry: "人工智能",
     heatScore: 0,
@@ -142,6 +193,160 @@ function cardOf(t: PickedTool, now: string): Record<string, unknown> {
     sourceUrl: t.sourceUrl,
     importSource: t.source,
   };
+}
+
+/**
+ * 判定阶段买一次 Similarweb base_data（$0.002/条），只给「可能要收」的条目。
+ *
+ * 为什么值得花这笔钱：没有流量时，AI 只能回答「像不像 AI 工具」，回答不了
+ * 「值不值得花富化钱」—— 一条富化要爬站 + 3 段 LLM + 人工复核，成本是它的数倍，
+ * 而且富化完大概率还是因为 <1000 访问进不了榜。先花 2 厘钱把这条筛掉更划算。
+ *
+ * 不会重复付费：collect_raw 按 (domain, source, period) 缓存，key 不含调用方，
+ * 富化阶段同一个域名命中缓存是 $0（见 collect-store 的 cachedFetch）。
+ *
+ * 不跑 AI 闸门：导入阶段已经有带官网证据的 triage 结论，闸门只看得见名称与
+ * 一句话简介，再拦一次反而会把 triage 判 collect 的站拦掉。
+ */
+async function previewTraffic(
+  items: readonly PickedTool[],
+  period: string,
+): Promise<{
+  snapshots: Map<string, VortexSnapshot>;
+  spent: number;
+  capped: number;
+  /** 本轮因上限没买到的域名：落库时打 previewPending，下次「重跑判定」补 */
+  pending: string[];
+}> {
+  const snapshots = new Map<string, VortexSnapshot>();
+  const empty = { snapshots, spent: 0, capped: 0, pending: [] as string[] };
+  if (!items.length) return empty;
+  if (!hasApify()) {
+    console.log("[import] 未配置 APIFY_TOKEN，跳过判定阶段的流量预估");
+    return empty;
+  }
+  // 表缺了就会每轮重复买，付钱前先挡掉
+  await assertStore();
+
+  /* ① 查库：本月已经买过的直接复用（$0）。批量查，一条 SQL 顶几百次往返 */
+  const cached = await getRawMany<SimilarwebItem>(
+    items.map((t) => t.domain),
+    "vortex_base",
+    period,
+  );
+  const miss: PickedTool[] = [];
+  for (const t of items) {
+    const hit = cached.get(t.domain.toLowerCase());
+    if (hit?.ok && hit.payload) {
+      snapshots.set(t.domain, parseVortexBase(hit.payload, hit.period || period));
+      continue;
+    }
+    miss.push(t);
+  }
+  if (snapshots.size) console.log(`[import] 流量命中缓存 ${snapshots.size} 个（$0 复用）`);
+
+  const capped = miss.slice(0, MAX_PREVIEW_BUY);
+  const pending = miss.slice(MAX_PREVIEW_BUY).map((t) => t.domain);
+  if (pending.length) {
+    console.log(
+      `[import] 本轮最多买 ${MAX_PREVIEW_BUY} 个，${pending.length} 个留在下一轮（后台「重跑判定」会补）`,
+    );
+  }
+  if (!capped.length) return { snapshots, spent: 0, capped: 0, pending };
+
+  /* ② 并发购买：外部调用，不碰 D1 */
+  const fetched = await runPool(capped, VORTEX_CONCURRENCY, async (t) => {
+    const r = await fetchVortexMode(t.domain, "base_data");
+    return { tool: t, item: r.item, error: r.error };
+  });
+
+  /* ③ 串行落库 + 收集快照 */
+  let spent = 0;
+  for (const f of fetched) {
+    if (!f.item) {
+      await saveRaw({
+        domain: f.tool.domain,
+        source: "vortex_base",
+        period,
+        ok: false,
+        payload: null,
+        error: f.error ?? "Actor 返回空数组",
+        costUsd: 0,
+        via: "import",
+      });
+      continue;
+    }
+    const snap = parseVortexBase(f.item, period);
+    const has = snap.monthlyVisits !== undefined;
+    await saveRaw({
+      domain: f.tool.domain,
+      source: "vortex_base",
+      period,
+      ok: has,
+      payload: f.item,
+      error: has ? null : "vortex 未返回月访问量",
+      costUsd: has ? VORTEX_BASE_USD : 0,
+      via: "import",
+    });
+    if (has) {
+      snapshots.set(f.tool.domain, snap);
+      spent += VORTEX_BASE_USD;
+    }
+  }
+
+  /*
+   * 整批失败基本只有一种原因：token 失效或配额用尽。这时不能静默 ——
+   * 否则后台看到的是一池子「无流量·观察区」，会误以为是这些站真的没数据。
+   */
+  const authFailed = fetched.filter((f) => !f.item && /401|403|token|auth/i.test(f.error ?? ""));
+  if (authFailed.length && authFailed.length === fetched.length) {
+    console.log("[import] 流量预估全部失败：APIFY_TOKEN 可能无效或已过期，请先检查凭据再重跑");
+  }
+
+  console.log(
+    `[import] 流量预估：${snapshots.size}/${items.length} 拿到月访问` +
+      `${spent ? `，本轮花费 ≈$${spent.toFixed(3)}（富化时 $0 复用）` : ""}`,
+  );
+  return { snapshots, spent, capped: capped.length, pending };
+}
+
+/**
+ * 用流量快照出一套与 PH 线同构的档位，写回条目（verdict）。
+ *
+ * 三条约定：
+ *   · alive 只在「确定死」与「抓到了」之间取值 —— probe 超时、被 Cloudflare 拦下
+ *     都不算站点不存在，不能因此判 A3；
+ *   · 模型判「不像 AI」只降级不判死（a1Downgrade），与 PH 线的 suspect 同口径，
+ *     交给人工看一眼，避免又一道自动闸门把真产品拦掉；
+ *   · 没有 Similarweb 数据时走观察区，理由写明来源。目录站里多的是刚上线的新产品，
+ *     查不到数据不等于没人用；真进不进榜由发布时的 tierOf 决定，门槛不在这一步守。
+ */
+function applyPreviewVerdicts(
+  items: readonly PreviewedTool[],
+  snapshots: Map<string, VortexSnapshot>,
+): { core: number; watch: number; reject: number; noData: number } {
+  let core = 0;
+  let watch = 0;
+  let reject = 0;
+  let noData = 0;
+  for (const t of items) {
+    const snap = snapshots.get(t.domain);
+    if (snap) applyVortexAdmission(t as unknown as AITool, snap);
+    const hasTraffic = snap?.monthlyVisits !== undefined;
+    if (!hasTraffic) noData++;
+
+    const alive = t.probe ? (t.probe.dead ? false : t.probe.ok ? true : null) : null;
+    const verdict = judge(t as unknown as AITool, alive, t.check?.isAI !== false, undefined, {
+      a1Downgrade: t.check?.isAI === false,
+      a1Reason: t.check?.reason,
+      bypassTraffic: hasTraffic ? undefined : "目录导入",
+    });
+    t.verdict = verdict;
+    if (verdict.tier === "core") core++;
+    else if (verdict.tier === "watch") watch++;
+    else reject++;
+  }
+  return { core, watch, reject, noData };
 }
 
 /**
@@ -169,8 +374,10 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
         AND (json_extract(card, '$.aiCheck') IS NULL
              OR json_extract(card, '$.aiCheck.by') = 'rule'
              /* 已判 skip 的也重跑：旧判定只有 tagline，这次带官网证据，能翻案的翻案 */
-             OR json_extract(card, '$.aiCheck.verdict') = 'skip')
-      LIMIT 1000`,
+             OR json_extract(card, '$.aiCheck.verdict') = 'skip'
+             /* 上一轮因上限没买到流量的，重跑时优先补上（判定列才能给出档位） */
+             OR json_extract(card, '$.previewPending') = 1)
+        LIMIT 1000`,
     [BOARD],
   );
 
@@ -239,36 +446,69 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
     if (reason) dropReasons.set(p.row.item_key, reason);
   }
 
+  /*
+   * 补一次流量：历史条目大多没买过，缺了它「判定」列只能退回 AI 建议，
+   * 也没法按档位筛。已有流量的（富化过 / 上一轮买过）会命中 collect_raw，$0；
+   * 没买到的按本轮上限截断，剩下的下次重跑会接着买。
+   */
+  const needTraffic = parsed
+    .filter((p) => !dropReasons.has(p.row.item_key))
+    .map((p) => p.tool as PreviewedTool);
+  const traffic = await previewTraffic(needTraffic, currentPeriod());
+  const preview = applyPreviewVerdicts(needTraffic, traffic.snapshots);
+  /* 这轮又因上限没买到的，把标记继续挂着，下一轮「重跑判定」还会捞它 */
+  const pendingSet = new Set(traffic.pending);
+
   const now = new Date().toISOString();
-  const items: BoardItemInput[] = parsed.map(({ row, card, tool }) => ({
-    itemKey: row.item_key,
-    name: tool.name,
-    url: typeof card.url === "string" ? card.url : `https://${row.item_key}`,
-    cats: Array.isArray(card.categories) ? (card.categories as string[]) : ["Other"],
-    // 状态原样带回，唯一的例外是重判后确认非 AI：那条要从候选池里清掉
-    status: dropReasons.has(row.item_key) ? "discarded" : (row.status as BoardItemInput["status"]),
-    kind: row.kind as BoardItemInput["kind"],
-    source: row.source,
-    judge: {
-      reason: tool.check
-        ? `${VERDICT_LABEL[tool.check.verdict]}：${tool.check.reason}`
-        : "外部目录导入",
-      at: now,
-    },
-    card: {
+  const items: BoardItemInput[] = parsed.map(({ row, card, tool }) => {
+    const pv = tool as PreviewedTool;
+    const nextCard: Record<string, unknown> = {
       ...card,
       description: tool.description || card.description,
       descriptionSource: tool.descriptionSource ?? card.descriptionSource ?? "source",
       aiCheck: tool.check ?? null,
-    },
-  }));
+    };
+    /*
+     * 档位与流量用标准字段写回，后台两列直接读 —— 重判完这一批，
+     * 候选池里就不再是「未判定」，而是和 PH 线一样的收录/观察/不收。
+     */
+    if (pv.verdict) nextCard.verdict = pv.verdict;
+    if (pv.trafficMetrics) nextCard.trafficMetrics = pv.trafficMetrics;
+    // 这一轮又尝试过补流量，标记清掉；真没买到的继续挂着，下一轮补买
+    delete nextCard.previewPending;
+    if (pendingSet.has(row.item_key)) nextCard.previewPending = true;
+
+    return {
+      itemKey: row.item_key,
+      name: tool.name,
+      url: typeof card.url === "string" ? card.url : `https://${row.item_key}`,
+      cats: Array.isArray(card.categories) ? (card.categories as string[]) : ["Other"],
+      // 状态原样带回，唯一的例外是重判后确认非 AI：那条要从候选池里清掉
+      status: dropReasons.has(row.item_key)
+        ? "discarded"
+        : (row.status as BoardItemInput["status"]),
+      kind: row.kind as BoardItemInput["kind"],
+      source: row.source,
+      judge: {
+        reason:
+          pv.verdict?.reason ??
+          (tool.check
+            ? `${VERDICT_LABEL[tool.check.verdict]}：${tool.check.reason}`
+            : "外部目录导入"),
+        at: now,
+      },
+      card: nextCard,
+    };
+  });
 
   const saved = await syncCandidates(BOARD, items);
   console.log(`[retriage] 已更新 ${saved} 条`);
   console.log(
     `[retriage] 判定：收录 ${triage.collect} / 待确认 ${triage.review} / 跳过 ${triage.skip}` +
       `｜中文简介 ${triage.translated} 条｜退回规则 ${triage.fallback + triage.failed} 条` +
-      `｜清出候选池 ${dropReasons.size} 条`,
+      `｜清出候选池 ${dropReasons.size} 条` +
+      `｜档位 收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}` +
+      `${pendingSet.size ? `｜${pendingSet.size} 条超本轮上限，留待下次补买` : ""}`,
   );
 
   const summ = process.env.GITHUB_STEP_SUMMARY;
@@ -277,11 +517,15 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
     fs.appendFileSync(
       summ,
       [
-        "### 目录导入回填（中文简介 + AI 判定）",
+        "### 目录导入回填（中文简介 + 判定）",
         `- 待回填：${rows.length}`,
         `- 官网预抓：${alive}/${parsed.length} 可访问`,
         `- 已更新：${saved}`,
         `- AI 判定：建议收录 ${triage.collect} / 待确认 ${triage.review} / 建议跳过 ${triage.skip}`,
+        `- 流量预估：${traffic.snapshots.size}/${needTraffic.length} 拿到月访问` +
+          `${traffic.spent ? `，花费 ≈$${traffic.spent.toFixed(3)}` : ""}`,
+        `- 档位：收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}`,
+        ...(pendingSet.size ? [`- 超本轮购买上限：${pendingSet.size} 条（下次重跑判定补买）`] : []),
         `- 清出候选池：${dropReasons.size} 条（非 AI / 官网打不开）`,
         `- 中文简介：${triage.translated} 条由模型翻译`,
         `- 退回关键词规则：${triage.fallback + triage.failed}（这类不自动排除）`,
@@ -303,6 +547,14 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
         probed: alive,
       },
       dropped: dropReasons.size,
+      traffic: {
+        got: traffic.snapshots.size,
+        costUsd: Number(traffic.spent.toFixed(3)),
+        core: preview.core,
+        watch: preview.watch,
+        reject: preview.reject,
+        pending: pendingSet.size,
+      },
       at: now,
     });
   }
@@ -471,6 +723,26 @@ async function main(): Promise<void> {
     if (dropped.length > 10) console.log(`  · 其余 ${dropped.length - 10} 条略`);
   }
 
+  /* -------------------- 判定阶段：买一次流量，出与 PH 线同构的档位 -------------------- */
+  /*
+   * 只给「还有机会收」的条目买（自动排除的不买）。review 也买：正因为它拿不准，
+   * 才更需要一个客观数字 —— 月访问 12,000 的站值得人工看一眼，300 的基本可以放掉。
+   *
+   * 结果写进标准字段而不是自定义字段：候选池表格的「月访问」列直接读
+   * trafficMetrics，判定列直接读 verdict.tier，前端不用为目录来源开特例。
+   */
+  const candidates = picked.filter((t) => !droppedSet.has(t.domain)) as PreviewedTool[];
+  const trafficNow = await previewTraffic(candidates, currentPeriod());
+  const preview = applyPreviewVerdicts(candidates, trafficNow.snapshots);
+  const pendingSet = new Set(trafficNow.pending);
+  for (const t of candidates) {
+    if (pendingSet.has(t.domain)) t.previewPending = true;
+  }
+  console.log(
+    `[import] 判定：预计收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}` +
+      `（其中 ${preview.noData} 条没查到流量数据，进观察区）`,
+  );
+
   const now = new Date().toISOString();
   const items: BoardItemInput[] = picked.map((t) => ({
     itemKey: t.domain,
@@ -481,16 +753,18 @@ async function main(): Promise<void> {
     kind: "new",
     source: t.source,
     /*
-     * 理由带上前面的建议：候选池的「判定」列显示的就是这句，
-     * 不写 tier —— 目录导入只有一行英文简介，钉档位会让人以为这是结论。
+     * 理由优先用档位判定的结论（它已经综合了流量与 AI 证据）；
+     * 没买到流量的条目也能给出「观察区·无流量数据」，比只写「建议收录」更有信息量。
      */
     judge: {
-      reason: t.check
-        ? `${VERDICT_LABEL[t.check.verdict]}：${t.check.reason}`
-        : `外部目录导入：${SOURCE_LABEL[t.source]}`,
+      reason:
+        t.verdict?.reason ??
+        (t.check
+          ? `${VERDICT_LABEL[t.check.verdict]}：${t.check.reason}`
+          : `外部目录导入：${SOURCE_LABEL[t.source]}`),
       at: now,
     },
-    card: cardOf(t, now),
+    card: cardOf(t as PreviewedTool, now),
   }));
 
   const saved = await syncCandidates(BOARD, items);
@@ -518,6 +792,16 @@ async function main(): Promise<void> {
       probed: alive,
       /** 源站没给简介、由官网自述兜底的条数 */
       descFromSite: filledDesc,
+    },
+    /** 判定阶段的流量预估：花了多少、拿到多少、据此算出的档位分布 */
+    traffic: {
+      bought: trafficNow.capped,
+      got: trafficNow.snapshots.size,
+      costUsd: Number(trafficNow.spent.toFixed(3)),
+      noData: preview.noData,
+      core: preview.core,
+      watch: preview.watch,
+      reject: preview.reject,
     },
     failures,
     at: now,
@@ -554,6 +838,10 @@ async function main(): Promise<void> {
       `- 库内已有：${skippedKnown}`,
       `- 官网预抓：${alive}/${picked.length} 可访问（判定已带首页证据）`,
       `- AI 判定：建议收录 ${triage.collect} / 待确认 ${triage.review} / 建议跳过 ${triage.skip}`,
+      `- 流量预估：${trafficNow.snapshots.size}/${picked.length - dropped.length} 拿到月访问` +
+        `${trafficNow.spent ? `，花费 ≈$${trafficNow.spent.toFixed(3)}（富化时复用缓存，\$0）` : ""}` +
+        `${preview.noData ? `，${preview.noData} 条无数据` : ""}`,
+      `- 档位预估：收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}`,
       `- 自动排除：${dropped.length}（非 AI / 官网打不开，不进候选池）`,
       ...(dropped.length
         ? [`  - ${dropped.slice(0, 8).map((d) => `${d.domain}（${d.reason}）`).join("；")}`]

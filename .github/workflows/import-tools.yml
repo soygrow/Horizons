@@ -3,11 +3,13 @@ name: Import Tools (directory sources)
 # 后台「获取新工具 → 从目录站导入」按钮的落点。
 #
 # 跟 fetch-tools 的区别：
-#   - 不抓 Product Hunt / HN，不买流量、不抓官网正文；
+#   - 不抓 Product Hunt / HN，不抓官网正文；
 #   - 只从 TrustMRR / IndieMakerList / AI IDE List 拿「域名 + 名称 + 简介」；
-#   - 入库前用一次 LLM 调用同时产出中文简介与「是不是 AI 工具」的结论
-#     （scripts/fetch/ai-triage.ts），没有任何采集类付费接口；
-#   - 因此不需要浏览器、不需要 PH_TOKEN / APIFY_TOKEN。
+#   - 入库前做三件事：抓一次官网首页取判定证据（免费）、一次 LLM 调用同时产出
+#     中文简介与「是不是 AI 工具」的结论（scripts/fetch/ai-triage.ts）、
+#     给还能收的条目买一次 Similarweb base_data 出档位（$0.002/条，最多 60 条）；
+#   - 因此不需要浏览器、不需要 PH_TOKEN，但需要 APIFY_TOKEN 才能出档位；
+#     没配时不买流量，条目落观察区并在后台标记「待补流量」。
 #
 # 为什么要单独一条 workflow 而不是复用 fetch-tools：
 #   fetch-tools 的前半段是 Playwright + PH 抓取 + 判定 + 翻译，外部目录导入
@@ -16,6 +18,7 @@ name: Import Tools (directory sources)
 # 需要的仓库 Secrets：
 #   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / D1_DATABASE_ID（写 D1）
 #   DASHSCOPE_API_KEY 或 LLM_API_KEY（中文简介 + AI 判定；没配则退回关键词规则）
+#   APIFY_TOKEN（判定阶段买 Similarweb base_data；不配则不买、只走观察区）
 
 on:
   workflow_dispatch:
@@ -76,6 +79,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          # 判定阶段买 Similarweb base_data（$0.002/条，单轮上限 60 条）：
+          # 富化阶段会命中 collect_raw 缓存，$0 复用，所以这笔钱只是提前花。
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           # 中文简介与「是否 AI 工具」的判定在入库前一次做完，与其它采集线同一套供应商配置
           LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
