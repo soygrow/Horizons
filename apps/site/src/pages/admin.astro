@@ -1341,16 +1341,34 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
               </div>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full min-w-[860px] text-left text-sm">
+              <!-- table-fixed + colgroup：除简介外每列给死宽度，
+                   简介列不给宽度就会吃掉全部剩余空间 —— 这是审核时要通读的那一列 -->
+              <table class="w-full min-w-[1060px] table-fixed text-left text-sm">
+                <colgroup>
+                  <col class="w-8" />
+                  <col class="w-[150px]" />
+                  <col />
+                  <col class="w-[104px]" />
+                  <col class="w-[60px]" />
+                  <col class="w-[136px]" />
+                  <col class="w-[92px]" />
+                  <col class="w-[56px]" />
+                  <!-- 操作列按最挤的一种行留宽度：可发榜时「发布/重新发布 + 详情 + 拒绝 + 拉黑」四个按钮 -->
+                  <col class="w-[190px]" />
+                </colgroup>
                 <thead class="bg-surface-2/60 text-xs text-ink-muted">
                   <tr>
-                    <th class="w-8 px-2 py-2.5">
+                    <th class="px-2 py-2.5">
                       <input id="tools-select-all" type="checkbox" class="h-3.5 w-3.5 rounded border-border" aria-label="全选当前页" />
                     </th>
                     <th class="px-4 py-2.5 font-medium">工具</th>
+                    <th class="px-4 py-2.5 font-medium">简介</th>
                     <th class="px-4 py-2.5 font-medium">域名</th>
-                    <th class="px-4 py-2.5 text-right font-medium">PH 赞</th>
-                    <th class="px-4 py-2.5 text-right font-medium">月访问</th>
+                    <!-- 两个数字并成一列：省出的宽度让给简介，读数仍然上下对齐可比 -->
+                    <th class="px-3 py-2.5 text-right font-medium leading-tight">
+                      <span class="block">PH 赞</span>
+                      <span class="block">月访问</span>
+                    </th>
                     <th class="px-4 py-2.5 font-medium">判定</th>
                     <th class="px-4 py-2.5 font-medium">阶段</th>
                     <th class="px-4 py-2.5 text-right font-medium">缺失</th>

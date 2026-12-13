@@ -891,7 +891,7 @@ function applyOriginFilter(origin: string): void {
 function originTag(origin: string | null | undefined): string {
   const label = origin ? ORIGIN_LABEL[origin] : undefined;
   if (!label) return "";
-  return `<span class="ml-1.5 inline-block rounded bg-accent-soft px-1.5 py-0.5 align-middle text-[10px] leading-none text-ink-secondary" title="从 ${esc(label)} 导入：只有域名与简介，未买流量">${esc(label)}</span>`;
+  return `<span class="inline-block rounded bg-accent-soft px-1.5 py-0.5 align-middle text-[10px] leading-none text-ink-secondary" title="从 ${esc(label)} 导入：只有域名与简介，未买流量">${esc(label)}</span>`;
 }
 
 /**
@@ -904,12 +904,12 @@ function aiBadge(check: AiCheck | null | undefined): string {
   if (!check) return "";
   const tip = `${check.reason}${check.by === "rule" ? "（关键词规则判定，未走模型）" : ""}`;
   if (check.verdict === "skip") {
-    return `<span class="ml-1 inline-block rounded bg-danger-soft px-1.5 py-0.5 align-middle text-[10px] leading-none font-medium text-danger" title="${esc(tip)}">非 AI</span>`;
+    return `<span class="inline-block rounded bg-danger-soft px-1.5 py-0.5 align-middle text-[10px] leading-none font-medium text-danger" title="${esc(tip)}">非 AI</span>`;
   }
   if (check.verdict === "review") {
-    return `<span class="ml-1 inline-block rounded bg-surface-2 px-1.5 py-0.5 align-middle text-[10px] leading-none text-ink-secondary" title="${esc(tip)}">AI 存疑</span>`;
+    return `<span class="inline-block rounded bg-surface-2 px-1.5 py-0.5 align-middle text-[10px] leading-none text-ink-secondary" title="${esc(tip)}">AI 存疑</span>`;
   }
-  return `<span class="ml-1 inline-block rounded bg-primary-soft px-1.5 py-0.5 align-middle text-[10px] leading-none font-medium text-primary" title="${esc(tip)}">AI 推荐</span>`;
+  return `<span class="inline-block rounded bg-primary-soft px-1.5 py-0.5 align-middle text-[10px] leading-none font-medium text-primary" title="${esc(tip)}">AI 推荐</span>`;
 }
 
 /**
@@ -1717,24 +1717,32 @@ function renderStaging(data: StagingResp): void {
         // 富化过的条目才有预览页（构建期从 D1 导出）；没富化的打开抽屉就够了
         const previewable = enrichedStage || row.stage === "enriching";
         const nameCell = previewable
-          ? `<a href="/preview/${esc(row.domain)}" target="_blank" rel="noopener" class="block max-w-full truncate font-medium text-primary hover:underline" title="在新窗口预览详情页（与线上同一套布局，需管理员登录）">${esc(row.name)}</a>`
-          : `<button type="button" data-tool-open="${esc(row.domain)}" class="block max-w-full truncate text-left font-medium text-ink hover:text-primary">${esc(row.name)}</button>`;
+          ? `<a href="/preview/${esc(row.domain)}" target="_blank" rel="noopener" class="block w-full truncate font-medium text-primary hover:underline" title="在新窗口预览详情页（与线上同一套布局，需管理员登录）">${esc(row.name)}</a>`
+          : `<button type="button" data-tool-open="${esc(row.domain)}" class="block w-full truncate text-left font-medium text-ink hover:text-primary" title="${esc(row.name)}">${esc(row.name)}</button>`;
+        const desc = row.description?.trim() ?? "";
         return `<tr class="transition hover:bg-surface-2/50">
             <td class="px-2 py-2.5">
               <input type="checkbox" data-tool-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked}${locked ? ` disabled title="${esc(lockTitle)}"` : ""} aria-label="选择 ${esc(row.name)}" />
             </td>
-            <td class="max-w-[240px] px-4 py-2.5">
-              ${nameCell}${aiBadge(row.aiCheck)}${originTag(row.origin)}
-              <div class="mt-0.5 max-w-full truncate text-[11px] text-ink-muted">${esc(row.description ?? "")}</div>
+            <td class="px-4 py-2.5">
+              ${nameCell}
+              <div class="mt-1 flex flex-wrap items-center gap-1">${aiBadge(row.aiCheck)}${originTag(row.origin)}</div>
             </td>
-            <td class="px-4 py-2.5 text-xs">
-              <a href="${esc(row.url || `https://${row.domain}`)}" target="_blank" rel="noopener" class="text-ink-secondary underline decoration-border underline-offset-2 transition hover:text-primary hover:decoration-primary" title="在新页面打开 ${esc(row.domain)}">${esc(row.domain)}</a>
+            <!-- 简介独立成列：它是审核时要通读的唯一长文本，原先挤在名称下面只能看到半行 -->
+            <td class="px-4 py-2.5">
+              <div class="line-clamp-2 text-xs leading-relaxed text-ink-secondary" title="${esc(desc)}">${esc(desc || "—")}</div>
             </td>
-            <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${fmtNum(row.phUpvotes)}</td>
-            <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${fmtVisits(row.monthlyVisits)}</td>
-            <td class="max-w-[200px] px-4 py-2.5">
+            <td class="px-4 py-2.5">
+              <a href="${esc(row.url || `https://${row.domain}`)}" target="_blank" rel="noopener" class="block w-full truncate text-xs text-ink-secondary underline decoration-border underline-offset-2 transition hover:text-primary hover:decoration-primary" title="在新页面打开 ${esc(row.domain)}">${esc(row.domain)}</a>
+            </td>
+            <!-- 两个数字压成一列：省下的宽度让给简介，读数仍然一眼可比 -->
+            <td class="px-3 py-2.5 text-right text-xs leading-tight tabular-nums text-ink-secondary">
+              <span class="block" title="Product Hunt 赞数">${fmtNum(row.phUpvotes)}</span>
+              <span class="block text-[11px] text-ink-muted" title="月访问量">${fmtVisits(row.monthlyVisits)}</span>
+            </td>
+            <td class="px-4 py-2.5">
               ${tierBadge(row.tier)}
-              <div class="mt-1 max-w-full truncate text-[11px] text-ink-muted" title="${esc(reason)}">${esc(reason)}</div>
+              <div class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-ink-muted" title="${esc(reason)}">${esc(reason)}</div>
             </td>
             <td class="px-4 py-2.5">${stageBadge(row.stage)}</td>
             <td class="px-4 py-2.5 text-right text-xs tabular-nums text-ink-secondary">${missing}</td>
