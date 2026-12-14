@@ -23,6 +23,7 @@ import { fetchAiIdeList } from "../fetch/sources/aiidelist";
 import type { ImportedTool } from "../fetch/sources/imported";
 import type { AITool } from "@horizons/shared";
 import { autoDropReason, triageInPlace, VERDICT_LABEL, type TriageCheck } from "../fetch/ai-triage";
+import { needsZh, translateInPlace } from "../fetch/translate";
 import { probeSites, type SiteProbe } from "../fetch/site-probe";
 import { hasApify } from "../fetch/sources/apify";
 import { fetchVortexMode, type SimilarwebItem } from "../field-collect/apify";
@@ -46,6 +47,32 @@ const MAX_PREVIEW_BUY = 60;
 const VORTEX_CONCURRENCY = 4;
 /** 参考单价，只用于日志估算 */
 const VORTEX_BASE_USD = 0.002;
+
+/**
+ * 翻译兜底，与 PH 线（fetch-staging）同一套做法。
+ *
+ * triage 里那次翻译是「顺路」做的：模型只要有一条把 zh 写成「面向 X 的 Y 工具」
+ * 或漏返，descProblem 就把它拒掉、留英文原文。英文原文是真信息，但候选池要
+ * 人一条条读，英文等于把审核速度砍半。
+ *
+ * 这里只补翻「还没中文」的那几条，走独立的翻译 prompt（不问判定，输出更专注），
+ * 成本是漏网那几条的钱。返回仍没中文的条数 —— 端点挂了时它等于待翻数，
+ * 一眼就能看出是「翻不动」而不是「翻完了」。
+ */
+async function translateLeftovers(items: PickedTool[]): Promise<number> {
+  const pending = items.filter(needsZh).length;
+  if (!pending) return 0;
+  await translateInPlace(items, (m) => console.log(m));
+  const left = items.filter(needsZh).length;
+  if (left) {
+    console.log(
+      `::warning::[zh] ${left} 条简介仍是英文（端点不可用或返回不合格），重跑判定会再试一次`,
+    );
+  } else {
+    console.log(`[import] 简介补翻：${pending} 条英文简介已全部译成中文`);
+  }
+  return left;
+}
 
 async function runPool<T, R>(
   items: readonly T[],
@@ -430,7 +457,15 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
              /* 已判 skip 的也重跑：旧判定只有 tagline，这次带官网证据，能翻案的翻案 */
              OR json_extract(card, '$.aiCheck.verdict') = 'skip'
              /* 上一轮因上限没买到流量的，重跑时优先补上（判定列才能给出档位） */
-             OR json_extract(card, '$.previewPending') = 1)
+             OR json_extract(card, '$.previewPending') = 1
+             /*
+              * 判定成功但简介还是英文的，也必须能被捞到：
+              * 以前的 SQL 只看判定字段，这条口子让「翻失败的英文简介」永久卡在
+              * 候选池里 —— 判定 by=llm、verdict 非 skip、又不 pending，三条都不沾。
+              * GLOB 的字符区间按码点匹配，*[一-龥]* 即「含一个汉字」。
+              */
+             OR (json_extract(card, '$.description') <> ''
+                 AND json_extract(card, '$.description') NOT GLOB '*[\u4e00-\u9fa5]*'))
         LIMIT 1000`,
     [BOARD],
   );
@@ -492,13 +527,17 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
     parsed.map((p) => p.tool),
     (m) => console.log(m),
   );
-
   /* 重判后仍是非 AI / 官网打不开的，直接清出候选池（与新建导入同一口径） */
   const dropReasons = new Map<string, string>();
   for (const p of parsed) {
     const reason = autoDropReason(p.tool);
     if (reason) dropReasons.set(p.row.item_key, reason);
   }
+
+  /* 与新建导入同一条兜底：判定成功但简介被校验拒成英文的，这里再翻一次（只翻留下的） */
+  const descLeft = await translateLeftovers(
+    parsed.filter((p) => !dropReasons.has(p.row.item_key)).map((p) => p.tool),
+  );
 
   /*
    * 补一次流量：历史条目大多没买过，缺了它「判定」列只能退回 AI 建议，
@@ -564,6 +603,7 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
       `｜中文简介 ${triage.translated} 条｜退回规则 ${triage.fallback + triage.failed} 条` +
       `｜清出候选池 ${dropReasons.size} 条` +
       `｜档位 收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}` +
+      `${descLeft ? `｜${descLeft} 条简介仍是英文（端点恢复后重跑可补）` : ""}` +
       `${ruleSkipped ? `｜${ruleSkipped} 条规则判非 AI，未买流量` : ""}` +
       `${pendingSet.size ? `｜${pendingSet.size} 条超本轮上限，留待下次补买` : ""}`,
   );
@@ -586,6 +626,7 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
         ...(pendingSet.size ? [`- 超本轮购买上限：${pendingSet.size} 条（下次重跑判定补买）`] : []),
         `- 清出候选池：${dropReasons.size} 条（非 AI / 官网打不开）`,
         `- 中文简介：${triage.translated} 条由模型翻译`,
+        ...(descLeft ? [`- 简介仍是英文：${descLeft} 条（端点恢复后重跑判定可补）`] : []),
         `- 退回关键词规则：${triage.fallback + triage.failed}（这类不自动排除）`,
         "",
       ].join("\n"),
@@ -603,6 +644,8 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
         translated: triage.translated,
         fallback: triage.fallback + triage.failed,
         probed: alive,
+        /** 补翻之后仍是英文的条数：>0 说明端点没通，重跑会再试 */
+        descLeft,
       },
       dropped: dropReasons.size,
       traffic: {
@@ -754,11 +797,6 @@ async function main(): Promise<void> {
   /* -------------------- 中文简介 + 是否 AI 工具 -------------------- */
   // 放在去重之后：去重前调用等于给「最后也不会入库」的条目白付一次 LLM 钱
   const triage = await triageInPlace(picked, (m) => console.log(m));
-  console.log(
-    `[import] AI 判定：收录 ${triage.collect} / 待确认 ${triage.review} / 跳过 ${triage.skip}` +
-      `｜中文简介 ${triage.translated} 条` +
-      `｜退回规则 ${triage.fallback + triage.failed} 条`,
-  );
 
   /* ------------------------------ 落库 ------------------------------ */
   /*
@@ -781,6 +819,16 @@ async function main(): Promise<void> {
     if (dropped.length > 10) console.log(`  · 其余 ${dropped.length - 10} 条略`);
   }
 
+  /* 翻译只给留下的条目做：要丢弃的站不用再付一次翻译钱 */
+  const candidates = picked.filter((t) => !droppedSet.has(t.domain)) as PreviewedTool[];
+  const descLeft = await translateLeftovers(candidates);
+  console.log(
+    `[import] AI 判定：收录 ${triage.collect} / 待确认 ${triage.review} / 跳过 ${triage.skip}` +
+      `｜中文简介 ${triage.translated} 条` +
+      `｜退回规则 ${triage.fallback + triage.failed} 条` +
+      `${descLeft ? `｜${descLeft} 条仍是英文` : ""}`,
+  );
+
   /* -------------------- 判定阶段：买一次流量，出与 PH 线同构的档位 -------------------- */
   /*
    * 只给「还有机会收」的条目买（自动排除的不买）。review 也买：正因为它拿不准，
@@ -790,7 +838,6 @@ async function main(): Promise<void> {
    * 结果写进标准字段而不是自定义字段：候选池表格的「月访问」列直接读
    * trafficMetrics，判定列直接读 verdict.tier，前端不用为目录来源开特例。
    */
-  const candidates = picked.filter((t) => !droppedSet.has(t.domain)) as PreviewedTool[];
   const { buyable, ruleSkipped } = budgetOrder(candidates);
   const trafficNow = await previewTraffic(buyable, currentPeriod());
   const preview = applyPreviewVerdicts(candidates, trafficNow.snapshots);
@@ -853,6 +900,8 @@ async function main(): Promise<void> {
       probed: alive,
       /** 源站没给简介、由官网自述兜底的条数 */
       descFromSite: filledDesc,
+      /** 补翻之后仍是英文的条数：>0 说明端点没通，重跑判定会再试 */
+      descLeft,
     },
     /** 判定阶段的流量预估：花了多少、拿到多少、据此算出的档位分布 */
     traffic: {
@@ -916,6 +965,7 @@ async function main(): Promise<void> {
         ? [`- 退回关键词规则（LLM 不可用）：${triage.fallback + triage.failed}（这类不自动排除）`]
         : []),
       `- 中文简介：${triage.translated} 条由模型翻译${filledDesc ? `，${filledDesc} 条取自官网自述` : ""}`,
+      ...(descLeft ? [`- 简介仍是英文：${descLeft} 条（端点恢复后重跑判定可补）`] : []),
       ...(failures.length
         ? [``, `失败：${failures.map((f) => `${f.source}（${f.reason}）`).join("；")}`]
         : []),

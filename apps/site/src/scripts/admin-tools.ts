@@ -956,7 +956,9 @@ async function pollImportJob(
         .join(" / ");
       const ai = r.ai;
       const aiText = ai
-        ? `AI 判定：推荐 ${ai.collect ?? 0} / 待确认 ${ai.review ?? 0} / 非 AI ${ai.skip ?? 0}`
+        ? `AI 判定：推荐 ${ai.collect ?? 0} / 待确认 ${ai.review ?? 0} / 非 AI ${ai.skip ?? 0}` +
+          // 补翻之后还是英文，说明端点没通：这不是「翻完了」，得说清楚
+          `${ai.descLeft ? `（${ai.descLeft} 条简介仍是英文，可再点一次补翻）` : ""}`
         : "";
       const skipHint = (ai?.skip ?? 0) > 0 ? "（标「非 AI」的可以直接批量拒绝）" : "";
       /*
@@ -1022,6 +1024,8 @@ interface ImportResult {
     skip?: number;
     translated?: number;
     fallback?: number;
+    /** 补翻之后简介仍是英文的条数：>0 说明端点没通，重跑判定会再试 */
+    descLeft?: number;
   };
   /**
    * 判定阶段的流量预估：买了多少、花了多少、据此算出的档位分布。
@@ -1759,6 +1763,11 @@ function renderStaging(data: StagingResp): void {
         const desc = row.description?.trim() ?? "";
         const origin = originTag(row.origin);
         /*
+         * 简介还是英文的（翻译被校验拒掉，或端点当时不通）单独标出来：
+         * 这一列是审核时要通读的正文，英文会把速度砍半，混在中文里不容易发现漏网。
+         */
+        const descEn = desc !== "" && !/[\u4e00-\u9fa5]/.test(desc);
+        /*
          * 判定列的取值顺序：有档位就以档位为准，没有才退回「模型的收录建议」。
          *
          * 目录导入的条目在判定阶段买到流量后会写 verdict（档位已综合流量 + AI 证据），
@@ -1785,6 +1794,7 @@ function renderStaging(data: StagingResp): void {
             <!-- 简介独立成列：它是审核时要通读的唯一长文本，原先挤在名称下面只能看到半行 -->
             <td class="px-4 py-2.5">
               <div class="line-clamp-2 text-xs leading-relaxed text-ink-secondary" title="${esc(desc)}">${esc(desc || "—")}</div>
+              ${descEn ? `<span class="mt-1 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[10px] leading-none text-amber-700" title="仍是英文原文：翻译被写作规则拒掉或端点当时不通；点「补判定与中文简介」会重试">英文·待翻</span>` : ""}
             </td>
             <td class="px-4 py-2.5">
               <a href="${esc(row.url || `https://${row.domain}`)}" target="_blank" rel="noopener" class="block w-full truncate text-xs text-ink-secondary underline decoration-border underline-offset-2 transition hover:text-primary hover:decoration-primary" title="在新页面打开 ${esc(row.domain)}">${esc(row.domain)}</a>
