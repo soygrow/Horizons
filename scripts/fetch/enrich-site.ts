@@ -462,6 +462,19 @@ async function main(): Promise<void> {
           `｜采集花费 ≈$${payload.cost?.total ?? 0}`,
       );
 
+      /*
+       * 这一趟已经把流量买回来了（或命中 collect_raw 拿到了数），
+       * 导入阶段打的「本轮没排到」标记就该失效 —— 只有重跑判定会清理它，
+       * 富化路径不清的话，后台流量列会一直挂「待买」，看起来像还得再点一次。
+       *
+       * 只在真拿到月访问时才清：Similarweb 没收录的站留着标记，
+       * 下次重跑判定还值得再问一次（新站过一个月就有数了）。
+       */
+      if ((tool.trafficMetrics?.monthlyVisits ?? 0) > 0) {
+        const pendingFlag = tool as AITool & { previewPending?: boolean };
+        if (pendingFlag.previewPending) delete pendingFlag.previewPending;
+      }
+
       // 两个视口分开判断：移动版拍失败时不能把已有的手机截图覆盖成空
       if (payload.screenshots.desktop) tool.screenshotDesktopUrl = payload.screenshots.desktop;
       if (payload.screenshots.mobile) tool.screenshotMobileUrl = payload.screenshots.mobile;
