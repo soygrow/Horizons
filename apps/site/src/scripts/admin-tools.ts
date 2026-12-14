@@ -1783,6 +1783,22 @@ function renderStaging(data: StagingResp): void {
           (((row.tier ? reason : row.aiCheck?.reason) ?? reason) || "") +
           // 没买到流量时档位只是「观察区」兜底，说清楚免得被当成 Similarweb 真没收录
           (row.previewPending ? "（本轮未查流量，重跑判定可补）" : "");
+        /*
+         * 流量列的空值有三种来源，过去一律显示「—」，读起来像「查过了、这站没流量」。
+         * 实际上绝大多数是压根还没查：
+         *   · 排队没买：单轮只买 60 条，超出的打 previewPending，重跑判定会补；
+         *   · 规则判非 AI：刻意不花那 2 厘钱（结论仍留候选池给人工看）；
+         *   · 真查过但没数：Similarweb 对新站常给不出月访问，不代表零访问。
+         * 三者混成同一个破折号，才会让人以为「采集过却没流量」。
+         */
+        const hasVisits = typeof row.monthlyVisits === "number" && row.monthlyVisits > 0;
+        const visitsCell = hasVisits
+          ? `<span class="block text-[11px] text-ink-muted" title="月访问量">${fmtVisits(row.monthlyVisits)}</span>`
+          : row.previewPending
+            ? `<span class="block text-[11px] text-amber-600" title="单轮只买 60 条流量，这条还没排到；点「补判定与中文简介」会继续买">待买</span>`
+            : row.aiCheck?.isAI === false
+              ? `<span class="block text-[11px] text-ink-muted" title="关键词规则判定不是 AI 工具，刻意不花流量费；条目仍留候选池待人工确认">未查</span>`
+              : `<span class="block text-[11px] text-ink-muted" title="查过了，Similarweb 没有该域名的月访问数据（新站常见），不代表零访问">无数据</span>`;
         return `<tr class="transition hover:bg-surface-2/50">
             <td class="px-2 py-2.5">
               <input type="checkbox" data-tool-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked}${locked ? ` disabled title="${esc(lockTitle)}"` : ""} aria-label="选择 ${esc(row.name)}" />
@@ -1802,7 +1818,7 @@ function renderStaging(data: StagingResp): void {
             <!-- 两个数字压成一列：省下的宽度让给简介，读数仍然一眼可比 -->
             <td class="px-3 py-2.5 text-right text-xs leading-tight tabular-nums text-ink-secondary">
               <span class="block" title="Product Hunt 赞数">${fmtNum(row.phUpvotes)}</span>
-              <span class="block text-[11px] text-ink-muted" title="月访问量">${fmtVisits(row.monthlyVisits)}</span>
+              ${visitsCell}
             </td>
             <td class="px-4 py-2.5">
               ${judgeBadge}
