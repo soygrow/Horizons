@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-14T03:04:20.578Z",
-  "total": 23,
+  "generatedAt": "2026-12-14T09:14:08.329Z",
+  "total": 40,
   "itemsWithIssues": 5,
   "dimensions": [
     {
@@ -26,58 +26,57 @@
     {
       "key": "trafficMetrics.monthlyVisits",
       "label": "月访问量",
-      "missing": 6,
-      "missingRatio": 26,
+      "missing": 12,
+      "missingRatio": 30,
       "missingDomains": [
-        "github.com",
-        "aura.build",
-        "eden.so",
-        "droppop.io",
-        "backlinker.ai",
-        "stellarfirm.ai"
+        "eclipse.dev",
+        "draftbit.com",
+        "duda.co",
+        "devpod.sh",
+        "codeanywhere.com",
+        "codesandbox.io",
+        "coda.io",
+        "canva.com",
+        "budibase.com",
+        "builder.io",
+        "bubble.io",
+        "baserow.io"
       ],
-      "invalid": 2,
-      "invalidRatio": 9,
-      "invalidSamples": [
-        {
-          "domain": "safetyper.com",
-          "reason": "月访问量为 0 或负数"
-        },
-        {
-          "domain": "docsium.com",
-          "reason": "月访问量为 0 或负数"
-        }
-      ]
+      "invalid": 0,
+      "invalidRatio": 0,
+      "invalidSamples": []
     },
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
-      "missing": 23,
-      "missingRatio": 100,
+      "missing": 25,
+      "missingRatio": 63,
       "missingDomains": [
-        "apimart.ai",
-        "testmuai.com",
-        "adk.dev",
-        "safetyper.com",
-        "github.com",
-        "pdfpals.com",
-        "agentkit.best",
-        "dreamcut.ai",
-        "sotto.to",
-        "aura.build",
-        "docsium.com",
-        "eden.so",
-        "makelanding.ai",
-        "squad.so",
-        "sleek.design",
-        "aiscraper.co",
-        "notfair.co",
-        "droppop.io",
-        "amicited.com",
-        "autocontentapi.com",
-        "getdraft.io",
-        "backlinker.ai",
-        "stellarfirm.ai"
+        "eclipse.dev",
+        "draftbit.com",
+        "duda.co",
+        "devpod.sh",
+        "codeanywhere.com",
+        "codesandbox.io",
+        "coda.io",
+        "canva.com",
+        "budibase.com",
+        "builder.io",
+        "bubble.io",
+        "baserow.io",
+        "colorcraft.ai",
+        "skillry.dev",
+        "writehybrid.com",
+        "godofprompt.ai",
+        "toneperfect.app",
+        "blabla.ai",
+        "autoreels.co",
+        "licitacao.pro",
+        "cheatmate.io",
+        "lowcontent.ai",
+        "chat-dash.com",
+        "talefy.ai",
+        "localrank.so"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -86,14 +85,22 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 5,
-      "missingRatio": 22,
+      "missing": 13,
+      "missingRatio": 33,
       "missingDomains": [
-        "github.com",
-        "aura.build",
-        "eden.so",
-        "droppop.io",
-        "backlinker.ai"
+        "eclipse.dev",
+        "draftbit.com",
+        "duda.co",
+        "devpod.sh",
+        "codeanywhere.com",
+        "codesandbox.io",
+        "coda.io",
+        "canva.com",
+        "budibase.com",
+        "builder.io",
+        "bubble.io",
+        "baserow.io",
+        "localrank.so"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -103,29 +110,29 @@
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
       "missing": 21,
-      "missingRatio": 91,
+      "missingRatio": 53,
       "missingDomains": [
-        "apimart.ai",
-        "adk.dev",
-        "safetyper.com",
-        "github.com",
-        "pdfpals.com",
-        "agentkit.best",
-        "dreamcut.ai",
-        "sotto.to",
-        "aura.build",
-        "docsium.com",
-        "eden.so",
-        "makelanding.ai",
-        "squad.so",
-        "aiscraper.co",
-        "notfair.co",
-        "droppop.io",
-        "amicited.com",
-        "autocontentapi.com",
-        "getdraft.io",
-        "backlinker.ai",
-        "stellarfirm.ai"
+        "eclipse.dev",
+        "draftbit.com",
+        "duda.co",
+        "devpod.sh",
+        "codeanywhere.com",
+        "codesandbox.io",
+        "coda.io",
+        "canva.com",
+        "budibase.com",
+        "builder.io",
+        "bubble.io",
+        "baserow.io",
+        "colorcraft.ai",
+        "skillry.dev",
+        "blabla.ai",
+        "autoreels.co",
+        "licitacao.pro",
+        "cheatmate.io",
+        "lowcontent.ai",
+        "chat-dash.com",
+        "localrank.so"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -134,18 +141,24 @@
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 9,
-      "missingRatio": 39,
+      "missing": 15,
+      "missingRatio": 38,
       "missingDomains": [
-        "safetyper.com",
-        "github.com",
-        "aura.build",
-        "docsium.com",
-        "eden.so",
-        "squad.so",
-        "droppop.io",
-        "backlinker.ai",
-        "stellarfirm.ai"
+        "eclipse.dev",
+        "draftbit.com",
+        "duda.co",
+        "devpod.sh",
+        "codeanywhere.com",
+        "codesandbox.io",
+        "coda.io",
+        "canva.com",
+        "budibase.com",
+        "builder.io",
+        "bubble.io",
+        "baserow.io",
+        "licitacao.pro",
+        "chat-dash.com",
+        "localrank.so"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -154,32 +167,49 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 23,
+      "missing": 40,
       "missingRatio": 100,
       "missingDomains": [
-        "apimart.ai",
-        "testmuai.com",
-        "adk.dev",
-        "safetyper.com",
-        "github.com",
-        "pdfpals.com",
-        "agentkit.best",
-        "dreamcut.ai",
-        "sotto.to",
-        "aura.build",
-        "docsium.com",
-        "eden.so",
-        "makelanding.ai",
-        "squad.so",
-        "sleek.design",
-        "aiscraper.co",
-        "notfair.co",
-        "droppop.io",
-        "amicited.com",
-        "autocontentapi.com",
-        "getdraft.io",
-        "backlinker.ai",
-        "stellarfirm.ai"
+        "factory.ai",
+        "famous.ai",
+        "emergent.sh",
+        "dyad.sh",
+        "eclipse.dev",
+        "e2b.dev",
+        "draftbit.com",
+        "duda.co",
+        "devpod.sh",
+        "coder.com",
+        "delta.dev",
+        "codeanywhere.com",
+        "cerebrium.ai",
+        "codesandbox.io",
+        "cindy.app",
+        "coda.io",
+        "cerebras.ai",
+        "canva.com",
+        "budibase.com",
+        "builder.io",
+        "blaxel.ai",
+        "bubble.io",
+        "browserbase.com",
+        "baseten.co",
+        "baserow.io",
+        "blackbox.ai",
+        "colorcraft.ai",
+        "skillry.dev",
+        "writehybrid.com",
+        "godofprompt.ai",
+        "toneperfect.app",
+        "blabla.ai",
+        "autoreels.co",
+        "licitacao.pro",
+        "cheatmate.io",
+        "lowcontent.ai",
+        "chat-dash.com",
+        "talefy.ai",
+        "localrank.so",
+        "speel.co"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -198,14 +228,16 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 5,
-      "missingRatio": 22,
+      "missing": 7,
+      "missingRatio": 18,
       "missingDomains": [
-        "adk.dev",
-        "safetyper.com",
-        "pdfpals.com",
-        "getdraft.io",
-        "backlinker.ai"
+        "eclipse.dev",
+        "devpod.sh",
+        "coder.com",
+        "codeanywhere.com",
+        "codesandbox.io",
+        "blackbox.ai",
+        "talefy.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -215,23 +247,23 @@
       "key": "pageStructure",
       "label": "页面结构",
       "missing": 1,
-      "missingRatio": 4,
+      "missingRatio": 3,
       "missingDomains": [
-        "backlinker.ai"
+        "canva.com"
       ],
       "invalid": 3,
-      "invalidRatio": 13,
+      "invalidRatio": 8,
       "invalidSamples": [
         {
-          "domain": "dreamcut.ai",
+          "domain": "famous.ai",
+          "reason": "页面结构缺 title"
+        },
+        {
+          "domain": "duda.co",
           "reason": "页面结构缺 H1"
         },
         {
-          "domain": "aura.build",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "droppop.io",
+          "domain": "bubble.io",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -250,13 +282,18 @@
       "key": "siteAudit",
       "label": "站点体检",
       "missing": 1,
-      "missingRatio": 4,
+      "missingRatio": 3,
       "missingDomains": [
-        "backlinker.ai"
+        "canva.com"
       ],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 3,
+      "invalidSamples": [
+        {
+          "domain": "famous.ai",
+          "reason": "站点正文字数为 0"
+        }
+      ]
     },
     {
       "key": "aiInsight",
@@ -274,52 +311,234 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 3,
+      "invalidRatio": 8,
+      "invalidSamples": [
+        {
+          "domain": "famous.ai",
+          "reason": "四要素缺 1 项"
+        },
+        {
+          "domain": "eclipse.dev",
+          "reason": "四要素缺 1 项"
+        },
+        {
+          "domain": "e2b.dev",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "apimart.ai",
-      "name": "APIMart",
-      "tier": "?",
+      "domain": "factory.ai",
+      "name": "Factory",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 442066,
-      "gapCount": 3,
+      "monthlyVisits": 175074,
+      "gapCount": 1,
       "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
         "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "testmuai.com",
-      "name": "AI QA Agent (KaneAI)",
-      "tier": "?",
+      "domain": "famous.ai",
+      "name": "Famous.ai",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 668788,
+      "monthlyVisits": 51048,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 3,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 title"
+        },
+        {
+          "key": "siteAudit",
+          "label": "站点体检",
+          "reason": "站点正文字数为 0"
+        },
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "emergent.sh",
+      "name": "Emergent",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 7153980,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "dyad.sh",
+      "name": "Dyad",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 198566,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "eclipse.dev",
+      "name": "Eclipse Che",
+      "tier": "watch",
+      "stage": "enriched",
+      "gapCount": 7,
+      "gaps": [
+        "trafficMetrics.monthlyVisits",
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "e2b.dev",
+      "name": "E2B",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 134867,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "draftbit.com",
+      "name": "Draftbit",
+      "tier": "watch",
+      "stage": "enriched",
+      "gapCount": 6,
+      "gaps": [
+        "trafficMetrics.monthlyVisits",
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "duda.co",
+      "name": "Duda",
+      "tier": "watch",
+      "stage": "enriched",
+      "gapCount": 6,
+      "gaps": [
+        "trafficMetrics.monthlyVisits",
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "devpod.sh",
+      "name": "DevPod",
+      "tier": "watch",
+      "stage": "enriched",
+      "gapCount": 7,
+      "gaps": [
+        "trafficMetrics.monthlyVisits",
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "coder.com",
+      "name": "Coder",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 162495,
       "gapCount": 2,
       "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "delta.dev",
+      "name": "Delta",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 170291,
+      "gapCount": 1,
+      "gaps": [
         "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "adk.dev",
-      "name": "Agent Development Kit (ADK)",
-      "tier": "?",
+      "domain": "codeanywhere.com",
+      "name": "Codeanywhere",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 157274,
-      "gapCount": 4,
+      "gapCount": 7,
       "gaps": [
+        "trafficMetrics.monthlyVisits",
         "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
         "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
         "keywords",
         "pricing"
       ],
@@ -327,32 +546,53 @@
       "issues": []
     },
     {
-      "domain": "safetyper.com",
-      "name": "Safetyper",
-      "tier": "?",
+      "domain": "cerebrium.ai",
+      "name": "Cerebrium",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 0,
-      "gapCount": 5,
+      "monthlyVisits": 34157,
+      "gapCount": 1,
       "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "codesandbox.io",
+      "name": "CodeSandbox",
+      "tier": "watch",
+      "stage": "enriched",
+      "gapCount": 7,
+      "gaps": [
+        "trafficMetrics.monthlyVisits",
         "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
         "trafficMetrics.organicSearchVisits",
         "geoDistribution",
         "keywords",
         "pricing"
       ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "trafficMetrics.monthlyVisits",
-          "label": "月访问量",
-          "reason": "月访问量为 0 或负数"
-        }
-      ]
+      "issueCount": 0,
+      "issues": []
     },
     {
-      "domain": "github.com",
-      "name": "pm-skills",
-      "tier": "?",
+      "domain": "cindy.app",
+      "name": "Cindy Agent",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 72419,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "coda.io",
+      "name": "Coda",
+      "tier": "watch",
       "stage": "enriched",
       "gapCount": 6,
       "gaps": [
@@ -367,284 +607,24 @@
       "issues": []
     },
     {
-      "domain": "pdfpals.com",
-      "name": "PDF Pals",
-      "tier": "?",
+      "domain": "cerebras.ai",
+      "name": "Cerebras Inference",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 3897,
-      "gapCount": 4,
+      "monthlyVisits": 574064,
+      "gapCount": 1,
       "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "agentkit.best",
-      "name": "AgentKit",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 37635,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
         "keywords"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "dreamcut.ai",
-      "name": "DreamCut",
-      "tier": "?",
+      "domain": "canva.com",
+      "name": "Canva AI",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 5355,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "sotto.to",
-      "name": "Sotto",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 16071,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "aura.build",
-      "name": "Aura",
-      "tier": "?",
-      "stage": "enriched",
-      "gapCount": 6,
-      "gaps": [
-        "trafficMetrics.monthlyVisits",
-        "trafficMetrics.monthlyVisitsGrowth",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "docsium.com",
-      "name": "Docsium",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 0,
-      "gapCount": 4,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "trafficMetrics.monthlyVisits",
-          "label": "月访问量",
-          "reason": "月访问量为 0 或负数"
-        }
-      ]
-    },
-    {
-      "domain": "eden.so",
-      "name": "Eden",
-      "tier": "?",
-      "stage": "enriched",
-      "gapCount": 6,
-      "gaps": [
-        "trafficMetrics.monthlyVisits",
-        "trafficMetrics.monthlyVisitsGrowth",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "makelanding.ai",
-      "name": "MakeLanding",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 7303,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "squad.so",
-      "name": "Squad",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 1262,
-      "gapCount": 4,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "sleek.design",
-      "name": "Sleek",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 110032,
-      "gapCount": 2,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "aiscraper.co",
-      "name": "AIScraper",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 7338,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "notfair.co",
-      "name": "NotFair",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 19167,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "droppop.io",
-      "name": "DropPop",
-      "tier": "?",
-      "stage": "enriched",
-      "gapCount": 6,
-      "gaps": [
-        "trafficMetrics.monthlyVisits",
-        "trafficMetrics.monthlyVisitsGrowth",
-        "metrics.registeredAt",
-        "trafficMetrics.organicSearchVisits",
-        "geoDistribution",
-        "keywords"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "amicited.com",
-      "name": "AmICited",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 35415,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "autocontentapi.com",
-      "name": "AutoContent API",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 6052,
-      "gapCount": 3,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "getdraft.io",
-      "name": "Draft AI",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 4730,
-      "gapCount": 4,
-      "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits",
-        "keywords",
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "backlinker.ai",
-      "name": "Backlinker AI",
-      "tier": "?",
-      "stage": "enriched",
-      "gapCount": 9,
+      "gapCount": 8,
       "gaps": [
         "trafficMetrics.monthlyVisits",
         "trafficMetrics.monthlyVisitsGrowth",
@@ -652,7 +632,6 @@
         "trafficMetrics.organicSearchVisits",
         "geoDistribution",
         "keywords",
-        "pricing",
         "pageStructure",
         "siteAudit"
       ],
@@ -660,16 +639,336 @@
       "issues": []
     },
     {
-      "domain": "stellarfirm.ai",
-      "name": "StellarFirm.ai",
-      "tier": "?",
+      "domain": "budibase.com",
+      "name": "Budibase",
+      "tier": "watch",
       "stage": "enriched",
-      "gapCount": 5,
+      "gapCount": 6,
       "gaps": [
         "trafficMetrics.monthlyVisits",
         "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
         "trafficMetrics.organicSearchVisits",
         "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "builder.io",
+      "name": "Builder.io",
+      "tier": "watch",
+      "stage": "enriched",
+      "gapCount": 6,
+      "gaps": [
+        "trafficMetrics.monthlyVisits",
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "blaxel.ai",
+      "name": "Blaxel",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 43459,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "bubble.io",
+      "name": "Bubble",
+      "tier": "watch",
+      "stage": "enriched",
+      "gapCount": 6,
+      "gaps": [
+        "trafficMetrics.monthlyVisits",
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "browserbase.com",
+      "name": "Browserbase",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 321852,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "baseten.co",
+      "name": "Baseten",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 494491,
+      "gapCount": 1,
+      "gaps": [
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "baserow.io",
+      "name": "Baserow",
+      "tier": "watch",
+      "stage": "enriched",
+      "gapCount": 6,
+      "gaps": [
+        "trafficMetrics.monthlyVisits",
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "blackbox.ai",
+      "name": "BLACKBOX AI",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 444826,
+      "gapCount": 2,
+      "gaps": [
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "colorcraft.ai",
+      "name": "ColorCraft",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4856,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "skillry.dev",
+      "name": "Skillry",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 365711,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "writehybrid.com",
+      "name": "WriteHybrid",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 33927,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "godofprompt.ai",
+      "name": "*** OF PROMPT OÜ",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 119129,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "toneperfect.app",
+      "name": "TonePerfect",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 155858,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "blabla.ai",
+      "name": "Blabla",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 49361,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "autoreels.co",
+      "name": "AutoReels",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 38651,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "licitacao.pro",
+      "name": "LC",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 15700,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "cheatmate.io",
+      "name": "CheatMate",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4798,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "lowcontent.ai",
+      "name": "Low Content AI",
+      "tier": "reject",
+      "stage": "enriched",
+      "monthlyVisits": 454,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chat-dash.com",
+      "name": "ChatDash, LLC",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 3796,
+      "gapCount": 4,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "talefy.ai",
+      "name": "Talefy",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 123977,
+      "gapCount": 3,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "keywords",
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "localrank.so",
+      "name": "LocalRank.so",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 13932,
+      "gapCount": 5,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "metrics.registeredAt",
+        "trafficMetrics.organicSearchVisits",
+        "geoDistribution",
+        "keywords"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "speel.co",
+      "name": "Speel.co",
+      "tier": "reject",
+      "stage": "enriched",
+      "monthlyVisits": 321,
+      "gapCount": 1,
+      "gaps": [
         "keywords"
       ],
       "issueCount": 0,
