@@ -967,6 +967,7 @@ async function pollImportJob(
       const trafficText = tr
         ? `档位：收录 ${tr.core ?? 0} / 观察 ${tr.watch ?? 0} / 不收 ${tr.reject ?? 0}` +
           `${tr.costUsd ? `（流量花费 $${tr.costUsd}）` : "（流量 $0 复用缓存）"}` +
+          `${tr.ruleSkipped ? `｜${tr.ruleSkipped} 条判非 AI 未买量` : ""}` +
           `${tr.pending ? `｜${tr.pending} 条未买，可再点一次回填` : ""}`
         : "";
       const head =
@@ -1034,6 +1035,8 @@ interface ImportResult {
     core?: number;
     watch?: number;
     reject?: number;
+    /** 规则判非 AI、刻意没买流量的条数（仍留在候选池） */
+    ruleSkipped?: number;
     pending?: number;
   };
   failures?: { source: string; reason: string }[];

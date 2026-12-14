@@ -207,6 +207,9 @@ function cardOf(t: PreviewedTool, now: string): Record<string, unknown> {
  *
  * 不跑 AI 闸门：导入阶段已经有带官网证据的 triage 结论，闸门只看得见名称与
  * 一句话简介，再拦一次反而会把 triage 判 collect 的站拦掉。
+ *
+ * 传进来的应该已经过 budgetOrder：它剔掉了「规则判非 AI」的条目（不给它们花钱），
+ * 并把模型判 collect 的排在前面 —— 上限截断时先满足最可能收录的那批。
  */
 async function previewTraffic(
   items: readonly PickedTool[],
@@ -311,6 +314,52 @@ async function previewTraffic(
 }
 
 /**
+ * 规则兜底判「与 AI 无关」的条目。
+ *
+ * 这类结论只来自关键词规则（模型正常时用不上它），但恰恰因为它廉价且明确，
+ * 不值得再花 2 厘钱买流量去验证「它确实没流量」。
+ * 注意与 autoDropReason 的区别：那只负责「要不要丢」，这里只管「要不要花钱」——
+ * 规则会误杀，所以条目照样留在候选池里给人工看一眼。
+ */
+function isRuleSkipped(t: PreviewedTool): boolean {
+  return t.check?.by === "rule" && t.check.isAI === false;
+}
+
+/**
+ * 这一批里谁值得买流量，以及按什么顺序买。
+ *
+ * 单轮只买 MAX_PREVIEW_BUY 个，所以顺序就是预算分配：
+ * 模型判 collect 的先买，review 的其次，规则兜底的（没有模型结论）排最后。
+ * 不排序的话就是源站返回顺序 —— 很可能预算花在拿不准的站上，
+ * 最该看的几条反而排到下一轮。
+ *
+ * 返回的 buyable 是排好序的新数组，调用方的原始顺序不受影响（落库顺序靠它）。
+ */
+function budgetOrder(items: readonly PreviewedTool[]): {
+  buyable: PreviewedTool[];
+  ruleSkipped: number;
+} {
+  const worth: PreviewedTool[] = [];
+  let ruleSkipped = 0;
+  for (const t of items) {
+    if (isRuleSkipped(t)) {
+      ruleSkipped++;
+      continue;
+    }
+    worth.push(t);
+  }
+  const rank = (t: PreviewedTool): number => {
+    if (t.check?.by !== "llm") return 2;
+    return t.check.verdict === "collect" ? 0 : 1;
+  };
+  const buyable = worth
+    .map((t, i) => ({ t, i, r: rank(t) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.t);
+  return { buyable, ruleSkipped };
+}
+
+/**
  * 用流量快照出一套与 PH 线同构的档位，写回条目（verdict）。
  *
  * 三条约定：
@@ -339,7 +388,12 @@ function applyPreviewVerdicts(
     const verdict = judge(t as unknown as AITool, alive, t.check?.isAI !== false, undefined, {
       a1Downgrade: t.check?.isAI === false,
       a1Reason: t.check?.reason,
-      bypassTraffic: hasTraffic ? undefined : "目录导入",
+      // 没买流量的两种情形写清出处：预算没轮到 vs 明知不像 AI 就不买
+      bypassTraffic: hasTraffic
+        ? undefined
+        : isRuleSkipped(t)
+          ? "规则判非 AI·未买流量"
+          : "目录导入",
     });
     t.verdict = verdict;
     if (verdict.tier === "core") core++;
@@ -454,7 +508,9 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
   const needTraffic = parsed
     .filter((p) => !dropReasons.has(p.row.item_key))
     .map((p) => p.tool as PreviewedTool);
-  const traffic = await previewTraffic(needTraffic, currentPeriod());
+  /* 与新建导入同一套预算规则：规则判非 AI 的不买，模型越确定越先买 */
+  const { buyable, ruleSkipped } = budgetOrder(needTraffic);
+  const traffic = await previewTraffic(buyable, currentPeriod());
   const preview = applyPreviewVerdicts(needTraffic, traffic.snapshots);
   /* 这轮又因上限没买到的，把标记继续挂着，下一轮「重跑判定」还会捞它 */
   const pendingSet = new Set(traffic.pending);
@@ -508,6 +564,7 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
       `｜中文简介 ${triage.translated} 条｜退回规则 ${triage.fallback + triage.failed} 条` +
       `｜清出候选池 ${dropReasons.size} 条` +
       `｜档位 收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}` +
+      `${ruleSkipped ? `｜${ruleSkipped} 条规则判非 AI，未买流量` : ""}` +
       `${pendingSet.size ? `｜${pendingSet.size} 条超本轮上限，留待下次补买` : ""}`,
   );
 
@@ -525,6 +582,7 @@ async function retriage(client: D1Client, jobId: string): Promise<void> {
         `- 流量预估：${traffic.snapshots.size}/${needTraffic.length} 拿到月访问` +
           `${traffic.spent ? `，花费 ≈$${traffic.spent.toFixed(3)}` : ""}`,
         `- 档位：收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}`,
+        ...(ruleSkipped ? [`- 规则判非 AI、未买流量：${ruleSkipped} 条（仍留候选池）`] : []),
         ...(pendingSet.size ? [`- 超本轮购买上限：${pendingSet.size} 条（下次重跑判定补买）`] : []),
         `- 清出候选池：${dropReasons.size} 条（非 AI / 官网打不开）`,
         `- 中文简介：${triage.translated} 条由模型翻译`,
@@ -727,12 +785,14 @@ async function main(): Promise<void> {
   /*
    * 只给「还有机会收」的条目买（自动排除的不买）。review 也买：正因为它拿不准，
    * 才更需要一个客观数字 —— 月访问 12,000 的站值得人工看一眼，300 的基本可以放掉。
+   * 规则判非 AI 的不买（见 budgetOrder）：它连模型结论都没有，花钱也换不出档位。
    *
    * 结果写进标准字段而不是自定义字段：候选池表格的「月访问」列直接读
    * trafficMetrics，判定列直接读 verdict.tier，前端不用为目录来源开特例。
    */
   const candidates = picked.filter((t) => !droppedSet.has(t.domain)) as PreviewedTool[];
-  const trafficNow = await previewTraffic(candidates, currentPeriod());
+  const { buyable, ruleSkipped } = budgetOrder(candidates);
+  const trafficNow = await previewTraffic(buyable, currentPeriod());
   const preview = applyPreviewVerdicts(candidates, trafficNow.snapshots);
   const pendingSet = new Set(trafficNow.pending);
   for (const t of candidates) {
@@ -740,7 +800,8 @@ async function main(): Promise<void> {
   }
   console.log(
     `[import] 判定：预计收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}` +
-      `（其中 ${preview.noData} 条没查到流量数据，进观察区）`,
+      `（其中 ${preview.noData} 条没查到流量数据，进观察区）` +
+      (ruleSkipped ? `｜${ruleSkipped} 条规则判非 AI，未买流量` : ""),
   );
 
   const now = new Date().toISOString();
@@ -802,6 +863,9 @@ async function main(): Promise<void> {
       core: preview.core,
       watch: preview.watch,
       reject: preview.reject,
+      /** 规则判非 AI、刻意没买流量（仍留候选池）的条数 */
+      ruleSkipped,
+      pending: pendingSet.size,
     },
     failures,
     at: now,
@@ -838,10 +902,11 @@ async function main(): Promise<void> {
       `- 库内已有：${skippedKnown}`,
       `- 官网预抓：${alive}/${picked.length} 可访问（判定已带首页证据）`,
       `- AI 判定：建议收录 ${triage.collect} / 待确认 ${triage.review} / 建议跳过 ${triage.skip}`,
-      `- 流量预估：${trafficNow.snapshots.size}/${picked.length - dropped.length} 拿到月访问` +
+      `- 流量预估：${trafficNow.snapshots.size}/${buyable.length} 拿到月访问` +
         `${trafficNow.spent ? `，花费 ≈$${trafficNow.spent.toFixed(3)}（富化时复用缓存，\$0）` : ""}` +
         `${preview.noData ? `，${preview.noData} 条无数据` : ""}`,
       `- 档位预估：收录 ${preview.core} / 观察 ${preview.watch} / 不收 ${preview.reject}`,
+      ...(ruleSkipped ? [`- 规则判非 AI、未买流量：${ruleSkipped} 条（仍留候选池）`] : []),
       `- 自动排除：${dropped.length}（非 AI / 官网打不开，不进候选池）`,
       ...(dropped.length
         ? [`  - ${dropped.slice(0, 8).map((d) => `${d.domain}（${d.reason}）`).join("；")}`]
