@@ -20,11 +20,16 @@
  *     300 次请求全打在一个冷却窗口里，一条都没拿到。
  *
  * 所以详情页按「与列表同速」跑：串行 1 req/s + 抖动，单轮上限 120 条（≈2 分钟）。
+ *
+ * 增量：列表按 MRR 降序，头部是最值钱的那批，也就最容易被前几轮抓完。所以
+ * `skipUrls` 里的（已进过候选池的）条目在**列表阶段**就滤掉，详情页配额只花在
+ * 真正的新条目上 —— 否则每轮都在重抓同样的头部 120 个 slug，永远推进不到后面。
  */
 import {
   getText,
   postJson,
   RateLimitError,
+  type FetchOptions,
   type ImportedTool,
   normalizeDomain,
   sleep,
@@ -32,8 +37,13 @@ import {
 
 const API = "https://trustmrr.com/api/search";
 const PAGE_SIZE = 100;
-/** 兜底翻页上限：AI 分类当前约 5100 条 ≈ 51 页，留一成余量 */
-const MAX_PAGES = 60;
+/**
+ * 单轮列表扫描上限：30 页 ≈ 3000 条。
+ *
+ * 和详情页不同，列表是应用层接口（60 次/分钟）、一页 100 条，很便宜；
+ * 已经导入的条目越多，要翻得越深才能凑够新条目，所以留得比原来宽。
+ */
+const MAX_SCAN_PAGES = 30;
 /**
  * 详情页节奏：1 req/s，串行。
  *
@@ -64,34 +74,60 @@ interface SearchPage {
   pagination?: { total?: number; page?: number; pages?: number };
 }
 
-async function listStartups(limit: number): Promise<SearchRow[]> {
-  const out: SearchRow[] = [];
-  for (let page = 1; page <= MAX_PAGES && out.length < limit; page++) {
-    // 末页只取还缺的条数：接口支持任意 limit，多拿的会被 slice 掉，
-    // 但每条都要去抓详情页，白拿 95 条就是多 95 个请求
-    const pageSize = Math.max(1, Math.min(PAGE_SIZE, limit - out.length));
+/**
+ * 翻列表，拿到「还没导入过」的 N 条。
+ *
+ * 过滤放在这一层，而不是抓完详情页再让落库去重：列表一页 100 条只要 1 次请求，
+ * 详情页一条要 1 秒且受 CDN 限流 —— 一条已导过的站白抓一次，就是少推进一条新的。
+ * 每页取整页（不再按剩余条数裁），因为裁了也不知道过滤后够不够。
+ */
+async function listStartups(
+  need: number,
+  skipUrls?: ReadonlySet<string>,
+): Promise<{ rows: SearchRow[]; scanned: number; skipped: number; pages: number }> {
+  const rows: SearchRow[] = [];
+  let scanned = 0;
+  let skipped = 0;
+  let pages = 0;
+
+  for (let page = 1; page <= MAX_SCAN_PAGES && rows.length < need; page++) {
     const data = await postJson<SearchPage>(API, {
       categories: ["ai"],
-      limit: pageSize,
+      limit: PAGE_SIZE,
       sortBy: "mrr",
       page,
     });
     if (!data) {
       // 单页失败不整体放弃：已经拿到的条目仍然有价值
-      console.warn(`[trustmrr] 第 ${page} 页失败，用已拿到的 ${out.length} 条继续`);
+      console.warn(`[trustmrr] 第 ${page} 页失败，用已拿到的 ${rows.length} 条继续`);
       break;
     }
-    const rows = data.startups ?? [];
-    if (rows.length === 0) break;
-    out.push(...rows);
-    const pages = data.pagination?.pages ?? page;
+    const list = data.startups ?? [];
+    if (list.length === 0) break;
+    pages = page;
+    for (const row of list) {
+      scanned++;
+      /*
+       * card.sourceUrl 存的是不带 .md 的详情页地址，这里也用同样的形态比对；
+       * 两边都做过归一（去掉 .md），改过一次格式也不会全量失配。
+       */
+      if (skipUrls?.has(`https://trustmrr.com/startup/${row.slug}`)) {
+        skipped++;
+        continue;
+      }
+      rows.push(row);
+    }
+    const total = data.pagination?.pages ?? page;
     console.log(
-      `[trustmrr] 列表 ${page}/${pages}，累计 ${Math.min(out.length, limit)}/${limit}`,
+      `[trustmrr] 列表 ${page}/${total}，新条目 ${Math.min(rows.length, need)}/${need}` +
+        `${skipped ? `（跳过已导入 ${skipped}）` : ""}`,
     );
-    if (page >= pages) break;
+    if (page >= total) break;
+    if (rows.length >= need) break;
     await sleep(1100);
   }
-  return out.slice(0, limit);
+
+  return { rows: rows.slice(0, need), scanned, skipped, pages };
 }
 
 /** 从详情页 .md 里取官网；`- Website: [https://x.com/](https://x.com/)` */
@@ -100,20 +136,29 @@ function websiteOf(md: string): string | null {
   return m?.[1]?.trim() || null;
 }
 
-export async function fetchTrustMrr(limit: number): Promise<ImportedTool[]> {
+export async function fetchTrustMrr(
+  limit: number,
+  opts: FetchOptions = {},
+): Promise<ImportedTool[]> {
   /*
-   * 列表只翻够详情阶段要用的条数：单轮只抓 DETAIL_RUN_LIMIT 条，
-   * 却按 limit 翻满页的话，多翻的每页都是白给站方的请求 ——
-   * 限流期里这类浪费最不划算。
+   * want 是「本轮要推进多少条**新**条目」，不是「列表里取前多少条」。
+   * 已导入的由 skipUrls 在列表阶段滤掉，所以后面的详情页配额全花在新条目上。
    */
   const want = Math.min(limit, DETAIL_RUN_LIMIT);
-  const rows = await listStartups(want);
-  if (rows.length === 0) return [];
-  if (limit > want) {
+  const { rows, scanned, skipped, pages } = await listStartups(want, opts.skipUrls);
+
+  if (rows.length === 0) {
+    if (scanned === 0) return [];
     console.log(
-      `[trustmrr] 详情页单轮上限 ${DETAIL_RUN_LIMIT} 条（本次请求 ${limit}），本轮只处理前 ${want} 条`,
+      `[trustmrr] 扫了 ${pages} 页 ${scanned} 条，跳过已导入 ${skipped} 条 —— 本轮没有新条目` +
+        (pages >= MAX_SCAN_PAGES ? `（扫描到 ${MAX_SCAN_PAGES} 页上限，可改天再跑）` : ""),
     );
+    return [];
   }
+  console.log(
+    `[trustmrr] 本轮推进 ${rows.length} 条新条目（扫描 ${scanned}，跳过已导入 ${skipped}）` +
+      `${limit > want ? `｜详情页单轮上限 ${DETAIL_RUN_LIMIT}，本次请求 ${limit}` : ""}`,
+  );
 
   const out: ImportedTool[] = [];
   /** 全局冷却截止时间：只要有一条被限流，整条流水线一起等，不各等各的 */

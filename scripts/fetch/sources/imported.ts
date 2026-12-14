@@ -23,6 +23,18 @@ export interface ImportedTool {
 export const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+/**
+ * 抓取源的可选参数。
+ *
+ * `skipUrls` 是「已经进过候选池的条目的源站地址」（来自 card.sourceUrl）。源模块
+ * 应该用它**在列表阶段就过滤**，而不是照抓不误、等落库再去重：目录源的列表里
+ * 只有 slug，官网必须抓详情页才拿得到，所以详情页是这里最贵的资源 ——
+ * 一条已经导过的站再抓一次，等于白占一份限流配额。
+ */
+export interface FetchOptions {
+  skipUrls?: ReadonlySet<string>;
+}
+
 export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }

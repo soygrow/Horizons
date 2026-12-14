@@ -20,7 +20,7 @@ import { syncCandidates, setJobResult, type BoardItemInput } from "./board-items
 import { fetchTrustMrr } from "../fetch/sources/trustmrr";
 import { fetchIndieMakerList } from "../fetch/sources/indiemakerlist";
 import { fetchAiIdeList } from "../fetch/sources/aiidelist";
-import type { ImportedTool } from "../fetch/sources/imported";
+import type { FetchOptions, ImportedTool } from "../fetch/sources/imported";
 import type { AITool } from "@horizons/shared";
 import { autoDropReason, triageInPlace, VERDICT_LABEL, type TriageCheck } from "../fetch/ai-triage";
 import { needsZh, translateInPlace } from "../fetch/translate";
@@ -91,10 +91,13 @@ async function runPool<T, R>(
   return out;
 }
 
+/** 源模块统一签名：limit 是「本轮最多推进多少条新条目」，opts 让它把已导入的跳过 */
+type SourceFetcher = (limit: number, opts?: FetchOptions) => Promise<ImportedTool[]>;
+
 const SOURCES = {
-  trustmrr: fetchTrustMrr,
-  iml: fetchIndieMakerList,
-  aiidelist: fetchAiIdeList,
+  trustmrr: fetchTrustMrr as SourceFetcher,
+  iml: fetchIndieMakerList as SourceFetcher,
+  aiidelist: fetchAiIdeList as SourceFetcher,
 } as const;
 type SourceKey = keyof typeof SOURCES;
 
@@ -166,6 +169,41 @@ async function loadKnown(client: D1Client): Promise<Set<string>> {
   for (const r of black.results ?? []) known.add(r.item_key);
 
   return known;
+}
+
+/**
+ * 某个目录源已经导过的条目地址。
+ *
+ * 为什么按 sourceUrl 而不是域名：目录源的列表阶段**只有 slug**，官网要抓详情页
+ * 才拿得到，所以「这条导过没有」在列表阶段只能靠源站地址判断 —— 而 card.sourceUrl
+ * 存的正好是它。有了这个集合，源模块就能在列表阶段滤掉老条目，
+ * 把 1 req/s 的详情页配额全留给新的。
+ *
+ * 两端都去掉 `.md` 再比：详情页有两种形态（页面 / .md），只要源模块用的是同一个
+ * 归一形态就一定能命中。
+ */
+async function loadImportedUrls(client: D1Client, source: SourceKey): Promise<Set<string>> {
+  const out = new Set<string>();
+  try {
+    const { results } = await client.query<{ src: string | null }>(
+      `SELECT json_extract(card, '$.sourceUrl') AS src
+         FROM board_items
+        WHERE board = ? AND source = ?`,
+      [BOARD, source],
+    );
+    for (const r of results ?? []) {
+      const url = r.src?.trim();
+      if (url) out.add(url.replace(/\.md$/, ""));
+    }
+  } catch (e) {
+    // 查不到就退化成「全部当成新的」：宁可贵一点，也别把整轮导入卡死
+    console.warn(
+      `[import] 读取 ${source} 已导入地址失败（按未导入处理）：${
+        e instanceof Error ? e.message.slice(0, 160) : String(e)
+      }`,
+    );
+  }
+  return out;
 }
 
 /** 待落库的条目：triage 会在落库前补上 check 与中文简介 */
@@ -695,10 +733,27 @@ async function main(): Promise<void> {
   const collected: { source: SourceKey; tools: ImportedTool[] }[] = [];
   const failures: { source: SourceKey; reason: string }[] = [];
 
+  /*
+   * 采集前先读一次「这个源导过哪些」。不查的话每轮都会从 MRR 头部开始重抓，
+   * 永远是同一批 120 个 slug，后面的条目一条也轮不到。
+   * dry 也查（只读），这样本地就能看到跳过了多少。
+   */
+  const skipClient = d1Configured() ? createD1Client() : null;
+
   for (const source of sources) {
     const started = Date.now();
     try {
-      const tools = await SOURCES[source](wanted);
+      let opts: FetchOptions = {};
+      if (skipClient) {
+        const urls = await loadImportedUrls(skipClient, source);
+        if (urls.size) {
+          opts = { skipUrls: urls };
+          console.log(
+            `[import] ${SOURCE_LABEL[source]}：候选池已有 ${urls.size} 条，列表阶段跳过它们`,
+          );
+        }
+      }
+      const tools = await SOURCES[source](wanted, opts);
       collected.push({ source, tools });
       console.log(
         `[import] ${SOURCE_LABEL[source]}：${tools.length} 条（${Math.round((Date.now() - started) / 1000)}s）`,
