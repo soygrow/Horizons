@@ -277,10 +277,16 @@ function usageText(usage: ChatResponse["usage"]): string {
   return parts.length ? `，用量 ${parts.join(" / ")}` : "";
 }
 
-/** 截断后重试的预算：翻倍，但不越过 LLM_MAX_OUTPUT 与硬上限 */
+/**
+ * 截断后重试的预算：翻倍，但不越过 LLM_MAX_OUTPUT 与硬上限。
+ *
+ * 步长 4000 而不是 1500：思考型模型的正文需求是固定的（那一份 prompt 要写完的字段不变），
+ * 缺多少就是缺多少，小步长只会多撞几轮。实测 6000 → 12000 一次就够，
+ * 而 6000 → 7500 → 9000 会让每次重试都白烧 50s 和整份 prompt 输入。
+ */
 function growLimit(limit: number, cap: number): number {
   const ceil = Math.min(cap > 0 ? cap : HARD_MAX_OUTPUT, HARD_MAX_OUTPUT);
-  return Math.min(Math.max(limit * 2, limit + 1500), ceil);
+  return Math.min(Math.max(limit * 2, limit + 4000), ceil);
 }
 
 /**

@@ -652,11 +652,23 @@ async function main(): Promise<void> {
    * 用 Promise.all 而不是 allSettled：任何一段失败仍然整条失败，与串行时一致 ——
    * 半套文案写进库里比报错更难查（页面上新旧两套判断会互相打脸）。
    */
+  /*
+   * 预算是「思考 + 正文」共享的，不是纯正文额度。
+   *
+   * 实测（deepseek-v4.1-flash）：insight 给 6000 时思考吃掉 3930、正文只剩 2071，
+   * 写到 4064 字就被掐断；opp 给 7000 时思考吃掉 4514、正文 2487，写到 5290 字被掐断。
+   * 两路都是「思考占 64%，正文差一半」——原预算只够发一半的成稿。
+   *
+   * insight 的纯正文需求约 2500 token、opp 约 4000 token（字段多：performanceInsight
+   * 七个 40~80 字字段 + ideaSparks 六条 + 三份 blueprint），加上思考按 1.5 倍预留，
+   * 一次到位给 10000 / 12000。max_tokens 只是上限、按实际用量计费，给足了不会多花钱，
+   * 但能省掉一次 50s 的失败重跑和重跑时的整份 prompt 输入。
+   */
   const prompt = buildInput(tool, inputData);
   const [basic, insight, opp] = await Promise.all([
-    !analysisOnly && !noLlm ? chatJSON<BasicOut>(SYSTEM_BASIC, prompt) : Promise.resolve(null),
-    !oppOnly && !noLlm ? chatJSON<InsightOut>(SYSTEM_INSIGHT, prompt, 6000) : Promise.resolve(null),
-    !insightOnly && !noLlm ? chatJSON<OppOut>(SYSTEM_OPPORTUNITY, prompt, 7000) : Promise.resolve(null),
+    !analysisOnly && !noLlm ? chatJSON<BasicOut>(SYSTEM_BASIC, prompt, 8000) : Promise.resolve(null),
+    !oppOnly && !noLlm ? chatJSON<InsightOut>(SYSTEM_INSIGHT, prompt, 10000) : Promise.resolve(null),
+    !insightOnly && !noLlm ? chatJSON<OppOut>(SYSTEM_OPPORTUNITY, prompt, 12000) : Promise.resolve(null),
   ]);
 
   if (basic) {
