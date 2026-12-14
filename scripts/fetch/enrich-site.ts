@@ -25,6 +25,7 @@ import {
 } from "./sources/site-audit";
 import { detectPricing } from "./sources/pricing";
 import { extractContact } from "./sources/contact";
+import { DESC_RULES, descProblem } from "./desc-rules";
 import { chatJSON, hasLLM } from "./sources/llm";
 import { ZH_RE } from "./translate";
 import { collectSite } from "../field-collect/collect";
@@ -154,7 +155,7 @@ function buildInput(tool: AITool, extra: Record<string, unknown>): string {
 /* ------------------------------- LLM prompts ------------------------------- */
 
 const SYSTEM_BASIC = `你是 AI 工具目录的资深编辑，面向"想创业的个人开发者"写作。根据工具信息输出 JSON：
-- descriptionZh: ≤40 字中文一句话描述（做什么、给谁用）；
+- descriptionZh: 中文介绍，按下面的写作要求写（材料是全站抓取结果，信息充足，不要写成「面向 X 的 Y 工具」）；
 - segmentLabel: 6~12 字细分赛道，如「AI 视频生成」；
 - categories: 从 ${CATEGORIES.join("/")} 选 1~3 个（按贴合度排序）；
 - featureTags: 3 个卖点标签（如「品牌驱动」「All In One」「多语言」），每个 ≤8 字；
@@ -162,6 +163,7 @@ const SYSTEM_BASIC = `你是 AI 工具目录的资深编辑，面向"想创业�
   不得与 segmentLabel 相同或近义重复，彼此不得近义重复，不要用斜杠/竖线把多个词拼成一个；
 - tagGroups: 数组，元素 {label, values: string[]}，label 从「变现方式」「SEO 打法」「成熟度信号」「使用模型」「模型家族」「流量结构」「目标市场」中取，最多 6 组、每组 3~8 个值、每个值 ≤10 字；
   只写定性判断，禁止写具体数字、百分比、金额、访问量或排名（这些由采集数据统一在流量板块呈现，写在这里会与精确值冲突）。
+${DESC_RULES}
 只输出 JSON。`;
 
 const SYSTEM_INSIGHT = `你是面向个人开发者创业者的 AI 产品分析师。基于给定的真实采集数据（流量/关键词/技术栈/收入信号/页面结构），输出客观、可执行的解读。输出 JSON：
@@ -646,18 +648,30 @@ async function main(): Promise<void> {
 
   if (basic) {
     /*
-     * 目录导入的条目在导入阶段就翻过一次中文简介，那句是按「原文没提的功能不写」
-     * 做的，比这里让模型一句话重写更贴近产品本体 —— 已有中文就保留。
-     * --force 是「显式刷新」，照常覆盖；PH 线的条目本来就是拿英文 tagline 重写，
-     * 也不在这个分支里。
+     * 已有中文简介时不无条件保留，而是先问一句「它合不合现在的规则」。
+     *
+     * 以前是「目录导入的一律保留」，理由是导入时那句按「原文没提的不写」翻译，更贴产品；
+     * 但那套口径是「≤40 字、面向 X 的 Y 工具」，而 60-85 字规则上线后，保留下来的全是
+     * 老句式 —— 规则改了，存量却因为这条分支永远跟着工具走，不会再被重写。
+     * 现在只有 descProblem 通过（说明已经是新规则写的）才保留，否则用模型这次的结果覆盖。
      */
-    const fromDirectory = (tool as AITool & { sourceType?: string }).sourceType === "directory";
-    const keepExisting = fromDirectory && ZH_RE.test(tool.description ?? "") && !force;
-    if (basic.descriptionZh && !keepExisting) {
-      tool.description = basic.descriptionZh;
+    const existingZh = ZH_RE.test(tool.description ?? "") ? (tool.description ?? "") : "";
+    const existingProblem = existingZh ? descProblem(tool, existingZh) : "没有中文简介";
+    const keepExisting = existingZh !== "" && !force && existingProblem === null;
+
+    const nextZh = basic.descriptionZh?.trim() ?? "";
+    const nextProblem = nextZh ? descProblem(tool, nextZh) : "模型没给简介";
+    if (!keepExisting && nextZh && nextProblem === null) {
+      tool.description = nextZh;
       tool.descriptionSource = "ai";
+      // 打出来才能判断这条到底是「没触发重写」还是「重写了但模型又写回老句式」：
+      // 后台点「更新」时带 --force，日志里没有这行就是链路没走到
+      console.log(`[enrich-site] 简介已更新（${[...nextZh].length} 字）：${nextZh}`);
     } else if (keepExisting) {
-      console.log("[enrich-site] 已有中文简介（目录导入），保留不覆盖；要重写请带 --force");
+      console.log("[enrich-site] 已有中文简介且符合规则，保留不覆盖；要重写请带 --force");
+    } else {
+      // 不合格就留原值：写一条半成品进库，校验就白做了
+      console.warn(`[enrich-site] 模型给的简介不合格（${nextProblem}），保留原简介`);
     }
     if (basic.segmentLabel) tool.segmentLabel = basic.segmentLabel;
     if (basic.categories?.length) {

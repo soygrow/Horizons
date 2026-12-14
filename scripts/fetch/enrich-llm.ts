@@ -3,6 +3,7 @@ import path from "node:path";
 import type { AITool, AIToolCategory } from "@horizons/shared";
 import "./config"; // 副作用导入：触发 .env.local 加载
 import { chatJSON, hasLLM } from "./sources/llm";
+import { DESC_RULES, descProblem, nameCore } from "./desc-rules";
 import { SYSTEM_DESC, ZH_RE } from "./translate";
 
 /**
@@ -31,27 +32,6 @@ const CATEGORIES: AIToolCategory[] = [
   "Other",
 ];
 
-/**
- * 描述写作规则：生成与重写共用一份，避免两处 prompt 漂移。
- *
- * 老规则是「不超过 40 字，说清做什么、给谁用」。40 字塞不下三件事，
- * 模型只能退化成「面向 X 的 Y 工具」，523 条里 284 条落在同一个模板里，
- * 只有 37 条带主语。详情页 ToolHero 是整段展示（max-w-2xl text-lg），
- * 两行完全放得下，所以放宽到 60-85 字，并强制写出具体能力。
- *
- * 信息只从输入材料来：这些工具大多已有 aiInsight.intro（中位 105 字），
- * 这里的任务是压缩，不是扩写，所以明确禁止推测。
- */
-const DESC_RULES = `写作要求：
-1. 以工具名开头。主句式「{工具名} 是一个{品类定位}，{具体能力}。」，必要时接第三短句「面向{谁}，{场景}」。
-   允许两个变体：①「{工具名} 把{输入}变成{输出}，…」②「{工具名} 是面向{谁}的{品类}，可…」。
-2. 长度 60-85 个字符（中文按字计），少于 55 或多于 95 都算不合格。
-3. 至少写出一处具体对象：支持的平台、数据源、文件格式、模型或输出形式。
-   只使用输入材料里出现过的信息，不推测材料里没提的功能。
-4. 不写价格与定价措辞（免费、免费起步、不加价、订阅档位），不写用户量、排名；
-   不写「强大 / 领先 / 一站式 / 颠覆 / 最强 / 顶级 / 业界首个」这类空泛修饰。
-5. 产品名、品牌名、平台名，以及 API / SDK / LLM 等术语保留原文。
-6. 不用「该工具」「这是一款」开头；不出现英文句号；结尾不用「等所有平台」这类无法证伪的说法。`;
 
 const SYSTEM = `你是 AI 工具目录网站的资深编辑。根据用户提供的工具信息，输出 JSON 对象，字段：
 - "descriptionZh": 中文介绍；
@@ -127,59 +107,6 @@ interface DescBatchOut {
   items?: Array<{ id?: number; zh?: string }>;
 }
 
-/** 描述里不该出现的空泛修饰，出现即判不合格 */
-const BANNED_RE = /强大|领先|一站式|颠覆|最强|顶级|业界首|全球首|全能|必用/;
-
-/**
- * 价格写进描述会随调价过期，详情页 Business 区块已有独立展示。
- * 除了货币符号，也要拦「免费起步」「不加价」这类措辞——模型很爱用它们充当卖点。
- * 不拦「免注册」「免费额度以外的功能描述」，那些是使用门槛不是定价。
- */
-const PRICE_RE = /[$€¥￥]|免费起步|免费版|免费使用|永久免费|不加价|零成本|订阅价|\d+\s*(元|美元|欧元)\s*(?:\/|每)\s*(?:月|年)/;
-
-/**
- * 描述硬校验。返回 null 表示通过，否则返回具体原因（写进对照文件，供人一眼看出该条为什么没换）。
- *
- * 上限取 90 而不是 85：模型对中文长度估计偏保守，卡死在 85 会大面积返工；
- * 下限 55 才是真正要守的，短句就是老问题的根源（中位 33 字）。
- */
-/**
- * 从脏名字里取品牌主体。
- *
- * 数据源里的 name 常带副标题和杂讯，直接拿全名比对开头会误判——
- * 「ツSupercut v1.0」「MindShow官网」「agentcard.com」「Artflow AI, 2021 to 2026」
- * 这几条描述本身写得没问题，只是名字不是干净品牌名。
- */
-function nameCore(name: string): string {
-  const raw = name.trim();
-  const core = raw
-    // 前导装饰符号（ツ、•、★）：只留 ASCII 可见字符与汉字，纯日文名会被清空，下面回退
-    .replace(/^[^\x20-\x7E\u4e00-\u9fa5]+/, "")
-    .split(/[:：|｜(（]/)[0]! // 冒号 / 括号后的副标题
-    .replace(/\s*,\s*\d{4}.*$/i, "") // ", 2021 to 2026"
-    .replace(/(官网|官方网站|官网入口)$/u, "")
-    .replace(/\.(com|cn|ai|io|app|net|co|dev|so|xyz)$/i, "")
-    .replace(/\s+v?[\d.]+$/i, "") // " v1.0"
-    .trim();
-  return core || raw;
-}
-
-function descProblem(name: string, zh: string): string | null {
-  const s = zh.trim();
-  const len = [...s].length;
-  if (!ZH_RE.test(s)) return "不含中文";
-  if (len < 55) return `太短（${len} 字）`;
-  if (len > 90) return `太长（${len} 字）`;
-  if (/^(该工具|这是一款|一款)/.test(s)) return "开头冗余";
-  if (BANNED_RE.test(s)) return "含空泛修饰";
-  if (PRICE_RE.test(s)) return "含价格";
-  // 名字过长或本身就是脏数据（如「X is now part of Y」）时不强制以名字开头
-  const key = nameCore(name).toLowerCase();
-  if (key.length > 0 && key.length <= 24 && !s.toLowerCase().startsWith(key)) {
-    return "未以工具名开头";
-  }
-  return null;
-}
 
 /** 单条重写时的提示词：批处理里不合格的那几条，带上次的失败原因再来一次 */
 const SYSTEM_DESC_ONE = `你是 AI 工具目录网站的资深编辑。根据用户给出的工具信息写一条中文介绍。

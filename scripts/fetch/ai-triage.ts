@@ -19,8 +19,8 @@
 import { aiRelevanceOf } from "./ai-relevance";
 import type { SiteProbe } from "./site-probe";
 import { exitLabel } from "./proxy";
+import { DESC_RULES_BRIEF, descProblem } from "./desc-rules";
 import { chatJSON, endpointHost, errDetail, hasLLM, llmLabel, probeLLM } from "./sources/llm";
-import { ZH_RE } from "./translate";
 
 /** collect = 推荐收录；review = 沾边，交人工；skip = 与 AI 工具无关，建议拒绝 */
 export type TriageVerdict = "collect" | "review" | "skip";
@@ -91,7 +91,8 @@ const SYSTEM = `你是 AI 工具目录的审核编辑，读者是想找方向的
   · review = 看不准。tagline 太笼统、home 没抓到、证据互相矛盾，都属于这一档；
   · skip = 你确定它不是 AI 工具。此时 reason 必须点出具体品类证据（例如「官网只卖域名与主机」「首页是招聘信息」），不能写「看起来不像」；
 - skip 会被系统直接剔除，不再进入人工复核队列，判错一次这条就再也回不来；拿不准时一律选 review；
-- zh：≤60 字中文，以工具名开头说清它是什么、能做什么。tagline 是英文时必须翻成中文；原文和官网都没提的功能、价格、用户量、排名一律不写；产品名保持原文；
+- zh：中文简介，按下面的写作要求写（输入只有 tagline 和部分官网证据，材料有限，长度以材料为准）；tagline 是英文时必须翻成中文；
+${DESC_RULES_BRIEF}
 - reason：≤25 字中文，说明依据并尽量引用证据（例如「官网首页写着用 GPT 生成落地页」），不要复述简介。
 条数与输入一致，每条都要有结论，不要多余文本。`;
 
@@ -319,13 +320,21 @@ export async function triageInPlace(
           row.verdict === "collect" || row.verdict === "review" || row.verdict === "skip"
             ? row.verdict
             : "review";
-        const zh = (row.zh ?? "").trim();
-
-        // 模型原样返回英文（或空串）不算翻译成功：简介留原文，判定照用
-        if (zh && ZH_RE.test(zh)) {
-          target.description = clip(zh, MAX_ZH);
+        const zhText = clip((row.zh ?? "").trim(), MAX_ZH);
+        /*
+         * 简介不是「有中文就算」：这里是候选池简介的入口之一，写进来什么，
+         * 后台表格就显示什么。规则与生成端共用同一份校验（desc-rules），
+         * 不合格宁可留英文原文 —— 英文原文至少是真实信息，凑数的短句不是。
+         *
+         * min 传 0：这一档手里只有 tagline 和半份官网证据，逼它写满 55 字只能靠编。
+         */
+        const zhProblem = zhText ? descProblem(target, zhText, { min: 0, max: 95 }) : "没有输出";
+        if (zhProblem === null) {
+          target.description = zhText;
           target.descriptionSource = "ai";
           stats.translated++;
+        } else if (zhText) {
+          zhRejected++;
         }
 
         target.check = {
@@ -347,6 +356,9 @@ export async function triageInPlace(
       return { ok: false, error: errDetail(e).slice(0, 160) };
     }
   };
+
+  /** 简介被判不合格（太短/含价格/没以工具名开头）而保留原文的条数 */
+  let zhRejected = 0;
 
   const failedChunks: TriageItem[][] = [];
   for (let i = 0; i < batches.length; i++) {
@@ -397,6 +409,13 @@ export async function triageInPlace(
    * 补判会把一批 by=rule 改成 by=llm，累加的计数这时就多算了。
    * 走到这里说明端点可用，所以 by=rule 的只剩「模型没返」和「重试没救回来」两种。
    */
+  if (zhRejected > 0) {
+    log(
+      `::warning::[triage] ${zhRejected} 条的简介不合格（太短 / 含价格 / 未以工具名开头），已保留英文原文；` +
+        `目录导入会在判定后自动补翻一次，仍失败的可用 scripts/admin/rewrite-descriptions.ts 补写`,
+    );
+  }
+
   stats.judged = items.filter((t) => t.check?.by === "llm").length;
   stats.failed = items.filter((t) => t.check?.by === "rule").length;
   return tally(stats, items);
