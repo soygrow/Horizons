@@ -112,15 +112,35 @@ function sleep(ms: number): Promise<void> {
  * TLS 握手失败）全在 e.cause 里。不打出来的话，CI 日志里看到的就是一行
  * `[policy] 价值判定失败：fetch failed`，完全分不清是 DNS、被墙还是证书问题。
  */
-function errDetail(e: unknown): string {
+/** undici 塞在 cause 上的底层错误字段（Node 的 net 错误结构） */
+interface NetCause {
+  code?: string;
+  message?: string;
+  syscall?: string;
+  address?: string;
+  port?: number;
+  hostname?: string;
+}
+
+export function errDetail(e: unknown): string {
   if (!(e instanceof Error)) return String(e);
-  const cause = (e as { cause?: { code?: string; message?: string } }).cause;
-  const inner = [cause?.code, cause?.message].filter(Boolean).join(" / ");
+  /*
+   * 除了 code，还要带上 address / port / syscall。
+   * 2026-12-14 那次 ETIMEDOUT 只留下了「ETIMEDOUT」这一个词，没有地址，
+   * 于是分不清是「SYN 被丢」（connect 超时，出口不通）还是「连接已死」
+   * （read 超时，中间设备掐了空闲连接）——两者的修法完全不同。
+   * undici 把这几项都塞在 cause 上，白拿的信息不该丢。
+   */
+  const cause = (e as { cause?: NetCause }).cause;
+  const addr = cause?.address ? `${cause.address}${cause.port ? `:${cause.port}` : ""}` : "";
+  const inner = [cause?.code, addr || cause?.hostname, cause?.syscall, cause?.message]
+    .filter(Boolean)
+    .join(" / ");
   return inner ? `${e.message}（${inner}）` : e.message;
 }
 
 /** 只用于日志：别把 key 打出来 */
-function endpointHost(): string {
+export function endpointHost(): string {
   try {
     return new URL(llmEndpoint()).host;
   } catch {

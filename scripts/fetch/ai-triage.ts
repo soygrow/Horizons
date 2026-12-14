@@ -18,7 +18,8 @@
  */
 import { aiRelevanceOf } from "./ai-relevance";
 import type { SiteProbe } from "./site-probe";
-import { chatJSON, hasLLM } from "./sources/llm";
+import { exitLabel } from "./proxy";
+import { chatJSON, endpointHost, errDetail, hasLLM, llmLabel, probeLLM } from "./sources/llm";
 import { ZH_RE } from "./translate";
 
 /** collect = 推荐收录；review = 沾边，交人工；skip = 与 AI 工具无关，建议拒绝 */
@@ -57,9 +58,9 @@ export interface TriageItem {
 export interface TriageStats {
   /** 模型给了结论的条数 */
   judged: number;
-  /** 请求失败、退回关键词规则的条数 */
+  /** 最终仍停在关键词规则上的条数（请求失败、补判也没拿回来） */
   failed: number;
-  /** 完全没走模型（未配置 key）的条数 */
+  /** 整轮没走模型（未配置 key，或端点预检两次都不通）的条数 */
   fallback: number;
   /** 简介真的被翻成中文的条数 */
   translated: number;
@@ -257,10 +258,46 @@ export async function triageInPlace(
     return tally(stats, items);
   }
 
-  log(`[triage] ${items.length} 条待判定（${Math.ceil(items.length / BATCH)} 批）`);
+  /*
+   * 端点预检。整个判定阶段只有一个端点、一把 key，所以「通不通」是全有或全无的。
+   *
+   * 不预检的代价：端点不通时每批都要把 chatJSON 的重试跑满（约 30 秒），300 条 38 批
+   * 就是二十分钟，最后仍全部退回关键词规则。2026-12-14 那次 import 任务卡了十几分钟，
+   * 就是从这个口子漏出去的。预检一次只花 12 秒上限、$0 量级（max_tokens=1）。
+   *
+   * 失败给两次机会：境外 runner 到国内网关的抖动常常几秒就过，一次预检失败就整轮降级
+   * 会把「抖一下」误判成「挂了」。两次都不通才认。
+   */
+  log(`[triage] 端点 ${llmLabel()}（${endpointHost()}）· 出口 ${exitLabel()}`);
+  let probe = await probeLLM();
+  if (!probe.ok) {
+    log(`::warning::[triage] 端点预检失败（${probe.ms}ms）：${probe.detail}，3 秒后再试一次`);
+    await sleep(3000);
+    probe = await probeLLM();
+  }
+  if (!probe.ok) {
+    for (const t of items) t.check = ruleCheck(t, now);
+    stats.fallback = items.length;
+    log(
+      `::warning::[triage] LLM 端点不可用（${probe.ms}ms：${probe.detail}），${items.length} 条退回关键词规则；` +
+        `端点修好后点「重跑判定」会重新判，不必重新导入`,
+    );
+    return tally(stats, items);
+  }
+  log(`[triage] 端点连通 ${probe.ms}ms`);
 
-  for (let i = 0; i < items.length; i += BATCH) {
-    const chunk = items.slice(i, i + BATCH);
+  // 先切批再遍历：补判要按「批」重来，边切边跑就没得补了
+  const batches: TriageItem[][] = [];
+  for (let i = 0; i < items.length; i += BATCH) batches.push(items.slice(i, i + BATCH));
+  log(`[triage] ${items.length} 条待判定（${batches.length} 批）`);
+
+  /**
+   * 判一批：成功返回 ok。
+   *
+   * 失败时只写规则兜底，把原因原样交给调用方 —— 由它决定要不要补判。
+   * 这一层不吞掉「失败了」这个事实，是补判能存在的前提。
+   */
+  const judgeChunk = async (chunk: TriageItem[]): Promise<{ ok: boolean; error?: string }> => {
     const payload = JSON.stringify(
       chunk.map((t, idx) => ({
         id: idx,
@@ -298,28 +335,69 @@ export async function triageInPlace(
           by: "llm",
           at: now,
         };
-        stats.judged++;
       }
 
       // 模型少返几条时，缺的那几条用规则补上，不让它们留在「无判定」状态
       for (const t of chunk) if (!t.check) t.check = ruleCheck(t, now);
+      return { ok: true };
     } catch (e) {
-      stats.failed += chunk.length;
+      // 补判时会覆盖掉上一次的失败痕迹，所以这里只管写兜底，成功与否由返回值说话
       for (const t of chunk) t.check = ruleCheck(t, now);
-      log(
-        `::warning::[triage] 批次 ${Math.floor(i / BATCH) + 1} 失败（${
-          chunk.length
-        } 条退回规则）：${e instanceof Error ? e.message.slice(0, 120) : String(e)}`,
-      );
+      // errDetail 带上 address / port / syscall：只有一句 fetch failed 分不清是 DNS 还是被墙
+      return { ok: false, error: errDetail(e).slice(0, 160) };
+    }
+  };
+
+  const failedChunks: TriageItem[][] = [];
+  for (let i = 0; i < batches.length; i++) {
+    const chunk = batches[i];
+    const res = await judgeChunk(chunk);
+    if (!res.ok) {
+      failedChunks.push(chunk);
+      log(`::warning::[triage] 批次 ${i + 1} 失败（${chunk.length} 条先按关键词规则）：${res.error}`);
     }
 
-    const done = Math.min(i + BATCH, items.length);
+    const done = Math.min((i + 1) * BATCH, items.length);
     if (done % 40 < BATCH) {
       const s = tally({ ...stats }, items.slice(0, done));
       log(`[triage] ${done}/${items.length}：收录 ${s.collect} / 待确认 ${s.review} / 跳过 ${s.skip}`);
     }
-    if (i + BATCH < items.length) await sleep(200);
+    if (i + 1 < batches.length) await sleep(200);
   }
 
+  /*
+   * 收尾补判：上面失败的批次多半是几十秒的抖动，端点恢复后重判就补回来了。
+   * 补判前再探一次端点 —— 不通就别再逐批撞墙，直接认这一轮的规则兜底。
+   * 补判仍失败的保持 by=rule，后台能看出是「没判到」，而不是「判成非 AI」。
+   */
+  if (failedChunks.length > 0) {
+    const n = failedChunks.reduce((sum, c) => sum + c.length, 0);
+    log(`::warning::[triage] ${failedChunks.length} 批失败（${n} 条暂按关键词规则），准备补判一次`);
+    await sleep(3000);
+    const again = await probeLLM();
+    if (!again.ok) {
+      log(`::warning::[triage] 端点仍不通（${again.detail}），放弃补判：${n} 条留作规则兜底`);
+    } else {
+      let recovered = 0;
+      for (const chunk of failedChunks) {
+        const res = await judgeChunk(chunk);
+        if (res.ok) recovered += chunk.length;
+        await sleep(200);
+      }
+      if (recovered > 0) {
+        log(`[triage] 补判成功 ${recovered}/${n} 条，其余留作规则兜底`);
+      } else {
+        log(`::warning::[triage] 补判仍未拿回结果，${n} 条留作规则兜底`);
+      }
+    }
+  }
+
+  /*
+   * 统计口径按最终结果重算，不再逐次累加：
+   * 补判会把一批 by=rule 改成 by=llm，累加的计数这时就多算了。
+   * 走到这里说明端点可用，所以 by=rule 的只剩「模型没返」和「重试没救回来」两种。
+   */
+  stats.judged = items.filter((t) => t.check?.by === "llm").length;
+  stats.failed = items.filter((t) => t.check?.by === "rule").length;
   return tally(stats, items);
 }
