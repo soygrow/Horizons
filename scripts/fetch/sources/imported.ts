@@ -28,15 +28,44 @@ export function sleep(ms: number): Promise<void> {
 }
 
 /**
+ * 429（限流）专用错误。
+ *
+ * 为什么单列一个类型：4xx 一律「放弃这一条」是合理的默认，但限流不是条目问题，
+ * 是「此刻的出口 IP 不行」。调用方需要知道冷却多久、并且能据此停下整条流水线 ——
+ * 继续按原速往下打，只会让剩下的几百条请求全部落在同一个限流窗口里，
+ * 既拿不到数据，还可能把惩罚期拖长。
+ */
+export class RateLimitError extends Error {
+  constructor(
+    readonly url: string,
+    readonly status: number,
+    /** 建议冷却时长：优先取 Retry-After，拿不到就按 CDN 常见窗口给 30 秒 */
+    readonly waitMs: number,
+  ) {
+    super(`HTTP ${status}（限流）${url}`);
+    this.name = "RateLimitError";
+  }
+}
+
+/**
  * 带超时与重试的 GET。
  *
  * 这些目录站都很慢（IndieMakerList 的 /products/ 实测 30–47 秒），
  * 默认 30 秒必然超时；重试只对网络错误与 5xx 生效，4xx 直接放弃 ——
  * 被墙/被限流时重试三次只会把整个 Action 拖到超时。
+ *
+ * `throwOn429` 是给「批量抓同一站几百个详情页」的场景准备的：那些调用方
+ * 需要区分「这条没内容」与「整个站开始拒绝我」，前者跳过，后者必须停下。
+ * 不传时行为不变（429 也走 4xx 分支，放弃这一条）。
  */
 export async function getText(
   url: string,
-  opts: { timeoutMs?: number; retries?: number; headers?: Record<string, string> } = {},
+  opts: {
+    timeoutMs?: number;
+    retries?: number;
+    headers?: Record<string, string>;
+    throwOn429?: boolean;
+  } = {},
 ): Promise<string | null> {
   const timeoutMs = opts.timeoutMs ?? 180_000;
   const retries = opts.retries ?? 2;
@@ -54,6 +83,12 @@ export async function getText(
         },
       });
       if (!res.ok) {
+        // 429 在 4xx 里单独摘出来：它带得出冷却时间，且调用方可能想整体暂停
+        if (res.status === 429 && opts.throwOn429) {
+          const retryAfter = Number(res.headers.get("retry-after"));
+          const waitMs = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 30_000;
+          throw new RateLimitError(url, 429, waitMs);
+        }
         if (res.status < 500) {
           console.warn(`[import] ${url} → HTTP ${res.status}，放弃`);
           return null;
@@ -62,6 +97,8 @@ export async function getText(
       }
       return await res.text();
     } catch (e) {
+      // 限流不能进重试循环：原样抛给调用方去冷却，这里退避没有任何意义
+      if (e instanceof RateLimitError) throw e;
       const msg = e instanceof Error ? e.message : String(e);
       if (attempt === retries) {
         console.warn(`[import] ${url} 抓取失败（${msg}）`);
