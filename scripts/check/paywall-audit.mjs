@@ -309,8 +309,14 @@ function main() {
   } else {
     const html = read(oppLock);
     if (html.includes("/data/")) fail("pub/opportunity 引用了 /data/ 资源");
-    // 正文泄漏最直接的特征：指向机会详情页的链接，锁页里一个都不该有
-    if (/\/opportunity\/[a-z0-9]/i.test(html)) {
+    /*
+     * 正文泄漏最直接的特征：指向机会详情页的**链接**，锁页里一个都不该有。
+     *
+     * 只认 href，不认裸路径 —— 原则区块会把 policyDoc 渲染成
+     * 「完整原则见仓库 docs/opportunity/README.md」，那是文档路径不是条目，
+     * 裸路径正则会把它当成详情链接，构建直接红。
+     */
+    if (/href=["']\/opportunity\/[a-z0-9]/i.test(html)) {
       fail("pub/opportunity 出现了机会详情链接：本期条目漏到锁页了");
     }
     // 归档页同样被锁，做成按钮就是一个「点了没反应」的死链
