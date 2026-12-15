@@ -26,6 +26,7 @@ import {
 import { detectPricing } from "./sources/pricing";
 import { extractContact } from "./sources/contact";
 import { DESC_RULES, descProblem } from "./desc-rules";
+import { aiInsightProblem, isPlaceholderDesc, trafficDecryptProblem } from "./card-rules";
 import { chatJSON, hasLLM } from "./sources/llm";
 import { ZH_RE } from "./translate";
 import { collectSite } from "../field-collect/collect";
@@ -176,6 +177,7 @@ const SYSTEM_INSIGHT = `你是面向个人开发者创业者的 AI 产品分析�
     📊 1. 流量趋势与结构（它是怎么活下来的？）／🌍 2. 地域分布（它在赚谁的钱？）／🔍 3. 搜索与排名（它的命门在哪？）。
   每段 highlights 给 2 个高光标签（如「点状爆发」「流量寄生」），insight 是数据洞察、takeaway 是创业启发，均须引用给定真实数据（趋势数值、channelShares 渠道占比、geo 国家份额、keywordCount 关键词量、seo.samples 实况排名、aiTraffic AI 引荐占比）。
   第 3 段必须基于 seo：samples 是实际抽样的关键词排名（position 为 null 表示未进前 20），top10/top20 是命中数，样本量少时用「采样」措辞，不要说成全站排名。rankDistribution 字段已下线，不要引用。
+  **硬性约束**：若输入的 channelShares / geoDistribution / seo.samples / aiTraffic 中某项为空或缺失，只能写「该项数据未采集到，暂无法判断」，**禁止由「数据为空」推断任何关于流量来源、地域打法、搜索依赖的结论**。曾出现过「channelShares、aiTraffic、seo 三块全部为空，说明这个站的流量不是被搜索找到的」—— 那是把「我们没采到」当成「站点没有」，属于最严重的错误。
 - observations: {practices[3~4],concerns[2~3],competitors[4~6 个域名]}
 - moduleInsights: {keywords:{analysis,soWhat},competition:{analysis,soWhat}}
   只写「关键词需求」与「竞争格局」两个模块（分别对应 03 流量板块的两块卡片）；analysis 是客观解读（引用具体数字），soWhat 是一句「这对创业者意味着什么」的结论（30 字内）。
@@ -279,6 +281,13 @@ async function main(): Promise<void> {
   const insightOnly = process.argv.includes("--insight-only");
   /** 只补创业洞察（performanceInsight / opportunity 等），跳过基础标签与解读 */
   const oppOnly = process.argv.includes("--opp-only");
+  /**
+   * 只补基础档（中文简介 / 分类 / 标签），跳过两段分析与所有采集。
+   *
+   * 存在的理由：简介是文案里最容易「存量坏了要批量重写」的一块（占位「XX 官网」、
+   * 老句式、被截断），而重跑整条管线会连带重采（付费）和重写解读（贵且没必要）。
+   */
+  const basicOnly = process.argv.includes("--basic-only");
   /** 只采集、不重跑文案（三段 LLM 全跳过），用于「刷新截图/流量但文案已定稿」 */
   const noLlm = process.argv.includes("--no-llm");
   /**
@@ -287,8 +296,9 @@ async function main(): Promise<void> {
    * 所以后台点更新时一律带 --force。
    */
   const force = process.argv.includes("--force");
+  // 这四个开关的共同点：不采集、只重写文案。basicOnly 也算 —— 简介重写不需要再买一次数据
   const analysisOnly =
-    process.argv.includes("--analysis-only") || insightOnly || oppOnly;
+    process.argv.includes("--analysis-only") || insightOnly || oppOnly || basicOnly;
   console.log(`[enrich-site] 目标：${domain}${dry ? "（dry-run）" : ""}`);
 
   const tools = await loadTools();
@@ -384,6 +394,15 @@ async function main(): Promise<void> {
         jobId: `enrich-${domain}-${Date.now()}`,
         persist: false,
         force,
+        /*
+         * 闸门只该决定「候选站值不值得花钱准入」，不该决定「已收录的条目能不能采」。
+         *
+         * 富化只跑在已经存在的条目上（人工收录 / 上一轮已富化），这本身就是人工
+         * 确认过的动作；再让 AI 闸门拦一次，结果是 whimsical.com（757k 访问、
+         * 手工收录）这类站永远拿不到渠道结构、地域、关键词 —— 而且没有任何
+         * 人工放行入口。闸门结论照样写回 card.aiGate，后台仍能看到「非 AI 站」。
+         */
+        allowNonAi: true,
       });
       /*
        * 先把本轮拿到的月度序列落进 traffic_history，再读 6 格窗口。
@@ -400,10 +419,10 @@ async function main(): Promise<void> {
        */
       if (payload.aiGate) (tool as AITool & { aiGate?: unknown }).aiGate = payload.aiGate;
 
-      // 闸门拦下时流量字段本来就是空的，这里说清原因，免得被当成「采集失败」排查
+      // 闸门结论仍要留痕：它不是「采集失败」，但能解释为什么这类站的流量数据要人工确认
       if (payload.aiGate?.verdict === "not_ai") {
         console.warn(
-          `[enrich-site] ${domain} 被判为非 AI 相关，本轮未买流量：${payload.aiGate.summary}`,
+          `[enrich-site] ${domain} 被判为非 AI 相关；条目已收录，仍按人工意图采集流量：${payload.aiGate.summary}`,
         );
       }
 
@@ -665,10 +684,47 @@ async function main(): Promise<void> {
    * 但能省掉一次 50s 的失败重跑和重跑时的整份 prompt 输入。
    */
   const prompt = buildInput(tool, inputData);
+
+  /**
+   * 解读这一路必须「验完再收」。
+   *
+   * 线上出过两种残次品，而且都安安静静上了页面：
+   *   · `{overview:"", sections:[]}` → 流量总览整块空白（quickcreator.io）
+   *   · `{overview:"…", sections:[]}` → 三段分析全丢（zush.ai / mokker.ai / zanfia.com）
+   * 模型返回的是合法 JSON，所以原来的链路（判 `if (insight.trafficDecrypt)`）照单全收。
+   * 现在只要结构不完整就带着失败原因重问一次；仍不合格就返回 null —— 宁可不写，
+   * 也不能拿旧内容换一个空骨架（旧内容至少是完整的）。
+   */
+  const insightTask = async (): Promise<InsightOut | null> => {
+    if (oppOnly || basicOnly || noLlm) return null;
+    const first = await chatJSON<InsightOut>(SYSTEM_INSIGHT, prompt, 10000);
+    const problem = trafficDecryptProblem(first?.trafficDecrypt) ?? aiInsightProblem(first?.aiInsight);
+    if (!problem) return first;
+    console.warn(`[enrich-site] 解读输出不完整（${problem}），带反馈重试一次`);
+    const again = await chatJSON<InsightOut>(
+      SYSTEM_INSIGHT,
+      `${prompt}\n\n【上一次输出不合格：${problem}】` +
+        `trafficDecrypt 必须是「非空 overview（≥40 字）+ 恰好 3 段 sections（每段 title/insight/takeaway 均非空）」；` +
+        `aiInsight 的 question 与 intro 必须非空。数据缺失时按硬性约束写「该项数据未采集到」，不要留空字段，也不要省略 sections。`,
+      12000,
+    );
+    const againProblem = trafficDecryptProblem(again?.trafficDecrypt) ?? aiInsightProblem(again?.aiInsight);
+    if (againProblem) {
+      console.warn(`[enrich-site] 解读重试仍不合格（${againProblem}），本轮不写解读文案`);
+      return null;
+    }
+    return again;
+  };
+
   const [basic, insight, opp] = await Promise.all([
-    !analysisOnly && !noLlm ? chatJSON<BasicOut>(SYSTEM_BASIC, prompt, 8000) : Promise.resolve(null),
-    !oppOnly && !noLlm ? chatJSON<InsightOut>(SYSTEM_INSIGHT, prompt, 10000) : Promise.resolve(null),
-    !insightOnly && !noLlm ? chatJSON<OppOut>(SYSTEM_OPPORTUNITY, prompt, 12000) : Promise.resolve(null),
+    // basicOnly 时 basic 才是主角；其余 analysis-only 场景仍然跳过基础档
+    (basicOnly || !analysisOnly) && !noLlm
+      ? chatJSON<BasicOut>(SYSTEM_BASIC, prompt, 8000)
+      : Promise.resolve(null),
+    insightTask(),
+    !insightOnly && !basicOnly && !noLlm
+      ? chatJSON<OppOut>(SYSTEM_OPPORTUNITY, prompt, 12000)
+      : Promise.resolve(null),
   ]);
 
   if (basic) {
@@ -681,7 +737,18 @@ async function main(): Promise<void> {
      * 现在只有 descProblem 通过（说明已经是新规则写的）才保留，否则用模型这次的结果覆盖。
      */
     const existingZh = ZH_RE.test(tool.description ?? "") ? (tool.description ?? "") : "";
-    const existingProblem = existingZh ? descProblem(tool, existingZh) : "没有中文简介";
+    /*
+     * 占位简介（「Jeanphilai 官网」）必须先判死。
+     *
+     * 它含中文、长度也可能刚好落在合格区间（`cleanup-sw` 写的是
+     * 「XX 官方网站，月访问量 1234。详情请见官网。」），单靠 descProblem 会误判成合格，
+     * 于是「已有简介」被保留，AI 解读写得再细也换不掉这一句空话。
+     */
+    const existingProblem = !existingZh
+      ? "没有中文简介"
+      : isPlaceholderDesc(existingZh, tool.name, tool.domain)
+        ? "占位简介"
+        : descProblem(tool, existingZh);
     const keepExisting = existingZh !== "" && !force && existingProblem === null;
 
     const nextZh = basic.descriptionZh?.trim() ?? "";
@@ -712,17 +779,30 @@ async function main(): Promise<void> {
   }
 
   if (insight) {
-    if (insight.aiInsight) {
+    /*
+     * 逐块判「有没有内容」再写，不判「字段在不在」。
+     *
+     * 空 aiInsight 最坑的地方是下面这行 analyzedAt：它会被写成当前时间，
+     * 后台看板上这条就变成「今天刚分析过」，而页面上什么都没有 ——
+     * 一旦写进去，排查的人会以为数据是新的，只会去查渲染，永远查不到源头。
+     */
+    if (insight.aiInsight && !aiInsightProblem(insight.aiInsight)) {
       tool.aiInsight = {
         ...insight.aiInsight,
         // 完整时间戳：以前只写到 `YYYY-MM`，前端把它当日期解析，月初 00:00Z 在东八区
         // 就显示成「11-01 08:00」——看着像 11 月 1 日分析的，其实只精确到月。
         analyzedAt: new Date().toISOString(),
       };
+    } else if (insight.aiInsight) {
+      console.warn(`[enrich-site] aiInsight 为空（${aiInsightProblem(insight.aiInsight)}），保留旧解读`);
     }
     if (insight.moduleInsights) tool.moduleInsights = insight.moduleInsights;
-    if (insight.observations) tool.observations = insight.observations;
-    if (insight.trafficDecrypt) tool.trafficDecrypt = insight.trafficDecrypt;
+    if (insight.observations && Object.keys(insight.observations).length) {
+      tool.observations = insight.observations;
+    }
+    const tdProblem = trafficDecryptProblem(insight.trafficDecrypt);
+    if (!tdProblem) tool.trafficDecrypt = insight.trafficDecrypt;
+    else console.warn(`[enrich-site] 流量总览不合格（${tdProblem}），保留旧内容`);
     console.log("[enrich-site] LLM#2 解读完成");
   }
 

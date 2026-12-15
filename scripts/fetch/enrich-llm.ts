@@ -3,7 +3,7 @@ import path from "node:path";
 import type { AITool, AIToolCategory } from "@horizons/shared";
 import "./config"; // 副作用导入：触发 .env.local 加载
 import { chatJSON, hasLLM } from "./sources/llm";
-import { DESC_RULES, descProblem, nameCore } from "./desc-rules";
+import { clipToSentence, DESC_RULES, descProblem, nameCore } from "./desc-rules";
 import { SYSTEM_DESC, ZH_RE } from "./translate";
 
 /**
@@ -315,7 +315,8 @@ async function translateDescriptions(tools: AITool[], dry: boolean, limit: numbe
         const zh = item.zh?.trim();
         // 必须真的含中文，避免模型原样返回英文却被当成翻译结果
         if (!target || !zh || !ZH.test(zh)) continue;
-        target.description = zh.slice(0, 100);
+        // 同 translate.ts：按句子边界收口，禁止 slice 砍出半句话
+        target.description = clipToSentence(zh);
         target.descriptionSource = "ai";
         done++;
       }

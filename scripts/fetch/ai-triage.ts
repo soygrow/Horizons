@@ -19,7 +19,7 @@
 import { aiRelevanceOf } from "./ai-relevance";
 import type { SiteProbe } from "./site-probe";
 import { exitLabel } from "./proxy";
-import { DESC_RULES_BRIEF, descProblem } from "./desc-rules";
+import { clipToSentence, DESC_RULES_BRIEF, descProblem } from "./desc-rules";
 import { chatJSON, endpointHost, errDetail, hasLLM, llmLabel, probeLLM } from "./sources/llm";
 
 /** collect = 推荐收录；review = 沾边，交人工；skip = 与 AI 工具无关，建议拒绝 */
@@ -98,7 +98,8 @@ ${DESC_RULES_BRIEF}
 
 /** 一批 8 条：再大输出容易撞 max_tokens，再小则调用次数翻倍 */
 const BATCH = 8;
-const MAX_ZH = 100;
+/** 简介收口上限：超过就走 clipToSentence 按句号收，绝不从中间切 */
+const MAX_ZH = 140;
 
 interface RawItem {
   id?: number;
@@ -320,7 +321,8 @@ export async function triageInPlace(
           row.verdict === "collect" || row.verdict === "review" || row.verdict === "skip"
             ? row.verdict
             : "review";
-        const zhText = clip((row.zh ?? "").trim(), MAX_ZH);
+        // clip 会在切口补「…」，那是看得见的截断；这里按句子边界收口
+        const zhText = clipToSentence((row.zh ?? "").trim(), MAX_ZH);
         /*
          * 简介不是「有中文就算」：这里是候选池简介的入口之一，写进来什么，
          * 后台表格就显示什么。规则与生成端共用同一份校验（desc-rules），
@@ -328,7 +330,7 @@ export async function triageInPlace(
          *
          * min 传 0：这一档手里只有 tagline 和半份官网证据，逼它写满 55 字只能靠编。
          */
-        const zhProblem = zhText ? descProblem(target, zhText, { min: 0, max: 95 }) : "没有输出";
+        const zhProblem = zhText ? descProblem(target, zhText, { min: 0 }) : "没有输出";
         if (zhProblem === null) {
           target.description = zhText;
           target.descriptionSource = "ai";

@@ -15,9 +15,10 @@
 
 /** 完整档：材料够，写满 60-85 字，必须有具体能力 */
 export const DESC_RULES = `写作要求：
-1. 以工具名开头。主句式「{工具名} 是一个{品类定位}，{具体能力}。」，必要时接第三短句「面向{谁}，{场景}」。
+1. 以工具名开头。主句式「{工具名} 是一个{品类定位}，{具体能力}。」，必要时接第三短句「{面向谁}，{场景}」。
    允许两个变体：①「{工具名} 把{输入}变成{输出}，…」②「{工具名} 是面向{谁}的{品类}，可…」。
-2. 长度 60-85 个字符（中文按字计），少于 55 或多于 95 都算不合格。
+2. 长度 60-100 个字符（中文按字计），少于 55 算不合格；**宁可写长一点，也必须是一个完整的句子**。
+   句号收尾是硬要求：不能停在「和」「并」「以及」「、」上，也不能把最后一个词切一半。
 3. 至少写出一处具体对象：支持的平台、数据源、文件格式、模型或输出形式。
    只使用输入材料里出现过的信息，不推测材料里没提的功能。
 4. 不写价格与定价措辞（免费、免费起步、不加价、订阅档位），不写用户量、排名；
@@ -74,25 +75,58 @@ export function nameCore(name: string): string {
 export interface DescCheckOptions {
   /** 字数下限。完整档 55；材料只有 tagline 时传 0 */
   min?: number;
-  /** 字数上限。默认 90（模型对中文长度估计偏保守，卡死 85 会大面积返工） */
+  /** 字数上限。默认 110（模型对中文长度估计偏保守，卡死 85 会大面积返工） */
   max?: number;
+}
+
+/** 简介的硬上限：超过这个长度才考虑收口，平时不动模型原文 */
+export const DESC_HARD_MAX = 140;
+
+/**
+ * 按**句子边界**收口，绝不从中间切。
+ *
+ * 历史 bug：`translate.ts` / `enrich-llm.ts` 用 `zh.slice(0, 100)` 收尾，
+ * 于是线上出现「…并被 ChatGPT、Perplexity 和」「…并接入 Playwright、Puppetee」——
+ * 句子断在半截，还停在连词上。简介宁可长一点，也不能是半句话。
+ *
+ * 策略：不超上限就原样返回；超了就在上限内找最后一个句末标点，截到那里；
+ * 一个句末标点都没有（模型没打句号）就原样返回 —— 让 descProblem 去判不合格，
+ * 而不是我们偷偷把它砍断。
+ */
+export function clipToSentence(zh: string, max: number = DESC_HARD_MAX): string {
+  const s = zh.trim();
+  if ([...s].length <= max) return s;
+  const chars = [...s];
+  const head = chars.slice(0, max);
+  for (let i = head.length - 1; i >= 0; i--) {
+    if (/[。！？!?]/.test(head[i]!)) return head.slice(0, i + 1).join("");
+  }
+  return s;
 }
 
 /**
  * 描述硬校验。返回 null 表示通过，否则返回具体原因（写进日志/对照文件，供人一眼看出该条为什么没换）。
  *
- * 上限取 90 而不是 85：正常写出来的 60-85 字都在范围内，偶尔溢出两三个字
- * 不值得让模型整条重来，真正要守的是下限 —— 短句才是「面向 X 的 Y 工具」的根源。
+ * 上限取 110 而不是 85：正常写出来的 60-85 字都在范围内，偶尔溢出十几个字
+ * 不值得让模型整条重来，真正要守的是下限与「整句」—— 短句和半句话才是硬伤。
  */
 export function descProblem(req: unknown, zh: string, opts: DescCheckOptions = {}): string | null {
   const name = String((req as { name?: string })?.name ?? req ?? "");
   const min = opts.min ?? 55;
-  const max = opts.max ?? 90;
+  const max = opts.max ?? 110;
   const s = zh.trim();
   const len = [...s].length;
   if (!/[\u4e00-\u9fa5]/.test(s)) return "不含中文";
   if (len < min) return `太短（${len} 字）`;
   if (len > max) return `太长（${len} 字）`;
+  /*
+   * 半句话检测：接近硬上限又没有句末标点，几乎只可能是被 slice 砍断的
+   * （线上 quickcreator / hyperbrowser 两条都是恰好 100 字、停在连词上）。
+   * 阈值放在 95，避开「…官网」「…像有团队一样运转」这类本来就不带句号但完整的短句。
+   */
+  if (len >= 95 && !/[。！？!?]$/.test(s)) return "结尾不完整（疑似截断）";
+  // 停在连词/顿号上的一定是半句话，与长度无关
+  if (/[和与及、，,]$/.test(s)) return "结尾不完整（停在连词上）";
   if (/^(该工具|这是一款|一款)/.test(s)) return "开头冗余";
   if (BANNED_RE.test(s)) return "含空泛修饰";
   if (PRICE_RE.test(s)) return "含价格";

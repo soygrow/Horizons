@@ -229,7 +229,8 @@ function cardOf(t: PreviewedTool, now: string): Record<string, unknown> {
     name: t.name,
     domain: t.domain,
     url: `https://${t.domain}`,
-    description: t.description || `${t.name} 官网`,
+    // 没 tagline 就留空：占位「XX 官网」会被当成有效简介一路保留到线上（见 card-rules.isPlaceholderDesc）
+    description: t.description || "",
     // 译文来自模型时标 ai，否则是源站原文
     descriptionSource: t.descriptionSource ?? "source",
     /*

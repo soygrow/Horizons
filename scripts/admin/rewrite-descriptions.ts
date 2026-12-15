@@ -135,7 +135,7 @@ async function rewriteBatch(
     const row = typeof item.id === "number" ? rows[item.id] : undefined;
     if (!row) continue;
     const zh = (item.zh ?? "").trim();
-    out.set(row.key, { zh, problem: zh ? descProblem(row.card, zh, { min, max: 90 }) : "模型没给简介" });
+    out.set(row.key, { zh, problem: zh ? descProblem(row.card, zh, { min }) : "模型没给简介" });
   }
   return out;
 }
@@ -303,7 +303,7 @@ async function main() {
       try {
         const zh = await rewriteOne(job.row, item.mode, item.after, item.problem ?? "不合格");
         const { min } = rulesFor(item.mode);
-        const problem = zh ? descProblem(job.row.card, zh, { min, max: 90 }) : "模型没给简介";
+        const problem = zh ? descProblem(job.row.card, zh, { min }) : "模型没给简介";
         if (zh && problem === null) {
           item.after = zh;
           item.problem = null;

@@ -42,6 +42,7 @@ import {
 } from "../fetch/collect-store";
 import {
   applyVortexAdmission,
+  applyVortexPaidFields,
   parseVortexBase,
   snapshotDateOf,
   type VortexSnapshot,
@@ -450,6 +451,8 @@ async function collectAdmission(
       if (hit?.ok && hit.payload) {
         const snap = parseVortexBase(hit.payload, hit.period || period);
         applyVortexAdmission(tool, snap);
+        // 同一份回包里还有渠道/地域/关键词/AI 引荐：命中缓存时也一并写掉，$0
+        applyVortexPaidFields(tool, hit.payload, { period: hit.period || period });
         out.set(tool.domain.toLowerCase(), snap);
         checked.add(tool.domain.toLowerCase());
         continue;
@@ -570,6 +573,8 @@ async function collectAdmission(
     });
 
     applyVortexAdmission(f.tool, f.snap);
+    // 已经付过钱的回包，能补的字段一次补完：免得闸门拦下富化后这批数据直接丢掉
+    applyVortexPaidFields(f.tool, f.item, { period });
     f.tool.collectedAt = new Date().toISOString();
     out.set(domain, f.snap);
     spent += VORTEX_BASE_USD;
@@ -1342,7 +1347,15 @@ async function buildManualTools(domains: string[]): Promise<AITool[]> {
         name: name.slice(0, 80),
         domain,
         url,
-        description: (meta?.description ?? "").slice(0, 160) || `${name} 官网`,
+        /*
+         * 没 meta 就留空，不写「XX 官网」。
+         *
+         * 那句占位会一路活到线上：cardOf 写进去 → 含中文、过得了 ZH_RE →
+         * 富化时被当成「已有简介」保留 → 页面上永远是一句「Jeanphilai 官网」，
+         * 底下 AI 解读却写了几百字。空字符串才会被 descProblem 判成「没有中文简介」，
+         * 逼富化去写真的简介。
+         */
+        description: (meta?.description ?? "").slice(0, 160),
         descriptionSource: "source",
         categories: ["Other"],
         industry: "人工智能",

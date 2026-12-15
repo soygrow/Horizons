@@ -9,7 +9,7 @@
  * 判定口径统一用「描述里有没有中文字符」，不看 descriptionSource ——
  * 历史上被误标成 ai 却仍是英文的条目也能被捞出来重翻。
  */
-import { DESC_RULES_BRIEF } from "./desc-rules";
+import { clipToSentence, DESC_RULES_BRIEF } from "./desc-rules";
 import { chatJSON, hasLLM } from "./sources/llm";
 
 export const ZH_RE = /[\u4e00-\u9fa5]/;
@@ -95,7 +95,12 @@ export async function translateInPlace(
         const zh = row.zh?.trim();
         // 模型原样返回英文的情况不少，必须真的含中文才算数
         if (!target || !zh || !ZH_RE.test(zh)) continue;
-        target.description = zh.slice(0, 100);
+        /*
+         * 以前是 `zh.slice(0, 100)`：超过 100 字就从中间砍断，还停在「和」「、」上，
+         * 线上 quickcreator.io 的「…并被 ChatGPT、Perplexity 和」就是这么来的。
+         * 改成按句子边界收口，宁可变长也不留半句话。
+         */
+        target.description = clipToSentence(zh);
         // 标成 ai：否则下游（enrich-llm 增量、发布校验）仍当它是采集原文
         target.descriptionSource = "ai";
         stats.translated++;

@@ -33,6 +33,7 @@ import {
   syncCandidates,
   type ItemStatus,
 } from "./board-items";
+import { isPlaceholderDesc, trafficDecryptProblem } from "../fetch/card-rules";
 import { createD1Client, d1Configured } from "./d1-client";
 import { readListedTools } from "./hydrate-tools";
 import type { PublishRow } from "./publish-board";
@@ -574,6 +575,36 @@ async function main(): Promise<void> {
     rows: toRows(nextTools),
     actor: process.env.GITHUB_ACTOR ?? "manual",
   });
+
+  /*
+   * 发布前把「内容不完整」的条目点出来，但不拦发布。
+   *
+   * 线上 browserless.io 就是带着一张没有任何 AI 字段的裸卡上线的：流量总览走 Pending、
+   * 页面大段留白，而发布日志里一个字都没提。这里只做告警统计（拦下来会让页面 404，
+   * 更糟），真正的修在 scripts/admin/repair-card.ts。
+   */
+  const contentIssues = toRows(nextTools)
+    .map((r) => {
+      const card = r.card as Record<string, unknown>;
+      const tdIssue = trafficDecryptProblem(
+        card.trafficDecrypt as Parameters<typeof trafficDecryptProblem>[0],
+      );
+      const desc = String(card.description ?? "");
+      const descIssue = isPlaceholderDesc(desc, String(card.name ?? ""), r.key)
+        ? desc
+          ? "占位简介"
+          : "没有简介"
+        : null;
+      return tdIssue || descIssue ? `${r.key}（${[tdIssue, descIssue].filter(Boolean).join(" / ")}）` : null;
+    })
+    .filter((x): x is string => Boolean(x));
+  if (contentIssues.length) {
+    console.warn(
+      `[publish] 提醒：${contentIssues.length} 条内容不完整（不影响发布，修复用 scripts/admin/repair-card.ts）`,
+    );
+    for (const s of contentIssues.slice(0, 10)) console.warn(`  ${s}`);
+    if (contentIssues.length > 10) console.warn(`  …其余 ${contentIssues.length - 10} 条略`);
+  }
 
   const stats = await writeToolStats();
   const droppedTotal = drops.domains.size + excludedOnList.size;
