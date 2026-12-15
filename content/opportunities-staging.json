@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T04:31:07.345Z",
+  "updatedAt": "2026-12-15T11:09:27.814Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -7454,7 +7454,7 @@
       ]
     },
     "2026-W51": {
-      "generatedAt": "2026-12-15T04:31:07.345Z",
+      "generatedAt": "2026-12-15T11:09:27.814Z",
       "model": "deepseek-v4.1-flash-1017",
       "items": [
         {
@@ -10615,14 +10615,1569 @@
             "monetize": 62,
             "timing": 70
           }
+        },
+        {
+          "slug": "shopify-theme-migration-diff",
+          "title": "给接 Shopify 改版单的自由开发者，主题升级前后的差异对比工具替你逐行核对",
+          "oneLiner": "Shopify 主题从旧版本升到 Online Store 2.0 或换主题时，商家自定义的 section、CSS 覆盖和 app 注入片段会散落在几十个模板里。这个工具把新旧两套主题文件拉下来做结构化 diff，标出哪些自定义会被覆盖、哪些 app block 会失效，输出一份改版前风险清单。按次收费，改版前跑一遍。",
+          "audience": [
+            "接 Shopify 改版外包单的自由开发者",
+            "一人公司型电商技术服务商",
+            "做 Shopify app 需要验证兼容性的小团队"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "主题升级",
+            "差异对比",
+            "改版风险清单"
+          ],
+          "cheap_test": "两周内在 Shopify 官方社区和 r/shopify 发 3 个帖子，附一份手工做的 theme diff 样例报告，看是否有开发者主动私信问能不能帮跑一遍；同时在 Upwork 搜「shopify theme migration」类需求，统计一周内新发布量。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "MacPaw/OpenAI",
+              "origin_id": "MacPaw/OpenAI",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "苹果生态与平台 SDK 封装类开源件活跃，说明围绕单一平台做开发者工具的复用路径成熟。"
+            },
+            {
+              "board": "trends",
+              "ref": "lovable-ai",
+              "origin_id": "lovable-ai",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "AI 生成全栈应用后用户普遍卡在部署与工程环节，佐证「生成容易、落地难」的工程收尾缺口真实存在。"
+            },
+            {
+              "board": "tools",
+              "ref": "brandfetch.com",
+              "origin_id": "brandfetch.com",
+              "layer": "L0",
+              "claims": [
+                "C3",
+                "C5"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "面向建站/设计工作流的品牌资产 API 有 $750 客单与成熟支付链路，说明电商建站周边工具可按次或按项目收费。"
+            },
+            {
+              "board": "github",
+              "ref": "agentic-commerce-protocol/agentic-commerce-protocol",
+              "origin_id": "agentic-commerce-protocol/agentic-commerce-protocol",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "独立站结账与商品目录协议层在标准化，说明独立站技术栈正在快速演进，改版与迁移会持续发生。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要企业采购审批、要求 SLA 与驻场支持的中大型品牌电商团队",
+            "task": "帮接 Shopify 改版单的自由开发者对比新旧主题文件，标出会被覆盖的自定义和会失效的 app 片段",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "Shopify 从 Vintage theme 到 Online Store 2.0 的 section/app block 模型切换，使主题升级从「换皮」变成需要逐文件核对的结构迁移；2026 年 app block 生态扩张进一步放大了失效面"
+            },
+            "falsifier": "如果抽样 20 个接 Shopify 改版单的独立开发者，其中主动表示「主题升级从来不需要逐文件核对、官方迁移工具已够用」的比例超过 60%，则说明缺口不成立",
+            "missing": [
+              "Q1:付费意愿未直接验证",
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 70,
+              "gap": {
+                "user": {
+                  "score": 68,
+                  "who": "接单量 3–10 单/月、没有专职 QA 的 Shopify 改版自由开发者"
+                },
+                "flow": {
+                  "score": 74,
+                  "breakPoint": "改版前只能靠人工翻 diff 和凭记忆判断哪些自定义会被覆盖，没有工具把「旧主题自定义」与「新主题结构」对齐"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "现有主题检测类工具多为免费或一次性 $20 级，缺少按改版项目收费的诊断报告形态"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Shopify Theme Check（官方 CLI，只做 lint 不做跨版本 diff）",
+                "GitHub 原生 diff"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/shopify + Shopify 官方社区 Theme 版块",
+                  "scale": "r/shopify 约 30 万成员，官方社区主题版块日均新帖数十",
+                  "reason": "改版求助帖长期集中在这两处，说明目标人群的提问行为已经在这里发生"
+                },
+                "how": {
+                  "ref": "在改版求助帖下提供免费 diff 样例报告",
+                  "scale": "每周可覆盖 20–40 个相关帖子",
+                  "reason": "开发者看到具体 diff 输出比看到功能介绍更容易转化为试用"
+                },
+                "affordable": {
+                  "ref": "社区发帖与私信",
+                  "scale": "单次成本 0 美元，仅时间投入",
+                  "reason": "一人公司没有投放预算，社区自然触达是唯一付得起的渠道"
+                }
+              }
+            },
+            "facet": {
+              "category": "主题差异对比工具",
+              "audience": "接 Shopify 改版外包单的自由开发者",
+              "entryPoint": "改版前跑一遍生成风险清单",
+              "pricing": "按项目一次性 79–149 美元"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "接 Shopify 改版单的开发者会在动手前到社区搜「theme migration checklist」，看到具体 diff 报告样例后会点进来",
+                "cheapTest": "两周内花 0 美元在 r/shopify 与官方社区发 3 个带样例报告的帖子，统计私信问价人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「改版前诊断报告」这一个交付物，不碰托管、不碰改版执行本身，靠社区里持续出现的改版求助帖做自然获客，把每次报告做成可复用的模板库"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 56.2,
+          "e": 7.7,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "r/shopify 约 30 万成员，官方社区主题版块日均新帖数十，改版求助长期集中在这两处，说明目标人群的提问行为已经在这里发生。",
+            "gap": "官方 Shopify Theme Check 只做 lint 不做跨版本 diff，GitHub 原生 diff 不对齐 section/app block 结构，没有工具把「旧主题自定义」与「新主题结构」对齐。",
+            "monetize": "现有主题检测类工具多为免费或一次性 $20 级，缺少按改版项目收费的诊断报告形态，判断层给出的价格带是 79–149 美元/项目。",
+            "timing": "Shopify 从 Vintage theme 到 Online Store 2.0 的 section/app block 模型切换已发生，2026 年 app block 生态扩张进一步放大失效面，改版前核对从「换皮」变成结构迁移。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（社区发帖与私信，仅时间投入）· 稳定期 ≤ 40 美元/月（域名、对象存储、少量计算与邮件）",
+            "channels": [
+              "r/shopify 改版求助帖下附免费 diff 样例报告",
+              "Shopify 官方社区 Theme 版块回帖",
+              "Upwork「shopify theme migration」类需求私信"
+            ],
+            "firstWeek": [
+              "手工对 2 个真实新旧主题跑一遍 diff，产出一份可公开的样例风险清单",
+              "在 r/shopify 与官方社区各发 1 个带样例报告的帖子，统计私信问价人数",
+              "在 Upwork 统计一周内「shopify theme migration」新发布量，判断需求密度"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元/项目（一次性，报告交付；79–149 美元区间按主题文件量分档）",
+            "payer": "接 Shopify 改版外包单的自由开发者与一人公司型电商技术服务商，他们把报告成本转进项目报价",
+            "first10": "前 10 个付费用户来自 r/shopify 与官方社区改版求助帖下主动私信问「能不能帮跑一遍」的开发者，以及 Upwork 上正在接 migration 单、需要改版前风险清单的接单方"
+          },
+          "thesis": {
+            "where": "缺口在「改版前诊断」这一层：官方 Theme Check 只 lint 单套主题，GitHub diff 只做文本比对，没有工具把旧主题的自定义 section、CSS 覆盖、app 注入片段与新主题结构逐项对齐并标出覆盖与失效。",
+            "whyNow": "Online Store 2.0 的 section/app block 模型切换让主题升级从换皮变成逐文件结构迁移，2026 年 app block 生态扩张使失效面继续放大，改版前核对的必要性在上升而不是下降。",
+            "dont": "不做主题托管、不做改版执行本身、不做企业采购与 SLA 支持，也不做常驻监控订阅——只交付改版前一次性诊断报告。"
+          },
+          "build": {
+            "form": "网页工具：上传或拉取新旧两套主题文件，输出结构化 diff 与风险清单报告（PDF/网页）",
+            "mvpScope": [
+              "解析两套主题的 templates/sections/snippets/config 文件树",
+              "对齐旧主题自定义 section 与新主题结构，标出会被覆盖的项",
+              "识别 app 注入片段与 app block 引用，标出升级后失效项",
+              "输出按风险等级排序的报告，支持导出 PDF"
+            ],
+            "stack": [
+              "Node.js 或 Python 后端做文件解析与 diff",
+              "前端单页上传与报告预览",
+              "对象存储临时存放主题包",
+              "PDF 报告生成"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "MacPaw/OpenAI",
+                "how": "借鉴其 Swift 侧封装思路仅作参考，本项目不依赖；主要复用社区已有的 Liquid 解析器与 diff 库"
+              },
+              {
+                "kind": "open-source",
+                "ref": "agentic-commerce-protocol/agentic-commerce-protocol",
+                "how": "参考其协议字段组织方式，用于结构化描述 app block 与结账相关注入片段的失效判定"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "对 2 个真实新旧主题手工跑 diff，产出样例风险清单",
+                "在 r/shopify 与官方社区发 3 个带样例报告的帖子",
+                "统计私信问价人数与 Upwork 一周新发布量"
+              ],
+              "deliverable": "一份可公开的样例 diff 报告 + 触达数据",
+              "gate": "至少 3 个开发者主动私信问「能不能帮跑一遍」，且 Upwork 一周新发布量不低于 10 条，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "实现主题文件解析与新旧结构对齐",
+                "实现覆盖项与 app block 失效项判定",
+                "输出可导出 PDF 的风险清单报告",
+                "接入一次性付费与报告交付流程"
+              ],
+              "deliverable": "可自助上传、付费、下载报告的网页工具",
+              "gate": "前 5 个付费项目中至少 3 个表示报告直接用于改版报价或施工，才继续扩模板库"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费报告数（首 3 个月）",
+                "value": "10 份"
+              },
+              {
+                "metric": "单份报告交付时间",
+                "value": "≤ 10 分钟（含人工复核）"
+              },
+              {
+                "metric": "社区帖转私信问价率",
+                "value": "≥ 15%"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元 × 可触达客户数；可触达客户是接 Shopify 改版单的自由开发者，按 r/shopify 约 30 万成员中改版相关活跃者与官方社区主题版块日均数十新帖估算，年可触达数百人量级，年收入上限在数万美元级，属于一人公司可维护的规模。",
+            "reality": "如果抽样 20 个接 Shopify 改版单的独立开发者，其中超过 60% 表示「主题升级从来不需要逐文件核对、官方迁移工具已够用」，或 Shopify 官方推出跨版本主题 diff 能力，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "Shopify 官方在 Theme Check 或后台加入跨版本 diff 能力，直接覆盖缺口",
+              "mitigation": "把价值锚在「风险清单与改版报价依据」而非 diff 本身，报告模板与判定规则持续积累，官方做 diff 时转向报告解读与施工建议"
+            },
+            {
+              "risk": "付费意愿未直接验证，开发者可能认为手工翻 diff 足够、不愿为一次性报告付 129 美元",
+              "mitigation": "第一周就用样例报告换私信问价，phase 0 的 gate 设为至少 3 个主动问价，未过则不做产品"
+            },
+            {
+              "risk": "改版是年度低频行为，获客依赖社区持续出现求助帖，帖子量下滑则流量断供",
+              "mitigation": "把每次报告沉淀为可复用模板库，同时覆盖 app 兼容性验证场景，降低对单一改版需求的依赖"
+            }
+          ],
+          "scores": {
+            "demand": 70,
+            "gap": 69,
+            "monetize": 64,
+            "timing": 64
+          }
+        },
+        {
+          "slug": "cold-chain-voice-receipt",
+          "title": "给跑冷链干线的货车司机，口述到站签收和破损情况，自动整理成运单回单",
+          "oneLiner": "司机到站后手上戴着手套、车厢里信号又差，只能对着手机口述「到站签收三箱、破损一箱」，工具在本地把这段话抽成运单号、件数、破损数和照片编号，直接生成可回传的回单文本与破损记录，等有信号时再一键发出。按车头年费收，不碰调度系统、不做车队管理。",
+          "audience": [
+            "个体货车司机",
+            "两人以下的小车队车主",
+            "冷链干线外包司机"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "离线语音",
+            "运单回单",
+            "破损记录"
+          ],
+          "cheap_test": "两周内花 200 元，在三个货车司机微信群与一个卡车之家论坛帖里放一段 40 秒演示（离线口述→回单文本），只收「愿意留手机号试用」的报名，看两周内是否有 ≥ 15 人报名且 ≥ 3 人主动问价格。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "cactus-compute/needle",
+              "origin_id": "cactus-compute/needle",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "8MB 设备上跑工具调用与语音识别，说明司机旧安卓机离线口述抽取在工程上已经可行，不必依赖云端。"
+            },
+            {
+              "board": "github",
+              "ref": "k2-fsa/sherpa-onnx",
+              "origin_id": "k2-fsa/sherpa-onnx",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "离线语音全栈开源件可直接嵌进手机端，省掉自研 ASR 的成本与授权。"
+            },
+            {
+              "board": "github",
+              "ref": "FluidInference/FluidAudio",
+              "origin_id": "FluidInference/FluidAudio",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "本地流式 ASR 加说话人分离已能打包成消费级产品形态，说明「离线口述转结构化」不是实验室能力。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-manager",
+              "origin_id": "ai-agent-manager",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "采集端判断 agent 与语音类工具的真实需求集中在「现场、离线、少输入」场景，而不是通用助手。"
+            },
+            {
+              "board": "models",
+              "ref": "nemotron-3-nano-30b-a3b",
+              "origin_id": "nemotron-3-nano-30b-a3b",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "低价开源小模型把「口述文本→结构化字段」的单次成本压到可忽略，按年收费才有毛利空间。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "有调度系统、要对接 TMS 或需要车队级报表的中大型物流公司",
+            "task": "帮跑冷链干线的货车司机把到站口述的签收与破损情况整理成可回传的运单回单",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年开源端侧语音模型（needle 8MB、sherpa-onnx）把手机离线口述抽取的边际成本压到接近零，此前同类能力必须走云端且要联网"
+            },
+            "falsifier": "如果两周测试里报名人数少于 15 人，或问价的人一个都没有，说明司机宁可继续用微信语音发给调度，这条判断就错了",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 71,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "个体与两人小车队的冷链司机，被现有 TMS 按车队规模排除在外"
+                },
+                "flow": {
+                  "score": 69,
+                  "breakPoint": "从「口述完毕」到「回单可发出」这一段，现有工具要求联网、要求打字、要求回调度系统"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "现有回单类 SaaS 按车按月 30–80 美元起，且必须绑车队账号，个人司机被价格与门槛双重挡住"
+                }
+              },
+              "monetize": 68,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "微信语音发给调度",
+                "纸质回单拍照"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 8,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "货车司机微信群 + 卡车之家论坛",
+                  "scale": "单群 300–500 人，论坛相关版块日活数千",
+                  "reason": "司机在群里互相问「回单怎么弄」这类问题的频率高于在搜索引擎里问"
+                },
+                "how": {
+                  "ref": "群内演示视频 + 老司机转介绍",
+                  "scale": "一条演示视频在 3 个群可触达约 1200 人",
+                  "reason": "司机信同行演示多于信广告，转介绍是这类人群的主渠道"
+                },
+                "affordable": {
+                  "ref": "微信群与论坛帖",
+                  "scale": "单次 0–200 元",
+                  "reason": "不投信息流，只靠内容与转介绍，首月获客成本可压在 300 元以内"
+                }
+              }
+            },
+            "facet": {
+              "category": "运单回单生成工具",
+              "audience": "跑冷链干线的个体货车司机",
+              "entryPoint": "离线语音口述转结构化回单",
+              "pricing": "按车头年费"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "司机社群里的口碑与转介绍链",
+                "channel": "微信群 + 卡车之家论坛 + 短视频演示",
+                "audienceSource": "冷链干线司机群、货运平台司机端社区",
+                "hypothesis": "司机在装货等待与到站等待时刷手机，看到同行演示「说一句就出回单」会点进来",
+                "cheapTest": "两周内花 200 元在 3 个司机群与 1 个论坛帖放演示，收报名手机号"
+              },
+              "frequency": "daily",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「口述→回单文本」这一个动作，不做调度、不做车队管理、不做结算；靠司机社群转介绍获客，年费压在 129 美元以内，让司机自己刷卡不用报批。"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 58,
+          "e": 8.5,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：司机社群单群 300–500 人，论坛相关版块日活数千，司机在群里问「回单怎么弄」的频率高于搜索引擎",
+            "gap": "依据：cactus-compute/needle 在 8MB 设备上跑工具调用与语音识别，但现有回单 SaaS 按车按月 30–80 美元起且必须绑车队账号，个人司机被价格与门槛双重挡住",
+            "monetize": "依据：现有回单类 SaaS 按车按月 30–80 美元，本方案按车头年费 129 美元，价格压到个人司机可自己刷卡不用报批",
+            "timing": "依据：2026 年 needle 8MB 与 sherpa-onnx 把手机离线口述抽取的边际成本压到接近零，此前同类能力必须联网走云端"
+          },
+          "solo": {
+            "budget": "首月 ≤ 300 元（群内演示与论坛帖投放 200 元 + 域名与杂费）· 稳定期 ≤ 100 元/月（服务器与模型更新）",
+            "channels": [
+              "货车司机微信群（单群 300–500 人，群内放 40 秒演示视频）",
+              "卡车之家论坛相关版块发帖",
+              "老司机转介绍（同行演示带动）"
+            ],
+            "firstWeek": [
+              "在 3 个冷链司机群与 1 个卡车之家论坛帖放 40 秒离线口述演示，只收愿意留手机号试用的报名",
+              "找 5 位司机做一对一电话访谈，确认他们现在怎么把口述变成回单、卡在哪一步",
+              "统计两周内报名人数是否 ≥ 15 人、主动问价是否 ≥ 3 人"
+            ],
+            "weeks": 8
+          },
+          "money": {
+            "price": "129 美元/车头/年",
+            "payer": "个体货车司机与两人以下小车队车主自己掏钱，不用走公司报批",
+            "first10": "从三个司机群与论坛帖报名名单里筛出愿意留手机号试用的司机，逐个电话跟进，先给 7 天免费试用再收年费"
+          },
+          "thesis": {
+            "where": "缺口在「口述完毕」到「回单可发出」这一段：现有工具要求联网、要求打字、要求回调度系统，个人司机被 TMS 按车队规模排除在外",
+            "whyNow": "2026 年 needle 8MB 与 sherpa-onnx 让手机离线口述抽取的边际成本接近零，此前必须联网走云端，车厢里信号差就做不了",
+            "dont": "不做调度系统、不做车队管理、不做结算、不做车队级报表，不碰需要对接 TMS 的中大型物流公司"
+          },
+          "build": {
+            "form": "手机端离线 App（旧安卓手机可跑），口述→本地抽取运单号/件数/破损数/照片编号→生成回单文本与破损记录，有信号时一键发出",
+            "mvpScope": [
+              "离线语音口述转文字，本地抽取运单号、签收件数、破损件数、照片编号",
+              "生成可回传的回单文本与破损记录，支持复制与分享",
+              "照片编号与口述内容关联，离线缓存，有信号时一键发出",
+              "不做调度、不做车队管理、不做结算、不做 TMS 对接"
+            ],
+            "stack": [
+              "Android（兼容旧机型）",
+              "cactus-compute/needle 端侧工具调用与语音识别",
+              "k2-fsa/sherpa-onnx 离线语音全栈",
+              "本地规则与轻量抽取层"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "cactus-compute/needle",
+                "how": "在 8MB 设备上跑工具调用与语音识别，把司机口述在本地抽成运单号、件数、破损数"
+              },
+              {
+                "kind": "open-source",
+                "ref": "k2-fsa/sherpa-onnx",
+                "how": "复用离线语音全栈做流式 ASR 与 VAD，保证车厢弱网无网也能口述"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个司机群与 1 个论坛帖放 40 秒演示，收报名手机号",
+                "对 5 位司机做电话访谈，确认现有回单流程与卡点",
+                "统计报名人数与主动问价人数"
+              ],
+              "deliverable": "报名名单与访谈记录",
+              "gate": "两周内报名 ≥ 15 人且主动问价 ≥ 3 人，才继续做 MVP"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–8 周",
+              "actions": [
+                "用 needle 与 sherpa-onnx 做离线口述抽取，生成回单文本与破损记录",
+                "给报名司机装 7 天试用版，收集口述准确率与使用频率",
+                "根据反馈调整抽取字段与回单格式"
+              ],
+              "deliverable": "可安装的离线 App 与试用反馈表",
+              "gate": "试用司机中 ≥ 5 人愿意付 129 美元/年，才继续扩大获客"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "两周报名人数",
+                "value": "≥ 15 人"
+              },
+              {
+                "metric": "主动问价人数",
+                "value": "≥ 3 人"
+              },
+              {
+                "metric": "试用转付费",
+                "value": "≥ 5 人付 129 美元/年"
+              }
+            ],
+            "ceiling": "单价 129 美元/车头/年 × 可触达的个体与两人小车队冷链司机数（按司机社群与论坛可触达量级估算），先做单群单论坛的口碑扩散，再靠转介绍放大",
+            "reality": "如果司机宁可继续用微信语音发给调度、不愿为回单单独付费，或试用中口述抽取准确率低到需要大量手动修正，这条机会就不成立"
+          },
+          "risks": [
+            {
+              "risk": "司机习惯用微信语音发给调度，认为回单是调度的事，不愿自己掏钱",
+              "mitigation": "先做报名与问价验证，只对愿意留手机号的司机推进；演示里直接对比「口述→回单文本」省下的时间"
+            },
+            {
+              "risk": "车厢弱网与旧安卓机型上离线抽取准确率不够，司机要反复修正反而更慢",
+              "mitigation": "MVP 只抽运单号、件数、破损数、照片编号四个字段，允许手动改一处，试用期重点测准确率"
+            },
+            {
+              "risk": "现有回单 SaaS 降价或下探到个人司机，价格优势被抹平",
+              "mitigation": "只做「口述→回单」一个动作，靠离线与年费 129 美元守住个人司机，不跟车队级功能竞争"
+            }
+          ],
+          "scores": {
+            "demand": 71,
+            "gap": 70,
+            "monetize": 68,
+            "timing": 73
+          }
+        },
+        {
+          "slug": "podcast-clip-vertical-reframe",
+          "title": "播客主把长访谈剪成竖屏切片，自动选段加字幕的切片工具替你挑出能爆的那三分钟",
+          "oneLiner": "播客和长访谈的创作者手里有大量音频，但切成竖屏短视频要人工听完整期、挑段、对齐字幕、重新构图，一期两小时的节目往往要花掉半天。这个工具只做一件事：导入整期音频或视频，自动按语义完整度与情绪强度挑出 3–5 个候选片段，生成带时间轴的字幕和竖屏裁切预览，创作者只需在候选里点选确认再导出。按年订阅，先做中文播客与访谈类内容创作者。",
+          "audience": [
+            "个人播客主",
+            "做长访谈的内容创作者",
+            "小团队内容运营"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "播客切片",
+            "竖屏",
+            "自动选段"
+          ],
+          "cheap_test": "两周内花 0 元，在即刻播客话题、小红书「播客剪辑」相关笔记评论区和小宇宙创作者群里发 3 条手工剪好的对比样例（同一期节目，人工剪 vs 工具候选段），看是否有创作者主动问「这个能不能给我用」或愿意提供一期节目试用；目标是收到 5 个愿意提供素材的回复。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "openshorts.app",
+              "origin_id": "openshorts.app",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-08",
+              "note": "长视频切片工具已有月访问五十万量级的需求验证，但现有供给集中在英语通用场景，中文播客与访谈的语义选段没有被覆盖。"
+            },
+            {
+              "board": "tools",
+              "ref": "easyslice.ai",
+              "origin_id": "easyslice.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-08",
+              "note": "切片工具已跑出付费转化，但客单价偏低、自然流量弱，说明通用切片正面竞争激烈，切口必须落到具体内容品类。"
+            },
+            {
+              "board": "tools",
+              "ref": "castmagic.io",
+              "origin_id": "castmagic.io",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-08",
+              "note": "播客内容再利用的付费意愿被验证，但产品重心在文字素材而非竖屏切片，中文播客的选段与构图仍是空白。"
+            },
+            {
+              "board": "github",
+              "ref": "k2-fsa/sherpa-onnx",
+              "origin_id": "k2-fsa/sherpa-onnx",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-08",
+              "note": "离线语音识别全栈开源件可直接复用，中文转写与时间戳对齐不需要自研，把工期压到数周量级。"
+            },
+            {
+              "board": "models",
+              "ref": "minimax-m3-1-flash",
+              "origin_id": "minimax-m3-1-flash",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-08",
+              "note": "低价多模态模型让逐段语义打分与字幕润色的单期成本降到可忽略，按年订阅的毛利成立。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有专职剪辑师、按条外包给剪辑团队的中大型 MCN 与品牌方",
+            "task": "给个人播客主从整期长访谈里筛出适合竖屏传播的片段并生成带字幕的切片预览",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年下半年低价多模态模型与离线中文 ASR 同时到位，单期两小时节目的转写加语义选段成本从数十元降到不足一元，此前只有靠人工听完整期才能完成"
+            },
+            "falsifier": "如果抽样 20 位中文播客主，其中超过一半表示他们已经在用剪映或平台自带的自动切片功能且对结果满意，说明这个切口被免费能力覆盖，判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "没有剪辑预算、每期只能自己动手剪的个人播客主与访谈类创作者"
+                },
+                "flow": {
+                  "score": 72,
+                  "breakPoint": "现有工具要么只做转写不做选段，要么做通用切片但不理解中文访谈的语义完整度，创作者仍要人工听完整期挑段"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "通用切片工具月费十几美元但按条数限流，中文播客主需要的是按节目期数包年的形态，价格带空着"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "剪映自动字幕",
+                "平台自带切片"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 1,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "小宇宙创作者社区与即刻播客话题",
+                  "scale": "中文播客创作者集中地，相关话题活跃发帖量可观",
+                  "reason": "这批人正在公开讨论剪辑耗时，能在同一处触达"
+                },
+                "how": {
+                  "ref": "小红书「播客剪辑」关键词与创作者群",
+                  "scale": "相关笔记持续有互动",
+                  "reason": "创作者会主动搜索剪辑方法，内容型获客路径成立"
+                },
+                "affordable": {
+                  "ref": "内容自发布",
+                  "scale": "单条内容零现金成本，只花时间",
+                  "reason": "一人公司靠内容分发而非投放，成本结构可承受"
+                }
+              }
+            },
+            "facet": {
+              "category": "切片工具",
+              "audience": "个人播客主与长访谈创作者",
+              "entryPoint": "导入整期音频自动出候选片段",
+              "pricing": "按年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "中文播客主在小宇宙和即刻集中讨论剪辑耗时，看到同题材的切片对比样例会点进来并愿意提供素材试用",
+                "cheapTest": "两周内零成本在即刻播客话题和小宇宙创作者群发 3 条人工剪与工具候选段的对比样例，目标收到 5 个愿意提供节目的回复"
+              },
+              "frequency": "weekly",
+              "priceUsd": 149,
+              "onlyWayToSurvive": "如果一定要做，唯一能活的方式是死守中文访谈类播客这一个内容品类，把语义选段的判断标准做成可解释的候选理由，让创作者信任「它挑的段我不用再听一遍」，而不是去做通用切片工具。"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 66.5,
+          "e": 8.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：openshorts.app 月访问 545,869 且自然搜索占比 54.35%，说明切片需求已被大量主动搜索验证。",
+            "gap": "依据：castmagic.io 月访问 18.3 万但关键词 top10=0、环比 -15.2%，通用切片工具没有占住中文访谈语义选段这一层。",
+            "monetize": "依据：easyslice.ai 月收入信号 $15,389、转化 2.5%，证明切片工具按订阅收钱跑得通，但客单仅 $12.49，年费价格带空着。",
+            "timing": "依据：minimax-m3-1-flash 价格 0.075/0.3 美元每百万，配合离线中文 ASR，单期两小时节目转写加选段成本从数十元降到不足一元。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（只用自己的机器与免费额度）· 稳定期 ≤ 60 美元/月（模型调用与存储）",
+            "channels": [
+              "即刻播客话题",
+              "小宇宙创作者社区",
+              "小红书「播客剪辑」关键词下的笔记评论区"
+            ],
+            "firstWeek": [
+              "手工剪 3 条对比样例（同一期节目，人工剪 vs 工具候选段），发到即刻播客话题和小宇宙创作者群。",
+              "在小红书「播客剪辑」相关笔记评论区留对比样例，看是否有人主动问能不能给自己用。",
+              "私信 10 位近期公开抱怨剪辑耗时的中文播客主，目标是收到 5 个愿意提供一期节目试用的回复。"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "149 美元/年（按节目期数包年，不限切片条数）",
+            "payer": "没有剪辑预算、每期自己动手剪的个人播客主与访谈类创作者",
+            "first10": "从即刻播客话题、小宇宙创作者群和小红书评论区里主动回复对比样例的创作者中，挑出提供过节目素材的人，先给免费试用一期，再转年费。"
+          },
+          "thesis": {
+            "where": "缺口在选段这一层：现有工具要么只做转写不做选段，要么做通用切片但不理解中文访谈的语义完整度，创作者仍要人工听完整期挑段。",
+            "whyNow": "2026 年下半年低价多模态模型与离线中文 ASR 同时到位，单期两小时节目的转写加语义选段成本从数十元降到不足一元，此前只有靠人工听完整期才能完成。",
+            "dont": "不要做通用切片工具，不要接 MCN 与品牌方的按条外包，不要把精力放在花哨的转场模板上。"
+          },
+          "build": {
+            "form": "网页工具：导入整期音频或视频，自动出 3–5 个候选片段，带时间轴字幕与竖屏裁切预览，点选确认后导出。",
+            "mvpScope": [
+              "整期音视频上传与离线中文 ASR 转写",
+              "按语义完整度与情绪强度挑出 3–5 个候选片段，并给出可解释的候选理由",
+              "生成带时间轴的字幕文件与竖屏裁切预览",
+              "候选片段点选确认后导出视频与字幕"
+            ],
+            "stack": [
+              "离线中文 ASR（sherpa-onnx）",
+              "MiniMax m3-1-flash 做语义选段与候选理由",
+              "ffmpeg 做竖屏裁切与导出",
+              "轻量网页前端与本地任务队列"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "k2-fsa/sherpa-onnx",
+                "how": "复用其离线语音识别能力做整期转写，不依赖云端 ASR，把单期成本压到不足一元。"
+              },
+              {
+                "kind": "model",
+                "ref": "minimax-m3-1-flash",
+                "how": "用其长上下文与低价多模态能力做转写文本的语义完整度与情绪强度打分，生成候选片段与理由。"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "手工剪 3 条对比样例发到即刻、小宇宙和小红书评论区",
+                "私信 10 位抱怨剪辑耗时的中文播客主",
+                "收集愿意提供节目素材的回复"
+              ],
+              "deliverable": "3 条对比样例与 5 个愿意提供素材的创作者名单",
+              "gate": "收到 5 个愿意提供一期节目试用的回复才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "接入 sherpa-onnx 做离线转写",
+                "用 minimax-m3-1-flash 做候选片段打分与理由生成",
+                "做竖屏裁切预览与导出",
+                "给 5 位创作者试用并收集「它挑的段我是否还要再听一遍」的反馈"
+              ],
+              "deliverable": "可导入整期音频出候选片段的网页工具",
+              "gate": "试用创作者中多数表示候选段不需要再人工听一遍才继续"
+            },
+            {
+              "phase": "2",
+              "name": "付费转化",
+              "weeks": "4–6 周",
+              "actions": [
+                "上线 149 美元/年订阅",
+                "把试用创作者转为付费",
+                "继续在即刻和小宇宙发对比样例获客"
+              ],
+              "deliverable": "前 10 个付费用户",
+              "gate": "试用转付费比例达到可覆盖模型与存储成本才继续"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费用户数",
+                "value": "首季度 10 个"
+              },
+              {
+                "metric": "试用转付费比例",
+                "value": "≥ 30%"
+              },
+              {
+                "metric": "单期处理成本",
+                "value": "≤ 1 元"
+              }
+            ],
+            "ceiling": "天花板 = 149 美元/年 × 可触达的中文个人播客主与访谈创作者数量；按中文播客创作者规模估算，年收入上限在百万美元量级，再往上必须扩品类或接团队客户。",
+            "reality": "如果抽样 20 位中文播客主，超过一半表示已在用剪映或平台自带自动切片且对结果满意，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "剪映或平台自带自动切片免费覆盖，创作者不愿为选段付费。",
+              "mitigation": "死守中文访谈语义选段，把候选理由做成可解释的，用「不用再听一遍」的对比样例证明差异。"
+            },
+            {
+              "risk": "候选片段挑得不准，创作者仍要人工听完整期，工具失去价值。",
+              "mitigation": "前 5 位试用创作者逐条反馈候选理由，把语义完整度判断标准迭代到可信任再上线订阅。"
+            },
+            {
+              "risk": "通用切片工具降价或加中文支持，正面挤压价格带。",
+              "mitigation": "按节目期数包年而非按条限流，绑定创作者的长期节目生产节奏，提高切换成本。"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 70,
+            "monetize": 70,
+            "timing": 85
+          }
+        },
+        {
+          "slug": "agent-egress-permission-ledger",
+          "title": "给把 AI 编码代理接进公司仓库的开发者，一张能查的代理出网与改文件账本",
+          "oneLiner": "AI 编码代理现在会自己跑命令、改文件、连外网，出问题时只能翻终端历史。这个工具把代理每次命令执行、文件改动、外网请求按会话记成可检索的账本，支持按仓库回放和按规则拦截，按项目月费收钱，卖给自费或小团队报销的开发者。",
+          "audience": [
+            "用 Claude Code / Cursor 写生产代码的独立开发者",
+            "把 AI 代理接进公司仓库的小团队技术负责人"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "代理审计",
+            "出网记录",
+            "文件改动回放"
+          ],
+          "cheap_test": "两周内花 0 元，在 r/ClaudeAI 和 Cursor 官方论坛各发一条「代理改坏了我的 migration，你们怎么查是谁改的」的真实复盘帖，附一个录好的终端回放 demo，看是否有人主动问「这个能装吗」。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "boxlite-ai/boxlite",
+              "origin_id": "boxlite-ai/boxlite",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "微虚拟机沙箱已能把代理每轮命令、文件变更、网络请求录下来，说明底层录制能力现成，缺的是面向个人的账本产品。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-coding-agent",
+              "origin_id": "ai-coding-agent",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "采集端判断赛道拥挤但需求真实，切口明确落在 agent 运行环境、权限与审计，而非再做一层编码能力。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-autonomy",
+              "origin_id": "ai-autonomy",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "长任务 agent 的权限边界、中断恢复、审计日志已被识别为具体工程需求，说明买方知道自己缺什么。"
+            },
+            {
+              "board": "github",
+              "ref": "sipyourdrink-ltd/bernstein",
+              "origin_id": "sipyourdrink-ltd/bernstein",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "给代理立规矩并留可查证据的库已存在，但面向的是受监管行业的证据包，个人开发者这一层没人做轻量版。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-monitoring",
+              "origin_id": "ai-agent-monitoring",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "agent 上线后要观测成功率、延迟、成本属明确需求，但现有方案停在调用链层面，不覆盖命令执行与文件改动。"
+            },
+            {
+              "board": "models",
+              "ref": "glm-4-7-flashx",
+              "origin_id": "glm-4-7-flashx",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "低价长上下文模型让「整段会话日志本地摘要成可读账本」这件事的单次成本降到可忽略，个人版能自负成本。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有安全团队、要求 SOC2 证据包和采购流程的中大型公司",
+            "task": "给把 AI 编码代理接进生产仓库的开发者，把代理每次命令执行、文件改动和外网请求汇总成可回放的账本",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "2026 年下半年编码代理从「补全」转向「自主执行多步任务」，命令执行与出网动作从偶发变成每次会话都有，而终端历史只保留最后一次"
+            },
+            "falsifier": "如果主流编码代理客户端在 2027 年上半年内置了可导出、可检索的命令与文件改动审计面板且默认开启，这条机会的独立产品空间即消失",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 76,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "自费或小团队报销、把代理接进真实仓库但没有任何审计手段的开发者"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "出问题时只能翻终端 scrollback 和 git diff，无法区分是代理改的还是自己改的，也看不到代理连了哪个外网地址"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "现有可观测产品按团队席位卖，个人开发者被价格和部署成本挡住"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "终端 scrollback",
+                "git reflog",
+                "客户端自带日志文件"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 1,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/ClaudeAI 与 Cursor 官方论坛",
+                  "scale": "两个社区合计百万级成员，日均新帖数百",
+                  "reason": "这两个社区里每周都有「代理改坏了东西怎么查」的求助帖，人群密度足够"
+                },
+                "how": {
+                  "ref": "开源 CLI 核心 + 托管面板",
+                  "scale": "GitHub 上同类 agent 工具首月常见 500–2000 star",
+                  "reason": "开发者工具靠可跑的 demo 传播，开源核心能换来第一批装机量"
+                },
+                "affordable": {
+                  "ref": "社区发帖与 GitHub 自然流量",
+                  "scale": "单次获客成本接近 0",
+                  "reason": "不投广告，靠复盘帖和 demo 视频带自然搜索"
+                }
+              }
+            },
+            "facet": {
+              "category": "代理执行审计账本",
+              "audience": "把 AI 编码代理接进生产仓库的个人开发者",
+              "entryPoint": "开源 CLI + 本地面板",
+              "pricing": "按项目月费"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "开发者在被代理坑过一次之后会主动搜「agent audit log」，这类搜索意图极强、转化率高",
+                "cheapTest": "两周内花 0 元在两个社区发复盘帖加 demo，统计主动问装的人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「跨客户端、可导出、本地优先」的账本层，不绑任何一家代理客户端；一旦某家客户端内置审计，就转成多客户端之间的对比与合规导出，卖的是跨工具的统一记录而不是单工具功能"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 67.2,
+          "e": 7.8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：ai-coding-agent 趋势条目明确写到「使用 Cursor/Claude Code 的开发者」需要记录每次文件改动和命令执行，且该赛道被标注为「拥挤但需求真实」，说明需求侧已有多人反复提出。",
+            "gap": "依据：boxlite-ai/boxlite 拿到 76.8 分、做的是「可回放调试沙箱」，但它停在单次执行的微虚拟机录制层，没有跨会话、跨客户端、可导出检索的账本层，缺口正好在它之上。",
+            "monetize": "依据：ai-agent-monitoring 趋势条目已经给出「开源核心+云托管收费、按项目聚合」的收费路径，说明按项目月费在这个品类里已被验证可行，不是凭空定价。",
+            "timing": "依据：ai-autonomy 趋势条目点出「长任务 agent 的权限边界、中断恢复、审计日志」已从概念变成具体工程需求，而 2026 年下半年编码代理才从补全转向自主执行，窗口刚打开。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（本地开发、社区发帖、录屏 demo 都不花钱）· 稳定期 ≤ 40 美元/月（一台小云主机跑托管面板 + 域名 + 对象存储）",
+            "channels": [
+              "r/ClaudeAI 与 Cursor 官方论坛的真实复盘帖",
+              "GitHub 开源 CLI 仓库的自然搜索与 star 扩散",
+              "录好的终端回放 demo 视频带长尾搜索"
+            ],
+            "firstWeek": [
+              "在 r/ClaudeAI 和 Cursor 论坛各发一条「代理改坏了我的 migration，你们怎么查是谁改的」复盘帖，附终端回放 demo，统计主动问「能装吗」的人数",
+              "把 CLI 核心推到 GitHub，只做命令执行 + 文件改动 + 外网请求三类事件的本地 JSONL 记录与按会话检索，确认有人 clone 并跑通",
+              "私聊 10 个在帖子里回复「我也遇到过」的开发者，问他们现在靠什么排查、愿不愿意为可导出账本付月费"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "12 美元/月/项目（年付 120 美元），开源 CLI 免费、托管面板与跨设备回放收费",
+            "payer": "自费或小团队报销、把代理接进真实仓库但没有任何审计手段的独立开发者与小团队技术负责人",
+            "first10": "从两条复盘帖里主动问「能装吗」的人中筛，加上 GitHub 仓库前 200 个 star 里留了 issue 的人，逐个私信给免费试用两周换一次 15 分钟访谈，转化前 10 个付费"
+          },
+          "thesis": {
+            "where": "缺口在「跨客户端、可导出、本地优先」的账本层：单家客户端只记自己的日志、boxlite 只记单次微虚拟机执行，没有人把命令执行、文件改动、外网请求按会话统一记成可检索可回放的账本。",
+            "whyNow": "2026 年下半年编码代理从补全转向自主执行多步任务，命令执行与出网动作从偶发变成每次会话都有，而终端历史只保留最后一次，排查需求在这一刻才成为高频刚需。",
+            "dont": "不要绑任何一家代理客户端，不要做安全团队要的 SOC2 证据包和采购流程，不要碰中大型公司的合规销售，也不要把产品做成通用 APM。"
+          },
+          "build": {
+            "form": "开源 CLI 核心 + 本地/托管面板：CLI 挂在代理会话上采集事件写 JSONL，面板做按仓库回放、检索与规则拦截",
+            "mvpScope": [
+              "采集三类事件：命令执行、文件改动、外网请求，按会话与仓库打标签写入本地 JSONL",
+              "按会话回放：时间线视图，能区分代理改的还是人改的，能看到代理连了哪个外网地址",
+              "全文检索与按仓库过滤，支持导出为可分享的单文件报告",
+              "简单规则拦截：命中黑名单命令或域名时告警并记录",
+              "托管面板做跨设备同步与团队共享只读链接"
+            ],
+            "stack": [
+              "Node.js / TypeScript 写 CLI 与事件采集钩子",
+              "SQLite + JSONL 做本地事件存储与检索",
+              "React + Vite 做本地与托管面板",
+              "一台小云主机 + 对象存储跑托管同步"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "boxlite-ai/boxlite",
+                "how": "复用它的微虚拟机执行录制思路做单次执行的事件结构，避免自己从头设计命令与文件变更的采集格式"
+              },
+              {
+                "kind": "open-source",
+                "ref": "sipyourdrink-ltd/bernstein",
+                "how": "复用它的审计日志与重放日志结构，把账本字段对齐到可导出的证据格式，为后续合规导出留接口"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在两个社区各发一条真实复盘帖，附终端回放 demo，统计主动问装的人数",
+                "把 CLI 核心推到 GitHub，只做三类事件的本地记录与按会话检索",
+                "私聊 10 个回复「我也遇到过」的开发者，确认他们现在的排查方式和付费意愿"
+              ],
+              "deliverable": "一个能跑通的 CLI demo、两条复盘帖的互动数据、10 份访谈记录",
+              "gate": "两周内至少 30 人主动问「能装吗」且 5 人愿意留邮箱试用，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "补齐按仓库回放、全文检索、导出单文件报告",
+                "加规则拦截与告警，支持黑名单命令与域名",
+                "上线托管面板做跨设备同步与只读分享链接，接支付"
+              ],
+              "deliverable": "可安装的 CLI + 托管面板 v0.1，带付费入口",
+              "gate": "上线四周内有 10 个付费用户且次月留存 ≥ 60%，才继续"
+            },
+            {
+              "phase": "2",
+              "name": "跨客户端账本",
+              "weeks": "7–12 周",
+              "actions": [
+                "接入第二个主流编码代理客户端，验证跨客户端统一记录",
+                "把账本字段对齐可导出证据格式，为合规导出留接口",
+                "在社区持续发复盘与对比内容带自然搜索"
+              ],
+              "deliverable": "支持两个以上客户端的统一账本与可导出证据格式",
+              "gate": "第二个客户端的用户占比 ≥ 25%，才继续投入跨工具对比与合规导出"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费用户数（首季度末）",
+                "value": "30 个"
+              },
+              {
+                "metric": "月经常性收入",
+                "value": "360 美元/月"
+              },
+              {
+                "metric": "GitHub star（首季度末）",
+                "value": "800"
+              },
+              {
+                "metric": "次月留存",
+                "value": "≥ 60%"
+              }
+            ],
+            "ceiling": "天花板按 12 美元/月 × 可触达客户数算：两个社区合计百万级成员里，把代理接进真实仓库且自费或小团队报销的开发者按 1% 估约 1 万人，满打满算 12 万美元/月；但个人开发者付费转化通常低于 3%，现实量级在 300–500 个付费用户、月收入 3600–6000 美元。",
+            "reality": "如果主流编码代理客户端在 2027 年上半年内置了可导出、可检索且默认开启的命令与文件改动审计面板，独立产品空间即消失；另外如果开发者被代理坑过一次后仍只靠终端 scrollback 和 git reflog 应付，付费意愿不成立。"
+          },
+          "risks": [
+            {
+              "risk": "主流编码代理客户端内置审计面板并默认开启，直接吞掉这条机会的独立产品空间",
+              "mitigation": "只做跨客户端、可导出、本地优先的账本层，不绑任何一家；一旦某家内置审计，就转成多客户端之间的对比与合规导出，卖跨工具的统一记录而不是单工具功能"
+            },
+            {
+              "risk": "个人开发者对付费审计工具意愿低，免费替代（终端 scrollback、git reflog、客户端日志文件）已经够用",
+              "mitigation": "把免费开源 CLI 作为装机入口，只对托管同步、跨设备回放和可分享导出收费；用前 10 个付费用户的访谈确认他们真正愿意为哪一项付钱"
+            },
+            {
+              "risk": "采集钩子要挂进代理会话，不同客户端的接入方式差异大，维护成本随客户端数量线性上升",
+              "mitigation": "第一版只支持一个客户端，把事件格式抽象成统一 schema 再扩第二个；接入层做成可插拔适配器，避免每加一个客户端就改核心"
+            }
+          ],
+          "scores": {
+            "demand": 76,
+            "gap": 71,
+            "monetize": 72,
+            "timing": 85
+          }
+        },
+        {
+          "slug": "cron-schedule-lint",
+          "title": "给把定时任务交给 AI 生成的独立开发者，上线前查出表达式写错和时区错位",
+          "oneLiner": "AI 助手写 cron 表达式越来越顺手，但写出来的东西没人替你验：时区按谁的算、下次到底几点跑、夏令时那天会不会连跑两次或跳过。这个工具接收表达式和服务器时区，列出未来若干次真实触发时间、标出跨夏令时与闰年的异常，并给出人话解释，按年订阅。",
+          "audience": [
+            "用 AI 助手生成定时任务的独立开发者",
+            "维护多时区服务器的后端工程师"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "cron",
+            "时区",
+            "下次触发时间",
+            "夏令时"
+          ],
+          "cheap_test": "两周内花 0 元，在 V2EX 与 Reddit r/devops 各发一条「贴出你的 cron 表达式，我免费给你算未来 10 次触发时间和时区坑」的帖子，统计主动贴表达式并追问细节的人数；若两周内不足 15 人主动贴、且无人问「能不能批量查」，即判定需求不成立。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "zebbern/no-cost-ai",
+              "origin_id": "zebbern/no-cost-ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "仓库元数据显示独立开发者大量用免费模型端点拼小工具，说明「让模型代写配置、自己没能力核验」是这批人的普遍工作方式。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-coding-agent",
+              "origin_id": "ai-coding-agent",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "编码代理被大量接进生产仓库，代理产出的运维配置（含定时任务）随之进入生产，核验环节却没有对应工具。"
+            },
+            {
+              "board": "trends",
+              "ref": "claude-code-tokens-cost",
+              "origin_id": "claude-code-tokens-cost",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "围绕编码代理的周边工具已出现「按项目统计、给建议」的付费形态，说明开发者愿为代理产出的正确性付费。"
+            },
+            {
+              "board": "models",
+              "ref": "glm-4-7-flashx",
+              "origin_id": "glm-4-7-flashx",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "低价高能力模型可承担「把表达式翻译成人话」的调用，单次成本可忽略，让免费额度的解释功能成立。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已有专职 SRE 团队、定时任务由平台统一托管的大中型公司",
+            "task": "给用 AI 生成定时任务的开发者校验 cron 表达式并列出未来触发时间与时区异常",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2025 年前 cron 表达式多由人查文档手写，2025–2026 年代码代理直接产出 crontab 片段，核验从「写的时候顺手想一遍」变成「事后没人看」"
+            },
+            "falsifier": "若在 V2EX 与 r/devops 的两周招募中，主动贴出表达式求校验的不足 15 人，且评论区一致表示「看文档就够了」，则判定这条需求不成立",
+            "missing": [
+              "Q1:付费意愿仅有周边工具间接证据，无同类产品定价",
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.74
+            },
+            "dims": {
+              "demand": 66,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "一个人维护多个客户服务器、又刚把运维脚本交给 AI 写的自由开发者"
+                },
+                "flow": {
+                  "score": 72,
+                  "breakPoint": "AI 产出表达式后没有任何一步会真的算出下次触发时间，出错要到生产上少跑或多跑一次才暴露"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "现有 cron 工具多为免费在线页面或 IDE 插件，没有按年收费的核验与告警形态"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "crontab.guru 免费在线解释",
+                "IDE 插件内置校验"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 3,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "V2EX 程序员节点 / Reddit r/devops",
+                  "scale": "r/devops 约 40 万成员",
+                  "reason": "这两个地方的人会直接把自己的 crontab 贴出来求人看，而不是只看教程"
+                },
+                "how": {
+                  "ref": "搜索词 cron expression next run time / crontab 时区",
+                  "scale": "长尾词稳定存在但无头部产品占位",
+                  "reason": "搜这个词的人已经拿着表达式在手，转化路径最短"
+                },
+                "affordable": {
+                  "ref": "社区发帖与长尾 SEO",
+                  "scale": "单次成本 0 元",
+                  "reason": "内容与回答本身就是获客，不需要投放预算"
+                }
+              }
+            },
+            "facet": {
+              "category": "cron 表达式校验工具",
+              "audience": "用 AI 生成定时任务的独立开发者",
+              "entryPoint": "贴入表达式即时出结果页",
+              "pricing": "按年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "开发者遇到定时任务问题时会先搜具体表达式，再在社区贴出原文求人看，工具只要能在这一步给出比文档更具体的答案就会被记住",
+                "cheapTest": "两周内花 0 元，在 V2EX 与 r/devops 各发一条免费校验帖，统计主动贴表达式的人数与追问「能不能批量」的比例"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "不做通用 cron 解释器，只做「多时区 + 夏令时 + 批量核验 + 出错前告警」这一段，并把结果做成可贴进 PR 的检查报告，让它在代码评审里被反复调用"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 55.8,
+          "e": 5.3,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：r/devops 约 40 万成员，社区里持续有人直接贴 crontab 原文求人看，说明核验动作真实存在且高频发生在社区而非工具里。",
+            "gap": "依据：crontab.guru 只做单条表达式的人话解释、IDE 插件只做语法校验，没有一个产品把「按服务器时区算出未来 10 次真实触发时间 + 标出夏令时与闰年异常」做成可贴进 PR 的核验报告。",
+            "monetize": "依据：现有 cron 工具全是免费在线页或插件，无按年收费形态，判断层给的 129 美元/年 属于空白定价带，付费意愿只有周边工具间接证据、尚未验证。",
+            "timing": "依据：2025–2026 年代码代理直接产出 crontab 片段，核验从「写的时候顺手想一遍」变成「事后没人看」，出错要到生产上少跑或多跑一次才暴露。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（域名 + 免费额度部署）· 稳定期 ≤ 20 美元/月（托管与数据库）",
+            "channels": [
+              "V2EX 程序员节点发免费校验帖",
+              "Reddit r/devops 发免费校验帖",
+              "长尾 SEO：cron expression next run time / crontab 时区"
+            ],
+            "firstWeek": [
+              "在 V2EX 与 r/devops 各发一条「贴出你的 cron 表达式，我免费算未来 10 次触发时间和时区坑」的帖子，统计主动贴表达式的人数。",
+              "用脚本手工处理每条贴出的表达式，记录其中跨夏令时、闰年、时区错位的实际比例，确认异常不是罕见情况。",
+              "统计追问「能不能批量查」「能不能贴进 PR」的人数，判断是否值得做成产品而不是一次性回答。"
+            ],
+            "weeks": 3
+          },
+          "money": {
+            "price": "129 美元/年（按年订阅，含批量核验与 PR 检查报告）",
+            "payer": "一个人维护多个客户服务器、刚把运维脚本交给 AI 写的自由开发者与小型外包团队负责人",
+            "first10": "从两周免费校验帖里主动贴出表达式并追问批量的那批人里私信转化，先给一次性批量核验报告，再转为年订阅。"
+          },
+          "thesis": {
+            "where": "缺口在「AI 产出表达式之后、上线之前」这一段：没有任何一步会真的按服务器时区算出下次触发时间，语法对不对和跑得对不对是两件事。",
+            "whyNow": "2025–2026 年代码代理直接产出 crontab 片段，写的人不再顺手想一遍时区，核验责任从写的人转移到没人负责的事后环节。",
+            "dont": "不要做通用 cron 解释器去和 crontab.guru 拼免费流量，不要做 IDE 插件，不要碰平台统一托管定时任务的大中型公司。"
+          },
+          "build": {
+            "form": "网页工具：贴入表达式与服务器时区，即时输出未来 N 次真实触发时间、夏令时与闰年异常标记、人话解释，并可导出为 PR 检查报告。",
+            "mvpScope": [
+              "单条与批量表达式解析，支持标准 5 段与常见 6 段格式",
+              "按指定 IANA 时区计算未来 10 次触发时间",
+              "标出跨夏令时切换、闰年 2 月 29 日、月末日期不存在的异常",
+              "导出可贴进 PR 的 Markdown 检查报告",
+              "年订阅与账号体系，仅此而已，不做告警与调度执行"
+            ],
+            "stack": [
+              "Node.js 或 Python 后端 + cron 解析库",
+              "IANA tzdata 做时区换算",
+              "静态前端 + 轻量数据库存订阅与历史报告"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "zebbern/no-cost-ai",
+                "how": "复用其免费端点清单与路由思路，把解释文案生成接到免费额度模型上，压低推理成本"
+              },
+              {
+                "kind": "open-source",
+                "ref": "glm-4-7-flashx",
+                "how": "用其 0.0747/0.44819 美元每百万的低价推理生成人话解释，单次核验成本可忽略"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 V2EX 与 r/devops 各发一条免费校验帖",
+                "手工处理贴出的表达式并记录异常类型分布",
+                "统计主动贴表达式人数与追问批量的比例"
+              ],
+              "deliverable": "一份两周招募记录：主动贴表达式人数、异常类型分布、追问批量人数",
+              "gate": "主动贴出表达式求校验的不少于 15 人，且有人问「能不能批量」，否则按 falsifier 判定不成立。"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "实现表达式解析与按 IANA 时区计算未来 10 次触发时间",
+                "实现夏令时、闰年、月末日期异常检测",
+                "实现 Markdown 检查报告导出与年订阅付费"
+              ],
+              "deliverable": "可用的在线核验页 + 批量核验 + PR 报告导出 + 年订阅收款",
+              "gate": "首批 10 个年订阅付费用户中有 3 个在两周内二次使用批量核验，才继续做告警。"
+            },
+            {
+              "phase": "2",
+              "name": "进入评审流程",
+              "weeks": "4–8 周",
+              "actions": [
+                "把报告做成可被 CI 调用的检查步骤",
+                "针对多时区服务器场景补充批量对比视图"
+              ],
+              "deliverable": "CI 可调用的核验接口与多时区对比视图",
+              "gate": "有 5 个以上团队把核验接进自己的 PR 流程，才考虑做上线前告警。"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "年订阅付费用户数（首 3 个月）",
+                "value": "10"
+              },
+              {
+                "metric": "免费校验帖转付费率",
+                "value": "≥ 15%"
+              },
+              {
+                "metric": "批量核验的二次使用率",
+                "value": "≥ 30%"
+              }
+            ],
+            "ceiling": "129 美元/年 × 可触达的独立开发者与小型外包团队（以 r/devops 40 万成员与 V2EX 程序员节点为池，按 1% 可转化估算约 4000 人），约 50 万美元/年量级，属于单人可维护的天花板。",
+            "reality": "若两周招募中主动贴表达式不足 15 人、评论区一致表示看文档就够，或用户只愿意用免费单条解释而不为批量与时区核验付费，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "crontab.guru 与 IDE 插件已占据免费心智，用户认为单条核验不该付费。",
+              "mitigation": "不做单条解释的竞争，只把批量核验、多时区对比、PR 报告作为付费点，免费页只留单条结果做入口。"
+            },
+            {
+              "risk": "付费意愿只有周边工具间接证据，129 美元/年 可能显著高于独立开发者心理价位。",
+              "mitigation": "第一周就用真实报价测试，先卖一次性批量报告再转年订阅，按转化数据调整价格而不是先做完再定价。"
+            },
+            {
+              "risk": "AI 助手本身可能在产出表达式时自带校验，把这段需求吞掉。",
+              "mitigation": "把定位锁在「跨时区真实触发时间与夏令时异常」这类需要 tzdata 实际计算的部分，模型自述无法替代。"
+            }
+          ],
+          "scores": {
+            "demand": 66,
+            "gap": 69,
+            "monetize": 62,
+            "timing": 70
+          }
         }
       ],
       "cost": {
-        "calls": 2,
-        "judgeCalls": 1,
-        "composeCalls": 1,
-        "ms": 17440,
-        "accepted": 1
+        "calls": 15,
+        "judgeCalls": 10,
+        "composeCalls": 5,
+        "ms": 188289,
+        "accepted": 5
       }
     }
   },
@@ -10683,7 +12238,13 @@
       "ai-for-making-apps",
       "ai-photo-editor",
       "mcp-server-oauth",
-      "mcp-hosting"
+      "mcp-hosting",
+      "lovable-ai",
+      "ai-agent-manager",
+      "ai-coding-agent",
+      "ai-autonomy",
+      "ai-agent-monitoring",
+      "claude-code-tokens-cost"
     ],
     "tools": [
       "tavily.com",
@@ -10733,7 +12294,11 @@
       "humanizeaitext.ai",
       "toneperfect.app",
       "respira.press",
-      "sleek.design"
+      "sleek.design",
+      "brandfetch.com",
+      "openshorts.app",
+      "easyslice.ai",
+      "castmagic.io"
     ],
     "github": [
       "qdrant/fastembed",
@@ -10775,7 +12340,15 @@
       "prism-php/prism",
       "crmne/ruby_llm",
       "ollama/ollama-python",
-      "kagent-dev/kagent"
+      "kagent-dev/kagent",
+      "MacPaw/OpenAI",
+      "agentic-commerce-protocol/agentic-commerce-protocol",
+      "cactus-compute/needle",
+      "k2-fsa/sherpa-onnx",
+      "FluidInference/FluidAudio",
+      "boxlite-ai/boxlite",
+      "sipyourdrink-ltd/bernstein",
+      "zebbern/no-cost-ai"
     ],
     "models": [
       "glm-5-3-flash",
@@ -10804,7 +12377,10 @@
       "gemma-3-12b-it",
       "hy-mt2-1-8b",
       "hy-mt3-lite",
-      "qwen4-35b-a3b-tee"
+      "qwen4-35b-a3b-tee",
+      "nemotron-3-nano-30b-a3b",
+      "minimax-m3-1-flash",
+      "glm-4-7-flashx"
     ]
   }
 }
