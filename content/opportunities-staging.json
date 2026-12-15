@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T04:25:50.024Z",
+  "updatedAt": "2026-12-15T04:31:07.345Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -7454,7 +7454,7 @@
       ]
     },
     "2026-W51": {
-      "generatedAt": "2026-12-15T04:25:50.024Z",
+      "generatedAt": "2026-12-15T04:31:07.345Z",
       "model": "deepseek-v4.1-flash-1017",
       "items": [
         {
@@ -10351,14 +10351,278 @@
             "monetize": 70,
             "timing": 70
           }
+        },
+        {
+          "slug": "mcp-server-oauth-selfhost",
+          "title": "给做远程 MCP 服务的开发者，把 OAuth 授权流程一次配好的自托管模板",
+          "oneLiner": "远程 MCP server 要给别人用，就得先过 OAuth discovery 与 token 这一关，而官方只给了规范没给可跑的参考实现。这个模板把授权服务器、discovery 文档、token 校验和 MCP 侧中间件打包成一份可直接部署的代码，开发者填完配置就能上线，不用再对着 RFC 拼流程。按年买断模板与更新。",
+          "audience": [
+            "做远程 MCP server 的独立开发者",
+            "把 MCP 服务上线的单人团队"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "MCP",
+            "OAuth",
+            "自托管模板"
+          ],
+          "cheap_test": "两周内花 0 元，在 MCP 相关 GitHub 仓库的 issue 与 Discord 里找 10 个正在问「远程 server 怎么加鉴权」的开发者，发一页可跑的最小 OAuth 示例，看有多少人主动要完整模板或问能不能付费买。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "mcp-server-oauth",
+              "origin_id": "mcp-server-oauth",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-07",
+              "note": "搜索词本身指向远程 MCP 鉴权缺口，说明有人在主动找可自托管的授权方案。"
+            },
+            {
+              "board": "trends",
+              "ref": "mcp-hosting",
+              "origin_id": "mcp-hosting",
+              "layer": "L1",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-07",
+              "note": "MCP server 托管需求成立，鉴权与多租户是其中必经环节，模板可作为托管的上游或替代。"
+            },
+            {
+              "board": "github",
+              "ref": "kagent-dev/kagent",
+              "origin_id": "kagent-dev/kagent",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-07",
+              "note": "K8s 内声明式跑 agent 的仓库活跃，说明远程服务化与权限边界是真实工程场景。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有平台代管鉴权的托管用户，以及需要企业 SSO 与合规审计的中大型团队",
+            "task": "给做远程 MCP server 的开发者生成一套可自托管的 OAuth 授权与 discovery 配置",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2025 年 MCP 规范加入远程授权章节后，远程 server 从可选变为接入必经，而参考实现长期停留在规范文本层面"
+            },
+            "falsifier": "如果主流 MCP 框架在半年内内置了开箱可用的 OAuth 授权服务器与 discovery 生成，且默认开启，这条机会的判断即失效。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 66,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "独自把 MCP server 对外发布的开发者，没有后端安全背景"
+                },
+                "flow": {
+                  "score": 72,
+                  "breakPoint": "规范读完仍要自己拼 discovery 文档、token 校验与中间件，卡在落地而非理解"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "托管平台按月收费，但只想自托管的人没有一次性买断的中间档"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "官方规范文档",
+                "框架自带示例代码"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "MCP 相关 GitHub 仓库 issue 与 Discord",
+                  "scale": "多个活跃仓库合计数千 star 量级",
+                  "reason": "问鉴权的人集中在这些仓库的 issue 里，而不是泛开发者社区"
+                },
+                "how": {
+                  "ref": "开源最小示例 + 仓库 README 引流",
+                  "scale": "示例仓库 star 与 issue 回复数",
+                  "reason": "先给可跑的示例比先卖模板更容易被接受"
+                },
+                "affordable": {
+                  "ref": "GitHub 与 Discord 自然发帖",
+                  "scale": "0 元",
+                  "reason": "渠道本身免费，成本只在写示例的时间"
+                }
+              }
+            },
+            "facet": {
+              "category": "鉴权模板",
+              "audience": "远程 MCP server 开发者",
+              "entryPoint": "开源示例仓库",
+              "pricing": "一次性买断 + 年度更新"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "正在踩 OAuth 坑的开发者会在 MCP 仓库 issue 与 Discord 里搜关键词，搜到可跑示例就会点进来",
+                "cheapTest": "两周内花 0 元，在 3 个 MCP 仓库 issue 下回复可跑示例，统计点击与主动询价人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 149,
+              "onlyWayToSurvive": "只做鉴权这一层并保持与规范同步更新，靠比官方示例更快跟上规范变化活着，一旦想做托管平台就会被平台方正面压死"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 55.8,
+          "e": 2.6,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：MCP 相关 GitHub 仓库合计数千 star 量级，问鉴权的人集中在这些仓库的 issue 里，说明需求真实存在但分散。",
+            "gap": "依据：官方规范文档与框架自带示例代码只到「能读」这一层，discovery 文档、token 校验与中间件仍要自己拼，落地环节缺可跑实现。",
+            "monetize": "依据：托管平台按月收费，但只想自托管的人没有一次性买断的中间档，149 美元买断价正好落在这个空档。",
+            "timing": "依据：2025 年 MCP 规范加入远程授权章节后，远程 server 从可选变为接入必经，而参考实现长期停留在规范文本层面。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（只花写示例的时间）· 稳定期 ≤ 20 美元/月（域名与静态托管）",
+            "channels": [
+              "MCP 相关 GitHub 仓库 issue 回复可跑示例",
+              "MCP Discord 频道答疑引流",
+              "开源示例仓库 README 挂模板入口"
+            ],
+            "firstWeek": [
+              "在 3 个 MCP 仓库 issue 下找正在问「远程 server 怎么加鉴权」的开发者，统计一周内有多少人回复或私信。",
+              "写一页可跑的最小 OAuth discovery + token 示例，发到 Discord，看有多少人主动要完整模板。",
+              "把 10 个目标开发者的原话整理成需求清单，确认他们卡在 discovery、token 校验还是中间件哪一步。"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "149 美元一次性买断 + 年度更新（首年含更新）",
+            "payer": "独自把远程 MCP server 对外发布、没有后端安全背景的独立开发者",
+            "first10": "从 MCP 仓库 issue 与 Discord 里已经问过鉴权问题的人中，逐个发可跑示例并附模板购买链接，前 10 个从这批主动询价者里转化。"
+          },
+          "thesis": {
+            "where": "缺口在「规范到可部署代码」这一层：discovery 文档生成、token 校验与 MCP 侧中间件没人打包成一份可直接部署的模板。",
+            "whyNow": "2025 年 MCP 规范加入远程授权章节后，远程 server 从可选变成接入必经，而官方与框架的参考实现仍停留在规范文本层面。",
+            "dont": "不要做托管平台或多租户鉴权服务，一旦往平台方向走就会被托管平台方正面压死；也不要接企业 SSO 与合规审计需求。"
+          },
+          "build": {
+            "form": "可自托管的代码模板仓库：授权服务器 + discovery 文档生成 + token 校验 + MCP 侧中间件，配部署说明与配置示例。",
+            "mvpScope": [
+              "OAuth discovery 文档自动生成",
+              "授权码流程与 token 签发、校验",
+              "MCP server 侧鉴权中间件",
+              "一份填配置即可部署的示例（含 Docker 与本地跑通脚本）"
+            ],
+            "stack": [
+              "TypeScript / Node.js",
+              "Docker",
+              "MCP 官方 SDK"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "kagent-dev/kagent",
+                "how": "参考它在 K8s 里声明式部署与配置组织的写法，复用到模板的部署说明与配置结构上。"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个 MCP 仓库 issue 与 Discord 里找 10 个正在问远程鉴权的开发者",
+                "发一页可跑的最小 OAuth 示例，统计点击与主动询价人数",
+                "整理他们卡住的具体环节，确认模板边界"
+              ],
+              "deliverable": "一份可跑的最小示例 + 10 人需求记录",
+              "gate": "至少有 3 人主动要完整模板或问能不能付费买，才继续。"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把授权服务器、discovery 生成、token 校验与中间件打包成一份可部署模板",
+                "写部署说明与配置示例，保证填完配置能上线",
+                "开源示例仓库挂 README 引流到模板购买页"
+              ],
+              "deliverable": "可部署的模板仓库 + 购买页",
+              "gate": "有第一个付费用户，且模板能在陌生环境按说明跑通。"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首月付费用户数",
+                "value": "3–5 人"
+              },
+              {
+                "metric": "模板仓库到购买页的转化率",
+                "value": "≥ 5%"
+              }
+            ],
+            "ceiling": "149 美元 × 可触达的远程 MCP server 开发者数量（MCP 相关仓库合计数千 star 量级，按其中做远程 server 的比例折算），首年上限在数万美元量级。",
+            "reality": "如果主流 MCP 框架在半年内内置了开箱可用的 OAuth 授权服务器与 discovery 生成且默认开启，这条机会即不成立。"
+          },
+          "risks": [
+            {
+              "risk": "框架或平台方内置鉴权，模板价值被抹平。",
+              "mitigation": "只做鉴权这一层并保持与规范同步更新，靠比官方示例更快跟上规范变化活着，同时把更新服务做成持续付费理由。"
+            },
+            {
+              "risk": "免费替代（官方文档与框架示例）足够用，开发者不愿为模板付费。",
+              "mitigation": "先以开源最小示例建立信任，把付费点放在完整可部署模板与年度更新上，用首周询价数据验证付费意愿再投入。"
+            }
+          ],
+          "scores": {
+            "demand": 66,
+            "gap": 69,
+            "monetize": 62,
+            "timing": 70
+          }
         }
       ],
       "cost": {
-        "calls": 13,
-        "judgeCalls": 8,
-        "composeCalls": 5,
-        "ms": 143699,
-        "accepted": 4
+        "calls": 2,
+        "judgeCalls": 1,
+        "composeCalls": 1,
+        "ms": 17440,
+        "accepted": 1
       }
     }
   },
@@ -10417,7 +10681,9 @@
       "local-llm",
       "mac-mini-local-llm",
       "ai-for-making-apps",
-      "ai-photo-editor"
+      "ai-photo-editor",
+      "mcp-server-oauth",
+      "mcp-hosting"
     ],
     "tools": [
       "tavily.com",
@@ -10508,7 +10774,8 @@
       "ggml-org/llama.cpp",
       "prism-php/prism",
       "crmne/ruby_llm",
-      "ollama/ollama-python"
+      "ollama/ollama-python",
+      "kagent-dev/kagent"
     ],
     "models": [
       "glm-5-3-flash",
