@@ -8,6 +8,7 @@ import { favorites } from "./routes/favorites";
 import { billing } from "./routes/billing";
 import { track } from "./routes/track";
 import { admin } from "./routes/admin";
+import { notices, noticeImages } from "./routes/notices";
 import { publicBoards } from "./routes/boards";
 import { fcPublic } from "./routes/fc";
 import { icon } from "./routes/icon";
@@ -33,6 +34,9 @@ app.route("/api/revenue", revenueSignal);
 // 顺序无关：/doing/counts 与 /:slug/doing 不会互相吞掉（前者无 :slug 段）
 app.route("/api/opportunity", opportunity);
 app.route("/api/favorites", favorites);
+// 站内通知：未读数并在 /api/me 里，这里只处理「点开面板」和配图
+app.route("/api/notices", notices);
+app.route("/api/notice-img", noticeImages);
 app.route("/api", user);
 
 app.get("/health", (c) => c.json({ ok: true, service: "horizons-api" }));

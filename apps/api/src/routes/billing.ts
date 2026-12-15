@@ -14,6 +14,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { getCookie } from "hono/cookie";
 import type { Env } from "../env";
 import { verifySession, SESSION_COOKIE } from "../lib/session";
+import { deliverOnSubscribe } from "../lib/notices";
 import {
   cancelPaddleSubscription,
   createCheckout,
@@ -278,6 +279,19 @@ async function saveSubscription(
     ).bind(proUntil, proUntil, sub.customerId || null, now, userId),
   ]);
 
+  /*
+   * 订阅生效的同一刻投递「订阅后通知」（群二维码）。
+   * 台账主键幂等：续费 webhook 反复投递也不会重复发。
+   * 通知发不出去是小事，把计费链路搞挂是大事 —— 异常在这里吞掉。
+   */
+  if (proUntil !== null && proUntil > now) {
+    try {
+      await deliverOnSubscribe(env, userId);
+    } catch (e) {
+      console.warn("[notices] deliver on subscribe failed", userId, e);
+    }
+  }
+
   return true;
 }
 
@@ -367,6 +381,13 @@ async function grantOneTime(
       "UPDATE orders SET granted_at = ? WHERE provider_order_id = ? AND granted_at IS NULL",
     ).bind(now, txn.id),
   ]);
+
+  // 一次性买断同样算「订阅生效」：给完权益就投递订阅后通知（二维码/进群方式）
+  try {
+    await deliverOnSubscribe(env, recorded.userId);
+  } catch (e) {
+    console.warn("[notices] deliver on purchase failed", recorded.userId, e);
+  }
 
   return true;
 }

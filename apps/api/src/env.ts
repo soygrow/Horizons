@@ -3,6 +3,11 @@
 export interface Env {
   /** D1 数据库（users 表） */
   DB: D1Database;
+  /**
+   * 私有 R2 桶（horizons-archive），截图与通知配图都在里面。
+   * 可选：本地/预览环境没绑桶时，读图接口回 404、上传接口回 503，而不是整站报错。
+   */
+  ARCHIVE?: R2Bucket;
   /** 前端站点地址，用于登录回调后跳转，如 https://horizons.tools */
   APP_URL: string;
   /** 会话 JWT 签名密钥（256-bit 随机） */

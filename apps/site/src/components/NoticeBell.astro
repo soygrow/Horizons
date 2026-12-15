@@ -1,0 +1,95 @@
+---
+/**
+ * 站内通知的弹出层：面板 + 移动端遮罩 + 配图详情层。
+ *
+ * 为什么放在 `<header>` 之外（NavBar 里紧跟 `</header>`）：
+ * 导航栏带 `backdrop-blur`，而 `backdrop-filter` 会给 `position: fixed` 的后代
+ * 造一个新的包含块 —— 面板和详情层会因此被锁死在导航条那块区域里。
+ * 放到 header 外面，`fixed` 才是相对视口定位。
+ *
+ * 结构在 HTML 里是空的（只有骨架 + hidden），内容全由 scripts/notices.ts 渲染：
+ * 静态产物会进 CDN 缓存，服务端不可能按 cookie 出内容。
+ */
+---
+
+<!-- 移动端遮罩：只在窄屏出现，点它关面板 -->
+<div
+  id="notice-backdrop"
+  hidden
+  class="fixed inset-0 z-[65] bg-black/40 sm:hidden"
+  aria-hidden="true">
+</div>
+
+<!--
+  面板：桌面锚在喇叭下方（top/right 由 JS 按按钮位置算出，因为这里离按钮不在同一棵子树），
+  窄屏变成贴底抽屉 —— 下拉在手机上容易被挤成两行，二维码也没地方放大。
+-->
+<div
+  id="notice-panel"
+  hidden
+  role="dialog"
+  aria-modal="false"
+  aria-label="通知"
+  class="fixed inset-x-0 bottom-0 z-[70] flex max-h-[78vh] flex-col overflow-hidden rounded-t-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:bottom-auto sm:max-h-[min(60vh,520px)] sm:w-[360px] sm:rounded-2xl">
+  <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+    <span class="text-sm font-semibold text-ink">通知</span>
+    <button
+      id="notice-close"
+      type="button"
+      class="rounded-lg px-2 py-1 text-xs text-ink-muted transition hover:text-ink sm:hidden">
+      关闭
+    </button>
+  </div>
+  <div id="notice-list" class="min-h-0 flex-1 overflow-y-auto overscroll-contain"></div>
+</div>
+
+<!--
+  详情层：有图的通知（群二维码）点开后在这里放大。
+  图片外面必须留一圈白底 quiet zone —— 暗色主题下二维码贴在深色底上扫不出来。
+-->
+<div
+  id="notice-detail"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-label="通知详情"
+  class="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4">
+  <div class="flex max-h-full w-full max-w-[460px] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
+    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <span id="notice-detail-title" class="min-w-0 truncate text-sm font-semibold text-ink"></span>
+      <button
+        id="notice-detail-close"
+        type="button"
+        aria-label="关闭"
+        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:text-ink">
+        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M5 5l10 10M15 5L5 15" stroke-linecap="round"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+      <p
+        id="notice-detail-body"
+        class="whitespace-pre-line text-[13px] leading-relaxed text-ink-secondary">
+      </p>
+      <div id="notice-detail-image-wrap" hidden class="rounded-xl bg-white p-3">
+        <img
+          id="notice-detail-image"
+          alt="通知图片"
+          class="mx-auto block max-h-[46vh] w-auto max-w-[300px] rounded"
+        />
+        <p class="mt-2 text-center text-[11px] text-gray-500">手机上长按图片可保存</p>
+      </div>
+    </div>
+    <div id="notice-detail-foot" hidden class="shrink-0 border-t border-border px-4 py-3">
+      <a
+        id="notice-detail-link"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="block rounded-lg bg-primary px-3 py-2 text-center text-[13px] font-medium text-white transition hover:opacity-90">
+        打开链接
+      </a>
+    </div>
+  </div>
+</div>

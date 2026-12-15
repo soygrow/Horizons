@@ -1,5 +1,6 @@
 ---
 import LoginDialog from "./LoginDialog.astro";
+import NoticeBell from "./NoticeBell.astro";
 
 const channels = [
   { label: "AI工具榜", href: "/tools" },
@@ -70,6 +71,37 @@ const path = Astro.url.pathname;
         </svg>
       </button>
 
+      <!--
+        通知铃：默认 hidden。只有 /api/me 带回「有可见通知」时才由 notices.ts 显出来，
+        新用户不会看到一个永远空着的入口。面板在 <header> 之外（见 NoticeBell.astro）。
+      -->
+      <button
+        id="notice-bell"
+        type="button"
+        aria-label="通知"
+        aria-haspopup="dialog"
+        hidden
+        class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-ink-secondary transition hover:text-ink"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true">
+          <path d="M18 8a6 6 0 10-12 0c0 4-2 5-2 5h16s-2-1-2-5"></path>
+          <path d="M10.3 20a2 2 0 003.4 0"></path>
+        </svg>
+        <span
+          id="notice-badge"
+          hidden
+          class="absolute -right-1.5 -top-1.5 min-w-[16px] rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-4 text-white"
+        ></span>
+      </button>
+
       <!-- 未登录：打开登录弹窗；已登录时由 nav-auth 换成下面的头像入口 -->
       <a
         id="nav-login"
@@ -137,12 +169,19 @@ const path = Astro.url.pathname;
   </div>
 </header>
 
+<!-- 通知面板 / 详情层：必须在 header 之外，否则 backdrop-blur 会把 fixed 锁在导航条里 -->
+<NoticeBell />
+
 <!-- 登录弹窗：全站只此一份，导航上的「登录」与页面内 [data-login-open] 共用 -->
 <LoginDialog />
 
 <script>
   import { initNavAuth } from "../scripts/nav-auth";
+  import { initNotices } from "../scripts/notices";
+
+  // 两个初始化共用一次 /api/me（见 scripts/session.ts），顺序无关
   initNavAuth();
+  void initNotices();
 </script>
 
 <script is:inline>

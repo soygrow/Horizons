@@ -144,6 +144,7 @@ const meta = {
           <button type="button" data-tab="boards" class="admin-tab">榜单版本</button>
           <button type="button" data-tab="featured" class="admin-tab">首页精选</button>
           <button type="button" data-tab="daily" class="admin-tab">每日情报</button>
+          <button type="button" data-tab="notices" class="admin-tab">通知</button>
           <button type="button" data-tab="fields" class="admin-tab">数据字段</button>
           <!-- 新采集：docs/18-AI工具字段采集方案.md 的逐字段验证，单独一条线 -->
           <button type="button" data-tab="newcollect" class="admin-tab">新采集</button>
@@ -566,6 +567,200 @@ const meta = {
                 </p>
               </div>
             </article>
+          </div>
+        </section>
+
+        <!-- 通知：内容全在 notices 表，已读按 users.notice_seen_at 水位线算。
+             两种 trigger 决定谁能看见：manual 按受众（all/pro/指定名单），on_subscribe 按投递台账。 -->
+        <section id="tab-notices" hidden class="space-y-4">
+          <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <div class="min-w-0 space-y-4">
+              <article class="overflow-hidden rounded-2xl border border-border bg-surface">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-3">
+                  <div class="min-w-0">
+                    <h2 class="text-sm font-semibold">通知列表</h2>
+                    <p class="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
+                      用户在看板右上角的喇叭里查看。「已读」是按水位线估的：打开面板就算全部已读，
+                      所以这个数字只当参考，别拿它做精确漏斗。
+                      <b class="font-semibold text-ink">订阅自动</b>那类全局只有一条在架，换二维码直接改它。
+                    </p>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-2">
+                    <button
+                      id="notices-reload"
+                      type="button"
+                      class="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink">
+                      刷新
+                    </button>
+                    <button
+                      id="notices-new"
+                      type="button"
+                      class="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90">
+                      新建通知
+                    </button>
+                  </div>
+                </div>
+                <div id="notices-list">
+                  <p class="px-5 py-6 text-xs text-ink-muted">读取中…</p>
+                </div>
+              </article>
+            </div>
+
+            <!-- 编辑器：新建与编辑共用一套表单 -->
+            <aside id="notice-editor" hidden class="min-w-0 space-y-3">
+              <article class="overflow-hidden rounded-2xl border border-border bg-surface">
+                <div class="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+                  <h2 id="notice-editor-title" class="text-sm font-semibold">新建通知</h2>
+                  <button
+                    id="notice-editor-close"
+                    type="button"
+                    aria-label="关闭"
+                    class="rounded-lg px-2 py-1 text-xs text-ink-muted transition hover:text-ink">
+                    关闭
+                  </button>
+                </div>
+
+                <div class="space-y-3 p-4">
+                  <div id="notice-field-trigger" class="space-y-1">
+                    <label for="ne-trigger" class="text-[11px] font-medium text-ink-muted">类型</label>
+                    <select
+                      id="ne-trigger"
+                      class="w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary">
+                      <option value="manual">手动发布（改版公告等）</option>
+                      <option value="on_subscribe">订阅后自动（订阅生效时投递）</option>
+                    </select>
+                  </div>
+
+                  <div id="notice-field-audience" class="space-y-1">
+                    <label for="ne-audience" class="text-[11px] font-medium text-ink-muted">发给谁</label>
+                    <select
+                      id="ne-audience"
+                      class="w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary">
+                      <option value="all">全部注册用户（含 Pro）</option>
+                      <option value="pro">仅 Pro 用户</option>
+                      <option value="custom">指定用户</option>
+                    </select>
+                  </div>
+
+                  <div
+                    id="notice-field-targets"
+                    hidden
+                    class="space-y-2 rounded-xl border border-border bg-surface-2/50 p-2.5">
+                    <div id="ne-targets-chips" class="flex flex-wrap gap-1"></div>
+                    <input
+                      id="ne-targets-search"
+                      type="search"
+                      placeholder="搜邮箱或昵称，选中即加入名单"
+                      class="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary"
+                    />
+                    <div id="ne-targets-results" class="max-h-44 overflow-y-auto"></div>
+                    <p class="text-[10px] leading-relaxed text-ink-muted">
+                      只发这一次：之后新注册的人看不到，要重新通知就再发一条。
+                    </p>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="ne-title" class="text-[11px] font-medium text-ink-muted">标题（可空）</label>
+                    <input
+                      id="ne-title"
+                      maxlength="60"
+                      placeholder="例如：新增 GitHub 榜"
+                      class="w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary"
+                    />
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="ne-body" class="text-[11px] font-medium text-ink-muted">正文（纯文本，保留换行）</label>
+                    <textarea
+                      id="ne-body"
+                      rows="5"
+                      maxlength="600"
+                      placeholder="扫码进群，每天早上 8 点发当天的情报。"
+                      class="w-full resize-y rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs leading-relaxed text-ink outline-none placeholder:text-ink-muted focus:border-primary"
+                    ></textarea>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="ne-image" class="text-[11px] font-medium text-ink-muted">配图（二维码，≤512KB）</label>
+                    <div class="flex items-center gap-2">
+                      <input
+                        id="ne-image"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        class="min-w-0 flex-1 text-[11px] text-ink-muted file:mr-2 file:rounded-md file:border file:border-border file:bg-surface-2 file:px-2 file:py-1 file:text-[11px] file:text-ink-secondary"
+                      />
+                      <button
+                        id="ne-image-clear"
+                        type="button"
+                        hidden
+                        class="shrink-0 rounded-lg border border-border px-2 py-1 text-[11px] text-ink-muted transition hover:border-danger hover:text-danger">
+                        移除
+                      </button>
+                    </div>
+                    <div id="ne-image-preview" hidden class="rounded-lg bg-white p-2">
+                      <img id="ne-image-preview-img" alt="配图预览" class="mx-auto block max-h-40 w-auto" />
+                    </div>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="ne-link" class="text-[11px] font-medium text-ink-muted">链接（可空，二维码扫不动时的兜底）</label>
+                    <input
+                      id="ne-link"
+                      placeholder="https://…"
+                      class="w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary"
+                    />
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <div class="space-y-1">
+                      <label for="ne-level" class="text-[11px] font-medium text-ink-muted">级别</label>
+                      <select
+                        id="ne-level"
+                        class="w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary">
+                        <option value="info">普通</option>
+                        <option value="important">重要（红标）</option>
+                      </select>
+                    </div>
+                    <div class="space-y-1">
+                      <label for="ne-expires" class="text-[11px] font-medium text-ink-muted">过期时间（可空）</label>
+                      <input
+                        id="ne-expires"
+                        type="datetime-local"
+                        class="w-full rounded-lg border border-border bg-surface-2 px-2 py-1.5 font-mono text-[11px] text-ink outline-none focus:border-primary"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-3 text-[11px] text-ink-secondary">
+                    <label class="flex items-center gap-1.5">
+                      <input id="ne-pinned" type="checkbox" class="h-3.5 w-3.5 rounded border-border" />
+                      置顶
+                    </label>
+                    <label id="notice-field-publish" class="flex items-center gap-1.5">
+                      <input id="ne-publish" type="checkbox" checked class="h-3.5 w-3.5 rounded border-border" />
+                      立即发布
+                    </label>
+                  </div>
+
+                  <p id="notice-form-error" hidden class="rounded-lg bg-danger-soft px-2.5 py-1.5 text-[11px] text-danger"></p>
+
+                  <div class="flex items-center justify-end gap-2 border-t border-border pt-3">
+                    <button
+                      id="ne-save"
+                      type="button"
+                      class="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 disabled:opacity-50">
+                      保存
+                    </button>
+                  </div>
+                </div>
+              </article>
+
+              <!-- 用户看到的样子：与喇叭面板同一套排版，改文案时不用来回切标签页 -->
+              <article class="rounded-2xl border border-border bg-surface p-3">
+                <p class="mb-2 text-[11px] font-medium text-ink-muted">用户看到的样子</p>
+                <div id="notice-preview" class="overflow-hidden rounded-xl border border-border"></div>
+              </article>
+            </aside>
           </div>
         </section>
 

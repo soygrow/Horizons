@@ -297,7 +297,7 @@ export async function apiGet<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function apiSend<T>(method: "POST" | "DELETE", path: string, body?: unknown): Promise<T> {
+async function apiSend<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api/admin${path}`, {
     method,
     credentials: "same-origin",
@@ -322,6 +322,11 @@ async function apiSend<T>(method: "POST" | "DELETE", path: string, body?: unknow
 
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
   return apiSend<T>("POST", path, body);
+}
+
+/** 覆盖更新（目前只有站内通知在用）：整体替换一条记录的可编辑字段 */
+export async function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return apiSend<T>("PUT", path, body);
 }
 
 /** 删除类动作（如废弃一期草稿）：没有 body，但要带 CSRF 头 */

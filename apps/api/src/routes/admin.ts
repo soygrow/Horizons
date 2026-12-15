@@ -29,6 +29,7 @@ import { github as adminGithub } from "./admin-github";
 import { models as adminModels, opps as adminOpps } from "./admin-simple-boards";
 import { adminTools } from "./admin-tools";
 import { trends as adminTrends } from "./admin-trends";
+import { adminNotices } from "./admin-notices";
 
 export const admin = new Hono<{ Bindings: Env }>();
 
@@ -385,6 +386,9 @@ admin.route("/daily", adminDaily);
  * 独立的一条线（自己的表、自己的 workflow、自己的脚本），不参与任何榜单数据。
  */
 admin.route("/field-collect", adminFieldCollect);
+
+/** 站内通知：发布 / 编辑 / 下架 / 配图上传 */
+admin.route("/notices", adminNotices);
 
 admin.post("/logout", async (c) => {
   const token = getCookie(c, ADMIN_COOKIE);
