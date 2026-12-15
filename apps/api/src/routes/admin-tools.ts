@@ -1249,13 +1249,17 @@ tools.get("/staging", async (c) => {
     list.reduce((acc, s) => acc + (byKindStatus.get(`${kind}|${s}`) ?? 0), 0);
 
   /**
-   * 档位 ↔ 状态：档位就是队列的 6 个状态，一个 stage 只落一档。
-   * 待确认 / 待富化（含富化中）/ 富化失败 / 待发布（含发布中）/ 发布失败 / 发布完成。
-   * 「进行中」（enriching、publishing）不单列 —— 它们和上一档是同一件事的两个时刻。
+   * 档位 ↔ 状态：档位就是队列的状态，一个 stage 只落一档。
+   * 待确认 / 待富化 / 富化中 / 富化失败 / 待发布（含发布中）/ 发布失败 / 发布完成。
+   *
+   * 「富化中」单独一档：富化要花钱、要等几分钟，运维需要能只看这批正在跑的条目，
+   * 判断任务是不是卡住了、要不要重试；把它折进「待富化」就分不清「还没跑」和
+   * 「正在跑」。发布中仍折进「待发布」——它只持续几十秒，单列出来几乎是空档。
    */
   const TIER_STATUSES: Record<string, readonly ItemStatus[]> = {
     pending: ["candidate"],
-    approved: ["approved", "enriching"],
+    approved: ["approved"],
+    enriching: ["enriching"],
     enrich_failed: ["enrich_failed"],
     enriched: ["enriched", "publishing"],
     publish_failed: ["publish_failed"],

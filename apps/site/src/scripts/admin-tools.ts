@@ -150,10 +150,12 @@ interface StagingResp {
 }
 
 /**
- * 待发布筛选下拉的档位 = 队列的 6 个状态，一个条目不落两档。
+ * 待发布筛选下拉的档位 = 队列的状态，一个条目不落两档。
  *
- * 「富化中」「发布中」折进前一档：它们是同一件事的两个时刻，单列只会让人
- * 在两处找同一条目。达标/不达标是判定维度、已拒绝是拒绝名单，都不是队列状态，不放进这里。
+ * 「富化中」单独一档：富化要花钱、要等几分钟，需要能只看这批正在跑的条目，
+ * 判断任务卡住没有；折进「待富化」就分不清「还没跑」和「正在跑」。
+ * 「发布中」仍折进「待发布」——它只持续几十秒，单列几乎是空档。
+ * 达标/不达标是判定维度、已拒绝是拒绝名单，都不是队列状态，不放进这里。
  *
  * 只列当前队列里真的有货的档位（计数由后端按同一口径算）—— 没有发布失败时
  * 还挂着「发布失败」，点开就是一张空表，只能让人以为后台坏了。
@@ -161,7 +163,8 @@ interface StagingResp {
 const TIER_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "all", label: "全部" },
   { value: "pending", label: "待确认" },
-  { value: "approved", label: "待富化（含富化中）" },
+  { value: "approved", label: "待富化" },
+  { value: "enriching", label: "富化中" },
   { value: "enrich_failed", label: "富化失败" },
   { value: "enriched", label: "待发布（含发布中）" },
   { value: "publish_failed", label: "发布失败" },
