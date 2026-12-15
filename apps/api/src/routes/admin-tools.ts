@@ -573,13 +573,16 @@ async function settleEnrichJob(env: Env, job: JobRow, prevStatus: string): Promi
  * 派发没被确认时还能从数据库里查到原因，只是不往运行记录里露。
  */
 /*
+ * 名单变更（拉黑 / 下榜）也会落一条 publish 任务，因为改完榜单要重建一次，
+ * 但它不是一次「发布」，后台看着就像有人连点了好几次发布，所以一律不进运行记录。
+ *
  * 条件要写成 NULL 安全的样子：params 里没有 action 键时 json_extract 返回 NULL，
  * `true AND NULL` 还是 NULL，NOT(NULL) 仍然是 NULL —— 在 WHERE 里等于假，
  * 会把所有正常的发布任务一起筛掉。CASE 只是保证非法 JSON 不触发 json_extract 报错。
  */
 const VISIBLE_JOBS = `NOT (
   kind = 'publish'
-  AND COALESCE((CASE WHEN json_valid(params) THEN json_extract(params, '$.action') END), '') = 'blacklist'
+  AND COALESCE((CASE WHEN json_valid(params) THEN json_extract(params, '$.action') END), '') IN ('blacklist', 'delist')
 )`;
 
 async function listJobs(env: Env, limit: number, offset = 0): Promise<JobRow[]> {

@@ -15,7 +15,7 @@
 
 import { $, apiGet, apiPost, debounce, esc, fmtNum, fmtTime } from "./admin-shared";
 import { openJobHistory } from "./admin-jobs-history";
-import { mountToolsListed } from "./admin-tools-listed";
+import { mountToolsListed, showExclusionToast } from "./admin-tools-listed";
 
 function fmtVisits(n: number | null | undefined): string {
   if (typeof n !== "number" || !Number.isFinite(n) || n <= 0) return "—";
@@ -1578,8 +1578,9 @@ function jobRowHtml(job: Job): string {
         return `${p.traffic ? "刷新流量" : "不刷流量"} · ${p.probe ? "探活" : "不探活"}`;
       }
       /*
-       * 名单变更也会落一条 publish 任务（改完榜单要重建），但它不是「发布」。
-       * 之前一律落到下面的兜底文案，后台看起来就像有人连点了好几次发布。
+       * 名单变更（拉黑/下榜）也会落一条 publish 任务，但它不是「发布」。
+       * 接口那边已经整条不返回了，这里只兜历史数据里 action 取值不标准的行，
+       * 至少别显示成「发布」——不然后台看着像有人连点了好几次发布。
        */
       if (typeof p.action === "string" && p.action) {
         const n = Array.isArray(p.domains) ? p.domains.length : 0;
@@ -2600,10 +2601,18 @@ function bind(): void {
         return;
       }
       blacklist.setAttribute("disabled", "true");
-      void apiPost<{ added: number; cleared: number; listed: number }>("/tools/blacklist", {
-        domains: [domain],
-      })
-        .then(() => {
+      void apiPost<{
+        added: number;
+        cleared: number;
+        listed: number;
+        republishing: boolean;
+      }>("/tools/blacklist", { domains: [domain] })
+        .then((resp) => {
+          showExclusionToast("blacklist", {
+            count: resp.added,
+            listed: resp.listed,
+            republishing: resp.republishing,
+          });
           void loadStaging();
           void loadPreview();
           void loadOverview();

@@ -13,6 +13,7 @@
  *   → 结果落「更新待审核」，对比新旧数值后点「发布更新」才会覆盖线上
  */
 import { $, apiDelete, apiGet, apiPost, debounce, esc, fmtTime } from "./admin-shared";
+import { showToast } from "../lib/toast";
 
 /* --------------------------------- 类型 --------------------------------- */
 
@@ -1069,6 +1070,34 @@ async function releaseBlacklist(key: string): Promise<void> {
   }
 }
 
+/**
+ * 拉黑 / 下榜之后的提示。
+ *
+ * 这两个动作只改数据库和队列；线上是构建期固化的静态页，榜单上真要少一行，
+ * 得重建一次才生效。所以提示里必须说清「线上什么时候变」，否则点完就以为完事了。
+ *
+ * 用 toast 不用 alert：重建要等 20 分钟，这不是需要确认的事，挡住后续操作反而碍事。
+ * 两处调用（待审队列行内拉黑、榜单页批量拉黑/下榜）共用这一份文案，免得口径走偏。
+ */
+export function showExclusionToast(
+  kind: "blacklist" | "delist",
+  r: { count: number; listed: number; republishing: boolean },
+): void {
+  const parts: string[] =
+    kind === "blacklist" ? [`已拉黑 ${r.count} 个`] : [`已下榜 ${r.count} 个`];
+
+  if (r.listed === 0) {
+    // 拉黑的站本来就不在榜上：库改了但页面没变，不用白等一次构建
+    parts.push("线上榜单里没有这些站，不需要重建");
+  } else if (r.republishing) {
+    parts.push("站点重建已触发，约 20 分钟后线上生效");
+  } else {
+    parts.push("重建没有触发，需要你手动重新构建，线上才会消失");
+  }
+
+  showToast(parts.join(" · "), r.listed > 0 && !r.republishing ? 10_000 : 6000);
+}
+
 async function blacklistDomains(domains: string[]): Promise<void> {
   if (domains.length === 0) return;
   if (
@@ -1091,17 +1120,11 @@ async function blacklistDomains(domains: string[]): Promise<void> {
       republishing: boolean;
       runUrl: string | null;
     }>("/tools/blacklist", { domains });
-    const lines = [`已加入黑名单 ${resp.added} 个。`];
-    if (resp.cleared > 0) lines.push(`从后台队列移除 ${resp.cleared} 条。`);
-    if (resp.listed > 0) {
-      lines.push(
-        `其中 ${resp.listed} 个还在线上，已触发重建${
-          resp.runUrl ? `（${resp.runUrl}）` : ""
-        }，约 20 分钟后线上消失。`,
-      );
-    }
-    lines.push("采集侧以后直接跳过这些域名。");
-    window.alert(lines.join("\n"));
+    showExclusionToast("blacklist", {
+      count: resp.added,
+      listed: resp.listed,
+      republishing: resp.republishing,
+    });
     state.picked.clear();
     await refreshAll();
   } catch (e) {
@@ -1132,14 +1155,11 @@ async function delistDomains(domains: string[]): Promise<void> {
       republishing: boolean;
       runUrl: string | null;
     }>("/tools/delist", { domains });
-    const lines = [`已安排下榜 ${resp.removed} 个。`];
-    if (resp.skipped > 0) lines.push(`${resp.skipped} 个不在当前线上榜单里，已忽略。`);
-    lines.push(
-      resp.republishing
-        ? `已触发重建${resp.runUrl ? `（${resp.runUrl}）` : ""}，约 20 分钟后线上消失。`
-        : "重建没能触发，下次任意一次发布会同样排除它们。",
-    );
-    window.alert(lines.join("\n"));
+    showExclusionToast("delist", {
+      count: resp.removed,
+      listed: resp.removed,
+      republishing: resp.republishing,
+    });
     state.picked.clear();
     await refreshAll();
   } catch (e) {
