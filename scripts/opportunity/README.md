@@ -68,3 +68,23 @@ pnpm --filter @horizons/site build                            # 读 content/dist
 模型在六个短任务里各交一块结构化字段，prompt 见 `docs/opportunity/llm/`：
 灰区归属 → 具体化 → G3 对抗 → 主张归属 → 任务化 → 文案。
 **任何一个任务都不允许输出 V/E/分数/通道**，出现即视为越界。
+
+## 生成链路的两层拆分（`generate.ts`）
+
+一次调用同时交「判断」与「成稿」时，输出会撞上 `max_tokens` 天花板：思考吃 1.4–1.6 万、
+正文只剩一点，结果是 `finish_reason=length`、正文 0 字，或者写到 `draft` 结束就收尾、
+`build/path/outcome/risks` 全缺。所以拆成两层：
+
+1. **判断层**（`judge*`）：只交 `title/oneLiner/evidence/draft`，跑判据引擎，过了才往下走。
+2. **成稿层**（`compose*`）：只交 `scoreBasis/solo/money/thesis/build/path/outcome/risks`，
+   输入是「已通过的判断 + 被引用的那几条素材」，不重发全量素材。
+
+`scores` 与 `solo.weeks` 不再由模型填：前者从 `draft.dims` 回填，后者等于 `draft.feasibility.mvpWeeks`。
+
+几个开关：
+
+| 变量 / 参数 | 作用 |
+| --- | --- |
+| `OPPS_JUDGE_THINKING=1` | 打开判断层思考（默认关：开着会烧掉 2.2 万 token 再截断） |
+| `OPPS_STRICT=true` 或 `--strict` | 一条失败即中止（默认跳过失败条目继续，结尾汇总跳过原因） |
+| `LLM_TIMEOUT_MS` | 单次调用超时，默认 180s（90s 时思考阶段就被掐断） |

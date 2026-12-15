@@ -92,6 +92,12 @@ function parseArgs(argv: string[]): Args {
     model: pick("model") || process.env.OPPS_MODEL || llmModel(),
     dry: argv.includes("--dry"),
     writeD1: !argv.includes("--no-d1"),
+    /*
+     * 默认「跳过失败条目、继续生成」：一条机会三次判据不过就整批 exit 1，
+     * 等于这一期的其余四条全白跑。staging 本来就是待人工筛选的中间态，
+     * 少一条换回四条是划算的；调试时用 --strict 恢复「一条失败即中止」。
+     */
+    strict: argv.includes("--strict") || process.env.OPPS_STRICT === "true",
   };
 }
 
@@ -437,6 +443,57 @@ const REQUIRED: Array<[string, (o: Opportunity) => unknown]> = [
  * 口语、分数偏低）交给人在预览里判断，机器不该替人做审美；标题字数不算审美，
  * 只是「太长就会复述现象而不是给出结论」的客观兜底。
  */
+/**
+ * 判断层自身的可校验项。
+ *
+ * title 与 evidence 都只由判断层产出，成稿层的白名单改不动它们；不在这里先查，
+ * 就会在成稿层反复报「标题 43 字」「ref 在榜单里不存在」——那是判断层的问题，
+ * 重试成稿层永远修不好，只是白烧两次调用。
+ */
+/** 标题归一化：去标点与空白后再比，否则「，」改「,」就算一条新机会 */
+function titleKey(title: string | undefined): string {
+  return (title ?? "").replace(/[\s\p{P}\p{S}]/gu, "").toLowerCase();
+}
+
+function validateJudgement(
+  opp: Opportunity,
+  refs: ReturnType<typeof buildMaterial>["refs"],
+  usedSlugs: Set<string>,
+  usedTitles: Set<string>,
+): string[] {
+  const problems: string[] = [];
+  /* slug 与标题重复只能在这一层拦：成稿层改不动它们，等它报重复等于白烧两次写作调用 */
+  if (opp.slug && usedSlugs.has(opp.slug)) {
+    problems.push(`slug 与已有机会重复：${opp.slug}——换一个能区分这条机会的 slug`);
+  }
+  if (opp.title && usedTitles.has(titleKey(opp.title))) {
+    problems.push(`标题与本批已采纳的条目重复：${opp.title}——同一件事换个说法不算新机会，换品类或换人群`);
+  }
+  const titleLen = [...(opp.title ?? "")].length;
+  if (!opp.title || titleLen < 24 || titleLen > 40) {
+    problems.push(`标题 ${titleLen} 字，需在 24–40 字：说清「什么产品 + 谁用 + 省掉什么麻烦」，别写操作说明`);
+  }
+  const ev = opp.evidence ?? [];
+  if (ev.length < 3) problems.push(`evidence 至少 3 条，当前 ${ev.length} 条`);
+  for (const e of ev) {
+    const set = refs[e.board ?? ""];
+    if (set && e.ref && !set.has(e.ref)) {
+      /*
+       * 只报「不存在」模型下一轮还是照编。把该榜真实 ref 的前几个给它当锚点，
+       * 它才知道该抄什么——实测能显著提高第二次的修复率。
+       */
+      const samples = [...set].slice(0, 6).join(" / ");
+      problems.push(
+        `evidence.ref 在 ${e.board} 榜单里不存在：${e.ref}——ref 只能原样照抄素材表，可选的例如：${samples}`,
+      );
+    }
+    if (!e.origin_id || !e.observed_at || !(e.claims ?? []).length) {
+      problems.push(`evidence ${e.ref ?? "?"} 缺 origin_id / observed_at / claims`);
+    }
+  }
+  return problems;
+}
+
 function validate(
   opp: Opportunity,
   refs: ReturnType<typeof buildMaterial>["refs"],
@@ -669,7 +726,60 @@ function toPipelineDraft(opp: Opportunity, batch: string): { draft: OppDraft | n
  * 返回值三态：problems 非空 → 打回重试；skipped 非空 → 没走判据（日志要说清）；
  * 两者都空 → 判据通过，且 V/E/F/档次/通道已按代码结果覆盖。
  */
+/**
+ * 证据层级由来源决定，不由模型自报。
+ *
+ * tools 引的是官方定价页、github 引的是仓库元数据、models 引的是官方发布页，
+ * 这三类天然是 L0；trends 是第三方热度榜单，只能是 L1。
+ * 让模型自己填 layer 的后果实测过：素材没变、它这次写 L1，于是 HB5「缺 L0」
+ * 反复打回，重试两轮都在同一个地方撞墙。
+ */
+const L0_BOARDS = new Set(["tools", "github", "models"]);
+
+function normalizeEvidenceLayers(opp: Opportunity): void {
+  for (const e of opp.evidence ?? []) {
+    if (L0_BOARDS.has(e.board ?? "")) e.layer = "L0";
+    else if (e.board === "trends") e.layer = "L1";
+  }
+}
+
+/**
+ * 把错放到顶层的 draft 块挪回 draft 下面。
+ *
+ * 模型经常把 facet / g3 这些「看起来像结论」的块写在 opportunity 顶层，
+ * 于是判据报「缺 draft.facet」，重试三次都缺——而内容其实已经写了，
+ * 只是挂错层级。位置错不是判断错，代码纠正即可。
+ */
+const DRAFT_BLOCKS = [
+  "excluded_group",
+  "task",
+  "change_fact",
+  "falsifier",
+  "missing",
+  "align",
+  "dims",
+  "feasibility",
+  "distribution",
+  "facet",
+  "g3",
+] as const;
+
+function normalizeDraftPlacement(opp: Opportunity): void {
+  const top = opp as unknown as Record<string, unknown>;
+  const draft = { ...((opp.draft ?? {}) as Record<string, unknown>) };
+  let moved = false;
+  for (const key of DRAFT_BLOCKS) {
+    if (draft[key] === undefined && top[key] !== undefined) {
+      draft[key] = top[key];
+      moved = true;
+    }
+  }
+  if (moved) opp.draft = draft as DraftPayload;
+}
+
 function applyPipeline(opp: Opportunity, batch: string): { problems: string[]; skipped: string[] } {
+  normalizeDraftPlacement(opp);
+  normalizeEvidenceLayers(opp);
   const { draft, missing } = toPipelineDraft(opp, batch);
   if (!draft) return { problems: [], skipped: missing };
 
@@ -690,6 +800,114 @@ function applyPipeline(opp: Opportunity, batch: string): { problems: string[]; s
   if (ev.stage) opp.stage = ev.stage;
   if (ev.channel) opp.channel = ev.channel;
   return { problems: [], skipped: [] };
+}
+
+/**
+ * 判据的拒绝码 → 一句可执行的改法。
+ *
+ * 原文（「判据未过（hard_blockers/HB2_TASK_IS_CATEGORY）：写的不是任务，是品类名」）
+ * 是代码视角的诊断，模型拿到它只会重新猜一遍；补一句「照着这么改」，
+ * 第二次尝试才有意义。
+ */
+const GATE_HINTS: Record<string, string> = {
+  HB2_TASK_IS_CATEGORY: "task 改成「给/为/帮/让/把/替 + 谁 + 动词（筛出/汇总/校对/改写/提醒/对比…）」的句子，不要写品类名。",
+  STAGE_INCOMPLETE: "要么补齐 C2/C3 的 L0 证据走 validated_market，要么把 wtp_layer 降到「①」走 exploratory，不要停在中间。",
+  STAGE_NO_CHANGE: "change_fact 必须是可定位的新变化（时间戳 / 斜率 / 前后成本对比），不是「一直都有这个需求」。",
+  F_C_EXCEPTION: "把 mvpWeeks 压到 12 周以内、externalDeps 写 0；确实做不完就换一个更小的切口。",
+  F_FOUR_QUESTIONS: "五个硬约束里有不通过项：换一个能单人、无不可控资源、可维护、风险可接受地做出来的切口。",
+  F_HARD_CONSTRAINT: "hardStop 命中硬约束，必须换切口。",
+  HB5_L0_EVIDENCE: '证据里至少一条 layer 写 "L0"（官方定价页 / 官方 changelog / 仓库元数据这类一手来源）。',
+  HB1_EXCLUDED_GROUP: "excluded_group 写清明确不服务的那类人。",
+  HB3_CHANGE_FACT: "change_fact 的 type 与 anchor 都要写。",
+  HB4_FALSIFIER: "falsifier 写一个可被推翻的具体观察。",
+  B_NO_CHEAP_TEST: "exploratory 必须写 cheap_test：两周内花多少钱、在哪个社区测什么、看什么信号才算过。",
+  B_NO_MISSING_NOTE: 'exploratory 的 missing 必须非空，写清缺的是哪一层，例如 ["Q4:①"] 或 ["Q1:②"]。',
+  HB7_CHEAP_TEST_MISSING: "channel 为 B 时必须有 cheap_test。",
+  C3_CHANNEL: "exploratory 的 channel 只能是 B；要在 A 上成立，证据得够到 validated_market。",
+  C3_EXPLORATORY_IN_A: "exploratory 不能走 A 渠道，要么补证据升到 validated_market，要么改走 B。",
+  C4_NO_L0: '至少要有一条 layer = "L0" 的证据，且它要支撑对应的主张。',
+  C2_V: "机会成立度不够：加强需求/缺口/时机/变现里的薄弱项，或者换一条更强的机会。",
+  C2_F: "F 档不达标：把 mvpWeeks 压小、externalDeps 写 0。",
+  G3_VENDOR_TAKEOVER: "g3.vendorTakeover 判成 likely 等于说厂商会顺手做掉，换切口。",
+  G3_NO_SURVIVAL_PATH: "g3.onlyWayToSurvive 要写「如果一定要做，唯一能活的方式」，不能留空。",
+  G3_DISTRIBUTION: "g3.distribution.stronghold 写清这条机会能长期占住的壁垒（渠道/数据/关系）。",
+  G3_PSEUDO_HIGH_FREQ: "frequency 写了高频但场景不是真高频，改成 daily/weekly/yearly 里真实的那一档。",
+};
+
+function humanizeGateProblems(problems: string[]): string[] {
+  const hints = new Set<string>();
+  for (const p of problems) {
+    for (const [code, hint] of Object.entries(GATE_HINTS)) {
+      if (p.includes(code)) hints.add(hint);
+    }
+  }
+  return [...problems, ...hints];
+}
+
+/** 0–100 夹取：页面按百分比画进度条，越界会把布局撑破 */
+function clampScore(v: unknown): number {
+  const n = typeof v === "number" && Number.isFinite(v) ? v : 0;
+  return Math.round(Math.max(0, Math.min(100, n)));
+}
+
+/**
+ * scores 由 draft 回填，模型不再自报这四个数。
+ *
+ * 为什么：draft.dims 里已经有 demand/monetize/gap 三个子维，再让模型在成稿层
+ * 抄一遍等于给它一次写不一致的机会（页面显示 78、判据用的是 72）。这里统一
+ * 从判据输入算，页面展示值与判据口径一致。
+ *
+ * 说明：这是「页面展示用的分数」，V 仍由 shared/score 计算，两者不冲突——
+ * timing 在本文件没有独立原始分，用 t_cap/closure/in_window 合成一个 0–100
+ * 的可读值，只用于页面呈现。
+ */
+function scoresFromDraft(d: DraftPayload): Record<string, number> {
+  const dims = d.dims;
+  if (!dims) return {};
+  const gapParts = [dims.gap?.user?.score, dims.gap?.flow?.score, dims.gap?.biz?.score].filter(
+    (v): v is number => typeof v === "number" && Number.isFinite(v),
+  );
+  const gap = gapParts.length ? gapParts.reduce((a, b) => a + b, 0) / gapParts.length : 0;
+  const t = dims.timing ?? { t_cap: 0, closure: 0 as const, in_window: false };
+  const timing = t.t_cap * 60 + t.closure * 25 + (t.in_window ? 15 : 0);
+  return {
+    demand: clampScore(dims.demand),
+    gap: clampScore(gap),
+    monetize: clampScore(dims.monetize),
+    timing: clampScore(timing),
+  };
+}
+
+/**
+ * 成稿层的字段白名单：它只能补这几块。
+ *
+ * 不合并整对象是为了挡住「成稿层顺手改了 title 或 V」——那些值判据已经定过，
+ * 被模型覆盖等于绕开判据。solo.weeks 也不接受，它必须等于 draft 的 mvpWeeks，
+ * 否则 F 档与页面写的工期会互相矛盾。
+ */
+const COMPOSE_FIELDS = ["scoreBasis", "solo", "money", "thesis", "build", "path", "outcome", "risks"] as const;
+
+function mergeCompose(base: Opportunity, part: Opportunity): Opportunity {
+  const merged: Opportunity = { ...base };
+  for (const key of COMPOSE_FIELDS) {
+    const value = part[key];
+    if (value !== undefined && value !== null) {
+      (merged as unknown as Record<string, unknown>)[key] = value;
+    }
+  }
+  return merged;
+}
+
+/** 落盘前的最后一步：把能由代码算的字段钉死，然后交给 validate */
+function finalize(opp: Opportunity): void {
+  const d = (opp.draft ?? {}) as DraftPayload;
+  const scores = scoresFromDraft(d);
+  if (Object.keys(scores).length) opp.scores = scores;
+
+  const weeks = d.feasibility?.mvpWeeks;
+  if (typeof weeks === "number" && weeks > 0) {
+    opp.solo = { ...(opp.solo ?? {}), weeks };
+  }
 }
 
 /* ------------------------------ 提示词 ------------------------------ */
@@ -767,7 +985,14 @@ function renderSummary(items: Opportunity[]): string {
     .join("\n");
 }
 
-function systemPrompt(policy: string, rules = ""): string {
+/**
+ * 判断层的系统提示：只讲「判断什么、怎么判、判据要什么」。
+ *
+ * 与成稿层分开的理由见文件顶部注释：一次让模型同时交判断与成稿，
+ * 输出会撞上 max_tokens 天花板（思考 14k + 正文 10k），表现为
+ * finish_reason=length 空正文，或写到 draft 结束就收尾、后半段全缺。
+ */
+function judgeSystemPrompt(policy: string, rules = ""): string {
   return [
     "你是一家小型工作室的机会研究员。你的读者是中国的独立开发者与一人公司，他们在找「两周到十二周内能做出可收费最小版本」的缝隙。",
     "",
@@ -775,33 +1000,216 @@ function systemPrompt(policy: string, rules = ""): string {
     policy,
     ...(rules ? ["", rules] : []),
     "",
-    "## 输出要求",
+    "## 这一层只做判断，不写页面文案",
     "- 只输出 JSON 对象，不要任何解释文字。",
-    "- 结构必须与示例完全一致，字段名不得增删改。",
-    "- 全部中文，标题要像人说的话，不要营销腔。",
+    "- 只交 slug / title / oneLiner / audience / entryMode / window / summary_tokens / cheap_test / evidence / draft。",
+    "- 不要交 scores / scoreBasis / solo / money / thesis / build / path / outcome / risks —— 这些由下一步单独生成。",
+    "- 不要交 V / E / stage / channel / f —— 这四个值由判据引擎从 draft 算出，你写了也会被覆盖。",
+    "",
+    "## 标题与一句话（这一层就要定稿）",
     "- 标题 24–40 字，一句话里必须同时说清三件事：①这是个什么产品——要有明确的品类名词（监测服务 / 批注工具 / 调试器 / 体检工具 / 诊断工具等），不能只用『账本』『医生』这类隐喻代替品类；②谁会用它——写具体人群，不要笼统的「用户」；③替这个人省掉什么麻烦。",
     "- 三件事都要有，但表达方式别固定：可以问句开头、场景起因开头、痛点前置、产品前置，或者角色名加品类词。本批已采纳的标题列在下面，新标题不要复用它们的句式。",
     "- 不写操作步骤与耗时，输入格式和流程交给 oneLiner。禁止冒号副标题、营销腔，以及「现在没人做」「缺一个……」这类行业现状抱怨。",
-    "- evidence 至少 3 条，ref 必须来自给定榜单且原样照抄；编造 ref 会让构建失败。",
-    "- scores 的 5 个维度各自打分，scoreBasis 每一条都必须引用素材里的具体数字（某 tool 的月访问与环比、某 repo 的星数或评分、某 trend 的热度变化、某 model 的价格），不得只写抽象定性理由。",
-    "- 整体篇幅与结构示例一致，不要展开：scoreBasis 每条一句话、只引一个具体数字，evidence 3~4 条即可，其余字段按示例的详略程度写。",
-    "- solo.weeks 写 1–12 的整数（F 档由它决定：≤2 为 A，3–12 为 B；超过 12 只有同时给出 C 档三条例外才允许）。",
-    "- scores 五项都要填 0–100，但 v2.3 只有 D/G/M/T 参与 V；feasible 与 monetize 不再单独设门槛。",
+    "- **标题字数会机器校验，42 字会被直接打回。写完后自己数一遍，超过 40 字就砍掉修饰词。**",
     "",
-    "## v2.3 附加字段（必填，缺一即打回）",
-    '- scoringVersion 固定写 "v2.3"。',
-    '- stage 只能取 "validated_market" 或 "exploratory"：Q1–Q3 有 L0 证据、Q4 至少到付费能力层才算 validated_market；否则 exploratory。',
-    '- channel 只能取 "A" 或 "B"。stage 为 exploratory 时 channel 必须是 B；stage 为 validated_market 时 A/B 都可，B 需写 cheap_test（两周内花多少钱、去哪测什么）。',
-    '- f 是技术可行档位，只能取 "A"/"B"/"C"：A = 单人 ≤ 2 周；B = 3–12 周；C = > 12 周。C 档必须同时给出三条例外理由。**f 不是分数，不要写数字。**',
-    "- scores 里的 V 只能由代码算：你只交 D/G/M/T 四项原始分（0–100），不要自己算综合分；F 不进 V。",
-    "- evidence 每一项除了 board/ref/note，必须补 layer（L0/L1/L2/L3）、origin_id（榜单主键的原始标识）、observed_at（ISO 日期）、claims（数组，取值 C1–C5：这条证据支撑哪几条主张）。至少一条 layer = L0，否则契约校验会抛错。",
-    "- draft 是判据的原始输入（见示例）。你只交「事实与结构化判断」，不要交 V、E、stage、channel、f —— 这五个值由代码从 draft 算出，你写了也会被覆盖。",
-    "- draft 里确实写不出的子项写 null，代码会按缺项降级；编一个像样的数字反而会被判为造假。",
-    "- 拿不准的字段写 unknown，不要编一个看起来合理的具体名字；填 unknown 的条目会被降为 exploratory，不会被拒稿。",
+    "## evidence（判据与页面共用，格式错会被打回）",
+    "- 至少 3 条，board 取 trends / tools / github / models，ref 必须原样照抄下表；编造 ref 会让构建失败。",
+    "- 每条必须有 layer（L0/L1/L2/L3）、origin_id（榜单条目的原始主键，通常是 ref 本身）、observed_at（ISO 日期）、claims（C1–C5 数组）。",
+    "- 至少一条 layer = L0（官方定价页 / 官方 changelog / GitHub 仓库元数据这类一手来源），否则契约校验会拒稿。",
+    "- note 写这条证据说明了什么，一句话，不要复述素材原句。",
+    "",
+    "## draft（判据引擎的输入，每一块都必须写全；下面几条是机器硬判定，违反即打回）",
+    "",
+    "### task：必须能被机器认出是「任务」",
+    "- 必须以「给 / 为 / 帮 / 让 / 把 / 替」之一开头，后面接「谁」和「一个具体动作」。",
+    "- 必须含一个具体动作词：生成、监控、对比、筛选、提醒、汇总、校对、排版、导出、检索、改写、拆解、报价、排期、回复、归档、整理、替换、迁移、抓取、清洗、标注、复盘之一。",
+    "- 反例（会被判成品类名打回）：「封面诊断工具」「运营把封面发给平台前判断会不会被划走」（「判断」不在动作词表里）。",
+    "- 正例：「给自媒体运营筛出封面里容易被划走的部分」「帮公众号作者把长文改写成封面文案」。",
+    "",
+    "### stage：三条路里必须走通一条，别停在中间",
+    "- 走 validated_market：L0 证据同时覆盖 C1、C2、C3 三条主张，且 dims.wtp_layer 是「①②」或「①②③」。",
+    "- 走 exploratory：wtp_layer 写「①」或 dims 里缺 L0/C1 —— 这是完全合法的降级，不会拒稿。**但 exploratory 必须同时写 cheap_test，且 missing 必须非空**（写清缺的是 Q1 还是 Q4 哪一层，例如 [\"Q4:①\"]）。缺了会被判 B_NO_CHEAP_TEST / B_NO_MISSING_NOTE。",
+    "- 切忌：L0 只盖了 C1、wtp_layer 写了「①②」，C2/C3 却没有 L0 —— 这条会判 STAGE_INCOMPLETE。要么把 C2/C3 的 L0 补上，要么把 wtp_layer 降到「①」。",
+    "",
+    "### feasibility：F 档决定规则",
+    "- 五个硬约束（hardStop / independent / noUncontrolledResource / maintainable / riskAcceptable）任一不满足就会被判 C 档并打回，默认都应写 false / true 里的「通过」值。",
+    "- mvpWeeks 目标定在 2–12 周（≤2 为 A 档，3–12 且 externalDeps = 0 为 B 档）。",
+    "- **externalDeps 必须写数字**（0 表示不依赖外部团队/审批/数据授权）。漏写会导致 B 档判不出来、掉进 C 档打回。",
+    "- 不要把自己判进 C 档（>12 周）：除非同时写全 cException 的 t1ThreeConditions、daComplete、以及 priceUsdYear / oneOffUsd，否则一定被 F_C_EXCEPTION 打回。做不完就换一个更小的切口。",
+    "",
+    "### g3：三向对抗的必填项随 stage 变",
+    '- stage 为 exploratory 时：g3.distribution 必须写 hypothesis 与 cheapTest（顶层 cheap_test 写同一件事），缺任一项判 G3_DISTRIBUTION。',
+    '- stage 为 validated_market 时：g3.distribution 必须写 stronghold / channel / audienceSource，缺任一项判 G3_DISTRIBUTION。',
+    "- frequency 写 daily / weekly / yearly 里真实的那一档。",
+    "- **priceUsd 写年客单价（USD / 年），不是月费**：只要 frequency 不是 daily，就必须 ≥ 100（例如 129 美元/年）。低频还只收 12 美元/月，等于这件事养不活，会被判 PSEUDO_HIGH_FREQ；要么改成按年收费，要么换一个值得这个价的切口。",
+    "- g3.onlyWayToSurvive 必须写反方结论：如果一定要做，唯一能活的方式是什么，不能留空。",
+    "",
+    "### 其余块",
+    "- excluded_group 写明确不服务的那类人；change_fact 写清这是新出现的事件 / 趋势 / 条件，anchor 要能定位（时间戳、序列斜率、前后成本对比）。",
+    "- falsifier 写「什么观察一旦出现就说明这条判断错了」，必须是可被推翻的具体观察。",
+    "- dims.demand / dims.monetize 是 0–100 的归一化分；dims.gap 三个子维各带一句依据；dims.timing 的 t_cap 是 0–1 的能力变化强度，closure 取 0 / 0.5 / 1，in_window 是布尔值。",
+    "- distribution 的 df 五项是「这条机会是否依赖不该依赖的东西」，命中即 true；da 的 where / how / affordable 各要 ref、scale、reason，reason 必须是一句可被反驳的话。",
+    "- **facet 与 g3 都写在 draft 下面**（draft.facet / draft.g3），不要写到顶层：draft.facet = { category, audience, entryPoint, pricing }；draft.g3 = { vendorTakeover, differentiatedHold, distribution, frequency, priceUsd, onlyWayToSurvive }。",
+    "- **facet 的 category 与 audience 不能与本批已采纳的条目重复**：同一品类换个措辞不算新机会（「小程序审核自查」与「小程序隐私自查」是同一条），要换品类或换人群。",
+    "- 确实判断不了的数值写 null，并把它记进 missing（如缺 Q4:①）；编一个像样的数字会被判为造假。",
+    "- 拿不准的名字写 unknown，不要编具体名；写 unknown 会被降为 exploratory，不会被拒稿。",
+    "",
+    "## 提交前自检（这六条每条都对应一个会把你打回的机器判据）",
+    "1. title 数一遍字数，24–40 之间。",
+    "2. task 以「给 / 为 / 帮 / 让 / 把 / 替」开头，且含动作词。",
+    "3. exploratory 的话：cheap_test 非空、missing 非空。",
+    "4. frequency 不是 daily 的话：priceUsd ≥ 100（按年算）。",
+    "5. feasibility.externalDeps 是数字，mvpWeeks 在 2–12。",
+    "6. evidence 至少 3 条，每条有 origin_id / observed_at / claims。",
+    "7. wtp_layer 写了「①②」或「①②③」的话：确认 L0 证据的 claims 里已经覆盖 C1、C2、C3；覆盖不全就把 wtp_layer 改成「①」（走 exploratory），否则会判 STAGE_INCOMPLETE。",
   ].join("\n");
 }
 
-function userPrompt(options: {
+/**
+ * 成稿层的系统提示：这一层不判断、不重写结论，只把已通过的判断写成页面字段。
+ *
+ * 刻意不注入 policy 全文：判断已经做完，再把 4000 字收录原则塞进来只会
+ * 让它重新评估方向、偏离给定结论，也白白抬高输入成本。
+ */
+function composeSystemPrompt(): string {
+  return [
+    "你把一条已经通过判据的机会，写成机会页要用的字段。判断已经定了，你的工作只是把结论落到页面上，不要重新评估方向。",
+    "",
+    "## 输出要求",
+    "- 只输出 JSON 对象，不要任何解释文字。",
+    "- 只交 scoreBasis / solo / money / thesis / build / path / outcome / risks。",
+    "- 不要交 title / oneLiner / evidence / draft / scores / stage / channel / f —— 这些已经由判断层与代码定了，你写了也会被丢弃。",
+    "- 全部中文，不要营销腔，不要「赋能」「闭环」「一站式」这类词。",
+    "",
+    "## 各字段怎么写",
+    "- scoreBasis 四条：demand / gap / monetize / timing。每条一句话，**必须引用素材里的一个具体数字**（月访问、环比、星数、价格、发布时间），不要写抽象定性理由。",
+    "- solo.budget 写首月与稳定期的成本；solo.channels 写 1–3 个具体渠道；solo.firstWeek 写 2–3 个第一周要做的验证动作。solo.weeks 不要写，由代码按 F 档填。",
+    "- money 写 price（具体数字与周期）/ payer（谁会掏钱）/ first10（前 10 个付费用户从哪来）。",
+    "- thesis 写 where（缺口在哪一层）/ whyNow（为什么现在成立）/ dont（不要做什么）。",
+    "- build.form 写产品形态；build.mvpScope / stack / leverage 都是非空数组，leverage 每项写 { kind, ref, how }，ref 用素材里的仓库名。",
+    "- path 至少 2 个阶段，每项 { phase, name, weeks, actions, deliverable, gate }，actions 必须是非空数组，gate 写「过了这道门才继续」的判断条件。",
+    "- outcome.targets 是非空数组，每项 { metric, value }；ceiling 写天花板怎么算（单价 × 可触达客户数）；reality 写这条机会在什么条件下不成立。",
+    "- risks 是非空数组，每项 { risk, mitigation }，至少 2 条，写真正的风险而不是凑数量。",
+  ].join("\n");
+}
+
+/** 判断层：判据草稿的字段示例（只有这一层需要的字段） */
+const JUDGE_SHAPE = {
+  slug: "kebab-case-slug",
+  title: "给自媒体运营的封面诊断工具，发出去前先知道哪里会让人划走",
+  oneLiner: "两三句讲清需求从哪来、谁在疼、怎么收钱",
+  audience: ["独立创作者", "播客主"],
+  entryMode: "product",
+  window: "3–6 个月",
+  summary_tokens: ["封面", "点击率", "改版前判断"],
+  cheap_test: "两周内花 X 元，在 Y 社区做 Z，看是否有人主动问价（exploratory 必填，validated_market 可省）",
+  evidence: [
+    {
+      board: "tools",
+      ref: "素材里的域名",
+      origin_id: "该榜单条目的原始主键",
+      layer: "L0",
+      claims: ["C1", "C3"],
+      observed_at: "2026-12-07",
+      note: "这条证据说明什么",
+    },
+  ],
+  draft: {
+    excluded_group: "明确不服务的那类人",
+    task: "给谁会做什么（以「给/为/帮/让/把/替」开头，含动作词，不是品类名）",
+    change_fact: { type: "event | trend | condition", anchor: "时间戳 / 序列斜率 / 前后成本对比" },
+    falsifier: "什么观察一旦出现就说明这条判断错了",
+    missing: ["Q4:①"],
+    align: { hardKey: true, semanticSim: 0.8 },
+    dims: {
+      demand: 78,
+      gap: {
+        user: { score: 72, who: "被漏掉的那群人" },
+        flow: { score: 68, breakPoint: "现有方案在哪一步断裂" },
+        biz: { score: 70, pricingGap: "定价缺口怎么算出来" },
+      },
+      monetize: 80,
+      wtp_layer: "① / ①② / ①②③ / none",
+      free_alternative_hits: [],
+      payment_verified: false,
+      timing: { t_cap: 0.8, closure: 1, in_window: true },
+    },
+    feasibility: {
+      hardStop: false,
+      independent: true,
+      noUncontrolledResource: true,
+      maintainable: true,
+      riskAcceptable: true,
+      mvpWeeks: 4,
+      /* 必须写数字：漏写会让 B 档判不出来、掉进 C 档 */
+      externalDeps: 0,
+    },
+    distribution: {
+      df: { offlineDelivery: false, enterpriseSales: false, customPerOrder: false, complianceMaintenance: false, oncallSupport: false },
+      da: {
+        where: { ref: "具体社区/关键词", scale: "成员量或搜索量", reason: "可被反驳的一句话" },
+        how: { ref: "具体渠道", scale: "可核对数字", reason: "为什么这条路通" },
+        affordable: { ref: "渠道", scale: "单次成本", reason: "为什么付得起" },
+      },
+    },
+    facet: { category: "品类", audience: "人群", entryPoint: "入口", pricing: "定价形态" },
+    g3: {
+      vendorTakeover: "likely | unlikely",
+      differentiatedHold: true,
+      distribution: {
+        /* validated_market 必填这三项 */
+        stronghold: "长期积累的壁垒（渠道 / 数据 / 关系）",
+        channel: "分发渠道",
+        audienceSource: "人从哪来",
+        /* exploratory 必填这两项，与顶层 cheap_test 同一件事 */
+        hypothesis: "分发假设：人在哪、为什么会点进来",
+        cheapTest: "两周内花多少钱、在哪个社区测什么",
+      },
+      frequency: "daily | weekly | yearly",
+      /* frequency 不是 daily 时，priceUsd 必须 ≥ 100，否则判 PSEUDO_HIGH_FREQ */
+      priceUsd: 129,
+      onlyWayToSurvive: "如果一定要做，唯一能活的方式",
+    },
+  },
+};
+
+/** 成稿层：页面字段示例（数字与结论沿用判断层，这里只写文案与结构） */
+const COMPOSE_SHAPE = {
+  scoreBasis: {
+    demand: "依据：某 tool 月访问 XXX 且环比 +X%（引素材真数字）",
+    gap: "依据：某 repo 的 derivative 显示「X」未占场景",
+    monetize: "依据：某 tool pricing 已跑通 X 元/月",
+    timing: "依据：某 trend 是新词（近期才出现）",
+  },
+  solo: {
+    budget: "首月 0 美元 · 稳定期 ≤ 60 美元/月",
+    channels: ["Google 搜索"],
+    firstWeek: ["第一周要做的验证动作"],
+  },
+  money: { price: "12 美元/月", payer: "自己付钱的人", first10: "前 10 个付费用户具体怎么来" },
+  thesis: { where: "缺口在哪一层", whyNow: "为什么现在成立", dont: "不要做什么" },
+  build: {
+    form: "产品形态",
+    mvpScope: ["MVP 边界"],
+    stack: ["技术栈"],
+    leverage: [{ kind: "open-source", ref: "owner/repo", how: "怎么复用" }],
+  },
+  path: [
+    { phase: "0", name: "手工验证", weeks: "1–2 周", actions: ["做什么"], deliverable: "交付物", gate: "过了这道门才继续" },
+    { phase: "1", name: "最小版本", weeks: "2–4 周", actions: ["做什么"], deliverable: "交付物", gate: "过了这道门才继续" },
+  ],
+  outcome: {
+    targets: [{ metric: "可量化的指标名", value: "目标值" }],
+    ceiling: "天花板怎么算：单价 × 可触达客户数，说明为什么是这个量级",
+    reality: "这条机会在什么条件下不成立",
+  },
+  risks: [
+    { risk: "最大的风险", mitigation: "怎么对冲" },
+    { risk: "第二个风险", mitigation: "怎么对冲" },
+  ],
+};
+
+function judgePrompt(options: {
   batch: string;
   material: string;
   existing: Opportunity[];
@@ -839,7 +1247,7 @@ function userPrompt(options: {
     );
   }
   if (options.problems?.length) {
-    parts.push("", "## 上一次生成的错误（必须全部修掉）", options.problems.map((p) => `- ${p}`).join("\n"));
+    parts.push("", "## 上一次的错误（必须全部修掉）", options.problems.map((p) => `- ${p}`).join("\n"));
   }
 
   parts.push(
@@ -847,111 +1255,126 @@ function userPrompt(options: {
     "## 可引用的素材（ref 必须原样取自下表）",
     options.material,
     "",
-    "## 结构示例（只学结构与详略程度，不要复用其内容）",
-    JSON.stringify(
-      {
-        slug: "sample-slug",
-        batch: options.batch,
-        scoringVersion: "v2.3",
-        stage: "validated_market",
-        channel: "A",
-        f: "B",
-        title: "给自媒体运营的封面诊断工具，发出去前先知道哪里会让人划走",
-        oneLiner: "两三句讲清需求从哪来、谁在疼、怎么收钱",
-        audience: ["独立创作者", "播客主"],
-        entryMode: "product",
-        window: "3–6 个月",
-        scores: { demand: 78, gap: 72, feasible: 86, timing: 78, monetize: 80 },
-        scoreBasis: {
-          demand: "依据：某 tool 月访问 XX 且环比 +X%、某 trend 热度近 X 周 +X%（要真数字）",
-          gap: "依据：某 repo 的 derivative 显示「X」未占场景、某 model 明确是闭源/高价",
-          feasible: "依据：某 repo 开源可复用（X 星 / MIT）、某 tool buildBlueprint 首版 ≤ X 周",
-          timing: "依据：某 trend 是新词（近期才出现）、某 tool/model 近期才发布",
-          monetize: "依据：某 tool pricing 已跑通 X 元/月、同类已有的定价参照",
-        },
-        solo: { budget: "首月 0 美元 · 稳定期 ≤ 60 美元/月", weeks: 4, channels: ["Google 搜索"], firstWeek: ["第一周要做的验证动作"] },
-        money: { price: "12 美元/月", payer: "自己付钱的人", first10: "前 10 个付费用户具体怎么来" },
-        thesis: { where: "缺口在哪一层", whyNow: "为什么现在成立", dont: "不要做什么" },
-        evidence: [
-          {
-            board: "trends",
-            ref: "素材里的 slug",
-            origin_id: "该榜单条目的原始主键",
-            layer: "L0",
-            claims: ["C1"],
-            observed_at: "2026-12-07",
-            note: "这条证据说明什么",
-          },
-        ],
-        cheap_test: "两周内花 X 元，在 Y 社区做 Z，看是否有人主动问价（仅 exploratory 必填）",
-        draft: {
-          excluded_group: "明确不服务的那类人",
-          task: "用户要完成的任务（动宾短语，不是品类名）",
-          change_fact: { type: "event | trend | condition", anchor: "时间戳 / 序列斜率 / 前后成本对比" },
-          falsifier: "什么观察一旦出现就说明这条判断错了",
-          missing: ["Q4:①"],
-          align: { hardKey: true, semanticSim: 0.8 },
-          dims: {
-            demand: 78,
-            gap: {
-              user: { score: 72, who: "被漏掉的那群人" },
-              flow: { score: 68, breakPoint: "现有方案在哪一步断裂" },
-              biz: { score: 70, pricingGap: "定价缺口怎么算出来" },
-            },
-            monetize: 80,
-            wtp_layer: "① / ①② / ①②③ / none",
-            free_alternative_hits: [],
-            payment_verified: false,
-            timing: { t_cap: 0.8, closure: 1, in_window: true },
-          },
-          feasibility: {
-            hardStop: false,
-            independent: true,
-            noUncontrolledResource: true,
-            maintainable: true,
-            riskAcceptable: true,
-            mvpWeeks: 4,
-            externalDeps: 0,
-          },
-          distribution: {
-            df: { offlineDelivery: false, enterpriseSales: false, customPerOrder: false, complianceMaintenance: false, oncallSupport: false },
-            da: {
-              where: { ref: "具体社区/关键词", scale: "成员量或搜索量", reason: "可被反驳的一句话" },
-              how: { ref: "具体渠道", scale: "可核对数字", reason: "为什么这条路通" },
-              affordable: { ref: "渠道", scale: "单次成本", reason: "为什么付得起" },
-            },
-          },
-          facet: { category: "品类", audience: "人群", entryPoint: "入口", pricing: "定价形态" },
-          g3: {
-            vendorTakeover: "likely | unlikely",
-            differentiatedHold: true,
-            distribution: { stronghold: "长期积累的壁垒" },
-            frequency: "daily | weekly | yearly",
-            priceUsd: 12,
-            onlyWayToSurvive: "如果一定要做，唯一能活的方式",
-          },
-        },
-        build: { form: "产品形态", mvpScope: ["MVP 边界"], stack: ["技术栈"], leverage: [{ kind: "open-source", ref: "owner/repo", how: "怎么复用" }] },
-        path: [{ phase: "0", name: "手工验证", weeks: "1–2 周", actions: ["做什么"], deliverable: "交付物", gate: "过了这道门才继续" }],
-        outcome: {
-          targets: [{ metric: "可量化的指标名", value: "目标值" }],
-          ceiling: "天花板怎么算：单价 × 可触达客户数，说明为什么是这个量级",
-          reality: "这条机会在什么条件下不成立",
-        },
-        risks: [{ risk: "最大的风险", mitigation: "怎么对冲" }],
-      },
-      null,
-      1,
-    ),
+    "## 结构示例（只学结构与详略程度，不要复用其内容；scores/build/path 等字段这一层不要写）",
+    JSON.stringify({ opportunity: JUDGE_SHAPE }, null, 1),
     "",
     "## 本次任务",
     options.reason || options.exclude.length
-      ? "生成 1 条新的机会，补足本批次。"
-      : "生成 1 条新的机会。它会和另外几条一起组成本批次。",
+      ? "判断出 1 条新的机会，补足本批次。"
+      : "判断出 1 条新的机会。它会和另外几条一起组成本批次。",
     '只返回 {"opportunity": {...}} 这一个对象。',
   );
 
   return parts.join("\n");
+}
+
+/** 判断结论 → 成稿层的输入。只传成稿要用的部分，别把整个 draft 的原始结构再塞一遍。 */
+function renderJudgment(opp: Opportunity): string {
+  const d = (opp.draft ?? {}) as DraftPayload;
+  return JSON.stringify(
+    {
+      title: opp.title,
+      oneLiner: opp.oneLiner,
+      audience: opp.audience,
+      task: d.task,
+      excluded_group: d.excluded_group,
+      change_fact: d.change_fact,
+      falsifier: d.falsifier,
+      missing: d.missing,
+      dims: d.dims,
+      feasibility: d.feasibility,
+      distribution: d.distribution,
+      facet: d.facet,
+      g3: d.g3,
+      cheap_test: opp.cheap_test,
+      /* 代码算出的结论：成稿只能与它对齐，不能改 */
+      scoringVersion: opp.scoringVersion,
+      stage: opp.stage,
+      channel: opp.channel,
+      f: opp.f,
+      V: opp.V,
+      E: opp.e,
+    },
+    null,
+    1,
+  );
+}
+
+/**
+ * 成稿层：输入只有「已通过的判断 + 被引用的那几条素材」。
+ *
+ * 不重发全量素材是关键 —— 30k 字的素材表会把这层变成第二次判断，
+ * 而它只需要引用被选中证据里的数字。
+ */
+function composePrompt(options: {
+  batch: string;
+  judgment: string;
+  evidence: string;
+  problems?: string[];
+}): string {
+  const parts = [
+    `## 本期批次：${options.batch}`,
+    "",
+    "## 已经通过判据的判断（结论与数字都不可改）",
+    options.judgment,
+    "",
+    "## 这条机会引用的素材（scoreBasis 的数字只能来自这里）",
+    options.evidence,
+  ];
+
+  if (options.problems?.length) {
+    parts.push("", "## 上一次的错误（必须全部修掉）", options.problems.map((p) => `- ${p}`).join("\n"));
+  }
+
+  parts.push(
+    "",
+    "## 结构示例（只学结构与详略程度，不要复用其内容）",
+    JSON.stringify({ opportunity: COMPOSE_SHAPE }, null, 1),
+    "",
+    "## 本次任务",
+    "把上面这条判断写成机会页字段。",
+    '只返回 {"opportunity": {...}} 这一个对象。',
+  );
+
+  return parts.join("\n");
+}
+
+/**
+ * 从素材里挑出被引用的条目，渲染成成稿层能读的数字来源。
+ *
+ * 拿不到对应行的 ref 也要保留（打印一行"素材里没有这一条"），
+ * 否则 scoreBasis 会凭空写数字，而 validate 只管字段不管真假。
+ */
+function renderCitedMaterial(m: ReturnType<typeof buildMaterial>, evidence: Opportunity["evidence"]): string {
+  const lines: string[] = [];
+  for (const ev of evidence ?? []) {
+    const ref = ev.ref ?? "";
+    const picked = pickMaterial(m, new Set([ref]));
+    const hit =
+      picked.trends.length || picked.tools.length || picked.repos.length || picked.models.length;
+    const row = hit
+      ? renderMaterial(picked)
+          .split("\n")
+          .filter((line) => line.startsWith("- "))
+          .join("\n")
+      : `- ${ref}（素材表里没有找到这一条，数字请改用其它已引用素材）`;
+    lines.push(`### ${ev.board ?? "?"} / ${ref}\n${row}`);
+  }
+  return lines.join("\n\n");
+}
+
+/** 只保留命中 ref 的素材条目（成稿层用，避免重发全量表） */
+function pickMaterial(
+  m: ReturnType<typeof buildMaterial>,
+  refs: Set<string>,
+): ReturnType<typeof buildMaterial> {
+  return {
+    ...m,
+    trends: m.trends.filter((t) => refs.has(t.slug)),
+    tools: m.tools.filter((t) => refs.has(t.domain) || (t.id ? refs.has(t.id) : false)),
+    repos: m.repos.filter((r) => refs.has(r.fullName)),
+    models: m.models.filter((x) => refs.has(x.slug)),
+  };
 }
 
 /* ------------------------------ 落库 ------------------------------ */
@@ -973,8 +1396,14 @@ interface StagingFile {
       generatedAt: string;
       model: string;
       items: Opportunity[];
-      /** 执行代价（15.15）：调用次数与墙钟耗时，供 audit 与复盘用 */
-      cost?: { calls: number; ms: number };
+      /** 执行代价（15.15）：调用次数与墙钟耗时，供 audit 与复盘用；按层分开便于定位「钱花在判断还是写作」 */
+      cost?: {
+        calls: number;
+        judgeCalls?: number;
+        composeCalls?: number;
+        ms: number;
+        accepted?: number;
+      };
     }
   >;
   rejections?: Rejection[];
@@ -1030,6 +1459,70 @@ async function pushToD1(batch: string, items: Opportunity[]): Promise<number> {
 
 /* ------------------------------- 主流程 ------------------------------- */
 
+/**
+ * 两层的输出预算。
+ *
+ * 判断层要交完整 draft（深嵌套）+ 3 条证据，思考型模型光 reasoning 就吃 13–16k，
+ * 给 16000 的结果是 finish_reason=length、正文 0 字；给 24000 才留得下正文空间。
+ * 成稿层关掉思考、只写七块文案，8000 够用，也离 HARD_MAX_OUTPUT=32000 很远。
+ */
+const JUDGE_MAX_TOKENS = 24000;
+const COMPOSE_MAX_TOKENS = 8000;
+/** 判断层重试次数：这一层失败等于整条报废，而第二次往往只差一口 */
+const JUDGE_ATTEMPTS = 3;
+
+/**
+ * 判断层是否允许思考，默认关。
+ *
+ * 实测（2026-W51）：开着思考时一调用就烧 2.2 万 reasoning token，
+ * 24000 预算里正文只剩 4k 字就 finish_reason=length；而且想得越多越爱
+ * 把结论绕回「中立」，判据通过率并没有变高。关掉后同样一条能在一次调用内
+ * 写完 draft 并进判据，所以默认关，需要时用 OPPS_JUDGE_THINKING=1 打开对比。
+ */
+function judgeThinking(): boolean {
+  return (process.env.OPPS_JUDGE_THINKING ?? "0").trim() === "1";
+}
+
+/** 执行代价（15.15）：按层分开计，才看得出钱花在判断还是写作上 */
+interface Cost {
+  calls: number;
+  judgeCalls: number;
+  composeCalls: number;
+  ms: number;
+  accepted: number;
+}
+
+/**
+ * 一层的模型调用：负责计时、计次与「没写完」的降级。
+ *
+ * 只吞 IncompleteOutputError（截断 / 空正文 / JSON 不合法），别的错误
+ * （key 失效、模型名不存在、400 参数错）直接冒泡——重试也是白搭。
+ */
+async function callStage<T>(
+  stage: "judge" | "compose",
+  system: string,
+  prompt: string,
+  maxTokens: number,
+  model: string,
+  thinking: boolean | undefined,
+  cost: Cost,
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  const t0 = Date.now();
+  cost.calls += 1;
+  if (stage === "judge") cost.judgeCalls += 1;
+  else cost.composeCalls += 1;
+  try {
+    const data = await chatJSON<T>(system, prompt, maxTokens, 0.7, model, { thinking });
+    return { ok: true, data };
+  } catch (e) {
+    if (!(e instanceof IncompleteOutputError)) throw e;
+    return { ok: false, error: e.message };
+  } finally {
+    /* 失败的调用也算代价：重试两次的批次，成本是单次的两倍 */
+    cost.ms += Date.now() - t0;
+  }
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   // 先读 staging：它携带的 consumedRefs 决定本批素材怎么沉底（推进式消费）
@@ -1039,7 +1532,10 @@ async function main(): Promise<void> {
   const existing = loadExisting();
 
   const usedSlugs = new Set(existing.map((o) => o.slug));
+  const usedTitles = new Set(existing.map((o) => titleKey(o.title)));
   const accepted: Opportunity[] = [];
+  /** 跳过的条目：不阻断同批其它条目，但要留痕，否则「为什么这期少一条」无从查 */
+  const failed: string[] = [];
 
   // 补位时把该批次已存在的候选也算进"别重复"名单
   const rejections = staging.rejections ?? [];
@@ -1048,9 +1544,10 @@ async function main(): Promise<void> {
   const excludeTitles = [...args.exclude, ...batchItems.map((o) => o.title)].filter(Boolean);
 
   /* 判据引擎与写作规则都从仓库读，代码里不留第二份 */
-  const system = systemPrompt(policy, loadTaskPromptRules());
+  const judgeSystem = judgeSystemPrompt(policy, loadTaskPromptRules());
+  const composeSystem = composeSystemPrompt();
   /** 执行代价（15.15）：调用次数与墙钟耗时——比 token 数更容易横向比较 */
-  const cost = { calls: 0, ms: 0 };
+  const cost: Cost = { calls: 0, judgeCalls: 0, composeCalls: 0, ms: 0, accepted: 0 };
   const materialText = renderMaterial(material);
   const { dropped } = material;
   if (dropped.trends || dropped.tools || dropped.github) {
@@ -1062,95 +1559,175 @@ async function main(): Promise<void> {
     `[opps] 批次 ${args.batch} · 生成 ${args.count} 条 · 模型 ${args.model} · 素材 trends ${material.trends.length} / tools ${material.tools.length} / github ${material.repos.length} / models ${material.models.length}`,
   );
 
-  for (let i = 0; i < args.count; i++) {
-    const user = userPrompt({
+  /* dry-run：两层的 prompt 规模都要能看见，否则改完不知道是变长还是变短 */
+  if (args.dry) {
+    const dryJudge = judgePrompt({
       batch: args.batch,
       material: materialText,
-      
       existing,
-      exclude: [...excludeTitles, ...accepted.map((o) => o.title)],
+      exclude: excludeTitles,
       reason: args.reason,
       rejections,
     });
+    const dryCompose = composePrompt({
+      batch: args.batch,
+      judgment: "（dry-run：判断层产出占位）",
+      evidence: "（dry-run：被引用素材占位）",
+    });
+    console.log(
+      `[opps] dry-run：判断层 system ${judgeSystem.length} / user ${dryJudge.length} 字；` +
+        `成稿层 system ${composeSystem.length} / user ≥${dryCompose.length} 字`,
+    );
+    return;
+  }
 
-    if (args.dry) {
-      console.log(`[opps] dry-run：system ${system.length} 字 / user ${user.length} 字`);
-      return;
-    }
+  for (let i = 0; i < args.count; i++) {
+    const judgeInput = {
+      batch: args.batch,
+      material: materialText,
+      existing,
+      /* 标题之外带上 facet：同一品类换个措辞，模型自己看不出是重复 */
+      exclude: [
+        ...excludeTitles,
+        ...accepted.map((o) => {
+          const facet = ((o.draft ?? {}) as DraftPayload).facet;
+          return facet?.category
+            ? `${o.title}（品类：${facet.category} / 人群：${facet.audience ?? "?"}）`
+            : o.title;
+        }),
+      ],
+      reason: args.reason,
+      rejections,
+    };
 
-    let lastProblems: string[] = [];
-    let picked: Opportunity | null = null;
+    /* ---------- 第一层：判断（判据引擎在这里收口） ---------- */
+    let judgeProblems: string[] = [];
+    let judgement: Opportunity | null = null;
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < JUDGE_ATTEMPTS && !judgement; attempt++) {
       const prompt =
-        attempt === 0
-          ? user
-          : userPrompt({
-              batch: args.batch,
-              material: materialText,
-              
-              existing,
-              exclude: [...excludeTitles, ...accepted.map((o) => o.title)],
-              reason: args.reason,
-              rejections,
-              problems: lastProblems,
-            });
+        attempt === 0 ? judgePrompt(judgeInput) : judgePrompt({ ...judgeInput, problems: judgeProblems });
+      const res = await callStage<{ opportunity?: Opportunity }>(
+        "judge",
+        judgeSystem,
+        prompt,
+        JUDGE_MAX_TOKENS,
+        args.model,
+        judgeThinking(),
+        cost,
+      );
 
-      // max_tokens 给到 16000：scoreBasis 要引用具体数字后，单条完整 JSON 会逼近 8k
-      // 上限，三条证据 + 五维打分 + 路径/结果/风险全写满时 8000 会被截断。
-      // deepseek-flash（V4.1-Flash-1017）的 maxOutput 达 90 万+，16000 在其能力内，且单价约为 pro 的 1/3。
-      // 换成输出上限更低的模型时不必改这里：配 LLM_MAX_OUTPUT，chatJSON 会取两者较小值。
-      let res: { opportunity?: Opportunity };
-      const t0 = Date.now();
-      try {
-        res = await chatJSON<{ opportunity?: Opportunity }>(system, prompt, 16000, 0.7, args.model);
-      } catch (e) {
-        /*
-         * 只有「模型没写完」才值得换一种问法再试：外面还有 4 条要生成，
-         * 一条被截断就整批丢掉（staging 都还没落盘）代价太大。
-         * 别的错误（key 失效、模型名不存在、400 参数错）重试也是白搭，直接冒泡。
-         */
-        if (!(e instanceof IncompleteOutputError)) throw e;
-        const msg = e instanceof Error ? e.message : String(e);
-        lastProblems = [
-          `上一次调用没有返回完整 JSON：${msg}`,
-          "这次务必把篇幅压到最短：scoreBasis 每条一句且只引一个数字、evidence 3 条、path 2 个阶段、其余字段不展开。",
+      if (!res.ok) {
+        judgeProblems = [
+          `上一次调用没有返回完整 JSON：${res.error}`,
+          "这次把 draft 每一块写全，但每条理由只写一句话，不要展开论证，也不要在 draft 之外多写字段。",
         ];
-        console.log(`[opps] 第 ${i + 1} 条调用失败（第 ${attempt + 1} 次）：${msg}`);
+        console.log(`[opps] 第 ${i + 1} 条判断调用失败（第 ${attempt + 1} 次）：${res.error}`);
         continue;
-      } finally {
-        /* 失败的调用也算代价：重试两次的批次，成本是单次的两倍 */
-        cost.calls += 1;
-        cost.ms += Date.now() - t0;
       }
-      const opp = res.opportunity;
+
+      const opp = res.data.opportunity;
       if (!opp) {
-        lastProblems = ["返回里没有 opportunity 字段"];
+        judgeProblems = ["返回里没有 opportunity 字段"];
         continue;
       }
 
       opp.batch = args.batch;
-      /*
-       * 先过判据、再查页面字段：判据通过时 V/E/F/档次/通道会由代码覆盖，
-       * 页面字段的校验才有意义（否则是拿模型自报的分级去校验它自己）。
-       */
       const gate = applyPipeline(opp, args.batch);
+      /*
+       * draft 不全是结构问题，与「判据没过」分开报：
+       * 混成一句时模型会以为方向错了，下一轮去改方向，而它只该把缺的块补上。
+       */
       if (gate.skipped.length) {
-        console.log(`[opps] 第 ${i + 1} 条没走判据引擎：缺 ${gate.skipped.join("、")}（退回页面字段校验）`);
+        judgeProblems = [
+          `draft 不完整，缺 ${gate.skipped.join("、")}——每一块都要写，判断不出的数值写 null 也要写`,
+        ];
+        console.log(`[opps] 第 ${i + 1} 条判断层 draft 不全（第 ${attempt + 1} 次）：缺 ${gate.skipped.join("、")}`);
+        continue;
       }
-      lastProblems = gate.problems.length ? gate.problems : validate(opp, material.refs, usedSlugs);
-      if (!lastProblems.length) {
-        picked = opp;
+      if (gate.problems.length) {
+        judgeProblems = humanizeGateProblems(gate.problems);
+        console.log(`[opps] 第 ${i + 1} 条判据未过（第 ${attempt + 1} 次）：${gate.problems.join("；")}`);
+        continue;
+      }
+
+      /* 判据只查 draft 契约，标题字数与 ref 真实性要在这里补查，否则成稿层修不动 */
+      const selfProblems = validateJudgement(opp, material.refs, usedSlugs, usedTitles);
+      if (selfProblems.length) {
+        judgeProblems = selfProblems;
+        console.log(`[opps] 第 ${i + 1} 条判断层字段不合格（第 ${attempt + 1} 次）：${selfProblems.join("；")}`);
+        continue;
+      }
+
+      judgement = opp;
+    }
+
+    if (!judgement) {
+      const reason = `第 ${i + 1} 条判断 ${JUDGE_ATTEMPTS} 次都没过判据：${judgeProblems.join("；")}`;
+      if (args.strict) throw new Error(reason);
+      console.log(`[opps] 跳过 ${reason}`);
+      failed.push(reason);
+      continue;
+    }
+
+    /* ---------- 第二层：成稿（不重新判断，只落页面字段） ---------- */
+    const judgmentText = renderJudgment(judgement);
+    const citedText = renderCitedMaterial(material, judgement.evidence);
+    let picked: Opportunity | null = null;
+    let composeProblems: string[] = [];
+
+    for (let attempt = 0; attempt < 2 && !picked; attempt++) {
+      const prompt = composePrompt({
+        batch: args.batch,
+        judgment: judgmentText,
+        evidence: citedText,
+        problems: attempt === 0 ? undefined : composeProblems,
+      });
+      const res = await callStage<{ opportunity?: Opportunity }>(
+        "compose",
+        composeSystem,
+        prompt,
+        COMPOSE_MAX_TOKENS,
+        args.model,
+        false,
+        cost,
+      );
+
+      if (!res.ok) {
+        composeProblems = [
+          `上一次调用没有返回完整 JSON：${res.error}`,
+          "这次只写 scoreBasis / solo / money / thesis / build / path / outcome / risks，每条一句，不展开。",
+        ];
+        console.log(`[opps] 第 ${i + 1} 条成稿调用失败（第 ${attempt + 1} 次）：${res.error}`);
+        continue;
+      }
+
+      const part = res.data.opportunity;
+      if (!part) {
+        composeProblems = ["返回里没有 opportunity 字段"];
+        continue;
+      }
+
+      const merged = mergeCompose(judgement, part);
+      finalize(merged);
+      composeProblems = validate(merged, material.refs, usedSlugs);
+      if (!composeProblems.length) {
+        picked = merged;
         break;
       }
-      console.log(`[opps] 第 ${i + 1} 条未通过校验（第 ${attempt + 1} 次）：${lastProblems.join("；")}`);
+      console.log(`[opps] 第 ${i + 1} 条成稿未通过校验（第 ${attempt + 1} 次）：${composeProblems.join("；")}`);
     }
 
     if (!picked) {
-      throw new Error(`第 ${i + 1} 条两次尝试都未通过校验：${lastProblems.join("；")}`);
+      const reason = `第 ${i + 1} 条成稿两次都未通过校验：${composeProblems.join("；")}`;
+      if (args.strict) throw new Error(reason);
+      console.log(`[opps] 跳过 ${reason}`);
+      failed.push(reason);
+      continue;
     }
 
     usedSlugs.add(picked.slug);
+    usedTitles.add(titleKey(picked.title));
     accepted.push(picked);
     console.log(`[opps] ✓ ${picked.slug} · ${picked.title}`);
   }
@@ -1186,24 +1763,38 @@ async function main(): Promise<void> {
 
   // 落盘：同批次补位是追加，不是覆盖
   const merged = [...batchItems.filter((o) => !accepted.some((a) => a.slug === o.slug)), ...accepted];
+  cost.accepted = accepted.length;
   staging.batches[args.batch] = {
     generatedAt: new Date().toISOString(),
     model: args.model,
     items: merged,
-    cost: { calls: cost.calls, ms: cost.ms },
+    cost: { ...cost },
   };
   saveStaging(staging);
   console.log(`[opps] 已写 content/opportunities-staging.json（本批次共 ${merged.length} 条）`);
   if (cost.calls) {
+    /*
+     * 采纳比是这一层唯一的质量代理指标：调用数 ↗ 而采纳数不变，
+     * 说明 prompt 或判据开始和模型打架，比「这批机会好不好」更早可见。
+     */
+    const perItem = cost.calls / Math.max(1, accepted.length);
     console.log(
-      `[opps] 本次代价：${cost.calls} 次模型调用 / ${(cost.ms / 1000).toFixed(1)} 秒，` +
-        `平均每条约 ${(cost.ms / cost.calls / 1000).toFixed(1)} 秒`,
+      `[opps] 本次代价：${cost.calls} 次调用（判断 ${cost.judgeCalls} / 成稿 ${cost.composeCalls}）/ ` +
+        `${(cost.ms / 1000).toFixed(1)} 秒，采纳 ${accepted.length} 条，` +
+        `采纳比 ${perItem.toFixed(1)} 次调用/条`,
     );
   }
 
   if (args.writeD1) {
     const n = await pushToD1(args.batch, accepted);
     console.log(n ? `[opps] 已写入 D1 候选池 ${n} 条，后台可见` : "[opps] D1 未配置，后台看不到这批候选（仅文件留档）");
+  }
+
+  if (failed.length) {
+    console.log(
+      `[opps] 本期跳过 ${failed.length} 条（要求 ${args.count} 条，采纳 ${accepted.length} 条）：\n` +
+        failed.map((r) => `  - ${r}`).join("\n"),
+    );
   }
 
   if (merged.length > 5) {

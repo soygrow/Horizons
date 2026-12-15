@@ -91,7 +91,13 @@ export function hasLLM(): boolean {
  * 一次 ETIMEDOUT 就把整批机会榜打回去代价太大——多等几轮通常就通了。
  */
 const RETRIES = Number(process.env.LLM_RETRIES ?? 4);
-const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS ?? 90_000);
+/**
+ * 单次调用超时。默认 180s 而不是 90s：
+ * 思考型模型光 reasoning 就要吐 1.4–1.6 万 token，90s 会在正文开始前就把连接掐断
+ * （表现为 The operation was aborted due to timeout，一条机会都生成不出来）。
+ * 走代理时这里的 timeout 是空闲超时，思考持续输出不会触发，所以两边都放宽才一致。
+ */
+const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS ?? 180_000);
 
 /**
  * 重试节奏：1.5s → 3s → 6s → 12s（网络类翻到 2s 起）。
@@ -299,12 +305,25 @@ function growLimit(limit: number, cap: number): number {
  * 注意 LLM_MAX_OUTPUT 是「所有调用」的天花板：思考类模型的 reasoning token 也从这个
  * 预算里扣，压得太低会让正文刚开个头就被掐断（表现为 JSON 半截或空内容）。
  */
+export interface ChatOptions {
+  /**
+   * 本次调用是否允许思考，缺省跟随环境变量 LLM_THINKING。
+   *
+   * 为什么需要按次给：同一个模型在两件事上要的答案不同 ——
+   * 「判断这条机会成不成立」值得让它想（draft 结构深，权衡多），
+   * 「把结论写成页面字段」只是转写，想 1.6 万字再把 max_tokens 烧光
+   * 只会换来 finish_reason=length 和空正文。按次开关比全局关掉更准。
+   */
+  thinking?: boolean;
+}
+
 export async function chatJSON<T>(
   system: string,
   user: string,
   maxTokens = 4000,
   temperature = 0.4,
   model = llmModel(),
+  options: ChatOptions = {},
 ): Promise<T> {
   const key = llmKey();
   if (!key) throw new Error("未配置 LLM_API_KEY（或 DASHSCOPE_API_KEY）");
@@ -325,9 +344,14 @@ export async function chatJSON<T>(
   let dropJsonFormat = false;
   let dropThinking = false;
 
-  /** 可选：显式关掉思考（百炼 / DeepSeek 的 OpenAI 兼容体都认这个开关，不支持会 400） */
+  /**
+   * 显式关掉思考（百炼 / DeepSeek 的 OpenAI 兼容体都认这个开关，不支持会 400）。
+   * 调用方按次指定优先；没指定才看环境变量 —— 环境变量是全局兜底，
+   * 按次参数是为了让「判断层开着、成稿层关掉」同时成立。
+   */
   const thinking = (process.env.LLM_THINKING ?? "").trim();
-  const thinkingOff = thinking === "0" || thinking.toLowerCase() === "false";
+  const envThinkingOff = thinking === "0" || thinking.toLowerCase() === "false";
+  const thinkingOff = options.thinking === undefined ? envThinkingOff : !options.thinking;
 
   // 全程计时：最后一次失败时报「累计」，用来判断是秒回还是耗了十几分钟才放弃
   const firstAt = Date.now();
