@@ -69,7 +69,28 @@ function normalizePoint(p: GitHubSnapshot): GitHubSnapshot {
 }
 
 /**
- * 把一次真实采样写进 history，同日覆盖、按日期排序。
+ * history 保留窗口（天）。
+ *
+ * 存量刷新改成定时之后，每条在榜仓库每天都会多一个真实点：不裁剪的话
+ * 一年后单条 detail 从几十 KB 涨到 20 KB+，整榜 detail 三十多 MB，
+ * 每次 hydrate 都要把这些字节全量读写一遍。365 天足够画曲线与算年增速。
+ */
+export const HISTORY_WINDOW_DAYS = 365;
+
+/**
+ * 滚到最近 `HISTORY_WINDOW_DAYS` 天：以最新点（不是今天）为基准，
+ * 中途断采几天也不会把窗口整体往后拖。
+ */
+function trimHistory(points: GitHubSnapshot[]): GitHubSnapshot[] {
+  if (points.length <= HISTORY_WINDOW_DAYS) return points;
+  const last = points[points.length - 1]?.date;
+  if (!last) return points;
+  const cutoff = shiftDate(last, -(HISTORY_WINDOW_DAYS - 1));
+  return points.filter((p) => p.date >= cutoff);
+}
+
+/**
+ * 把一次真实采样写进 history，同日覆盖、按日期排序，并滚掉 365 天以前的老点。
  *
  * 这是「采到的星标必须落到曲线上」的唯一入口：staging 合并、publish 更新、
  * daily 采样、stargazers 回填都走它，避免四个路径各写一份又漏掉一个。
@@ -95,7 +116,7 @@ export function upsertSnapshot(
   ) {
     out[i] = next;
   }
-  return out.sort((a, b) => a.date.localeCompare(b.date));
+  return trimHistory(out.sort((a, b) => a.date.localeCompare(b.date)));
 }
 
 /**

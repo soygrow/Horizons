@@ -8,7 +8,8 @@ import Base from "../../layouts/Base.astro";
 import SearchInput from "../../components/SearchInput.astro";
 import FilterGroup from "../../components/FilterGroup.astro";
 import TrendListHead from "../../components/TrendListHead.astro";
-import { trendRows, trendFilters, PAGE_SIZE } from "../../lib/dataset";
+import TrendTodayPanel from "../../components/TrendTodayPanel.astro";
+import { trendRows, trendFilters, trendToday, PAGE_SIZE } from "../../lib/dataset";
 import { formatDateShort } from "../../lib/format";
 import {
   TABLE_EMPTY,
@@ -48,6 +49,20 @@ const firstPage = [...trendRows]
   .sort((a, b) => b.sortOverall - a.sortOverall || b.sortTrend - a.sortTrend || a.slug.localeCompare(b.slug))
   .slice(0, PAGE_SIZE);
 
+/** 今日速览三格：与左侧 pill 同一批计数，不另算一套 */
+const todayCounts = {
+  breaking: countOf("status", "breaking"),
+  gaining: countOf("status", "gaining"),
+  newWatch: countOf("status", "new"),
+  highConf: countOf("confidence", "high"),
+};
+
+/** 近 7 天涨最快：growth 为空（采样点不足）的不参与 */
+const fastest =
+  [...trendRows]
+    .filter((r) => r.growth !== null)
+    .sort((a, b) => (b.growth ?? 0) - (a.growth ?? 0))[0] ?? null;
+
 const title = "AI 趋势词榜单 · Horizons";
 const description =
   "以 Google Trends 搜索证据为基础的 AI 趋势词榜单：按综合得分排名，可按正在爆发、持续增长、新词观察筛选，并给出为什么升温、可以做什么。";
@@ -55,7 +70,8 @@ const description =
 
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header>
+    <header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
+      <div class="min-w-0 lg:flex-1">
       <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
         不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。
@@ -103,6 +119,11 @@ const description =
 
       <div class="mt-5">
         <SearchInput value="" action="/trends" local placeholder="搜索关键词 / 意图 / 关联词" />
+      </div>
+      </div>
+
+      <div class="mt-5 lg:mt-0 lg:shrink-0">
+        <TrendTodayPanel today={trendToday} counts={todayCounts} fastest={fastest} member />
       </div>
     </header>
 

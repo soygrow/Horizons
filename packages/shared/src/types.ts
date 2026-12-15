@@ -761,6 +761,25 @@ export interface AITrend {
   previousSnapshot?: TrendContentSnapshot;
 }
 
+/**
+ * 榜单发布留痕：只记「谁进了、谁出了」，不记位次。
+ *
+ * 页面上的「今日新增」不能用 `firstSeenAt` 反推：那个字段是采集发现日，
+ * 批量导入时几百个词会挤在同一天（历史数据全在 10-29～10-31），
+ * 而新词要等人工审核、富化、整榜发布之后才真正上榜。
+ * 唯一可信的口径是发布那一刻的 entered/exited，所以发布脚本每跑一次追加一条。
+ *
+ * 存在 `content/trends-staging.json`（仓库文件、CI 会 commit），不进榜单数据本身。
+ */
+export interface TrendBoardLogEntry {
+  /** 发布时刻（ISO，UTC） */
+  at: string;
+  /** 本次新上榜的代表词（别名不计） */
+  entered: { slug: string; keyword: string }[];
+  /** 本次下榜（自动刷新不下架，通常为空） */
+  exited: { slug: string; keyword: string }[];
+}
+
 /** 榜单数据集（content/trends.json） */
 export interface TrendDataset {
   updatedAt: string;

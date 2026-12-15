@@ -10,11 +10,12 @@ import BoardHead from "../../../components/BoardHead.astro";
 import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import RepoRowCompact from "../../../components/RepoRowCompact.astro";
+import GithubTodayPanel from "../../../components/GithubTodayPanel.astro";
 import { resolveFeatured } from "../../../lib/featured";
 import { REPO_HOME_COLUMNS } from "../../../lib/home-columns";
 import { categoryLabel } from "../../../lib/labels";
 import { REPO_HOME_GRID } from "../../../lib/row-html";
-import { repoFilters, repoRows } from "../../../lib/dataset";
+import { githubToday, repoFilters, repoRows } from "../../../lib/dataset";
 
 const picks = resolveFeatured("github", repoRows, (r) => r.fullName);
 const total = repoRows.length;
@@ -26,12 +27,22 @@ const total = repoRows.length;
   canonicalPath="/github"
 >
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">GitHub 榜</h1>
-      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-        按「商业化可行性」排序：不看 star 数量堆叠，只看它解决的问题是否已被市场验证。共 {total}
-        个开源项目，公开版展示编辑精选的 {picks.rows.length} 条。
-      </p>
+    <header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
+      <div class="min-w-0 lg:flex-1">
+        <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">GitHub 榜</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+          按「商业化可行性」排序：不看 star 数量堆叠，只看它解决的问题是否已被市场验证。共 {total}
+          个开源项目，公开版展示编辑精选的 {picks.rows.length} 条。
+        </p>
+      </div>
+      {/*
+        今日速览在公开版与会员版完全一致：全部是榜单结构的汇总数字
+        （今日新进 / 画像 / 周均增速），不出现任何仓库条目之外的会员内容，
+        也不挂链接 —— 公开版只出精选，卡片里的全名不带跳转。
+      */}
+      <div class="mt-5 lg:mt-0 lg:shrink-0">
+        <GithubTodayPanel today={githubToday} />
+      </div>
     </header>
 
     <LockedFilterBar

@@ -12,6 +12,12 @@ name: Backfill Star History
 #
 # 推荐分批：全榜约 6000 次请求，超过 5000/小时，分 3 次 limit=500 跑完更稳。
 on:
+  schedule:
+    # UTC 周六 20:20 = 北京周日 04:20。
+    # 定时通道固定跑 600 条（约 2400 次请求，占配额一半）：三周轮完全榜，
+    # 之后靠 historyMeta.backfilledAt 的 30 天标记自动跳过，
+    # 正好覆盖 history 365 天窗口里新长出来的 stargazers 数据。
+    - cron: "20 20 * * 6"
   workflow_dispatch:
     inputs:
       limit:
@@ -138,7 +144,14 @@ jobs:
           # （1502 个仓库匿名跑要 25 小时）。没配 token 时会退化为匿名，仍能跑完，只是很慢。
           GITHUB_TOKEN: ${{ secrets.STAR_BACKFILL_TOKEN || secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          ARGS="--limit ${{ inputs.limit }} --days ${{ inputs.days }}"
+          # 定时通道没有输入值。limit 默认 0（全榜）在无人值守时等于一口气
+          # 打 6000 次请求，必然撞配额，所以这里兜底成 600 条一批。
+          # 注意只在「空」时兜底：人工传 0 表示明确要跑全榜，不能被改写。
+          LIMIT="${{ inputs.limit }}"
+          DAYS="${{ inputs.days }}"
+          if [ -z "$LIMIT" ]; then LIMIT=600; fi
+          if [ -z "$DAYS" ]; then DAYS=90; fi
+          ARGS="--limit ${LIMIT} --days ${DAYS}"
           if [ -n "${{ inputs.only }}" ]; then ARGS="$ARGS --only ${{ inputs.only }}"; fi
           if [ "${{ inputs.reset }}" = "true" ]; then ARGS="$ARGS --reset"; fi
           echo "参数：$ARGS"

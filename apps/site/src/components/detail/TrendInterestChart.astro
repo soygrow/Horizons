@@ -29,88 +29,205 @@ const area = `${line} L${x(points.length - 1).toFixed(1)},${(PAD.top + plotH).to
 
 const peakIndex = points.reduce((best, p, i) => (p.value > points[best].value ? i : best), 0);
 const labelStep = Math.max(1, Math.ceil(points.length / 6));
+
+/** hover 交互用：序列与坐标几何，交给客户端脚本换算鼠标位置 */
+const seriesJson = JSON.stringify(points);
+const geoJson = JSON.stringify({ w: W, h: H, pad: PAD });
 ---
 
-<svg viewBox={`0 0 ${W} ${H}`} class="h-auto w-full" role="img" aria-label="搜索热度趋势">
-  {
-    [0, 50, 100].map((tick) => (
-      <g>
-        <line
-          x1={PAD.left}
-          x2={W - PAD.right}
-          y1={y(tick)}
-          y2={y(tick)}
-          class="stroke-border"
-          stroke-width="1"
-          stroke-dasharray={tick === 0 ? undefined : "4 4"}
-        />
-        <text
-          x={PAD.left - 6}
-          y={y(tick) + 3.5}
-          text-anchor="end"
-          class="fill-current text-ink-muted"
-          font-size="10"
-        >
-          {tick}
-        </text>
-      </g>
-    ))
+<div class="relative" data-trend-chart data-series={seriesJson} data-geo={geoJson}>
+  <svg viewBox={`0 0 ${W} ${H}`} class="h-auto w-full" role="img" aria-label="搜索热度趋势">
+    {
+      [0, 50, 100].map((tick) => (
+        <g>
+          <line
+            x1={PAD.left}
+            x2={W - PAD.right}
+            y1={y(tick)}
+            y2={y(tick)}
+            class="stroke-border"
+            stroke-width="1"
+            stroke-dasharray={tick === 0 ? undefined : "4 4"}
+          />
+          <text
+            x={PAD.left - 6}
+            y={y(tick) + 3.5}
+            text-anchor="end"
+            class="fill-current text-ink-muted"
+            font-size="10"
+          >
+            {tick}
+          </text>
+        </g>
+      ))
+    }
+
+    {
+      baseline !== null && (
+        <g>
+          <line
+            x1={PAD.left}
+            x2={W - PAD.right}
+            y1={y(baseline)}
+            y2={y(baseline)}
+            class="stroke-ink-muted"
+            stroke-width="1"
+            stroke-dasharray="2 3"
+            opacity="0.7"
+          />
+          <text
+            x={W - PAD.right}
+            y={y(baseline) - 5}
+            text-anchor="end"
+            class="fill-current text-ink-muted"
+            font-size="10"
+          >
+            基线 {baseline}
+          </text>
+        </g>
+      )
+    }
+
+    <path d={area} class="fill-primary" opacity="0.08"></path>
+    <path d={line} class="stroke-primary" fill="none" stroke-width="2" stroke-linejoin="round"></path>
+
+    <circle
+      cx={x(peakIndex)}
+      cy={y(points[peakIndex].value)}
+      r="3.5"
+      class="fill-primary"
+      stroke="white"
+      stroke-width="1.5"
+    />
+
+    {
+      points.map((p, i) =>
+        i % labelStep === 0 || i === points.length - 1 ? (
+          <text
+            x={x(i)}
+            y={H - 8}
+            text-anchor={i === points.length - 1 ? "end" : i === 0 ? "start" : "middle"}
+            class="fill-current text-ink-muted"
+            font-size="10"
+          >
+            {formatDate(p.date)}
+          </text>
+        ) : null,
+      )
+    }
+
+    <!-- hover 指示：默认隐藏，脚本接管 -->
+    <g data-chart-cursor opacity="0">
+      <line
+        data-chart-line
+        x1={PAD.left}
+        x2={PAD.left}
+        y1={PAD.top}
+        y2={PAD.top + plotH}
+        class="stroke-ink-muted"
+        stroke-width="1"
+        stroke-dasharray="3 3"
+      />
+      <circle data-chart-dot cx={PAD.left} cy={PAD.top} r="4" class="fill-primary" stroke="white" stroke-width="1.5"
+      ></circle>
+    </g>
+  </svg>
+
+  <div
+    data-chart-tip
+    class="pointer-events-none absolute left-0 top-0 hidden whitespace-nowrap rounded-lg border border-border bg-surface px-2 py-1 text-[11px] leading-tight text-ink shadow-sm"
+  >
+    <span data-chart-tip-date class="text-ink-muted"></span>
+    <span data-chart-tip-value class="ml-1.5 font-medium tabular-nums"></span>
+  </div>
+</div>
+
+<script>
+  const initChart = (root: HTMLElement) => {
+    if (root.dataset.chartReady === "1") return;
+    const svg = root.querySelector("svg") as SVGSVGElement | null;
+    const cursor = root.querySelector("[data-chart-cursor]") as SVGGElement | null;
+    const line = root.querySelector("[data-chart-line]") as SVGLineElement | null;
+    const dot = root.querySelector("[data-chart-dot]") as SVGCircleElement | null;
+    const tip = root.querySelector("[data-chart-tip]") as HTMLElement | null;
+    const tipDate = root.querySelector("[data-chart-tip-date]") as HTMLElement | null;
+    const tipValue = root.querySelector("[data-chart-tip-value]") as HTMLElement | null;
+    if (!svg || !cursor || !line || !dot || !tip || !tipDate || !tipValue) return;
+
+    const points = JSON.parse(root.dataset.series || "[]") as { date: string; value: number }[];
+    const geo = JSON.parse(root.dataset.geo || "{}") as {
+      w: number;
+      h: number;
+      pad: { top: number; right: number; bottom: number; left: number };
+    };
+    if (points.length === 0 || !geo.w) return;
+
+    const plotW = geo.w - geo.pad.left - geo.pad.right;
+    const plotH = geo.h - geo.pad.top - geo.pad.bottom;
+    const xAt = (i: number) =>
+      geo.pad.left + (points.length <= 1 ? plotW / 2 : (i * plotW) / (points.length - 1));
+    const yAt = (v: number) =>
+      geo.pad.top + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+
+    let active = -1;
+
+    const show = (i: number) => {
+      const p = points[i];
+      const cx = xAt(i);
+      const cy = yAt(p.value);
+      active = i;
+
+      line.setAttribute("x1", String(cx));
+      line.setAttribute("x2", String(cx));
+      dot.setAttribute("cx", String(cx));
+      dot.setAttribute("cy", String(cy));
+      cursor.setAttribute("opacity", "1");
+
+      tip.classList.remove("hidden");
+      tipDate.textContent = p.date;
+      tipValue.textContent = String(p.value);
+
+      const ratio = cx / geo.w;
+      const tx = ratio < 0.12 ? -2 : ratio > 0.88 ? -98 : -50;
+      const below = cy / geo.h < 0.28;
+      tip.style.left = `${ratio * 100}%`;
+      tip.style.top = `${(cy / geo.h) * 100}%`;
+      tip.style.transform = `translate(${tx}%, ${below ? "10px" : "calc(-100% - 10px)"})`;
+    };
+
+    const hide = () => {
+      active = -1;
+      cursor.setAttribute("opacity", "0");
+      tip.classList.add("hidden");
+    };
+
+    const onMove = (ev: Event) => {
+      const e = ev as PointerEvent;
+      const rect = svg.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const svgX = ((e.clientX - rect.left) / rect.width) * geo.w;
+      const last = points.length - 1;
+      const i = Math.max(0, Math.min(last, Math.round(((svgX - geo.pad.left) / plotW) * last)));
+      if (i !== active) show(i);
+    };
+
+    svg.addEventListener("pointermove", onMove);
+    svg.addEventListener("pointerdown", onMove);
+    svg.addEventListener("pointerleave", hide);
+    svg.addEventListener("pointercancel", hide);
+    root.dataset.chartReady = "1";
+  };
+
+  const initAll = () => {
+    document.querySelectorAll<HTMLElement>("[data-trend-chart]").forEach(initChart);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAll, { once: true });
+  } else {
+    initAll();
   }
-
-  {
-    baseline !== null && (
-      <g>
-        <line
-          x1={PAD.left}
-          x2={W - PAD.right}
-          y1={y(baseline)}
-          y2={y(baseline)}
-          class="stroke-ink-muted"
-          stroke-width="1"
-          stroke-dasharray="2 3"
-          opacity="0.7"
-        />
-        <text
-          x={W - PAD.right}
-          y={y(baseline) - 5}
-          text-anchor="end"
-          class="fill-current text-ink-muted"
-          font-size="10"
-        >
-          基线 {baseline}
-        </text>
-      </g>
-    )
-  }
-
-  <path d={area} class="fill-primary" opacity="0.08"></path>
-  <path d={line} class="stroke-primary" fill="none" stroke-width="2" stroke-linejoin="round"></path>
-
-  <circle
-    cx={x(peakIndex)}
-    cy={y(points[peakIndex].value)}
-    r="3.5"
-    class="fill-primary"
-    stroke="white"
-    stroke-width="1.5"
-  />
-
-  {
-    points.map((p, i) =>
-      i % labelStep === 0 || i === points.length - 1 ? (
-        <text
-          x={x(i)}
-          y={H - 8}
-          text-anchor={i === points.length - 1 ? "end" : i === 0 ? "start" : "middle"}
-          class="fill-current text-ink-muted"
-          font-size="10"
-        >
-          {formatDate(p.date)}
-        </text>
-      ) : null,
-    )
-  }
-</svg>
+</script>
 
 <p class="mt-1 text-xs text-ink-muted">
   峰值 {points[peakIndex]?.value ?? "—"}{peakDate ? `（${formatDate(peakDate)}）` : ""}

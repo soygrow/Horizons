@@ -11,6 +11,12 @@ name: Fill GitHub Stats
 #
 # 可重复跑：已经补齐的会自动跳过，配额不够就停下，下次接着补。
 on:
+  schedule:
+    # UTC 周二 20:20 = 北京周三 04:20。
+    # 一周一次就够：缺口是历史遗留的一次性欠账，补齐后这条流水线每天都是空跑。
+    # 与 refresh-github（周一/三/五 01:37）、fetch-github（周一 03:20）错开，
+    # 虽然共用 publish-github 锁，但没必要把同一晚的配额叠在一起。
+    - cron: "20 20 * * 2"
   workflow_dispatch:
     inputs:
       limit:
@@ -65,17 +71,39 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
         run: pnpm exec tsx scripts/admin/hydrate-github.ts --no-snapshot
 
+      # 记一份指纹：缺字段补齐后 github.json 必然变化，没变就是这轮一条都没补上
+      - name: 记录榜单指纹
+        id: before
+        run: echo "hash=$(md5sum content/github.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - name: 补提交活跃
         env:
           GITHUB_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          ARGS="--limit ${{ inputs.limit }} --rounds ${{ inputs.rounds }}"
+          # 定时通道没有输入值：给默认参数，并且**不开** --prune-gone。
+          # 自动下架只能是人的判断（改名？删库？还是榜单收录口径该调整？），
+          # 一个无人值守的补字段任务顺手删条目，出事没人知道是谁删的。
+          LIMIT="${{ inputs.limit || '600' }}"
+          ROUNDS="${{ inputs.rounds || '3' }}"
+          ARGS="--limit ${LIMIT} --rounds ${ROUNDS}"
           if [ "${{ inputs.prune }}" = "true" ]; then ARGS="$ARGS --prune-gone"; fi
           echo "参数：$ARGS"
           pnpm exec tsx scripts/fetch/fill-github-stats.ts $ARGS
 
+      - name: 判断是否有改动
+        id: after
+        run: |
+          hash=$(md5sum content/github.json | cut -d' ' -f1)
+          if [ "$hash" = "${{ steps.before.outputs.hash }}" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::榜单没有变化（本次没补上任何字段），跳过回写与部署"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # 脚本改的是文件，推回库才算真的补上
       - name: 回写 D1
+        if: steps.after.outputs.changed == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -84,7 +112,7 @@ jobs:
 
       # 构建读的是 R2 快照，不重导的话线上还是旧数据
       - name: 导出榜单快照
-        if: success()
+        if: success() && steps.after.outputs.changed == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -92,7 +120,7 @@ jobs:
         run: pnpm exec tsx scripts/admin/hydrate-github.ts --upload-snapshot
 
       - name: 触发站点构建
-        if: success()
+        if: success() && steps.after.outputs.changed == 'true'
         env:
           BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
         run: |

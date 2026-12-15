@@ -10,13 +10,30 @@ import BoardHead from "../../../components/BoardHead.astro";
 import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import TrendRowCompact from "../../../components/TrendRowCompact.astro";
+import TrendTodayPanel from "../../../components/TrendTodayPanel.astro";
 import { resolveFeatured } from "../../../lib/featured";
 import { TREND_HOME_COLUMNS } from "../../../lib/home-columns";
 import { TREND_HOME_GRID } from "../../../lib/row-html";
-import { trendFilters, trendRows } from "../../../lib/dataset";
+import { trendFilters, trendRows, trendToday } from "../../../lib/dataset";
 
 const picks = resolveFeatured("trends", trendRows, (t) => t.slug);
 const total = trendRows.length;
+
+/** 今日速览的计数取全量口径（只出数字，不出词条），与会员版同源 */
+const todayCounts = {
+  breaking: trendRows.filter((r) => r.status === "breaking").length,
+  gaining: trendRows.filter((r) => r.status === "gaining").length,
+  newWatch: trendRows.filter((r) => r.status === "new").length,
+  highConf: trendRows.filter((r) => r.confidence === "high").length,
+};
+
+const fastest =
+  [...trendRows]
+    .filter((r) => r.growth !== null)
+    .sort((a, b) => (b.growth ?? 0) - (a.growth ?? 0))[0] ?? null;
+
+/** 只有精选词有公开详情页，其余词在卡片里不挂链接 */
+const featuredSlugs = picks.rows.map((r) => r.slug);
 
 /** 类别 / 阶段的文案与会员版同源：都从行数据里取 label，不另写一份 */
 const catLabelOf = (value: string) =>
@@ -31,12 +48,22 @@ const statusLabelOf = (value: string) =>
   canonicalPath="/trends"
 >
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
-      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-        按趋势强度排序：标注为什么在升温、可信度多高、现在可以做哪个方向。共 {total}
-        个趋势词，公开版展示编辑精选的 {picks.rows.length} 条。
-      </p>
+    <header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
+      <div class="min-w-0 lg:flex-1">
+        <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+          按趋势强度排序：标注为什么在升温、可信度多高、现在可以做哪个方向。共 {total}
+          个趋势词，公开版展示编辑精选的 {picks.rows.length} 条。
+        </p>
+      </div>
+      <div class="mt-5 lg:mt-0 lg:shrink-0">
+        <TrendTodayPanel
+          today={trendToday}
+          counts={todayCounts}
+          fastest={fastest}
+          featured={featuredSlugs}
+        />
+      </div>
     </header>
 
     <LockedFilterBar

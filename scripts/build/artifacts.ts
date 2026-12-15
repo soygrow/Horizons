@@ -60,6 +60,11 @@ import {
   overallScore,
   daysSince,
 } from "../../apps/site/src/lib/trends";
+// 「今日速览」口径：只读发布流水，独立于 5MB 榜单文件
+import { computeTrendToday } from "../../apps/site/src/lib/trends-today";
+import { computeGithubToday } from "../../apps/site/src/lib/github-today";
+import type { RepoLogEntry } from "../../apps/site/src/lib/github-today";
+import type { TrendBoardLogEntry } from "@horizons/shared";
 
 // 行 HTML 唯一模板源（同一样式在构建期与浏览器筛选时共用）
 import { modelRowHtml, repoRowHtml, toolRowHtml, trendRowHtml } from "../../apps/site/src/lib/row-html";
@@ -422,12 +427,31 @@ async function main() {
     data: { data: r, derived: toRepoRow(r, 0) },
   }));
 
+  /*
+   * 「今日速览」只认发布流水（staging.boardLog）：firstSeenAt 是采集发现日，
+   * 批量导入时上千个仓库挤在同一天，反推不出真实上榜日。
+   *
+   * 文件缺失（首次构建、老仓库、只跑了一部分流水线）时降级成「统计中」，
+   * 不拿 firstSeenAt 编数字 —— 和趋势榜同一个理由。
+   */
+  let repoBoardLog: RepoLogEntry[] = [];
+  try {
+    const stagingRaw = JSON.parse(
+      await readFile(path.join(ROOT, "content/github-staging.json"), "utf8"),
+    ) as { boardLog?: RepoLogEntry[] };
+    if (Array.isArray(stagingRaw.boardLog)) repoBoardLog = stagingRaw.boardLog;
+  } catch {
+    console.warn("[artifacts] 缺少 content/github-staging.json，GitHub 榜「今日速览」显示为统计中");
+  }
+  const githubToday = computeGithubToday(repoBoardLog, GENERATED_AT, repoRows);
+
   const repoFilters = {
     generatedAt: GENERATED_AT,
     categories: tally(githubRepos.flatMap((r) => r.categories)),
     languages: tally(githubRepos.map((r) => r.language)),
     licenses: tally(githubRepos.map((r) => r.license?.spdx)),
     difficulties: tally(githubRepos.map((r) => repoDifficulty(r))),
+    today: githubToday,
   };
 
   // ---------- 首页聚合 ----------
@@ -479,11 +503,31 @@ async function main() {
     data: { data: t, derived: trendRowBySlug.get(t.slug) ?? toTrendRow(t, 0) },
   }));
 
+  /*
+   * 今日速览的数据来自发布流水，不在榜单文件里：
+   * publish-trends 每跑一次往 content/trends-staging.json 追加一条
+   * {at, entered, exited}，这里按日期分组算今日 / 近 7 天新增。
+   *
+   * 文件缺失（首次构建、老仓库、只跑了一部分流水线）时降级成「统计中」，
+   * 不拿 firstSeenAt 编数字 —— 那个字段全站挤在批量导入那三天。
+   */
+  let trendBoardLog: TrendBoardLogEntry[] = [];
+  try {
+    const stagingRaw = JSON.parse(
+      await readFile(path.join(ROOT, "content/trends-staging.json"), "utf8"),
+    ) as { boardLog?: TrendBoardLogEntry[] };
+    if (Array.isArray(stagingRaw.boardLog)) trendBoardLog = stagingRaw.boardLog;
+  } catch {
+    console.warn("[artifacts] 缺少 content/trends-staging.json，榜单页「今日新增」显示为统计中");
+  }
+  const trendToday = computeTrendToday(trendBoardLog, GENERATED_AT);
+
   const trendFilters = {
     generatedAt: GENERATED_AT,
     updatedAt: trendsUpdatedAt,
     mode: trendDataMode,
     total: trendRows.length,
+    today: trendToday,
     categories: Object.keys(trendCategoryLabels)
       .map((value) => ({ value, count: trendRows.filter((r) => r.category === value).length }))
       .filter((c) => c.count > 0),

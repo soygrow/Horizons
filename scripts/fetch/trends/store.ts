@@ -3,6 +3,7 @@ import path from "node:path";
 import type {
   AITrend,
   EntryPolicy,
+  TrendBoardLogEntry,
   TrendContentSnapshot,
   TrendDataset,
   TrendRankRow,
@@ -86,6 +87,13 @@ export interface TrendStaging {
     trimmed?: number;
     top: { keyword: string; slug: string; from: number | null; to: number | null; delta: number }[];
   };
+  /**
+   * 最近 30 次发布的新增/下榜明细，滚动保留。
+   *
+   * `lastPublish` 只装得下一次，而榜单页要展示「今日新增 / 近 7 天新增」，
+   * 需要按日期分组的历史。只存 slug + keyword，几十 KB，随 staging 一起 commit。
+   */
+  boardLog?: TrendBoardLogEntry[];
 }
 
 export function loadStaging(): TrendStaging {
@@ -104,6 +112,7 @@ export function loadStaging(): TrendStaging {
       ...(raw.board ? { board: raw.board } : {}),
       ...(raw.lastRun ? { lastRun: raw.lastRun } : {}),
       ...(raw.lastPublish ? { lastPublish: raw.lastPublish } : {}),
+      ...(Array.isArray(raw.boardLog) ? { boardLog: raw.boardLog as TrendBoardLogEntry[] } : {}),
     };
   } catch {
     return {

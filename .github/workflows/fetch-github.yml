@@ -1,19 +1,27 @@
 name: Fetch GitHub Board (staging)
 
-# 后台「采集 / 仅采集」按钮的落点。
+# 后台「采集 / 仅采集」按钮的落点，同时是定时发现新仓库的入口。
 #
 # 默认只把候选写进 content/github-staging.json 等人工审核，
 # **不碰** content/github.json —— 线上榜单不会有任何变化。
 #
-# 唯一的例外是 auto_publish=1（后台「一键更新」）：采集跑完会自己派发
-# publish-github.yml，把这一池候选发进正式榜。那条路径存在的原因是全量
-# 采集要 50 分钟，跑完还让人回来点一次发布，等于把两段长任务拆成两个
-# 「守着屏幕」的节点。
+# 两个例外会自己派发 publish-github.yml，把这一池候选发进正式榜：
+#   1. auto_publish=1（后台「一键更新」）：人明确选择不看预览直接发。
+#      这条路径存在的原因是全量采集要 50 分钟，跑完还让人回来点一次发布，
+#      等于把两段长任务拆成两个「守着屏幕」的节点。
+#   2. 定时通道（北京周一 03:20）：先过门禁，预计进榜数在上限内才发，
+#      超了只落候选池等人审。它解决的是「榜单长期不更新」，不是「懒得点按钮」。
 #
 # 为什么要用 PAT：全量采集要打 700+ 次搜索接口，再加上补 README 的请求，
 # 远超默认 GITHUB_TOKEN 的每小时 1000 次限额。ADMIN_BOT_TOKEN 是 5000/小时。
 # 只配 GITHUB_TOKEN 也能跑，但会因为限流跑到一半。
 on:
+  schedule:
+    # UTC 周日 19:20 = 北京周一 03:20。
+    # 排在 refresh-github（北京周一 01:37）之后：那条先把线上数值刷成今天的，
+    # 这条再决定要不要收新仓库 —— 发布合并时用的基线才是新鲜的。
+    # 与趋势榜的两条定时（周一 02:17 指标 / 03:30 文案）错开，避免同一时刻抢 runner。
+    - cron: "20 19 * * 0"
   workflow_dispatch:
     inputs:
       target:
@@ -81,11 +89,25 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
         run: pnpm exec tsx scripts/admin/hydrate-github.ts
 
+      # 定时通道没有人工填容量：留空会让脚本回落到 2000，
+      # 一次采集就把 1500 条的榜悄悄扩成 2000。所以沿用候选池里的现值。
+      - name: 确定榜单容量
+        id: tgt
+        run: |
+          if [ -n "${{ inputs.target }}" ]; then
+            echo "target=${{ inputs.target }}" >> "$GITHUB_OUTPUT"
+            echo "使用指定容量：${{ inputs.target }}"
+            exit 0
+          fi
+          t=$(node -e 'try{process.stdout.write(String(require("./content/github-staging.json").target||""))}catch(e){}')
+          echo "target=${t}" >> "$GITHUB_OUTPUT"
+          echo "沿用现榜容量：${t:-（候选池没有记录，用脚本默认值）}"
+
       - name: 采集候选（只写候选池）
         id: staging
         env:
           GITHUB_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
-          TARGET: ${{ inputs.target }}
+          TARGET: ${{ steps.tgt.outputs.target }}
           REFRESH_CACHE: ${{ inputs.refresh_cache }}
           # 定向重采名单；非空时脚本只打 N 次 /repos/{full}，不跑搜索
           REFRESH_REPOS: ${{ inputs.repos }}
@@ -124,6 +146,50 @@ jobs:
           echo "n=$n" >> "$GITHUB_OUTPUT"
           echo "t=$t" >> "$GITHUB_OUTPUT"
 
+      # 定时通道没人看预览，所以给它一道「一次能换多少血」的门禁。
+      #
+      # 门禁只数「真会进榜的新仓库」：候选池里已经发布过的、名次预估在容量
+      # 之外的都不算。它和 Publish 的富化上限（120 条）对齐 —— 一次塞进
+      # 一百多个新条目，详情页会因为没有中文情报而退化成模板。
+      #
+      # 超阈值时仍然提交候选池、只是不发布：人在后台能看到这批候选，
+      # 判断是「采到好东西了」还是「搜索口径出问题捞了一堆垃圾」，再手动发。
+      - name: 门禁评估（定时通道）
+        id: gate
+        if: github.event_name == 'schedule'
+        run: |
+          # 先按「不放行」写默认值：下面任何一步炸掉（候选池缺文件、字段改名），
+          # 结果都是不自动发布。反过来写默认 true，脚本一崩就等于放行全部候选。
+          echo "allow=false" >> "$GITHUB_OUTPUT"
+          enter=$(node -e '
+            const s = require("./content/github-staging.json");
+            const listed = new Set((s.board?.rows ?? []).map(r => String(r.fullName).toLowerCase()));
+            const target = s.target || 2000;
+            const n = (s.candidates ?? []).filter(c => {
+              const k = String(c.repo?.fullName ?? "").toLowerCase();
+              return k && !listed.has(k) && (c.estimatedRank ?? 9999) <= target;
+            }).length;
+            process.stdout.write(String(n));
+          ')
+          listed=$(node -e '
+            const s = require("./content/github-staging.json");
+            process.stdout.write(String((s.board?.rows ?? []).length));
+          ')
+          # 上限 = 现榜条数的 10%，夹在 20–120 之间。
+          # 20 是下限：榜单刚建时 10% 只有个位数，一刀切会把正常换血也拦掉。
+          limit=$(( listed / 10 ))
+          [ "$limit" -lt 20 ] && limit=20
+          [ "$limit" -gt 120 ] && limit=120
+          echo "预计进榜 ${enter} 个 / 现榜 ${listed} 条 / 上限 ${limit} 个"
+          echo "enter=$enter" >> "$GITHUB_OUTPUT"
+          if [ "$enter" -le "$limit" ]; then
+            echo "allow=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::门禁通过，可自动发布（预计进榜 ${enter} 个）"
+          else
+            echo "allow=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::预计进榜 ${enter} 个超过上限 ${limit}，本次只落候选池，请到后台审核后手动发布"
+          fi
+
       # 采集要跑几十秒到几十分钟，这期间人工推送或别的 workflow 都可能
       # 推进 main。以前是裸 git push，被拒就整步红叉 —— 候选池明明采到了
       # 却提交不上去（日志里是 "! [rejected] main -> main"）。
@@ -134,15 +200,18 @@ jobs:
           paths: content/github-staging.json
           message: "chore(github): 采集待发布候选 ${{ steps.cand.outputs.n }} 个（合格池 ${{ steps.cand.outputs.t }} 条）"
 
-      # 后台「一键更新」的落点：采集完接着把候选发布进正式榜，不用人工再点一次。
+      # 自动发布的落点，两个入口：
+      #   1. 后台「一键更新」传 auto_publish=1（人明确选择不看预览直接发）；
+      #   2. 定时通道（北京周一 03:20）门禁通过后自动发。
       #
       # 必须放在「提交候选池」之后 —— publish-github 是 checkout main 后读
       # content/github-staging.json 的，候选还没推上去就派发，它会读到上一轮的旧池子。
       #
       # 候选为 0 时不派发：publish 脚本对空池没有意义，只会白烧一次 runner。
       # 采集失败时也不派发（if: success()），避免把半截数据发上去。
-      - name: 自动发布（auto_publish=1 时）
-        if: success() && inputs.auto_publish == '1'
+      # 门禁没过（allow=false）时同样不派发，候选池已经提交，等人工。
+      - name: 自动发布（一键更新 / 定时门禁通过）
+        if: success() && (inputs.auto_publish == '1' || github.event_name == 'schedule') && steps.gate.outputs.allow != 'false'
         env:
           BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
           CANDIDATES: ${{ steps.cand.outputs.n }}
@@ -152,12 +221,19 @@ jobs:
             exit 0
           fi
           set +e
+          # 定时通道建完整版本（patch=0），人工通道走增量（patch=1）。
+          #
+          # 理由：日常的存量刷新一直是 patch，不产生版本；如果每周的
+          # 结构变更也 patch，D1 里就永远没有「上周榜单长什么样」的快照，
+          # 一旦某次候选采集跑偏（捞进一堆同质仓库），没有地方退回去。
+          # 一次完整版本两万多行，一周一次在免费额度内。
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ]; then PATCH="0"; else PATCH="1"; fi
           resp=$(curl -sS -w '\n%{http_code}' -X POST \
             -H "Authorization: Bearer ${BOT_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/publish-github.yml/dispatches" \
-            -d "{\"ref\":\"main\",\"inputs\":{\"incoming\":\"${CANDIDATES}\",\"patch\":\"1\"}}")
+            -d "{\"ref\":\"main\",\"inputs\":{\"incoming\":\"${CANDIDATES}\",\"patch\":\"${PATCH}\"}}")
           code=$(echo "$resp" | tail -1)
           echo "$resp" | head -c 400
           echo

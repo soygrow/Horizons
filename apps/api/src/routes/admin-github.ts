@@ -170,6 +170,21 @@ type GithubMeta = {
   updatesCount?: number;
   lastRun?: NonNullable<RepoStagingFile["lastRun"]>;
   lastPublish?: NonNullable<RepoStagingFile["lastPublish"]>;
+  /**
+   * 定时存量刷新（refresh-github.yml → publish-github --refresh-only）的最近一次结果。
+   *
+   * 它不建版本、也不进 github_jobs（无人值守跑的任务不该占「运行记录」），
+   * 后台只能从这里回答「自动刷新还活着吗、上一轮刷了几条」。
+   * 超过一天没更新基本可以判定定时任务挂了。
+   */
+  lastAutoRefresh?: {
+    at: string;
+    updated: number;
+    missing: number;
+    total: number;
+    /** patch 模式通常不产生新版本，这里多半是 null */
+    version?: string | null;
+  };
 };
 
 /**
@@ -180,19 +195,20 @@ type GithubMeta = {
  */
 async function loadStaging(
   env: Env,
-): Promise<{ file: RepoStagingFile | null; updatesCount: number }> {
+): Promise<{ file: RepoStagingFile | null; updatesCount: number; meta: GithubMeta | null }> {
   const [ws, meta] = await Promise.all([
     listWorkspace<StagingCandidate>(env.DB, "github"),
     readReport<GithubMeta>(env.DB, META_KEY),
   ]);
 
   if (!meta && ws.items.length === 0 && ws.rejected.length === 0) {
-    return { file: null, updatesCount: 0 };
+    return { file: null, updatesCount: 0, meta: null };
   }
 
   const m = meta?.data;
   return {
     updatesCount: m?.updatesCount ?? 0,
+    meta: m ?? null,
     file: {
       updatedAt: ws.updatedAt ?? m?.updatedAt ?? new Date(0).toISOString(),
       ruleVersion: m?.ruleVersion ?? "",
@@ -219,7 +235,7 @@ github.get("/overview", async (c) => {
   const jobs = await listGithubJobs(c.env, 5);
 
   try {
-    const [{ file, updatesCount }, boardStats] = await Promise.all([
+    const [{ file, updatesCount, meta }, boardStats] = await Promise.all([
       loadStaging(c.env),
       // 在榜数字查库；失败只影响这一个数字，不能拖垮整页
       readBoardStats(c.env.DB).catch(() => ({}) as BoardStats),
@@ -254,6 +270,8 @@ github.get("/overview", async (c) => {
         updates: updatesCount,
         lastRun: file.lastRun ?? null,
         lastPublish: file.lastPublish ?? null,
+        /** 定时存量刷新的最近一次（不建版本、不进运行记录，只能从报告里看） */
+        lastAutoRefresh: meta?.lastAutoRefresh ?? null,
         /** 发布后预计能凑到多少条；< target 说明候选池不够，得先扩池 */
         projected: afterRows.length,
         shortfall: Math.max(0, target - afterRows.length),

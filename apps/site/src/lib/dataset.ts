@@ -33,6 +33,14 @@ export const modelRows = modelsRaw as unknown as ModelRow[];
 export const toolFilters = toolFiltersRaw as unknown as ToolFilters;
 export const repoFilters = repoFiltersRaw as unknown as RepoFilters;
 export const trendFilters = trendFiltersRaw as unknown as TrendFilters;
+
+/**
+ * 今日速览（今日新增 / 近 7 天柱状 / 最近新增的词）。
+ * 构建期由 artifacts 算好写进 filters.json —— 页面不重算、不额外请求。
+ */
+export const trendToday = trendFilters.today;
+/** GitHub 榜「今日速览」：同样构建期算好，页面不重算、不额外请求 */
+export const githubToday = repoFilters.today;
 export const modelFilters = modelFiltersRaw as unknown as ModelFilters;
 export const homeData = homeRaw as unknown as HomeData;
 

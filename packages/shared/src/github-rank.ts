@@ -207,6 +207,18 @@ export interface StagingUpdate {
   grade: string;
 }
 
+/**
+ * 发布流水的一行：这次发布谁进了榜、谁出了榜。
+ *
+ * 页面「今日速览」的「今日新进 / 近 7 天」只认这个，不认 `firstSeenAt`：
+ * 那是采集发现日，批量导入时会全部挤在同一天，反推不出真实上榜日。
+ */
+export interface RepoBoardLogEntry {
+  at: string;
+  entered: { fullName: string; name: string }[];
+  exited: { fullName: string; name: string }[];
+}
+
 /** content/github-staging.json */
 export interface RepoStagingFile {
   updatedAt: string;
@@ -220,6 +232,14 @@ export interface RepoStagingFile {
   updates: StagingUpdate[];
   /** 永久拒绝的仓库全名（小写） */
   rejected: string[];
+  /**
+   * 最近 60 次「有进出」的发布流水，滚动保留。
+   *
+   * 只记 fullName + name，几十 KB，随候选池一起 commit —— 榜单页的
+   * 「今日新进」全部由它按日期分组算出来，构建期不需要连 D1。
+   * 纯数值刷新（--refresh-only）不动榜单结构，不写这条流水。
+   */
+  boardLog?: RepoBoardLogEntry[];
   /** 预计发布后的变化；发布时会用真实合并结果重算 */
   preview: RepoRankReport | null;
   lastRun?: {

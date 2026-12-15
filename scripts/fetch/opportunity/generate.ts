@@ -30,7 +30,14 @@ import {
 } from "@horizons/shared/opportunity";
 
 import { syncCandidates } from "../../admin/board-items";
-import { chatJSON, IncompleteOutputError, llmModel } from "../sources/llm";
+import {
+  chatJSON,
+  endpointHost,
+  hasLLM,
+  IncompleteOutputError,
+  llmModel,
+  probeLLM,
+} from "../sources/llm";
 
 const ROOT = process.cwd();
 const STAGING = join(ROOT, "content/opportunities-staging.json");
@@ -1579,6 +1586,40 @@ async function main(): Promise<void> {
         `成稿层 system ${composeSystem.length} / user ≥${dryCompose.length} 字`,
     );
     return;
+  }
+
+  /*
+   * 开跑前打一枪：CI runner 在境外，到百炼国内 token-plan 端点的 TCP 会整段不通
+   * （SYN 被丢）。不通时逐条跑的结果是「5 次退避共 31 秒 + 每条白烧一份 3 万字 prompt」，
+   * 最后只剩一句 fetch failed，分不清是网络、key 还是模型。
+   *
+   * 只有**连接层**失败才短路：HTTP 4xx 说明网是通的，参数问题留给正式调用报，
+   * 预检不该替它下结论。
+   */
+  /* 没 key 时 probe 的 detail 是「未配置…」，别把它误报成端点不通 */
+  if (!hasLLM()) throw new Error("未配置 LLM_API_KEY（或 DASHSCOPE_API_KEY）");
+
+  const probe = await probeLLM();
+  /*
+   * 判据是「有没有拿到 HTTP 响应」，而不是「错误文本像不像网络错误」：
+   * 连不上时 probe 的 detail 可能是 ETIMEDOUT、也可能是本地 12s 预检自己 abort
+   * （The operation was aborted due to timeout），后者同样代表不可达，
+   * 但要靠 isNetworkError 匹配就漏了。拿到 HTTP 4xx/5xx 的才是「网通了、参数不对」。
+   */
+  const unreachable = !probe.ok && !probe.detail.startsWith("HTTP ");
+  if (unreachable) {
+    throw new Error(
+      `LLM 端点不可达（${endpointHost()}，预检 ${probe.ms}ms）：${probe.detail}\n` +
+        `这不是模型或 key 的问题，是这个出口连不上端点。三条路：\n` +
+        `  1) 换境内机器跑同一条命令（本地 pnpm exec tsx scripts/fetch/opportunity/generate.ts）；\n` +
+        `  2) 给 CI 配 HTTPS_PROXY，脚本走 CONNECT 隧道（proxy.ts 已支持）；\n` +
+        `  3) 把仓库变量 LLM_BASE_URL 换成境外可达的端点（如 dashscope-intl）并配对应 key。`,
+    );
+  }
+  if (!probe.ok) {
+    console.warn(
+      `[opps] 端点预检未通过（${probe.ms}ms）：${probe.detail}——网络是通的，继续正式调用`,
+    );
   }
 
   for (let i = 0; i < args.count; i++) {

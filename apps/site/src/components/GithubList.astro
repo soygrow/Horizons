@@ -3,6 +3,7 @@ import SearchInput from "./SearchInput.astro";
 import FilterGroup from "./FilterGroup.astro";
 import RepoListHead from "./RepoListHead.astro";
 import Pagination from "./Pagination.astro";
+import GithubTodayPanel from "./GithubTodayPanel.astro";
 import { fillRank } from "../lib/row-html";
 import { categoryLabel } from "../lib/labels";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../lib/table-styles";
 import { repoRows, repoFilters } from "../lib/dataset";
 import type { RepoRow } from "../lib/types";
+import type { GithubToday } from "../lib/github-today";
 
 interface Props {
   rows: RepoRow[];
@@ -20,9 +22,14 @@ interface Props {
   totalItems: number;
   totalPages: number;
   pageSize?: number;
+  /**
+   * 「今日速览」数据。只有第 1 页传 —— 分页页 `/github/page/N` 顶部再放一张
+   * 速览卡没有意义，同一份内容在站内重复出现还会抢首屏。
+   */
+  today?: GithubToday | null;
 }
 
-const { rows, page, totalItems, totalPages, pageSize = 20 } = Astro.props;
+const { rows, page, totalItems, totalPages, pageSize = 20, today = null } = Astro.props;
 
 const total = repoRows.length;
 const topCount = repoRows.filter((r) => r.grade === "S" || r.grade === "A").length;
@@ -59,34 +66,44 @@ const sorts = [
 ];
 ---
 
-<header>
-  <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">GitHub 榜</h1>
-  <p class="mt-2 text-sm text-ink-secondary">
-    给想做产品却没想法的人：这些开源项目能被做成什么、怎么做、能带来什么效果。
-  </p>
-  <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-    <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-      共 {total} 个可开发项目
-    </span>
-    <span class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-500">
-      S/A 级 {topCount} 个
-    </span>
-    <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-      可商用 {permissiveCount} 个
-    </span>
-    <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-      低难度 {easyCount} 个
-    </span>
-    <span class="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-primary">
-      平均综合得分 {avgScore.toFixed(1)}
-    </span>
+<header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
+  <div class="min-w-0 lg:flex-1">
+    <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">GitHub 榜</h1>
+    <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
+      给想做产品却没想法的人：这些开源项目能被做成什么、怎么做、能带来什么效果。
+    </p>
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+      <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+        共 {total} 个可开发项目
+      </span>
+      <span class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-500">
+        S/A 级 {topCount} 个
+      </span>
+      <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+        可商用 {permissiveCount} 个
+      </span>
+      <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+        低难度 {easyCount} 个
+      </span>
+      <span class="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-primary">
+        平均综合得分 {avgScore.toFixed(1)}
+      </span>
+    </div>
+    <p class="mt-3 max-w-3xl text-xs leading-relaxed text-ink-muted">
+      综合得分 = 热度 15 + 增长 15 + 可开发性 20 + 商业化 30 + 活跃度 10 + 落地门槛 10，衡量它的商业化可行性。无官网项目同样收录，仅在商业化项少计分。
+    </p>
+    <div class="mt-5">
+      <SearchInput action="/github" local placeholder="搜索项目 / 描述 / owner" />
+    </div>
   </div>
-  <p class="mt-3 text-xs leading-relaxed text-ink-muted">
-    综合得分 = 热度 15 + 增长 15 + 可开发性 20 + 商业化 30 + 活跃度 10 + 落地门槛 10，衡量它的商业化可行性。无官网项目同样收录，仅在商业化项少计分。
-  </p>
-  <div class="mt-5">
-    <SearchInput action="/github" local placeholder="搜索项目 / 描述 / owner" />
-  </div>
+
+  {
+    today && (
+      <div class="mt-5 lg:mt-0 lg:shrink-0">
+        <GithubTodayPanel today={today} />
+      </div>
+    )
+  }
 </header>
 
 <div class="mt-6 space-y-3">

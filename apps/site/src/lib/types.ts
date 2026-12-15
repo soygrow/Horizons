@@ -1,5 +1,8 @@
 /** 产物（content/dist）中的列表行结构，由 scripts/build/artifacts.ts 生成 */
 
+import type { TrendToday } from "./trends-today";
+import type { GithubToday } from "./github-today";
+
 export type PricingModel = "free" | "freemium" | "paid";
 
 export interface ToolRow {
@@ -138,6 +141,8 @@ export interface TrendFilters {
   updatedAt: string;
   mode: string;
   total: number;
+  /** 今日速览：由发布流水（staging.boardLog）在构建期算好，页面直接渲染 */
+  today: TrendToday;
   categories: FilterOption[];
   statuses: FilterOption[];
   confidences: FilterOption[];
@@ -221,6 +226,8 @@ export interface RepoFilters {
   languages: FilterOption[];
   licenses: FilterOption[];
   difficulties: FilterOption[];
+  /** 今日速览：由发布流水（staging.boardLog）在构建期算好，页面直接渲染 */
+  today: GithubToday;
 }
 /* ------------------------------- 收入榜 ------------------------------- */
 

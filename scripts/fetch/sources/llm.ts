@@ -137,7 +137,23 @@ export function errDetail(e: unknown): string {
    * （read 超时，中间设备掐了空闲连接）——两者的修法完全不同。
    * undici 把这几项都塞在 cause 上，白拿的信息不该丢。
    */
-  const cause = (e as { cause?: NetCause }).cause;
+  const cause = (e as { cause?: NetCause & { errors?: NetCause[] } }).cause;
+
+  /*
+   * Node 18+ 的双栈连接（autoSelectFamily）在**所有**地址都失败时抛 AggregateError：
+   * 它自己只有一句空 message，每个地址的真实原因埋在 cause.errors 里。
+   * 不展开的话，日志里就只剩「fetch failed（ETIMEDOUT）」，看不出到底试了几个地址、
+   * 是不是全都不通 —— 而这正是判断「端点被墙」还是「偶发丢包」的唯一依据。
+   */
+  const nested = cause?.errors;
+  if (Array.isArray(nested) && nested.length > 0) {
+    const lines = nested.map((sub) => {
+      const where = sub.address ? `${sub.address}${sub.port ? `:${sub.port}` : ""}` : sub.hostname;
+      return [sub.code, where, sub.syscall].filter(Boolean).join(" ");
+    });
+    return `${e.message}（${nested.length} 个地址全失败：${lines.join(" | ")}）`;
+  }
+
   const addr = cause?.address ? `${cause.address}${cause.port ? `:${cause.port}` : ""}` : "";
   const inner = [cause?.code, addr || cause?.hostname, cause?.syscall, cause?.message]
     .filter(Boolean)

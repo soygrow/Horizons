@@ -349,6 +349,21 @@ async function main(): Promise<void> {
           delta: c.delta,
         })),
       },
+      /*
+       * 榜单页的「今日新增 / 近 7 天新增」只认这份流水：
+       * firstSeenAt 是采集发现日，批量导入时会挤在同一天，反推不出上榜日；
+       * 只有发布这一刻的 entered 才是「今天真的多了哪几个词」。
+       * 自动刷新 entered 恒为空，也照样留一条 —— 页面据此区分
+       * 「今天没发布」和「今天发布了但没有新词」。
+       */
+      boardLog: [
+        {
+          at: publishedAt,
+          entered: report.entered.map((c) => ({ slug: c.slug, keyword: c.keyword })),
+          exited: report.exited.map((c) => ({ slug: c.slug, keyword: c.keyword })),
+        },
+        ...(staging.boardLog ?? []),
+      ].slice(0, 60),
     });
     // 库里同步成发布后的样子：候选清空，黑名单保留
     await clearCandidates("trends");

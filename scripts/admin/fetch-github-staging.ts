@@ -89,6 +89,28 @@ const REPOS: string[] = (() => {
     .filter((s) => /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(s));
 })();
 /**
+ * --refresh-all：存量定期刷新（refresh-github.yml 用）。
+ *
+ * 名单不再由命令行传入，而是取「现榜自身」，按 lastCrawledAt 升序 ——
+ * 最久没采过的先刷，中途被限流打断后重跑会接着补最旧的那批。
+ * 1500 个全名传 CLI 会有几十 KB 参数，这条路径就是为了绕开它。
+ */
+const REFRESH_ALL = process.argv.includes("--refresh-all");
+/** 本轮最多刷多少个仓库（0 = 全部）；配合升序名单可以按天分批推进 */
+const REFRESH_LIMIT = (() => {
+  const arg = process.argv.find((a) => a.startsWith("--limit="))?.slice("--limit=".length);
+  const n = parseInt(arg ?? process.env.REFRESH_LIMIT ?? "0", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+})();
+/**
+ * 定向重采的请求间隔。
+ *
+ * 5000/h 的配额按「每小时」算，1500 次请求一口气打出去只会撞二级限流
+ * （GitHub 对同一 token 的连续请求有单独阈值）。250ms ≈ 4 次/秒、
+ * 1500 条约 6 分钟，配额与墙钟都在安全区。
+ */
+const REFRESH_DELAY = Math.max(0, parseInt(process.env.REFRESH_DELAY ?? "250", 10) || 250);
+/**
  * 候选缓存的有效期（分钟）。默认 3 小时：
  * 全量搜索要打 700+ 次接口、跑近 50 分钟，后台每次点「采集」都重搜没有意义；
  * 想要最新数据就勾「强制重搜」（--refresh-cache）。
@@ -384,19 +406,55 @@ async function syncStagingToD1(staging: RepoStagingFile): Promise<void> {
   );
 }
 
-/** 单个仓库的实时数值（/repos/{full}）。null = 404 / 限流 / 网络失败 */
+/** 单个仓库的实时数值（/repos/{full}）。null = 404 / 限流重试后仍失败 / 网络失败 */
 async function fetchRepo(full: string): Promise<SearchItem | null> {
-  try {
-    const res = await fetch(`https://api.github.com/repos/${full}`, { headers: headers() });
-    if (!res.ok) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${full}`, { headers: headers() });
+      if (res.ok) return (await res.json()) as SearchItem;
+      /*
+       * 403/429 是限流，不是「这个仓库有问题」：无人值守时直接丢掉，
+       * 这一条这一轮就白刷了（下次要等 1–2 天）。退避重试比快速失败划算。
+       */
+      if (res.status === 403 || res.status === 429) {
+        const wait = 15_000 * attempt;
+        console.warn(`[refresh] ${full} → HTTP ${res.status}，${wait / 1000}s 后重试（${attempt}/3）`);
+        await sleep(wait);
+        continue;
+      }
       console.warn(`[refresh] ${full} → HTTP ${res.status}`);
       return null;
+    } catch (e) {
+      console.warn(`[refresh] ${full} 请求失败：`, e instanceof Error ? e.message : e);
+      await sleep(2000 * attempt);
     }
-    return (await res.json()) as SearchItem;
-  } catch (e) {
-    console.warn(`[refresh] ${full} 请求失败：`, e instanceof Error ? e.message : e);
-    return null;
   }
+  return null;
+}
+
+/**
+ * --refresh-all 的名单：现榜自身，按「最久没采过」升序。
+ *
+ * 自动通道不碰候选池，所以只返回仓库全名；拒收名单仍然跳过，
+ * 避免给人工已经否掉的仓库白烧请求。
+ */
+async function refreshAllKeys(): Promise<string[]> {
+  const board = loadBoard();
+  const rejected = new Set<string>();
+  for (const row of await listCandidates("github", "rejected")) rejected.add(row.itemKey);
+
+  const keys = board.repos
+    .filter((r) => !rejected.has(r.fullName.toLowerCase()))
+    .slice()
+    .sort((a, b) => String(a.lastCrawledAt ?? "").localeCompare(String(b.lastCrawledAt ?? "")))
+    .map((r) => r.fullName);
+
+  const limited = REFRESH_LIMIT > 0 ? keys.slice(0, REFRESH_LIMIT) : keys;
+  console.log(
+    `[refresh] 存量刷新名单 ${limited.length} 条` +
+      `（现榜 ${board.repos.length}，上限 ${REFRESH_LIMIT || "不限"}，最久未采优先）`,
+  );
+  return limited;
 }
 
 /**
@@ -410,7 +468,7 @@ async function fetchRepo(full: string): Promise<SearchItem | null> {
  *
  * 已发布的 README / 中文情报一律保留，只覆盖数值字段，和全量采集同口径。
  */
-async function refreshRepos(keys: string[]): Promise<void> {
+async function refreshRepos(keys: string[], auto = false): Promise<void> {
   const startedAt = Date.now();
   const board = loadBoard();
   const prev = loadStaging();
@@ -426,10 +484,15 @@ async function refreshRepos(keys: string[]): Promise<void> {
   const done: BoardItemInput[] = [];
   const failed: string[] = [];
 
-  for (const key of keys) {
+  for (const [i, key] of keys.entries()) {
     if (rejected.has(key)) {
       console.log(`[refresh] ${key} 在拒绝名单里，跳过`);
       continue;
+    }
+    /* 节流：1500 条一口气打出去会撞二级限流，按 4 次/秒匀速最稳 */
+    if (i > 0 && REFRESH_DELAY > 0) await sleep(REFRESH_DELAY);
+    if (auto && i > 0 && i % 200 === 0) {
+      console.log(`[refresh] 进度 ${i}/${keys.length}（失败 ${failed.length}）`);
     }
     /* 全名大小写以正式榜 / 用户勾选的原始写法为准 */
     const full = boardByKey.get(key)?.fullName ?? key;
@@ -521,19 +584,31 @@ async function refreshRepos(keys: string[]): Promise<void> {
         preview: null,
       }),
       updatedAt: new Date().toISOString(),
-      /* 本轮刷新到的仓库并进已有候选池；不覆盖全量采集的统计 */
-      candidates: [...candidateByKey.values()].sort(
-        (a, b) => (a.estimatedRank ?? 9999) - (b.estimatedRank ?? 9999),
-      ),
-      updates: [...(prev?.updates ?? []), ...updates],
+      /*
+       * 人工「更新选中」把刷到的仓库并进候选池（后台要看预览）；
+       * 自动通道（--refresh-all）只产出数值更新 —— 1500 条 refresh 候选
+       * 会把后台候选列表整页刷掉，那些仓库本来就已经在榜上了。
+       */
+      candidates: auto
+        ? (prev?.candidates ?? [])
+        : [...candidateByKey.values()].sort(
+            (a, b) => (a.estimatedRank ?? 9999) - (b.estimatedRank ?? 9999),
+          ),
+      /*
+       * 自动通道覆盖上一轮的更新（本轮就是全量）；
+       * 人工通道继续累积，连点几次「更新选中」再统一发布时不会丢。
+       */
+      updates: auto ? updates : [...(prev?.updates ?? []), ...updates],
       rejected: [...rejected],
     };
     fs.writeFileSync(STAGING_PATH, JSON.stringify(staging, null, 2) + "\n", "utf-8");
     console.log(`[refresh] 已写入 ${STAGING_PATH}`);
 
-    /* 只 upsert 这几条：clearCandidates + 全量重写是「更新十条写两千行」的老毛病 */
-    const n = await syncCandidates("github", done);
-    console.log(`[refresh] 候选池 upsert ${n} 条（未清空其它条目）`);
+    if (!auto) {
+      /* 只 upsert 这几条：clearCandidates + 全量重写是「更新十条写两千行」的老毛病 */
+      const n = await syncCandidates("github", done);
+      console.log(`[refresh] 候选池 upsert ${n} 条（未清空其它条目）`);
+    }
   }
 
   console.log(
@@ -548,6 +623,19 @@ async function refreshRepos(keys: string[]): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  /* 存量定期刷新：名单取自现榜，只产出数值更新，不碰候选池 */
+  if (REFRESH_ALL) {
+    const keys = await refreshAllKeys();
+    if (keys.length === 0) {
+      console.log("[refresh] 现榜为空，没有可刷新的仓库");
+      console.log(`##GH_STAGING_RESULT##${JSON.stringify({ ok: false, error: "empty_board" })}`);
+      process.exitCode = 1;
+      return;
+    }
+    await refreshRepos(keys, true);
+    return;
+  }
+
   /* 定向重采是另一条路：不搜索、不清池，直接返回 */
   if (REPOS.length > 0) {
     await refreshRepos(REPOS);

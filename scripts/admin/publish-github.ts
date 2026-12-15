@@ -153,6 +153,153 @@ async function loadCurrentBoard(): Promise<{
   };
 }
 
+/**
+ * --refresh-only：只把候选池里的「数值更新」并进现榜，直接写库。
+ *
+ * 定时存量刷新走这条（refresh-github.yml）。与默认发布的区别有三处，
+ * 和趋势榜 refresh-trends 的边界完全同构：
+ *   1. 不合并新候选 —— 哪个仓库该进榜属于人工判断；
+ *   2. 不排序、不截断、不下架 —— 条数与结构一点不动，名次只随更新后的分数微调；
+ *   3. 不补 README、不调 LLM —— 纯数值刷新。
+ *
+ * 没有可更新的行时不写库：patch 虽然不会建新版本，但白写一遍会让
+ * 「数据日」整体跳到今天，看起来像刷新过一轮，实际一个仓库都没抓到。
+ */
+async function refreshOnly(): Promise<void> {
+  if (!fs.existsSync(STAGING_PATH)) {
+    throw new Error("候选池不存在，先跑 fetch-github-staging --refresh-all");
+  }
+  const board = await loadCurrentBoard();
+  const staging = JSON.parse(fs.readFileSync(STAGING_PATH, "utf-8")) as RepoStagingFile;
+  const repos = board.repos ?? [];
+
+  if (repos.length === 0) throw new Error("现榜是空的，没有可刷新的条目");
+  if (staging.updates.length === 0) {
+    console.log("[publish] refresh-only：候选池里没有数值更新，跳过写入");
+    console.log(
+      `##GH_PUBLISH_RESULT##${JSON.stringify({
+        ok: true,
+        mode: "refresh-only",
+        total: repos.length,
+        updated: 0,
+        missing: 0,
+        skipped: true,
+      })}`,
+    );
+    return;
+  }
+
+  const byKey = new Map(repos.map((r) => [r.fullName.toLowerCase(), r]));
+  let updated = 0;
+  let missing = 0;
+
+  for (const u of staging.updates) {
+    const repo = byKey.get(u.fullName.toLowerCase());
+    if (!repo) {
+      /* 刷新名单来自现榜，正常不会缺；缺了多半是这期间有人手工改过榜 */
+      missing++;
+      continue;
+    }
+    repo.stars = u.stars;
+    repo.forks = u.forks;
+    repo.openIssues = u.openIssues;
+    if (u.pushedAt) repo.pushedAt = u.pushedAt;
+    if (u.description) repo.description = u.description;
+    if (u.homepage) repo.homepage = u.homepage;
+    if (u.lastCrawledAt) repo.lastCrawledAt = u.lastCrawledAt;
+    /* 曲线与数据日必须跟着走，否则线上还写着上次采集日 */
+    const today = (u.lastCrawledAt ?? new Date().toISOString()).slice(0, 10);
+    repo.history = upsertSnapshot(
+      repo.history,
+      { date: today, stars: u.stars, forks: u.forks, openIssues: u.openIssues },
+      "snapshot",
+    );
+    repo.historyMeta = historyMeta(repo.history, repo.historyMeta?.backfilledAt);
+    repo.productScore = computeProductScore(repo);
+    updated++;
+  }
+
+  console.log(
+    `[publish] refresh-only：现榜 ${repos.length} 条 · 应用更新 ${updated} 条 · 找不到 ${missing} 条`,
+  );
+
+  /* 顺序就是名次：这里不重新排序，避免一次纯数值刷新把结构也改了 */
+  const rows = toRows(repos);
+  /* 后台预览要的是名次表（RepoRankRow），不是发布行（PublishRow），两套结构别混 */
+  const rankRows = repos.map(toRepoRankRow);
+  const updatedAt = new Date().toISOString();
+
+  if (DRY) {
+    console.log("[publish] --dry：不写库");
+    return;
+  }
+
+  const d1 = await syncBoardToD1({
+    board: "github",
+    rows,
+    actor: process.env.GITHUB_ACTOR ?? "cron",
+    /*
+     * patch：原地改差异行。每日刷新一次建一个完整版本，一次两万多行写入，
+     * 免费额度（10 万行/天）撑不住。每周的人工/门禁发布用 --full 建可回滚版本。
+     */
+    patch: true,
+    meta: {
+      updatedAt: board.updatedAt,
+      ruleVersion: board.ruleVersion,
+      scoreModel: board.scoreModel,
+    },
+  });
+  if (!d1.ok) {
+    throw new Error(
+      `[publish] refresh-only 写库失败（${d1.error ?? "未知原因"}）：github 榜以 D1 为真源，不允许只写本地`,
+    );
+  }
+
+  /* 候选池：只摘掉本轮的数值更新，候选与拒绝名单原样保留 */
+  const nextStaging: RepoStagingFile = {
+    ...staging,
+    updatedAt,
+    updates: [],
+    board: { updatedAt, rows: rankRows },
+    preview: null,
+  };
+  fs.writeFileSync(STAGING_PATH, JSON.stringify(nextStaging, null, 2) + "\n", "utf-8");
+
+  await saveReport(
+    "github-meta",
+    {
+      updatedAt,
+      ruleVersion: nextStaging.ruleVersion,
+      scoreModel: nextStaging.scoreModel,
+      target: nextStaging.target,
+      board: nextStaging.board,
+      lastRun: nextStaging.lastRun ?? null,
+      lastPublish: nextStaging.lastPublish ?? null,
+      preview: null,
+      /* 后台概览据此显示「上次自动刷新」，失败时能看出是哪一轮断的 */
+      lastAutoRefresh: {
+        at: updatedAt,
+        updated,
+        missing,
+        total: repos.length,
+        version: d1.version ?? null,
+      },
+    },
+    "refresh-github",
+  );
+
+  console.log(
+    `##GH_PUBLISH_RESULT##${JSON.stringify({
+      ok: true,
+      mode: "refresh-only",
+      total: repos.length,
+      updated,
+      missing,
+      version: d1.version ?? null,
+    })}`,
+  );
+}
+
 async function main(): Promise<void> {
   /*
    * --resync：只把现有 JSON 重灌进 D1，不动榜单与候选池。
@@ -220,6 +367,15 @@ async function main(): Promise<void> {
       `[publish] repost 完成：库内 ${res.listed} 条；与库一致的行不会重写，` +
         `「未变 / 实际写入 0 行」属正常（合并步骤已经写过一遍）`,
     );
+    return;
+  }
+
+  /*
+   * --refresh-only：定时存量刷新（refresh-github.yml 的落点）。
+   * 必须排在上面两个人工补偿模式之后、正式发布之前。
+   */
+  if (process.argv.includes("--refresh-only")) {
+    await refreshOnly();
     return;
   }
 
@@ -379,6 +535,28 @@ async function main(): Promise<void> {
       candidates: [],
       updates: [],
       board: { updatedAt: out.updatedAt, rows: afterRows },
+      /*
+       * 发布流水：榜单页「今日速览」的今日新进 / 近 7 天只认这个。
+       * 有一进一出才记一条 —— 纯数值刷新不改结构，记了也只是噪音，
+       * 60 条滚动 ≈ 半年的真实换血记录，够画柱状图。
+       */
+      boardLog:
+        report.entered.length || report.exited.length
+          ? [
+              {
+                at: out.updatedAt,
+                entered: report.entered.map((c) => ({
+                  fullName: c.fullName,
+                  name: c.fullName,
+                })),
+                exited: report.exited.map((c) => ({
+                  fullName: c.fullName,
+                  name: c.fullName,
+                })),
+              },
+              ...(staging.boardLog ?? []),
+            ].slice(0, 60)
+          : staging.boardLog,
       preview: null,
       lastPublish: {
         at: out.updatedAt,

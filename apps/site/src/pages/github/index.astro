@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import GithubList from "../../components/GithubList.astro";
-import { repoRows, PAGE_SIZE, totalPages } from "../../lib/dataset";
+import { repoRows, githubToday, PAGE_SIZE, totalPages } from "../../lib/dataset";
 
 const tp = totalPages(repoRows.length);
 const pageRows = repoRows.slice(0, PAGE_SIZE);
@@ -13,7 +13,14 @@ const description =
 
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <GithubList rows={pageRows} page={1} totalItems={repoRows.length} totalPages={tp} pageSize={PAGE_SIZE} />
+    <GithubList
+      rows={pageRows}
+      page={1}
+      totalItems={repoRows.length}
+      totalPages={tp}
+      pageSize={PAGE_SIZE}
+      today={githubToday}
+    />
   </div>
 
   <script>
