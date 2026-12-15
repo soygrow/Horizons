@@ -1073,29 +1073,24 @@ async function releaseBlacklist(key: string): Promise<void> {
 /**
  * 拉黑 / 下榜之后的提示。
  *
- * 这两个动作只改数据库和队列；线上是构建期固化的静态页，榜单上真要少一行，
- * 得重建一次才生效。所以提示里必须说清「线上什么时候变」，否则点完就以为完事了。
+ * 这两个动作只改数据库和队列，不会派发站点重建 —— 一次连着处理十几个域名时，
+ * 每点一次就派一次构建，等于把同一件事排队重跑十几遍。所以数据库已经改完了，
+ * 线上却还是旧榜单，得等一次构建才会变。
  *
- * 用 toast 不用 alert：重建要等 20 分钟，这不是需要确认的事，挡住后续操作反而碍事。
- * 两处调用（待审队列行内拉黑、榜单页批量拉黑/下榜）共用这一份文案，免得口径走偏。
+ * 提示就负责这一件事：几秒后自己消失，不挡后续操作。
  */
 export function showExclusionToast(
   kind: "blacklist" | "delist",
-  r: { count: number; listed: number; republishing: boolean },
+  r: { count: number; needsRebuild: boolean },
 ): void {
   const parts: string[] =
     kind === "blacklist" ? [`已拉黑 ${r.count} 个`] : [`已下榜 ${r.count} 个`];
-
-  if (r.listed === 0) {
-    // 拉黑的站本来就不在榜上：库改了但页面没变，不用白等一次构建
-    parts.push("线上榜单里没有这些站，不需要重建");
-  } else if (r.republishing) {
-    parts.push("站点重建已触发，约 20 分钟后线上生效");
-  } else {
-    parts.push("重建没有触发，需要你手动重新构建，线上才会消失");
-  }
-
-  showToast(parts.join(" · "), r.listed > 0 && !r.republishing ? 10_000 : 6000);
+  parts.push(
+    r.needsRebuild
+      ? "线上仍是旧榜单，要重建站点后才会生效"
+      : "这些站不在线上榜单，不用重建",
+  );
+  showToast(parts.join(" · "));
 }
 
 async function blacklistDomains(domains: string[]): Promise<void> {
@@ -1103,7 +1098,8 @@ async function blacklistDomains(domains: string[]): Promise<void> {
   if (
     !window.confirm(
       `将 ${domains.length} 个域名加入黑名单。\n\n` +
-        `加入后：采集直接跳过（连流量都不买）、从待审核队列移除、不再出现在线上榜单。\n` +
+        `加入后：采集直接跳过（连流量都不买）、从待审核队列移除、以后发布一律排除。\n` +
+        `不会自动重建站点，线上仍是旧榜单，要等你手动重建后才会消失。\n` +
         `确认不是 AI 工具站再操作，加入后可以在「黑名单」页签释放。\n\n确认？`,
     )
   ) {
@@ -1117,13 +1113,11 @@ async function blacklistDomains(domains: string[]): Promise<void> {
       added: number;
       cleared: number;
       listed: number;
-      republishing: boolean;
-      runUrl: string | null;
+      needsRebuild: boolean;
     }>("/tools/blacklist", { domains });
     showExclusionToast("blacklist", {
       count: resp.added,
-      listed: resp.listed,
-      republishing: resp.republishing,
+      needsRebuild: resp.needsRebuild,
     });
     state.picked.clear();
     await refreshAll();
@@ -1140,7 +1134,7 @@ async function delistDomains(domains: string[]): Promise<void> {
     !window.confirm(
       `将 ${domains.length} 个域名从线上榜单下掉。\n\n` +
         `下榜不进黑名单：采集仍可能重新采到它，但发布侧会排除，需要你手动重新发布才会回到线上。\n` +
-        `站点重建约 20 分钟，跑完线上才算真正消失。\n\n确认？`,
+        `不会自动重建站点，线上仍是旧榜单，要等你手动重建后才会消失。\n\n确认？`,
     )
   ) {
     return;
@@ -1152,13 +1146,11 @@ async function delistDomains(domains: string[]): Promise<void> {
     const resp = await apiPost<{
       removed: number;
       skipped: number;
-      republishing: boolean;
-      runUrl: string | null;
+      needsRebuild: boolean;
     }>("/tools/delist", { domains });
     showExclusionToast("delist", {
       count: resp.removed,
-      listed: resp.removed,
-      republishing: resp.republishing,
+      needsRebuild: resp.needsRebuild,
     });
     state.picked.clear();
     await refreshAll();

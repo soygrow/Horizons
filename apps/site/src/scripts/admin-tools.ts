@@ -2594,7 +2594,8 @@ function bind(): void {
       if (
         !window.confirm(
           `把「${domain}」加入黑名单？\n\n` +
-            `加入后：采集直接跳过（连流量都不买）、从后台队列移除、永不上榜。\n` +
+            `加入后：采集直接跳过（连流量都不买）、从后台队列移除、以后发布一律排除。\n` +
+            `不会自动重建站点，线上仍是旧榜单，要等你手动重建后才会消失。\n` +
             `以后要恢复，去「黑名单」页签释放。`,
         )
       ) {
@@ -2605,13 +2606,12 @@ function bind(): void {
         added: number;
         cleared: number;
         listed: number;
-        republishing: boolean;
+        needsRebuild: boolean;
       }>("/tools/blacklist", { domains: [domain] })
         .then((resp) => {
           showExclusionToast("blacklist", {
             count: resp.added,
-            listed: resp.listed,
-            republishing: resp.republishing,
+            needsRebuild: resp.needsRebuild,
           });
           void loadStaging();
           void loadPreview();
