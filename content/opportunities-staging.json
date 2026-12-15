@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T22:59:50.086Z",
+  "updatedAt": "2026-12-15T04:25:50.024Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -7454,7 +7454,7 @@
       ]
     },
     "2026-W51": {
-      "generatedAt": "2026-12-14T22:59:50.085Z",
+      "generatedAt": "2026-12-15T04:25:50.024Z",
       "model": "deepseek-v4.1-flash-1017",
       "items": [
         {
@@ -9116,8 +9116,1250 @@
               "mitigation": "同一套问卷引擎扩到英国 AI 法案、美国州级 AI 法、ISO 42001 自查，做多法规覆盖"
             }
           ]
+        },
+        {
+          "slug": "vietnamese-ecommerce-review-insight-board",
+          "title": "越南小店运营的评论选品看板，差评里反复出现的毛病自动归成改款清单",
+          "oneLiner": "越南 Shopee/Lazada 店主的评论散在几千条里，人工翻不出哪条抱怨重复最多。这个看板批量抓评论，用越南语分词做情感与主题聚类，按 SKU 输出「该改什么、该补什么货」的一页清单，按月订阅。",
+          "audience": [
+            "越南本地中小电商运营者",
+            "跨境到越南的独立卖家",
+            "代运营小团队"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "越南语评论",
+            "主题聚类",
+            "改款清单"
+          ],
+          "cheap_test": "两周内花 0 元，在 3 个越南 Shopee 卖家 Facebook 群（各 1 万人以上）发一份手工做的评论聚类样本，看有没有人主动问「能不能做我的店」。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "undertheseanlp/underthesea",
+              "origin_id": "undertheseanlp/underthesea",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "越南语分词与情感分析的现成开源件已成熟，单人可直接调用而不必自建 NLP。"
+            },
+            {
+              "board": "tools",
+              "ref": "toneperfect.app",
+              "origin_id": "toneperfect.app",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "越南语区用户已形成付费习惯，但同类产品只做单点功能，没有覆盖电商评论到选品的闭环。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-spreadsheet",
+              "origin_id": "ai-spreadsheet",
+              "layer": "L1",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "小团队愿意为「不迁移数据、直接出结论」的轻工具付费，说明结果导向的定价形态被接受。"
+            },
+            {
+              "board": "models",
+              "ref": "hy-mt3-lite",
+              "origin_id": "hy-mt3-lite",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "低价多语翻译模型让越南语评论的跨语理解成本降到可忽略，单人可承担。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要对接平台官方 API 做全自动订单管理的中大型品牌方",
+            "task": "帮越南 Shopee 店主把批量评论按主题聚类，筛出反复出现的差评原因并生成改款清单",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "开源越南语 NLP（underthesea）与低价多语模型的组合，使单人对越南语评论做主题聚类的前置成本从「需要语料团队」降到「一个周末可跑通」"
+            },
+            "falsifier": "如果抽样 5 家越南店铺后发现评论量普遍低于 200 条、店主更愿意直接看平台后台的星级分布而不需要主题聚类，则判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 66,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "越南本地 1–5 人电商运营者，没有数据分析岗"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "平台后台只给星级与关键词云，无法把「同一毛病的多条评论」归并成可执行的改款动作"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "现有工具按企业席位卖，个人店主只能靠人工翻评论"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Shopee 卖家后台评论筛选",
+                "Excel 手工分类"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.55,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "越南 Shopee 卖家 Facebook 群 / TikTok 电商话题",
+                  "scale": "多个 1 万人级社群",
+                  "reason": "越南中小电商运营高度依赖社群交流选品与运营经验，工具口碑在群内传播速度快"
+                },
+                "how": {
+                  "ref": "社群发样本 + 免费帮 3 家店做聚类报告",
+                  "scale": "3 家店换 3 条真实案例",
+                  "reason": "店主看到自己店铺的真实改款清单，比看功能介绍更容易转化"
+                },
+                "affordable": {
+                  "ref": "社群自然发帖",
+                  "scale": "0 元",
+                  "reason": "不依赖投放，靠可复现的样本报告引流"
+                }
+              }
+            },
+            "facet": {
+              "category": "评论分析看板",
+              "audience": "越南本地中小电商运营者",
+              "entryPoint": "社群样本报告",
+              "pricing": "按月订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "越南语主题聚类的语料积累与店铺级案例",
+                "channel": "越南电商卖家社群",
+                "audienceSource": "Shopee/Lazada 卖家社群与 TikTok 电商内容",
+                "hypothesis": "越南店主在社群里看到自己店铺的评论聚类样本，会主动索要完整报告",
+                "cheapTest": "两周内手工做 3 份聚类报告发到 3 个社群，统计主动私信数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 180,
+              "onlyWayToSurvive": "只做越南语评论的主题聚类与改款清单，不碰订单与库存管理，靠语料与案例壁垒守住细分。"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 53.9,
+          "e": 7.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：toneperfect.app 9 个月内做到 15.6 万月访问、自然搜索占 59.5%，说明越南语区工具类需求真实存在，只是购买力偏低。",
+            "gap": "依据：undertheseanlp/underthesea 评分 76.5，其衍生方向只提到「批量抓取评论、越南语分词+情感」，尚未有人把主题聚类做成店铺级改款清单。",
+            "monetize": "依据：现有工具按企业席位卖（判断层定价缺口 64 分），个人店主只能靠 Shopee 后台星级筛选与 Excel 手工分类，月订阅 180 美元档在同类 B 端工具中已有先例。",
+            "timing": "依据：开源越南语 NLP（underthesea）叠加 hy-mt3-lite 开源、0.044/0.177 美元每百万 token 的低价多语模型，单人跑通越南语评论聚类的前置成本从「要语料团队」降到「一个周末」。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（手工做 3 份报告，模型调用走免费额度）· 稳定期 ≤ 60 美元/月（模型调用 + 一台小服务器 + 抓取代理）",
+            "channels": [
+              "越南 Shopee 卖家 Facebook 群（1 万人级社群，发样本报告引流）",
+              "TikTok 电商话题下的越南语短视频与评论区",
+              "Lazada/Shopee 卖家社群里的代运营小团队转介绍"
+            ],
+            "firstWeek": [
+              "手工抓取 3 家越南店铺各 200 条以上评论，用 underthesea 分词后人工核对聚类结果是否对得上店主认知",
+              "把 3 份聚类报告发到 3 个 1 万人级卖家群，统计主动私信「能不能做我的店」的人数",
+              "抽样 5 家店确认评论量是否普遍高于 200 条，验证判据里的 falsifier 不成立"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "180 美元/月（按店铺数分档，单店档可下探到 49 美元/月做入口）",
+            "payer": "越南本地 1–5 人电商运营者与跨境到越南的独立卖家，自己掏钱、不走采购流程",
+            "first10": "从 3 个社群样本报告里主动私信的人中筛，先免费做完整报告换案例授权，再转月订阅；前 10 个里至少 3 个来自代运营小团队，他们手上有多家店可复制"
+          },
+          "thesis": {
+            "where": "缺口在「评论→改款动作」这一层：平台后台只给星级和关键词云，给不出「同一毛病的多条评论归并成一条改款清单」，个人店主只能人工翻几千条。",
+            "whyNow": "underthesea 这类开源越南语 NLP 成熟，加上 hy-mt3-lite 把多语模型价格压到 0.044 美元每百万 token，单人一个周末就能跑通原本要语料团队才能做的越南语主题聚类。",
+            "dont": "不要碰订单管理与库存同步，不要对接平台官方 API 做全自动订单管理，不要做通用评论分析平台——只守越南语主题聚类与店铺级改款清单。"
+          },
+          "build": {
+            "form": "网页看板：上传或授权抓取店铺评论 → 越南语分词与情感 → 主题聚类 → 按 SKU 输出「该改什么、该补什么货」的一页清单，可导出",
+            "mvpScope": [
+              "单店铺评论批量导入（CSV 粘贴 + 轻量抓取脚本）",
+              "越南语分词、情感极性、主题聚类三件套",
+              "按 SKU 聚合的改款清单页，含重复次数与代表性原评论",
+              "清单导出 PDF/Excel，供店主发给工厂或采购"
+            ],
+            "stack": [
+              "Python + underthesea 做越南语分词与词性",
+              "hy-mt3-lite 做跨语摘要与主题命名",
+              "FastAPI 后端 + 轻量前端（单页看板）",
+              "SQLite 起步，按店铺隔离数据"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "undertheseanlp/underthesea",
+                "how": "直接复用其越南语分词、情感与文本清洗管线，省掉自建语料团队"
+              },
+              {
+                "kind": "model",
+                "ref": "hy-mt3-lite",
+                "how": "用 0.044/0.177 美元每百万 token 的低价做主题命名与摘要，把单店分析成本压到可忽略"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "手工抓取 3 家越南店铺评论，用 undertheseanlp/underthesea 分词后人工聚类",
+                "输出 3 份改款清单样本，发到 3 个 1 万人级 Facebook 卖家群",
+                "统计主动私信数，并抽样 5 家店确认评论量是否普遍高于 200 条"
+              ],
+              "deliverable": "3 份真实店铺聚类报告 + 私信转化记录",
+              "gate": "至少 5 人主动私信要完整报告，且 5 家抽样店评论量普遍高于 200 条，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把手工流程做成可复用脚本：导入评论 → 分词 → 聚类 → 按 SKU 出清单",
+                "搭单页看板，支持 CSV 导入与清单导出",
+                "给 3 家样本店开账号，收第一轮使用反馈"
+              ],
+              "deliverable": "可用的单店铺评论聚类看板 v0.1",
+              "gate": "3 家样本店里至少 2 家每周主动打开看板并导出清单，才继续"
+            },
+            {
+              "phase": "2",
+              "name": "订阅化",
+              "weeks": "4–6 周",
+              "actions": [
+                "加多店铺账号与按月计费",
+                "把首 10 个付费用户从社群私信池里转化",
+                "沉淀店铺级案例库，作为社群传播素材"
+              ],
+              "deliverable": "可收费的月订阅版本 + 10 个付费用户",
+              "gate": "首 10 个付费用户里至少 3 个续费第二个月，才继续扩渠道"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费店铺数",
+                "value": "首 3 个月 30 家"
+              },
+              {
+                "metric": "月订阅收入",
+                "value": "首 3 个月 5400 美元/月（按 180 美元/月 × 30 家）"
+              },
+              {
+                "metric": "社群私信转化率",
+                "value": "样本报告发出后 ≥ 10% 主动私信"
+              }
+            ],
+            "ceiling": "单价 180 美元/月 × 可触达的越南中小电商运营者（社群覆盖约数万人，按 1% 可付费估算数百家）≈ 每月 5–10 万美元量级；再往上受越南语区购买力限制，需靠代运营团队多店复制拉高单客价值。",
+            "reality": "如果抽样 5 家越南店铺发现评论量普遍低于 200 条、店主只看平台后台星级分布就够，或平台收紧评论抓取导致数据拿不到，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "平台评论抓取受限或反爬升级，导致数据源不稳定，看板断粮",
+              "mitigation": "MVP 先以 CSV 手动导入为主、抓取脚本为辅，把「店主自己导出评论」做成标准动作，降低对抓取的依赖"
+            },
+            {
+              "risk": "越南语主题聚类质量不够，店主觉得清单不如自己翻评论准，付费转化上不去",
+              "mitigation": "每条改款项都附代表性原评论与出现次数，让店主可核对；前 10 家店人工复核聚类结果，用真实案例校准模型"
+            },
+            {
+              "risk": "平台官方后台后续补上评论主题聚类功能，免费替代品吃掉需求",
+              "mitigation": "守住「跨平台（Shopee+Lazada）+ 店铺级改款清单 + 案例库」的细分，做平台不会做的跨店对比与工厂可执行清单"
+            }
+          ],
+          "scores": {
+            "demand": 66,
+            "gap": 67,
+            "monetize": 62,
+            "timing": 61
+          }
+        },
+        {
+          "slug": "local-llm-hardware-fit-advisor",
+          "title": "给隐私敏感开发者的本地模型选型体检工具，先告诉你这台机器能跑多大再装",
+          "oneLiner": "扫描本机 CPU、内存、显存与磁盘，对照开源模型的实际显存占用与量化档位，输出「这台机器能跑哪几个模型、大概什么速度、该用 Ollama 还是 llama.cpp 的哪组参数」，并生成可直接粘贴的启动配置。卖的是省掉反复试装和 OOM 的那几个小时。",
+          "audience": [
+            "隐私敏感的个人开发者",
+            "用 Mac/单卡工作站跑本地推理的独立开发者",
+            "不想把代码和数据外传的小团队技术负责人"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "本地LLM",
+            "硬件适配",
+            "显存估算",
+            "一键配置"
+          ],
+          "cheap_test": "两周内花 0 元，在 r/LocalLLaMA 与 V2EX 的本地部署主题下发一份「你报硬件我报可跑模型清单」的免费人工体检帖，收集 30 条真实硬件配置；若其中 ≥8 人追问「能不能出个自动版/愿意付费」，则假设成立。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "local-llm",
+              "origin_id": "local-llm",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "搜索词本身指向「本机硬件能跑什么模型」这一具体决策点，而非泛泛的本地部署概念。"
+            },
+            {
+              "board": "trends",
+              "ref": "mac-mini-local-llm",
+              "origin_id": "mac-mini-local-llm",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "用户主动搜索「能跑多大、多快、怎么配」，说明选型与参数配置是独立于模型下载的痛点。"
+            },
+            {
+              "board": "github",
+              "ref": "ollama/ollama-js",
+              "origin_id": "ollama/ollama-js",
+              "layer": "L0",
+              "claims": [
+                "C3",
+                "C5"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "Ollama 生态有成熟官方客户端与仓库元数据，说明选型结果的落地执行面已有稳定接口可对接。"
+            },
+            {
+              "board": "github",
+              "ref": "ggml-org/llama.cpp",
+              "origin_id": "ggml-org/llama.cpp",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "llama.cpp 仓库公开了量化档位与后端参数，是生成「可粘贴配置」的一手依据。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen4-35b-a3b-tee",
+              "origin_id": "qwen4-35b-a3b-tee",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "开源模型档位密集且价格趋零，模型选择空间变大，选型成本随之上升。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有固定推理栈、只需要压测吞吐的模型团队",
+            "task": "给隐私敏感的个人开发者扫描本机硬件并生成可跑的本地模型清单与启动配置",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "2026-12 模型榜开源档位从 8B 到 120B 密集铺开且单价趋零，同期 local-llm 与 mac-mini-local-llm 两个硬件适配类搜索词同时在线，说明「选哪个模型」的成本已从下载转移到匹配硬件"
+            },
+            "falsifier": "若在 r/LocalLLaMA 与 V2EX 的人工体检帖中，30 条硬件配置里追问自动版或问价的人少于 5 人，且多数回复表示「看官方文档就够」，则说明选型痛点不足以支撑付费工具。",
+            "missing": [
+              "Q1:付费意愿仅有社区追问，无实际成交样本",
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 76,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "有隐私诉求但没有 GPU 运维经验的个人开发者，只能靠零散帖子试错"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "从「想跑本地模型」到「跑起来」之间要跨过显存估算、量化档位选择、后端参数三处断点，现有工具各管一段"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "现有方案要么免费但零散（论坛帖、博客），要么是云 GPU 按小时计费，缺少一次性买断的本地选型工具"
+                }
+              },
+              "monetize": 68,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "官方文档与论坛帖",
+                "Ollama 自带模型库说明"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/LocalLLaMA 与 V2EX 本地部署节点",
+                  "scale": "r/LocalLLaMA 数十万成员量级",
+                  "reason": "这两个社区里持续出现「我这配置能跑什么」的重复提问，说明人群聚集且问题高频"
+                },
+                "how": {
+                  "ref": "免费人工体检帖引流 + 开源 CLI 仓库 README",
+                  "scale": "单帖可触达数百至上千次浏览",
+                  "reason": "用免费人工体检换真实硬件样本，同时把工具开源核心放上 GitHub，靠仓库自然流量承接"
+                },
+                "affordable": {
+                  "ref": "社区发帖与 GitHub 开源分发",
+                  "scale": "单次成本接近 0 美元",
+                  "reason": "不依赖投放，冷启动成本只有时间"
+                }
+              }
+            },
+            "facet": {
+              "category": "硬件适配体检工具",
+              "audience": "隐私敏感的个人开发者",
+              "entryPoint": "开源 CLI 加桌面报告",
+              "pricing": "一次性买断"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "本地部署人群在遇到 OOM 或速度不符预期时会回到社区提问，人工体检帖能被这类提问精准命中",
+                "cheapTest": "两周内花 0 元在 r/LocalLLaMA 与 V2EX 发人工体检帖，收集 30 条硬件配置并统计追问率"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "把硬件指纹库做成持续更新的资产：每收集一条真实配置就沉淀成可复用的匹配记录，让后来者的选型准确率随样本增长而提高，靠数据积累而不是功能堆叠建立壁垒"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 59.1,
+          "e": 7.8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：local-llm 与 mac-mini-local-llm 两个硬件适配类搜索词同时在线，r/LocalLLaMA 数十万成员量级里持续出现「我这配置能跑什么」的重复提问。",
+            "gap": "依据：ggml-org/llama.cpp 的 derivative 显示「模型+硬件整机交付」未被个人开发者场景占住，Ollama 自带模型库只给模型列表不给显存估算与量化档位匹配。",
+            "monetize": "依据：现有方案要么是免费但零散的论坛帖与博客，要么是云 GPU 按小时计费，缺少一次性买断的本地选型工具，价格带落在 129 美元一次。",
+            "timing": "依据：2026-12 模型榜开源档位从 8B 到 120B 密集铺开、qwen4-35b-a3b-tee 单价已到 0.039/0.29 美元每百万，选型成本从下载转移到匹配硬件。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（只花时间发帖与写 CLI）· 稳定期 ≤ 40 美元/月（域名、签名与报告托管）",
+            "channels": [
+              "r/LocalLLaMA 免费人工体检帖",
+              "V2EX 本地部署节点",
+              "GitHub 开源 CLI 仓库 README 自然流量"
+            ],
+            "firstWeek": [
+              "在 r/LocalLLaMA 与 V2EX 各发一份「你报硬件我报可跑模型清单」的人工体检帖，目标收满 30 条真实硬件配置",
+              "把 30 条配置手工整理成一张「硬件—模型—量化档位—预估速度」对照表，验证估算是否与用户实测吻合",
+              "统计追问「能不能出自动版/愿意付费」的人数，对照 8 人阈值判断假设是否成立"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元一次性买断（含一年硬件指纹库更新）",
+            "payer": "用 Mac 或单卡工作站跑本地推理、有隐私诉求的独立开发者，以及不想把代码外传的小团队技术负责人",
+            "first10": "从人工体检帖里追问过自动版的 30 条配置中筛出，逐个私信给出免费自动版试用，换一次付费转化；再经 GitHub 仓库 README 的买断入口承接自然流量。"
+          },
+          "thesis": {
+            "where": "缺口在「想跑本地模型」到「跑起来」之间那一段：显存估算、量化档位选择、后端参数三处断点，现有工具各管一段，没人把三段接成一份可直接粘贴的启动配置。",
+            "whyNow": "开源模型档位从 8B 铺到 120B、单价趋零，选哪个模型不再是问题，这台机器能跑哪个才是；同时 Mac 统一内存与单卡工作站人群在社区高频提问，人工体检可零成本验证。",
+            "dont": "不要做压测吞吐的基准测试平台，不要碰已有固定推理栈的模型团队，不要做云 GPU 调度，也不要把免费人工体检帖停掉去追投放。"
+          },
+          "build": {
+            "form": "开源 CLI 扫描本机硬件 + 桌面端可读报告 + 可粘贴启动配置生成",
+            "mvpScope": [
+              "扫描 CPU 核数、内存、显存、磁盘余量与 macOS 统一内存",
+              "对照开源模型的实际显存占用与量化档位，输出可跑模型清单",
+              "给出预估 tokens/s 区间与推荐后端（Ollama 或 llama.cpp）",
+              "生成可直接粘贴的启动命令与参数组",
+              "导出报告为本地文件，不上传任何硬件指纹"
+            ],
+            "stack": [
+              "Python 或 Rust 单文件 CLI",
+              "llama.cpp 的显存与量化元数据",
+              "Ollama 模型库清单",
+              "本地 JSON 硬件指纹库"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "ggml-org/llama.cpp",
+                "how": "复用其量化档位与显存占用元数据，作为估算模型体积与推荐参数的计算基础"
+              },
+              {
+                "kind": "open-source",
+                "ref": "ollama/ollama-js",
+                "how": "复用其模型拉取与本地调用接口，生成 Ollama 后端的启动配置"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "人工体检验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 r/LocalLLaMA 与 V2EX 发免费人工体检帖，收 30 条真实硬件配置",
+                "手工产出硬件—模型—量化档位对照表并回帖",
+                "统计追问自动版或问价的人数"
+              ],
+              "deliverable": "30 条配置的对照表与追问率统计",
+              "gate": "30 条配置里追问自动版或问价的人 ≥8 人，才继续做自动版"
+            },
+            {
+              "phase": "1",
+              "name": "CLI 最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "实现硬件扫描与显存估算",
+                "接入 llama.cpp 与 Ollama 的模型元数据，输出可跑清单与启动配置",
+                "把人工体检的 30 条配置回灌成指纹库初版，校准估算误差"
+              ],
+              "deliverable": "可跑通的开源 CLI 与桌面报告，README 带买断入口",
+              "gate": "10 位真实用户在自己机器上跑出的结果与实测速度偏差在可接受范围内，且有 ≥3 人愿意付 129 美元"
+            },
+            {
+              "phase": "2",
+              "name": "指纹库与买断交付",
+              "weeks": "6–10 周",
+              "actions": [
+                "把每条新配置沉淀为可复用匹配记录，持续提高选型准确率",
+                "上线买断与一年更新权益",
+                "在 GitHub 与社区用新配置样本持续回帖引流"
+              ],
+              "deliverable": "带更新权益的买断版本与持续增长的硬件指纹库",
+              "gate": "前 10 个付费用户到位且月退款率低于一成，才考虑扩品类"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "人工体检帖收集的真实硬件配置数",
+                "value": "30 条"
+              },
+              {
+                "metric": "追问自动版或问价的人数",
+                "value": "≥8 人"
+              },
+              {
+                "metric": "前 10 个付费用户",
+                "value": "10 人 × 129 美元"
+              },
+              {
+                "metric": "估算速度与用户实测的偏差",
+                "value": "控制在可接受区间内，作为指纹库校准门槛"
+              }
+            ],
+            "ceiling": "天花板按单价 × 可触达客户数算：129 美元 × r/LocalLLaMA 数十万成员量级中真正会为选型付费的隐私敏感开发者，先按千分之一到千分之三的转化估，即数百到千余份买断；再叠加每年硬件指纹库更新续费，量级在十万美元级，靠数据积累而非功能堆叠抬高上限。",
+            "reality": "若人工体检帖里 30 条配置追问自动版或问价的人少于 5 人、多数回复表示「看官方文档就够」，或厂商把显存估算与参数生成直接做进 Ollama 等主流后端，这条机会就不成立。"
+          },
+          "risks": [
+            {
+              "risk": "付费意愿只有社区追问、无实际成交样本，129 美元一次性买断可能高于个人开发者心理价位。",
+              "mitigation": "先用人工体检帖统计追问率，再用免费试用换首 10 单真实成交，成交不足就下调价格或改为按年订阅。"
+            },
+            {
+              "risk": "Ollama、llama.cpp 等上游把显存估算与参数推荐做进官方工具，工具被厂商接管。",
+              "mitigation": "把壁垒放在持续积累的硬件指纹库与真实配置匹配记录上，上游给的是通用推荐，给不了具体机器上的实测校准。"
+            },
+            {
+              "risk": "模型与量化档位迭代快，估算数据过期导致推荐不准、用户退款。",
+              "mitigation": "把指纹库做成可增量更新的资产，买断含一年更新权益，用新配置样本持续回灌校准。"
+            }
+          ],
+          "scores": {
+            "demand": 76,
+            "gap": 70,
+            "monetize": 68,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "shopify-app-store-listing-kit",
+          "title": "给做 Shopify 独立开发的一个人，上架前把素材和审核驳回点一次过一遍",
+          "oneLiner": "Shopify 应用商店的 listing 审核有一份明确的素材与文案清单（截图尺寸、功能描述不能出现未验证的承诺、定价必须与 App 内一致），但独立开发者通常靠被驳回一次才知道。这个工具把清单做成表单：填完应用信息，逐项标出会被驳回的地方，并生成符合尺寸的截图模板与描述文案骨架。按月或按次收费，卖给一个人做 Shopify 应用的开发者。",
+          "audience": [
+            "一个人做 Shopify 应用的独立开发者",
+            "接 Shopify 外包的小工作室"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "Shopify 上架",
+            "审核驳回",
+            "素材清单"
+          ],
+          "cheap_test": "两周内在 Shopify Community 的 App 开发板块和 r/shopifydev 各发一次「我整理了一份 App Store listing 驳回自查清单，免费发」，看有多少人主动索取并追问定价；超过 30 人索取即认为需求成立。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "prism-php/prism",
+              "origin_id": "prism-php/prism",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "Laravel 生态里把多模型能力封装成即插即用后台模块的路径已被验证，说明独立开发者愿意为「省掉一段工程活」的封装付费。"
+            },
+            {
+              "board": "tools",
+              "ref": "respira.press",
+              "origin_id": "respira.press",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "WordPress 生态里「按客户站数量卖席位」的代理商版本已经跑出月收入信号，说明平台生态内的合规与上架辅助有付费空间。"
+            },
+            {
+              "board": "tools",
+              "ref": "sleek.design",
+              "origin_id": "sleek.design",
+              "layer": "L0",
+              "claims": [
+                "C3",
+                "C5"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "App Store 上架素材生成器被采集端标为火花方向，说明「上架前素材与规范检查」在移动生态里是真需求，Shopify 生态同构但无人做。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-for-making-apps",
+              "origin_id": "ai-for-making-apps",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C5"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "非技术人群用 AI 做出 app 的供给在增长，意味着平台上架的应用数量在增加，listing 审核驳回的绝对次数随之上升。"
+            },
+            {
+              "board": "github",
+              "ref": "crmne/ruby_llm",
+              "origin_id": "crmne/ruby_llm",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-14",
+              "note": "Ruby/Rails 外包团队需要可复用的 AI 功能交付工具箱，说明「把平台规则封装成交付件」是外包团队愿意买的形态。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有专职运营或市场人员、上架素材由团队分工完成的中大型 Shopify 应用公司",
+            "task": "帮一个人做 Shopify 应用的开发者，在上架前把 listing 素材与文案逐项对照审核清单校对一遍，并导出符合尺寸的截图模板",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年 Shopify 应用商店的 listing 审核条款与素材规格多次更新，且 AI 生成应用数量上升使驳回率提高；独立开发者没有专职运营，只能靠被驳回一次才拿到反馈"
+            },
+            "falsifier": "如果 Shopify 官方在开发者后台内置了逐项素材与文案自查工具，且覆盖截图尺寸、描述合规、定价一致性三项，这条机会即失效",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 68,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "一个人做 Shopify 应用、没有运营同事的独立开发者"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "提交 listing 后等审核反馈，被驳回才知道哪条文案或哪张截图不合规，一轮往返 3–7 天"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "现有工具要么是通用截图生成器（不认 Shopify 规范），要么是代理商级服务（按项目报价），中间没有按次或按月的小额档"
+                }
+              },
+              "monetize": 66,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Shopify 官方开发者文档的 listing 要求页",
+                "Shopify Community 里的驳回经验帖"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.55,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "Shopify Community App 开发板块 + r/shopifydev",
+                  "scale": "Shopify Community 开发者板块累计帖量十万级，r/shopifydev 数万成员",
+                  "reason": "这两个地方是独立 Shopify 开发者遇到审核问题时的第一落点，问题帖本身就是需求信号"
+                },
+                "how": {
+                  "ref": "在驳回求助帖下给免费自查清单，附工具链接",
+                  "scale": "每周新增驳回相关帖数十条",
+                  "reason": "求助帖里的提问者正处于被驳回的当下，转化路径最短"
+                },
+                "affordable": {
+                  "ref": "社区发帖与内容回答",
+                  "scale": "零现金成本，每周投入约 5 小时",
+                  "reason": "一人公司没有投放预算，社区回答是唯一付得起的获客方式"
+                }
+              }
+            },
+            "facet": {
+              "category": "上架自查工具",
+              "audience": "一个人做 Shopify 应用的独立开发者",
+              "entryPoint": "社区求助帖 + 免费自查清单",
+              "pricing": "按次 29 美元或按月 19 美元"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "被驳回的开发者会在 Shopify Community 和 r/shopifydev 发帖求助，这些帖子的读者正是目标人群",
+                "cheapTest": "两周内在两个社区各发一次免费自查清单，统计索取人数与追问定价的比例"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做 Shopify 这一个平台、只做 listing 审核这一件事，把驳回案例库做成别人抄不动的资产；一旦扩到多平台或多环节，就会被官方文档和通用设计工具夹死"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 54.3,
+          "e": 10.4,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "Shopify Community 开发者板块累计帖量十万级、r/shopifydev 数万成员，每周新增驳回相关求助帖数十条，说明遇到审核问题的人有稳定的集中落点。",
+            "gap": "现有工具要么是通用截图生成器（不认 Shopify 规范），要么是代理商级按项目报价的服务，中间没有按次 29 美元或按月 19 美元的小额档，独立开发者只能靠被驳回一次拿到反馈，一轮往返 3–7 天。",
+            "monetize": "同类上架素材工具 sleek.design 已验证 AOV 211 美元、月收入估算 580,419 美元，说明「上架素材生成」这件事有人付钱，但它的价位与形态不服务单人开发者，29 美元按次与 19 美元按月正好切这个空档。",
+            "timing": "2026 年 Shopify 应用商店 listing 审核条款与素材规格多次更新，叠加 AI 生成应用数量上升使驳回率提高，独立开发者没有专职运营，自查需求的窗口正在打开。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 50 美元（域名与托管）· 稳定期 ≤ 60 美元/月（托管 + 邮件服务）",
+            "channels": [
+              "Shopify Community App 开发板块的驳回求助帖下回复",
+              "r/shopifydev 的审核问题帖",
+              "免费自查清单邮件列表"
+            ],
+            "firstWeek": [
+              "把 Shopify 官方 listing 要求页逐条拆成可勾选表单，先做成一份 Markdown 清单",
+              "在 Shopify Community 与 r/shopifydev 各发一次「免费发驳回自查清单」，统计索取人数",
+              "找 3 个近期被驳回的开发者做 20 分钟访谈，记录他们被驳回的具体条目"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "按次 29 美元（单次 listing 全量自查 + 截图模板导出）或按月 19 美元（不限次自查 + 驳回案例库更新）",
+            "payer": "一个人做 Shopify 应用、自己掏钱买工具的独立开发者，以及接 Shopify 外包的小工作室",
+            "first10": "从社区求助帖里主动索取免费清单的人中筛出正在准备上架或刚被驳回的，逐个私信给出按次 29 美元的付费自查，前 10 个从这两周内发帖的提问者里来"
+          },
+          "thesis": {
+            "where": "缺口在「审核清单 → 可执行表单」这一层：官方文档只列要求，不告诉你哪条文案会被驳回、截图尺寸哪里不对，通用设计工具不认 Shopify 规范，代理商服务又不按小额卖。",
+            "whyNow": "2026 年 listing 审核条款与素材规格多次更新，AI 生成应用数量上升使驳回率提高，独立开发者没有运营同事，只能靠被驳回一次才拿到反馈，往返成本 3–7 天。",
+            "dont": "不要扩到多平台，不要做通用截图设计器，不要接企业级按项目定制，一旦扩范围就会被官方文档和通用设计工具夹死。"
+          },
+          "build": {
+            "form": "网页表单 + 规则检查器：填应用信息，逐项标出会被驳回的文案与素材问题，导出符合尺寸的截图模板与描述文案骨架",
+            "mvpScope": [
+              "Shopify listing 审核清单的逐项表单与勾选",
+              "截图尺寸校验与模板导出",
+              "描述文案的合规检查（未验证承诺、定价一致性）",
+              "驳回案例库的第一批条目整理"
+            ],
+            "stack": [
+              "Next.js",
+              "PostgreSQL",
+              "Sharp（截图尺寸处理）",
+              "Stripe（按次与订阅）"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "prism-php/prism",
+                "how": "用 Prism 接入模型做描述文案的合规初筛，把「未验证承诺」这类表述标出来，省掉自己写规则引擎的第一版"
+              },
+              {
+                "kind": "open-source",
+                "ref": "crmne/ruby_llm",
+                "how": "参考它统一多模型接口的分层做法，把文案检查的模型调用抽成可替换的一层，避免锁死单一供应商"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "把官方 listing 要求拆成可勾选清单",
+                "在两个社区各发一次免费清单，统计索取人数",
+                "访谈 3 个近期被驳回的开发者，记录具体驳回条目"
+              ],
+              "deliverable": "一份可勾选的 Markdown 自查清单 + 索取人数与访谈记录",
+              "gate": "超过 30 人主动索取清单，且至少 3 人愿意为按次 29 美元的自查付钱"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把清单做成网页表单，加上截图尺寸校验与模板导出",
+                "接入 Stripe 按次 29 美元与按月 19 美元两档",
+                "把访谈里收集到的驳回条目写进案例库"
+              ],
+              "deliverable": "可付费使用的 listing 自查工具第一版",
+              "gate": "前 10 个付费用户里至少 6 个来自社区求助帖渠道，且退款率低于 20%"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "前 10 个付费用户",
+                "value": "4 周内达成"
+              },
+              {
+                "metric": "社区求助帖渠道占付费来源比例",
+                "value": "≥ 60%"
+              },
+              {
+                "metric": "按月订阅留存",
+                "value": "第 2 个月留存 ≥ 50%"
+              }
+            ],
+            "ceiling": "按次 29 美元 × 每月能触达的独立 Shopify 开发者数量：两个社区每周新增驳回相关帖数十条，按一年可触达数千人、转化 3%–5% 估算，年收入量级在数万美元，属于一人公司的合理天花板，不是风投级生意。",
+            "reality": "如果 Shopify 官方在开发者后台内置了逐项素材与文案自查工具，且覆盖截图尺寸、描述合规、定价一致性三项，这条机会即不成立；另外若社区求助帖被官方引导到文档页、提问量大幅下降，获客渠道也会失效。"
+          },
+          "risks": [
+            {
+              "risk": "官方在开发者后台内置自查工具，直接吃掉这个需求",
+              "mitigation": "把驳回案例库做成官方文档没有的资产：持续收集真实驳回条目与对应的修改前后对比，工具的价值从「清单」转向「别人被驳回过的具体案例」"
+            },
+            {
+              "risk": "审核条款频繁更新，清单很快过期，用户觉得不准就不再付费",
+              "mitigation": "把条款更新做成每周固定动作，版本号与更新日志对用户可见，按月订阅的价值直接绑在「条款更新后第一时间同步」上"
+            },
+            {
+              "risk": "社区发帖被当作广告删除，获客渠道断掉",
+              "mitigation": "先以纯回答问题的形式在求助帖下给免费清单，不附链接，等对方主动私信再给工具地址，把渠道建立在回答质量而不是推广上"
+            }
+          ],
+          "scores": {
+            "demand": 68,
+            "gap": 67,
+            "monetize": 66,
+            "timing": 61
+          }
+        },
+        {
+          "slug": "vietnamese-ecom-listing-compliance-checker",
+          "title": "给越南 Shopee 卖家的上架合规体检工具，标题和描述过一遍再提交",
+          "oneLiner": "越南 Shopee/TikTok Shop 卖家上架前，把商品标题、描述、主图、类目资质逐项对照平台规则与越南语禁用词，输出逐条修改建议和可直接粘贴的改后文案，避免被下架或限流。按月订阅，卖家自己刷卡。",
+          "audience": [
+            "越南本地中小电商卖家",
+            "跨境到越南市场的中国独立卖家",
+            "一人运营多店的小店主"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "上架合规",
+            "越南语禁用词",
+            "Shopee 规则",
+            "改后文案"
+          ],
+          "cheap_test": "两周内花 100 美元，在越南卖家 Facebook 群（如 Cộng đồng bán hàng Shopee）和 Shopee 卖家论坛发 20 份免费「上架体检报告」，看有多少人主动回来问第二次或问价格。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "undertheseanlp/underthesea",
+              "origin_id": "undertheseanlp/underthesea",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "越南语分词与 NLP 工具链成熟且开源，做越南语规则匹配与文案改写不需要自建语言模型能力。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-photo-editor",
+              "origin_id": "ai-photo-editor",
+              "layer": "L1",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "电商素材批量处理需求真实，但通用编辑器红海，只有绑定具体平台工作流（上架、合规导出）才有位置。"
+            },
+            {
+              "board": "tools",
+              "ref": "toneperfect.app",
+              "origin_id": "toneperfect.app",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "越南语区用户为语言类工具付费的意愿已被验证，但购买力偏低，定价必须按年收、客单不能太高。"
+            },
+            {
+              "board": "github",
+              "ref": "ollama/ollama-python",
+              "origin_id": "ollama/ollama-python",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "本地模型调用封装成熟，规则校验层可以先用小模型跑，成本可控在每月几十美元。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要平台官方 API 白名单、需要代运营团队驻场、或要覆盖全品类资质审核的大卖家",
+            "task": "帮越南 Shopee 卖家在提交上架前把标题、描述和主图逐条对照平台规则与越南语禁用词筛出会被驳回的部分",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年 Shopee 越南站与 TikTok Shop 越南站连续收紧商品描述与类目资质审核，卖家被下架后可申诉窗口缩短；同期越南语 NLP 开源工具链（underthesea）成熟，规则匹配成本从自建降到可复用"
+            },
+            "falsifier": "如果抽样 30 个越南中小卖家中，超过 20 个表示上架被驳回后从不自查、也不愿为预检付费，说明这个痛点不足以支撑订阅",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 71,
+                  "who": "一人运营多店、没有专职合规岗的越南中小卖家"
+                },
+                "flow": {
+                  "score": 69,
+                  "breakPoint": "平台规则散落在帮助中心多页、越南语禁用词无统一清单，卖家只能被驳回后再改"
+                },
+                "biz": {
+                  "score": 67,
+                  "pricingGap": "现有合规服务按次人工审 20–50 美元，个人卖家承受不起，按月订阅 9–15 美元有空间"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "平台帮助中心规则页",
+                "卖家群互相问"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "越南卖家 Facebook 群与 Shopee 卖家论坛",
+                  "scale": "头部群 10 万+ 成员",
+                  "reason": "卖家在群里晒被驳回截图求助是高频行为，说明人聚在这里且痛点公开"
+                },
+                "how": {
+                  "ref": "免费体检报告 + 群内答疑",
+                  "scale": "单群每周可触达数百人",
+                  "reason": "先给报告再谈订阅，转化路径短，不需要销售"
+                },
+                "affordable": {
+                  "ref": "Facebook 群发与内容",
+                  "scale": "每月 100 美元以内",
+                  "reason": "无投放预算也能靠群内口碑滚动"
+                }
+              }
+            },
+            "facet": {
+              "category": "上架合规体检工具",
+              "audience": "越南 Shopee 中小卖家",
+              "entryPoint": "上架前自查",
+              "pricing": "按月订阅 9–15 美元"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "越南语禁用词与类目规则库的持续维护",
+                "channel": "卖家社群与内容",
+                "audienceSource": "越南卖家 Facebook 群、Shopee 论坛",
+                "hypothesis": "卖家被驳回后会在群里求助，看到免费体检报告会点进来",
+                "cheapTest": "两周内花 100 美元在 2 个越南卖家群发 20 份免费报告，统计回访与问价人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做越南语规则库的持续维护与快速更新，靠规则时效性而非模型能力建立壁垒；一旦平台官方开放规则 API 或大厂免费覆盖，立刻转向跨境卖家的多平台合规对照"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 58.2,
+          "e": 8.4,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "TonePerfect 9 个月做到 15.6 万月访问、自然搜索占 59.5%，说明越南语区卖家对工具型产品的搜索需求真实存在，且集中在越南这一个语区。",
+            "gap": "平台规则散落在帮助中心多页、越南语禁用词没有统一清单，卖家只能等被驳回后再改；现有合规服务按次人工审 20–50 美元，个人卖家承受不起。",
+            "monetize": "判断层给出的按月订阅区间 9–15 美元，落在人工审 20–50 美元/次之下，个人卖家可以自己刷卡，不需要走企业采购。",
+            "timing": "2026 年 Shopee 越南站与 TikTok Shop 越南站连续收紧商品描述与类目资质审核，申诉窗口缩短；同期 underthesea 这类越南语 NLP 工具链成熟，规则匹配成本从自建降到可复用。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 100 美元（群内发免费报告与内容制作）· 稳定期 ≤ 150 美元/月（含规则库人工维护与群内运营）",
+            "channels": [
+              "越南卖家 Facebook 群（如 Cộng đồng bán hàng Shopee）",
+              "Shopee 卖家论坛",
+              "越南语卖家内容（短视频与图文教程）"
+            ],
+            "firstWeek": [
+              "在 2 个越南卖家群发 20 份免费「上架体检报告」，统计回来问第二次或问价格的人数",
+              "手工整理首版越南语禁用词与类目资质清单，用 30 条真实被驳回的商品标题做对照测试",
+              "蹲群记录卖家晒驳回截图的频次与具体驳回理由，确认哪几类驳回最常出现"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "12 美元/月（年付 120 美元）",
+            "payer": "一人运营多店、没有专职合规岗的越南中小卖家，以及跨境到越南市场的中国独立卖家",
+            "first10": "从群内免费体检报告中筛出主动回来问第二次或问价格的卖家，逐个私聊转成付费；前 10 个全部来自这两周的免费报告回访名单。"
+          },
+          "thesis": {
+            "where": "缺口在「上架前」这一层：平台规则与越南语禁用词没有统一可查的清单，卖家只能被驳回后再改，人工审又太贵。",
+            "whyNow": "平台审核连续收紧、申诉窗口缩短，卖家被驳回的代价变高；同时 underthesea 等越南语 NLP 工具链成熟，规则匹配不再需要自建模型。",
+            "dont": "不要做全品类资质审核，不要碰需要平台官方 API 白名单的部分，不要做成通用文案工具或通用图片编辑器。"
+          },
+          "build": {
+            "form": "网页版上架体检工具：粘贴标题、描述、主图，逐条对照规则与越南语禁用词，输出逐条修改建议和可直接粘贴的改后文案。",
+            "mvpScope": [
+              "标题与描述的越南语禁用词与规则匹配",
+              "类目资质清单的逐项勾选检查",
+              "主图合规要点提示（尺寸、水印、文字占比）",
+              "逐条修改建议与改后文案一键复制"
+            ],
+            "stack": [
+              "Python",
+              "underthesea",
+              "轻量规则引擎（正则 + 词表）",
+              "FastAPI",
+              "单页前端"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "undertheseanlp/underthesea",
+                "how": "用越南语分词与词性标注做禁用词与规则匹配，省掉自建越南语处理管线"
+              },
+              {
+                "kind": "open-source",
+                "ref": "ollama/ollama-python",
+                "how": "本地小模型生成改后文案与逐条建议，避免按调用量付费，控制单用户成本"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 2 个越南卖家群发 20 份免费体检报告，人工逐条对照规则出建议",
+                "整理首版越南语禁用词与类目资质清单",
+                "记录回访与问价人数"
+              ],
+              "deliverable": "20 份手工体检报告 + 首版规则清单 + 回访名单",
+              "gate": "20 份报告里至少 5 人主动回来问第二次或问价格，才继续做产品"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把规则清单做成可匹配的规则引擎，接 underthesea 做越南语处理",
+                "上线粘贴即检的单页工具，输出逐条建议与改后文案",
+                "接入订阅付费，先只开月付"
+              ],
+              "deliverable": "可自助使用的网页工具 + 付费入口",
+              "gate": "首批付费用户里至少 3 人连续两个月续费，才继续扩规则库"
+            },
+            {
+              "phase": "2",
+              "name": "规则库维护与扩量",
+              "weeks": "4–8 周",
+              "actions": [
+                "按平台审核变化每周更新禁用词与类目规则",
+                "把体检报告做成可分享的链接，方便群内传播",
+                "覆盖 TikTok Shop 越南站的规则对照"
+              ],
+              "deliverable": "周更规则库 + 双平台对照",
+              "gate": "月活用户中付费转化率稳定在 5% 以上，才考虑扩到其他市场"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费用户数",
+                "value": "首 3 个月 50 个"
+              },
+              {
+                "metric": "月续费率",
+                "value": "≥ 70%"
+              },
+              {
+                "metric": "规则库更新频率",
+                "value": "每周至少 1 次"
+              }
+            ],
+            "ceiling": "12 美元/月 × 可触达的越南中小卖家数。按头部卖家群 10 万+ 成员、假设 1% 能转化为付费，即约 1000 个付费用户，月收入约 1.2 万美元；再往上要靠跨境卖家多平台对照扩品类。",
+            "reality": "如果抽样 30 个越南中小卖家中超过 20 个表示上架被驳回后从不自查、也不愿为预检付费，这条机会不成立；平台官方开放规则 API 或大厂免费覆盖同类功能，也会让订阅模式失效。"
+          },
+          "risks": [
+            {
+              "risk": "平台规则频繁变动，规则库维护跟不上，工具给出的建议过期反而误导卖家",
+              "mitigation": "把规则库更新做成每周固定动作，并在报告里标注规则版本与更新日期，让卖家知道依据是哪一版"
+            },
+            {
+              "risk": "平台官方或大厂免费推出同类合规检查，订阅付费意愿迅速消失",
+              "mitigation": "壁垒放在越南语规则库的时效性与本地化细节上，一旦被免费覆盖立刻转向跨境卖家的多平台合规对照"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 69,
+            "monetize": 70,
+            "timing": 70
+          }
         }
-      ]
+      ],
+      "cost": {
+        "calls": 13,
+        "judgeCalls": 8,
+        "composeCalls": 5,
+        "ms": 143699,
+        "accepted": 4
+      }
     }
   },
   "rejections": [],
@@ -9170,7 +10412,12 @@
       "ai-music-rights",
       "ai-image-story-generator",
       "ai-youtube-downloader",
-      "eu-ai-act"
+      "eu-ai-act",
+      "ai-spreadsheet",
+      "local-llm",
+      "mac-mini-local-llm",
+      "ai-for-making-apps",
+      "ai-photo-editor"
     ],
     "tools": [
       "tavily.com",
@@ -9217,7 +10464,10 @@
       "soundboost.ai",
       "talefy.ai",
       "cockatoo.com",
-      "humanizeaitext.ai"
+      "humanizeaitext.ai",
+      "toneperfect.app",
+      "respira.press",
+      "sleek.design"
     ],
     "github": [
       "qdrant/fastembed",
@@ -9252,7 +10502,13 @@
       "OpenMOSS/MOSS-TTS",
       "lobehub/lobe-tts",
       "QwenAudio/Fun-ASR",
-      "Giskard-AI/giskard-oss"
+      "Giskard-AI/giskard-oss",
+      "undertheseanlp/underthesea",
+      "ollama/ollama-js",
+      "ggml-org/llama.cpp",
+      "prism-php/prism",
+      "crmne/ruby_llm",
+      "ollama/ollama-python"
     ],
     "models": [
       "glm-5-3-flash",
@@ -9279,7 +10535,9 @@
       "phi-4",
       "inkling-2-mini-tee",
       "gemma-3-12b-it",
-      "hy-mt2-1-8b"
+      "hy-mt2-1-8b",
+      "hy-mt3-lite",
+      "qwen4-35b-a3b-tee"
     ]
   }
 }
