@@ -14,6 +14,7 @@
 /* -------------------------------- 基础工具 -------------------------------- */
 
 import { $, apiGet, apiPost, debounce, esc, fmtNum, fmtTime } from "./admin-shared";
+import { openJobHistory } from "./admin-jobs-history";
 import { mountToolsListed } from "./admin-tools-listed";
 
 function fmtVisits(n: number | null | undefined): string {
@@ -1549,6 +1550,59 @@ function syncJobsMeta(jobs: Job[]): void {
     : `最近 ${JOB_ROWS_VISIBLE} 次`;
 }
 
+/**
+ * 一行运行记录。
+ *
+ * 卡片和「查看更多」弹框共用同一套渲染：两边各写一份的话，文案迟早对不上
+ * （名单变更那几条就在卡片上修过一次，「下榜 / 加入黑名单」才不会显示成「发布」）。
+ */
+function jobRowHtml(job: Job): string {
+  const badge = statusBadge(job.status);
+  const params = (() => {
+    try {
+      const p = JSON.parse(job.params) as Record<string, unknown>;
+      if (job.kind === "fetch") {
+        if (Array.isArray(p.domains) && p.domains.length) {
+          return `指定 ${p.domains.length} 个站点${p.enrich ? " · 补流量" : ""}`;
+        }
+        const order = p.order === "votes" ? "按点赞" : "最新";
+        // 时间窗只在非默认值时提示，避免每行都挂一句「近 30 天」
+        const win = Number(p.days) && Number(p.days) !== 30 ? ` · 近 ${p.days} 天` : "";
+        return `${p.count ?? "?"} 个 · ${order}${win}${p.enrich ? " · 补流量" : ""}`;
+      }
+      if (job.kind === "enrich") {
+        const n = Array.isArray(p.domains) ? p.domains.length : Number(p.limit ?? 0);
+        return n ? `富化 ${n} 条` : "富化已确认条目";
+      }
+      if (job.kind === "audit") {
+        return `${p.traffic ? "刷新流量" : "不刷流量"} · ${p.probe ? "探活" : "不探活"}`;
+      }
+      /*
+       * 名单变更也会落一条 publish 任务（改完榜单要重建），但它不是「发布」。
+       * 之前一律落到下面的兜底文案，后台看起来就像有人连点了好几次发布。
+       */
+      if (typeof p.action === "string" && p.action) {
+        const n = Array.isArray(p.domains) ? p.domains.length : 0;
+        return `${p.action === "delist" ? "下榜" : "加入黑名单"} ${n} 个`;
+      }
+      return typeof p.note === "string" && p.note ? p.note : "合并待发布 → 榜单";
+    } catch {
+      return kindLabelOf(job.kind);
+    }
+  })();
+  // 没有 run_url 的多半是派发没被确认：破折号上挂个悬停说明，别让人以为只是没日志
+  const link = job.run_url
+    ? `<a href="${esc(job.run_url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a>`
+    : `<span class="cursor-help" title="${esc(jobErrorHint(job))}">—</span>`;
+  return `<div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
+      <span class="w-14 shrink-0 text-ink-muted">${kindLabelOf(job.kind)}</span>
+      <span class="min-w-0 flex-1 truncate text-ink-secondary">${esc(params)}</span>
+      <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
+      <span class="w-24 shrink-0 text-right text-ink-muted">${fmtTime(job.created_at)}</span>
+      <span class="w-10 shrink-0 text-right">${link}</span>
+    </div>`;
+}
+
 function renderJobs(jobs: Job[]): void {
   const box = $("tools-jobs");
   const prevStatus = new Map(state.jobs.map((j) => [j.id, j.status]));
@@ -1582,55 +1636,7 @@ function renderJobs(jobs: Job[]): void {
 
   const { rows, hidden } = pickRecentJobs(jobs);
 
-  box.innerHTML = rows
-    .map((job) => {
-      const badge = statusBadge(job.status);
-      const params = (() => {
-        try {
-          const p = JSON.parse(job.params) as Record<string, unknown>;
-          if (job.kind === "fetch") {
-            if (Array.isArray(p.domains) && p.domains.length) {
-              return `指定 ${p.domains.length} 个站点${p.enrich ? " · 补流量" : ""}`;
-            }
-            const order = p.order === "votes" ? "按点赞" : "最新";
-            // 时间窗只在非默认值时提示，避免每行都挂一句「近 30 天」
-            const win =
-              Number(p.days) && Number(p.days) !== 30 ? ` · 近 ${p.days} 天` : "";
-            return `${p.count ?? "?"} 个 · ${order}${win}${p.enrich ? " · 补流量" : ""}`;
-          }
-          if (job.kind === "enrich") {
-            const n = Array.isArray(p.domains) ? p.domains.length : Number(p.limit ?? 0);
-            return n ? `富化 ${n} 条` : "富化已确认条目";
-          }
-          if (job.kind === "audit") {
-            return `${p.traffic ? "刷新流量" : "不刷流量"} · ${p.probe ? "探活" : "不探活"}`;
-          }
-          /*
-           * 名单变更也会落一条 publish 任务（改完榜单要重建），但它不是「发布」。
-           * 之前一律落到下面的兜底文案，后台看起来就像有人连点了好几次发布。
-           */
-          if (typeof p.action === "string" && p.action) {
-            const n = Array.isArray(p.domains) ? p.domains.length : 0;
-            return `${p.action === "delist" ? "下榜" : "加入黑名单"} ${n} 个`;
-          }
-          return typeof p.note === "string" && p.note ? p.note : "合并待发布 → 榜单";
-        } catch {
-          return kindLabelOf(job.kind);
-        }
-      })();
-      // 没有 run_url 的多半是派发没被确认：破折号上挂个悬停说明，别让人以为只是没日志
-      const link = job.run_url
-        ? `<a href="${esc(job.run_url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a>`
-        : `<span class="cursor-help" title="${esc(jobErrorHint(job))}">—</span>`;
-      return `<div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
-          <span class="w-14 shrink-0 text-ink-muted">${kindLabelOf(job.kind)}</span>
-          <span class="min-w-0 flex-1 truncate text-ink-secondary">${esc(params)}</span>
-          <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
-          <span class="w-24 shrink-0 text-right text-ink-muted">${fmtTime(job.created_at)}</span>
-          <span class="w-10 shrink-0 text-right">${link}</span>
-        </div>`;
-    })
-    .join("");
+  box.innerHTML = rows.map((job) => jobRowHtml(job)).join("");
 
   if (hidden > 0) {
     box.insertAdjacentHTML(
@@ -2318,6 +2324,21 @@ function bind(): void {
    * 所以由它发事件、这里接住 —— 比把 loadJobs 挂到 window 上干净。
    */
   window.addEventListener("horizons:jobs-changed", () => void loadJobs());
+
+  /* 卡片只留最近几次，翻历史走弹框：每页 15 条，和卡片共用 jobRowHtml */
+  $("tools-jobs-more").addEventListener("click", () => {
+    openJobHistory<Job>({
+      title: "工具榜运行记录",
+      load: async (page, pageSize) => {
+        const r = await apiGet<{ jobs: Job[]; total?: number }>(
+          `/tools/jobs?page=${page}&pageSize=${pageSize}`,
+        );
+        return { items: r.jobs ?? [], total: r.total ?? 0 };
+      },
+      row: (job) => jobRowHtml(job),
+      empty: "还没有任务。抓取、富化、发布都会在这里留下记录。",
+    });
+  });
 
   $("tools-fetch-count").addEventListener("change", updateFetchEstimate);
   $("tools-fetch-enrich").addEventListener("change", updateFetchEstimate);

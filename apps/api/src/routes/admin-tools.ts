@@ -566,13 +566,37 @@ async function settleEnrichJob(env: Env, job: JobRow, prevStatus: string): Promi
   if (n > 0) console.log(`[enrich] 任务${job.status}，${n} 条又挂在「富化中」，已判「富化失败」可重试`);
 }
 
-async function listJobs(env: Env, limit: number): Promise<JobRow[]> {
+/*
+ * 黑名单动作也会落一条 kind='publish' 的任务（拉黑后要重建一次让站下线），
+ * 但它不是「发布」：后台运行记录里每拉黑一次就多一行「发布 加入黑名单 1 个」，
+ * 看起来像有人连点了好几次发布。列表查询直接排除掉；库里的行仍然保留 ——
+ * 派发没被确认时还能从数据库里查到原因，只是不往运行记录里露。
+ */
+/*
+ * 条件要写成 NULL 安全的样子：params 里没有 action 键时 json_extract 返回 NULL，
+ * `true AND NULL` 还是 NULL，NOT(NULL) 仍然是 NULL —— 在 WHERE 里等于假，
+ * 会把所有正常的发布任务一起筛掉。CASE 只是保证非法 JSON 不触发 json_extract 报错。
+ */
+const VISIBLE_JOBS = `NOT (
+  kind = 'publish'
+  AND COALESCE((CASE WHEN json_valid(params) THEN json_extract(params, '$.action') END), '') = 'blacklist'
+)`;
+
+async function listJobs(env: Env, limit: number, offset = 0): Promise<JobRow[]> {
   const { results } = await env.DB.prepare(
-    "SELECT * FROM tool_jobs ORDER BY created_at DESC LIMIT ?",
+    `SELECT * FROM tool_jobs WHERE ${VISIBLE_JOBS} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
   )
-    .bind(limit)
+    .bind(limit, offset)
     .all<JobRow>();
   return results ?? [];
+}
+
+/** 与 listJobs 同一套过滤：分页器的「共 N 条」必须和列表对得上 */
+async function countJobs(env: Env): Promise<number> {
+  const row = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM tool_jobs WHERE ${VISIBLE_JOBS}`,
+  ).first<{ n: number }>();
+  return Number(row?.n ?? 0);
 }
 
 /* ---------------------------------- 路由 ---------------------------------- */
@@ -603,8 +627,16 @@ tools.get("/overview", async (c) => {
 
 tools.get("/jobs", async (c) => {
   const cfg = ghConfig(c.env);
-  const limit = Math.min(Number(c.req.query("limit") ?? 20) || 20, MAX_PAGE_SIZE);
-  const rows = await listJobs(c.env, limit);
+  /*
+   * page / pageSize 给「查看更多」弹框翻页用；旧的 limit 仍然认（卡片上只显示
+   * 最近 8 条），两者同时出现时 pageSize 优先。total 是过滤后的总条数，
+   * 少了它前端只能靠「这一页满了没有」猜下一页，翻到尾部会空一页。
+   */
+  const page = Math.max(1, Math.trunc(Number(c.req.query("page") ?? 1)) || 1);
+  const rawSize = Number(c.req.query("pageSize") ?? c.req.query("limit") ?? 20) || 20;
+  const pageSize = Math.min(Math.max(Math.trunc(rawSize), 1), MAX_PAGE_SIZE);
+  const rows = await listJobs(c.env, pageSize, (page - 1) * pageSize);
+  const total = await countJobs(c.env);
   // 所有「还没终结」的行都要回源校准，不能只看前 5 条：
   // 一旦队列里积下 queued 僵尸（run 早结束但状态没同步），前端按活跃数算展示条数时
   // 会多出一行 —— 点一次抓取变 4 条、刷新后又缩回 3 条，就是这个原因。
@@ -631,7 +663,7 @@ tools.get("/jobs", async (c) => {
     }),
   );
   await Promise.all(settled);
-  return c.json({ jobs: rows.map((r) => refreshed.get(r.id) ?? r) });
+  return c.json({ jobs: rows.map((r) => refreshed.get(r.id) ?? r), total });
 });
 
 /* ---------------------------- 拒绝池（重查流量） ---------------------------- */

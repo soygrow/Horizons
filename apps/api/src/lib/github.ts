@@ -158,6 +158,30 @@ export async function listWorkflowRuns(
   return body.workflow_runs ?? [];
 }
 
+/**
+ * 分页版 runs 列表，给「查看更多」弹框翻页用。
+ *
+ * GitHub 的 workflow_runs 响应自带 total_count，分页器要的「第 x / y 页」直接就有，
+ * 不用再单独数一次。请求失败时 total 归零 —— 前端据此停在第一页，而不是显示一个
+ * 编出来的页数。
+ */
+export async function listWorkflowRunsPage(
+  cfg: GhConfig,
+  workflow: string,
+  opts: { perPage: number; page: number },
+): Promise<{ runs: WorkflowRun[]; total: number }> {
+  const perPage = Math.min(Math.max(Math.trunc(opts.perPage), 1), 100);
+  const page = Math.max(1, Math.trunc(opts.page));
+  const res = await ghFetch(
+    cfg,
+    `/repos/${cfg.repo}/actions/workflows/${workflow}/runs?branch=main&per_page=${perPage}&page=${page}`,
+  );
+  if (!res.ok) return { runs: [], total: 0 };
+  const body = (await res.json()) as { workflow_runs?: WorkflowRun[]; total_count?: number };
+  const runs = body.workflow_runs ?? [];
+  return { runs, total: Number(body.total_count ?? runs.length) };
+}
+
 export async function latestRun(cfg: GhConfig, workflow: string): Promise<WorkflowRun | null> {
   const runs = await listWorkflowRuns(cfg, workflow, 1);
   return runs[0] ?? null;

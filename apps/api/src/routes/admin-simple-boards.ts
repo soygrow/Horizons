@@ -15,7 +15,7 @@
  */
 import { Hono } from "hono";
 import type { Env } from "../env";
-import { insertJob, listJobs } from "../lib/board-jobs";
+import { insertJob, listJobs, listJobsPage } from "../lib/board-jobs";
 import { listWorkspace, setItemStatus } from "../lib/board-items";
 import { dispatchWorkflow, ghConfig, latestRun, mapStatus, missingSecrets } from "../lib/github";
 import { currentVersion, listDataDays, resolveListedVersion } from "../lib/versions";
@@ -424,10 +424,17 @@ function makeRoutes(def: Def): Hono<{ Bindings: Env }> {
     }
   });
 
-  /** 最近几条运行记录，供页面刷新 */
+  /** 最近几条运行记录：卡片取最近 N 条，「查看更多」弹框带 page/pageSize 翻历史 */
   routes.get("/jobs", async (c) => {
-    const limit = Math.min(Number(c.req.query("limit") ?? 20) || 20, 50);
-    return c.json({ jobs: await listJobs(c.env, limit, def.kindPrefix) });
+    const page = Math.max(1, Math.trunc(Number(c.req.query("page") ?? 1)) || 1);
+    const rawSize = Number(c.req.query("pageSize") ?? c.req.query("limit") ?? 20) || 20;
+    const pageSize = Math.min(Math.max(Math.trunc(rawSize), 1), 50);
+    const { rows, total } = await listJobsPage(c.env, {
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      kindPrefix: def.kindPrefix,
+    });
+    return c.json({ jobs: rows, total });
   });
 
   /** 最近一次运行状态，供触发后轮询 */

@@ -28,6 +28,7 @@ import {
   type DataDay,
   type VersionOption,
 } from "./admin-shared";
+import { openJobHistory } from "./admin-jobs-history";
 
 /* --------------------------------- 类型 --------------------------------- */
 
@@ -391,6 +392,32 @@ function renderOverview(data: Overview): void {
       : `进 ${fmtNum(s.entered)} · 出 ${fmtNum(s.exited)} · 发布后 ${fmtNum(s.projected)} 条`;
 }
 
+/** 一行运行记录：卡片与「查看更多」弹框共用，避免两边文案走偏 */
+function jobRowHtml(job: Job): string {
+  const badge = statusBadge(job.status);
+  const params = (() => {
+    try {
+      const p = JSON.parse(job.params) as Record<string, unknown>;
+      if (job.kind === "fetch")
+        return `目标 ${p.target ?? "?"} 条${p.refreshCache ? " · 强制重搜" : ""}${p.autoPublish ? " · 采完自动发布" : ""}`;
+      if (job.kind === "refresh") return `定向重采 ${p.count ?? "?"} 个仓库`;
+      return `合并 ${p.incoming ?? "?"} 个候选 · 更新 ${p.updates ?? 0} 条${p.patch ? " · 增量" : ""}`;
+    } catch {
+      return JOB_KINDS[job.kind] ?? job.kind;
+    }
+  })();
+  const link = job.run_url
+    ? `<a href="${esc(job.run_url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a>`
+    : "—";
+  return `<div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
+      <span class="w-14 shrink-0 text-ink-muted">${esc(JOB_KINDS[job.kind] ?? job.kind)}</span>
+      <span class="min-w-0 flex-1 truncate text-ink-secondary">${esc(params)}</span>
+      <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
+      <span class="w-24 shrink-0 text-right text-ink-muted">${fmtTime(job.created_at)}</span>
+      <span class="w-10 shrink-0 text-right">${link}</span>
+    </div>`;
+}
+
 function renderJobs(jobs: Job[]): void {
   const box = $("gh-jobs");
   if (!jobs.length) {
@@ -403,32 +430,7 @@ function renderJobs(jobs: Job[]): void {
     jobs.some((j) => j.status !== "success" && j.status !== "failure" && j.status !== "cancelled"),
   );
 
-  box.innerHTML = jobs
-    .map((job) => {
-      const badge = statusBadge(job.status);
-      const params = (() => {
-        try {
-          const p = JSON.parse(job.params) as Record<string, unknown>;
-          if (job.kind === "fetch")
-            return `目标 ${p.target ?? "?"} 条${p.refreshCache ? " · 强制重搜" : ""}${p.autoPublish ? " · 采完自动发布" : ""}`;
-          if (job.kind === "refresh") return `定向重采 ${p.count ?? "?"} 个仓库`;
-          return `合并 ${p.incoming ?? "?"} 个候选 · 更新 ${p.updates ?? 0} 条${p.patch ? " · 增量" : ""}`;
-        } catch {
-          return JOB_KINDS[job.kind] ?? job.kind;
-        }
-      })();
-      const link = job.run_url
-        ? `<a href="${esc(job.run_url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a>`
-        : "—";
-      return `<div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
-          <span class="w-14 shrink-0 text-ink-muted">${esc(JOB_KINDS[job.kind] ?? job.kind)}</span>
-          <span class="min-w-0 flex-1 truncate text-ink-secondary">${esc(params)}</span>
-          <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
-          <span class="w-24 shrink-0 text-right text-ink-muted">${fmtTime(job.created_at)}</span>
-          <span class="w-10 shrink-0 text-right">${link}</span>
-        </div>`;
-    })
-    .join("");
+  box.innerHTML = jobs.map((job) => jobRowHtml(job)).join("");
 }
 
 function visibleCandidates(data: StagingResp): CandidateView[] {
@@ -1304,6 +1306,21 @@ function confirmPublish(): boolean {
 }
 
 function bind(): void {
+  /* 卡片只留最近 5 次，翻历史走弹框：每页 15 条，和卡片共用 jobRowHtml */
+  $("gh-jobs-more").addEventListener("click", () => {
+    openJobHistory<Job>({
+      title: "GitHub 榜运行记录",
+      load: async (page, pageSize) => {
+        const r = await apiGet<{ jobs: Job[]; total?: number }>(
+          `/github/jobs?page=${page}&pageSize=${pageSize}`,
+        );
+        return { items: r.jobs ?? [], total: r.total ?? 0 };
+      },
+      row: (job) => jobRowHtml(job),
+      empty: "还没有任务。采集、更新、发布都会在这里留下记录。",
+    });
+  });
+
   const target = $("gh-fetch-target") as HTMLInputElement;
   const refresh = $("gh-fetch-refresh") as HTMLInputElement;
   const hint = $("gh-fetch-hint");

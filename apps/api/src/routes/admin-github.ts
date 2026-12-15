@@ -15,7 +15,7 @@ import { Hono } from "hono";
 import type { RepoRankReport, RepoRankRow, RepoStagingFile, StagingCandidate } from "@horizons/shared";
 import { diffRepoRanks, pickTopRepoRows, rankRepos, toRepoRankRow } from "@horizons/shared";
 import type { Env } from "../env";
-import { insertJob, listJobs } from "../lib/board-jobs";
+import { insertJob, listJobs, listJobsPage } from "../lib/board-jobs";
 import { dispatchWorkflow, ghConfig, missingSecrets, type WorkflowRun } from "../lib/github";
 import { readBoardStats, type BoardStats } from "../lib/board-stats";
 import { listWorkspace, setItemsStatus, setItemStatus } from "../lib/board-items";
@@ -1025,13 +1025,22 @@ github.post("/publish", async (c) => {
 });
 
 /**
- * 任务列表：只给最近 5 次。
+ * 任务列表。
  *
- * 一天能跑十几轮采集/更新/发布，列表拉长了根本翻不到要看的那条；
- * 页面标题写的也是「最近 5 次」，这里跟着钉死，别让 limit 参数再放大。
+ * 卡片位置默认只给最近 5 次：一天能跑十几轮采集/更新/发布，列表拉长了根本翻不到
+ * 要看的那条。翻历史走「查看更多」弹框，它带 page/pageSize 来，所以这里不再是死值 ——
+ * 但上限仍然卡在 50，避免有人把整个表拉到前端。
  */
 github.get("/jobs", async (c) => {
-  return c.json({ jobs: await listGithubJobs(c.env, 5) });
+  const page = Math.max(1, Math.trunc(Number(c.req.query("page") ?? 1)) || 1);
+  const rawSize = Number(c.req.query("pageSize") ?? c.req.query("limit") ?? 5) || 5;
+  const pageSize = Math.min(Math.max(Math.trunc(rawSize), 1), 50);
+  const { rows, total } = await listJobsPage(c.env, {
+    limit: pageSize,
+    offset: (page - 1) * pageSize,
+    excludePrefixes: ["models", "opps"],
+  });
+  return c.json({ jobs: rows, total });
 });
 
 export { github };

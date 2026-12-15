@@ -9,6 +9,7 @@
  * 「我明明配了 8 条，线上只有 6 条」这种查不出原因的问题。
  */
 import { $, apiGet, esc, fmtTime } from "./admin-shared";
+import { openJobHistory } from "./admin-jobs-history";
 
 type Board = "tools" | "revenue" | "github" | "trends" | "models";
 
@@ -676,6 +677,19 @@ function jobElapsed(job: DeployJob): string {
   return mins % 60 ? `${h} 时 ${mins % 60} 分` : `${h} 时`;
 }
 
+/** 一行重建记录：卡片与「查看更多」弹框共用，避免两边文案走偏 */
+function jobRowHtml(job: DeployJob): string {
+  const badge = jobBadge(job.status);
+  return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
+      <span class="min-w-0 flex-1 truncate font-medium text-ink">${esc(jobLabel(job))}</span>
+      <span class="shrink-0 whitespace-nowrap text-ink-muted">${esc(
+        fmtTime(job.startedAt || job.createdAt),
+      )} 起 · ${isLive(job) ? "已 " : "用时 "}${esc(jobElapsed(job))}</span>
+      <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
+      <span class="w-10 shrink-0 text-right"><a href="${esc(job.url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a></span>
+    </div>`;
+}
+
 function renderJobs(res: JobsResponse): void {
   const box = $("featured-jobs");
   const meta = $("featured-jobs-meta");
@@ -710,19 +724,7 @@ function renderJobs(res: JobsResponse): void {
     return;
   }
 
-  box.innerHTML = jobs
-    .map((job) => {
-      const badge = jobBadge(job.status);
-      return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
-          <span class="min-w-0 flex-1 truncate font-medium text-ink">${esc(jobLabel(job))}</span>
-          <span class="shrink-0 whitespace-nowrap text-ink-muted">${esc(
-            fmtTime(job.startedAt || job.createdAt),
-          )} 起 · ${isLive(job) ? "已 " : "用时 "}${esc(jobElapsed(job))}</span>
-          <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
-          <span class="w-10 shrink-0 text-right"><a href="${esc(job.url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a></span>
-        </div>`;
-    })
-    .join("");
+  box.innerHTML = jobs.map((job) => jobRowHtml(job)).join("");
 }
 
 async function loadJobs(): Promise<void> {
@@ -789,6 +791,21 @@ export function mountAdminFeatured(): void {
   $("featured-rank-sort").onclick = () => reorderByRank();
   $("featured-save").onclick = () => void save();
   $("featured-jobs-refresh").onclick = () => void loadJobs();
+
+  /* 卡片只留最近 5 次，翻历史走弹框：每页 15 条，和卡片共用 jobRowHtml */
+  $("featured-jobs-more").onclick = () => {
+    openJobHistory<DeployJob>({
+      title: "重建记录",
+      load: async (page, pageSize) => {
+        const r = await apiGet<{ jobs: DeployJob[]; total?: number }>(
+          `/featured/jobs?page=${page}&pageSize=${pageSize}`,
+        );
+        return { items: r.jobs ?? [], total: r.total ?? 0 };
+      },
+      row: (job) => jobRowHtml(job),
+      empty: "还没有重建记录。保存精选、发布都会触发一次整站重建。",
+    });
+  };
 
   // 运行记录独立加载：配置读失败也不该让这块跟着空白
   void loadJobs();

@@ -23,6 +23,7 @@ import {
   type DataDay,
   type VersionOption,
 } from "./admin-shared";
+import { openJobHistory } from "./admin-jobs-history";
 
 interface Job {
   id: string;
@@ -215,6 +216,51 @@ function renderKpi(prefix: string, o: Overview): void {
 }
 
 /** 运行记录：和 GitHub 榜同一张任务表，按 kind 前缀过滤后统一渲染 */
+/** 一行运行记录：卡片与「查看更多」弹框共用，避免两边文案走偏 */
+function jobRowHtml(j: Job): string {
+  const label = KIND_LABEL[j.kind] ?? j.kind;
+  const status = STATUS_LABEL[j.status] ?? j.status;
+  const tone =
+    j.status === "failure"
+      ? "text-red-600"
+      : j.status === "success"
+        ? "text-emerald-600"
+        : j.status === "running" || j.status === "queued"
+          ? "text-amber-600"
+          : "text-ink-muted";
+
+  let detail = "";
+  try {
+    const p = JSON.parse(j.params ?? "{}") as { keys?: string[]; patch?: boolean; all?: boolean };
+    if (p.all) {
+      detail = "全部条目 + 新模型";
+    } else if (Array.isArray(p.keys) && p.keys.length) {
+      detail = `${p.keys.length} 个：${p.keys.slice(0, 3).join(", ")}${p.keys.length > 3 ? " …" : ""}`;
+    } else if (p.patch) {
+      detail = "增量写库";
+    }
+  } catch {
+    /* params 是历史数据，解析不了就不显示细节 */
+  }
+
+  const link = j.run_url
+    ? `<a class="underline" href="${esc(j.run_url)}" target="_blank" rel="noreferrer">日志</a>`
+    : "";
+
+  return `<div class="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-xs">
+    <div class="min-w-0">
+      <span class="font-medium text-ink">${esc(label)}</span>
+      ${detail ? `<span class="ml-2 text-ink-muted">${esc(detail)}</span>` : ""}
+      ${j.error ? `<span class="ml-2 text-red-600">${esc(j.error.slice(0, 80))}</span>` : ""}
+    </div>
+    <div class="flex shrink-0 items-center gap-3">
+      <span class="${tone}">${esc(status)}</span>
+      <span class="tabular-nums text-ink-muted">${fmtTime(new Date(j.created_at).toISOString())}</span>
+      ${link}
+    </div>
+  </div>`;
+}
+
 function renderJobs(o: Overview): void {
   const box = $("mdl-jobs");
   if (!box) return;
@@ -225,51 +271,7 @@ function renderJobs(o: Overview): void {
     return;
   }
 
-  box.innerHTML = jobs
-    .map((j) => {
-      const label = KIND_LABEL[j.kind] ?? j.kind;
-      const status = STATUS_LABEL[j.status] ?? j.status;
-      const tone =
-        j.status === "failure"
-          ? "text-red-600"
-          : j.status === "success"
-            ? "text-emerald-600"
-            : j.status === "running" || j.status === "queued"
-              ? "text-amber-600"
-              : "text-ink-muted";
-
-      let detail = "";
-      try {
-        const p = JSON.parse(j.params ?? "{}") as { keys?: string[]; patch?: boolean; all?: boolean };
-        if (p.all) {
-          detail = "全部条目 + 新模型";
-        } else if (Array.isArray(p.keys) && p.keys.length) {
-          detail = `${p.keys.length} 个：${p.keys.slice(0, 3).join(", ")}${p.keys.length > 3 ? " …" : ""}`;
-        } else if (p.patch) {
-          detail = "增量写库";
-        }
-      } catch {
-        /* params 是历史数据，解析不了就不显示细节 */
-      }
-
-      const link = j.run_url
-        ? `<a class="underline" href="${esc(j.run_url)}" target="_blank" rel="noreferrer">日志</a>`
-        : "";
-
-      return `<div class="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-xs">
-        <div class="min-w-0">
-          <span class="font-medium text-ink">${esc(label)}</span>
-          ${detail ? `<span class="ml-2 text-ink-muted">${esc(detail)}</span>` : ""}
-          ${j.error ? `<span class="ml-2 text-red-600">${esc(j.error.slice(0, 80))}</span>` : ""}
-        </div>
-        <div class="flex shrink-0 items-center gap-3">
-          <span class="${tone}">${esc(status)}</span>
-          <span class="tabular-nums text-ink-muted">${fmtTime(new Date(j.created_at).toISOString())}</span>
-          ${link}
-        </div>
-      </div>`;
-    })
-    .join("");
+  box.innerHTML = jobs.map((j) => jobRowHtml(j)).join("");
 }
 
 /* ============================== 模型榜 ============================== */
@@ -761,6 +763,21 @@ export function mountAdminModels(): void {
   $("mdl-publish-btn")?.addEventListener("click", () => void publishModels());
   $("mdl-listed-publish-btn")?.addEventListener("click", () => void publishModels());
 
+  /* 卡片只留最近 5 次，翻历史走弹框：每页 15 条，和卡片共用 jobRowHtml */
+  $("mdl-jobs-more")?.addEventListener("click", () => {
+    openJobHistory<Job>({
+      title: "模型榜运行记录",
+      load: async (page, pageSize) => {
+        const r = await apiGet<{ jobs: Job[]; total?: number }>(
+          `/models/jobs?page=${page}&pageSize=${pageSize}`,
+        );
+        return { items: r.jobs ?? [], total: r.total ?? 0 };
+      },
+      row: (j) => jobRowHtml(j),
+      empty: "还没有运行记录，先触发一次采集或发布。",
+    });
+  });
+
   const search = $("mdl-listed-search") as HTMLInputElement | null;
   search?.addEventListener("input", () => {
     modelsState.q = search.value;
@@ -1043,6 +1060,22 @@ function oppJobDesc(job: Job): string {
   }
 }
 
+/** 一行运行记录：卡片与「查看更多」弹框共用，避免两边文案走偏 */
+function oppJobRowHtml(job: Job): string {
+  const badge = oppJobBadge(job.status);
+  const link = job.run_url
+    ? `<a href="${esc(job.run_url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a>`
+    : "—";
+  const desc = oppJobDesc(job);
+  return `<div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
+      <span class="w-16 shrink-0 text-ink-muted">${esc(OPP_JOB_LABEL[job.kind] ?? job.kind)}</span>
+      <span class="min-w-0 flex-1 truncate text-ink-secondary" title="${esc(desc)}">${esc(desc) || "—"}</span>
+      <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${esc(badge.label)}</span>
+      <span class="w-24 shrink-0 text-right text-ink-muted">${fmtTime(job.created_at)}</span>
+      <span class="w-10 shrink-0 text-right">${link}</span>
+    </div>`;
+}
+
 function renderOppsJobs(jobs: Job[]): void {
   const box = $("opps-jobs");
   if (!box) return;
@@ -1056,22 +1089,7 @@ function renderOppsJobs(jobs: Job[]): void {
   window.clearTimeout(oppsJobsTimer);
   if (active) oppsJobsTimer = window.setTimeout(() => void loadOppsJobs(), 12_000);
 
-  box.innerHTML = jobs
-    .map((job) => {
-      const badge = oppJobBadge(job.status);
-      const link = job.run_url
-        ? `<a href="${esc(job.run_url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a>`
-        : "—";
-      const desc = oppJobDesc(job);
-      return `<div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
-          <span class="w-16 shrink-0 text-ink-muted">${esc(OPP_JOB_LABEL[job.kind] ?? job.kind)}</span>
-          <span class="min-w-0 flex-1 truncate text-ink-secondary" title="${esc(desc)}">${esc(desc) || "—"}</span>
-          <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${esc(badge.label)}</span>
-          <span class="w-24 shrink-0 text-right text-ink-muted">${fmtTime(job.created_at)}</span>
-          <span class="w-10 shrink-0 text-right">${link}</span>
-        </div>`;
-    })
-    .join("");
+  box.innerHTML = jobs.map((job) => oppJobRowHtml(job)).join("");
 }
 
 async function loadOppsJobs(): Promise<void> {
@@ -1457,6 +1475,21 @@ export function mountAdminOpps(): void {
     return;
   }
   oppsMounted = true;
+
+  /* 卡片只留最近 5 次，翻历史走弹框：每页 15 条，和卡片共用 oppJobRowHtml */
+  $("opps-jobs-more")?.addEventListener("click", () => {
+    openJobHistory<Job>({
+      title: "机会榜运行记录",
+      load: async (page, pageSize) => {
+        const r = await apiGet<{ jobs: Job[]; total?: number }>(
+          `/opps/jobs?page=${page}&pageSize=${pageSize}`,
+        );
+        return { items: r.jobs ?? [], total: r.total ?? 0 };
+      },
+      row: (job) => oppJobRowHtml(job),
+      empty: "还没有任务。生成批次、逐条取舍、发布会在这里留下记录。",
+    });
+  });
 
   /* 子页签：生成流程与线上列表分开，互相不干扰 */
   document.querySelectorAll<HTMLElement>("[data-opps-view]").forEach((btn) => {

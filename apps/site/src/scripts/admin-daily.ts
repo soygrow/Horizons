@@ -7,6 +7,7 @@
  * 三个动作都在 GitHub Actions（daily.yml）跑，这里只触发与核对。
  */
 import { $, apiDelete, apiGet, apiPost, esc, fmtTime } from "./admin-shared";
+import { openJobHistory } from "./admin-jobs-history";
 
 /* --------------------------------- 类型 --------------------------------- */
 
@@ -581,6 +582,19 @@ function syncJobsMeta(jobs: DailyJob[]): void {
   el.textContent = active ? `最近 ${JOB_ROWS_VISIBLE} 次 · 运行中 ${active}` : `最近 ${JOB_ROWS_VISIBLE} 次`;
 }
 
+/** 一行运行记录：卡片与「查看更多」弹框共用，避免两边文案走偏 */
+function jobRowHtml(job: DailyJob): string {
+  const badge = jobBadge(job.status);
+  // 三列固定宽度对齐：模式 | 期号 | 运行时间，剩下的给状态和日志
+  return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
+      <span class="w-14 shrink-0 text-ink-muted">${esc(jobModeLabel(job))}</span>
+      <span class="w-28 shrink-0 whitespace-nowrap"><span class="text-ink-muted">期号 </span><span class="font-mono text-ink">${esc(job.date || "—")}</span></span>
+      <span class="min-w-0 flex-1 truncate text-ink-secondary">${esc(jobTiming(job))}</span>
+      <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
+      <span class="w-10 shrink-0 text-right"><a href="${esc(job.url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a></span>
+    </div>`;
+}
+
 function renderJobs(jobs: DailyJob[]): void {
   const box = $("daily-jobs");
   if (!box) return;
@@ -595,20 +609,7 @@ function renderJobs(jobs: DailyJob[]): void {
   // 轮询看全量：被截断的行数不影响「还有任务在跑」的判断
   pollJobs(jobs.some((j) => isLiveJob(j.status)));
 
-  box.innerHTML = jobs
-    .slice(0, JOB_ROWS_VISIBLE)
-    .map((job) => {
-      const badge = jobBadge(job.status);
-      // 三列固定宽度对齐：模式 | 期号 | 运行时间，剩下的给状态和日志
-      return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
-          <span class="w-14 shrink-0 text-ink-muted">${esc(jobModeLabel(job))}</span>
-          <span class="w-28 shrink-0 whitespace-nowrap"><span class="text-ink-muted">期号 </span><span class="font-mono text-ink">${esc(job.date || "—")}</span></span>
-          <span class="min-w-0 flex-1 truncate text-ink-secondary">${esc(jobTiming(job))}</span>
-          <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
-          <span class="w-10 shrink-0 text-right"><a href="${esc(job.url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a></span>
-        </div>`;
-    })
-    .join("");
+  box.innerHTML = jobs.slice(0, JOB_ROWS_VISIBLE).map((job) => jobRowHtml(job)).join("");
 }
 
 async function loadJobs(): Promise<void> {
@@ -711,6 +712,21 @@ export function mountAdminDaily(): void {
   mounted = true;
 
   bindDigestEditing();
+
+  /* 卡片只留最近 4 次，翻历史走弹框：每页 15 条，和卡片共用 jobRowHtml */
+  $("daily-jobs-more")?.addEventListener("click", () => {
+    openJobHistory<DailyJob>({
+      title: "日报运行记录",
+      load: async (page, pageSize) => {
+        const r = await apiGet<{ jobs: DailyJob[]; total?: number }>(
+          `/daily/jobs?page=${page}&pageSize=${pageSize}`,
+        );
+        return { items: r.jobs ?? [], total: r.total ?? 0 };
+      },
+      row: (job) => jobRowHtml(job),
+      empty: "还没有运行记录。点「生成」或等每天 08:00 的定时任务。",
+    });
+  });
 
   // 默认今天（东八区）
   const input = $("daily-date") as HTMLInputElement | null;

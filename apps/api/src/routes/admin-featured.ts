@@ -27,7 +27,7 @@ import {
 import type { Env } from "../env";
 import { readConfig, writeConfig } from "../lib/db";
 import { scheduleDeploy } from "../lib/deploy";
-import { failedJob, ghConfig, listWorkflowRuns, mapStatus } from "../lib/github";
+import { failedJob, ghConfig, listWorkflowRunsPage, mapStatus } from "../lib/github";
 import { invalidateFeaturedKeys } from "../lib/featured-keys";
 import { currentVersion } from "../lib/versions";
 
@@ -216,12 +216,14 @@ const DEPLOY_WORKFLOW = "deploy-site.yml";
 adminFeatured.get("/jobs", async (c) => {
   const cfg = ghConfig(c.env);
   // 本地 / 预览环境没有 Actions 凭据：明确告知，而不是给一个永远空着的列表
-  if (!cfg) return c.json({ configured: false, jobs: [], failure: null });
+  if (!cfg) return c.json({ configured: false, jobs: [], failure: null, total: 0 });
 
-  const raw = Number(c.req.query("limit") ?? 5);
-  const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 10) : 5;
+  /* 卡片默认 5 条；弹框带 page/pageSize 翻历史，上限放到 50 */
+  const page = Math.max(1, Math.trunc(Number(c.req.query("page") ?? 1)) || 1);
+  const raw = Number(c.req.query("pageSize") ?? c.req.query("limit") ?? 5);
+  const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 50) : 5;
 
-  const runs = await listWorkflowRuns(cfg, DEPLOY_WORKFLOW, limit);
+  const { runs, total } = await listWorkflowRunsPage(cfg, DEPLOY_WORKFLOW, { perPage: limit, page });
   const jobs = runs.map((run) => ({
     id: run.id,
     status: mapStatus(run, "queued"),
@@ -239,9 +241,10 @@ adminFeatured.get("/jobs", async (c) => {
   }));
 
   // 构建失败时给出卡住的 job / 步骤：整站构建有几十个步骤，
-  // 只写「失败」等于让人自己点进日志里翻
-  const failure = jobs[0]?.status === "failure" ? await failedJob(cfg, jobs[0].id) : null;
-  return c.json({ configured: true, jobs, failure });
+  // 只写「失败」等于让人自己点进日志里翻。只对最新一页有意义
+  const failure =
+    page === 1 && jobs[0]?.status === "failure" ? await failedJob(cfg, jobs[0].id) : null;
+  return c.json({ configured: true, jobs, failure, total });
 });
 
 /** PUT /api/admin/featured/config */

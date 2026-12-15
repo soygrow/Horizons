@@ -105,15 +105,21 @@ async function refreshJob(env: Env, cfg: ReturnType<typeof ghConfig>, row: JobRo
   return { ...row, status, run_url: run.html_url ?? row.run_url, updated_at: now };
 }
 
-async function listJobs(env: Env, limit: number): Promise<JobRow[]> {
+async function listJobs(env: Env, limit: number, offset = 0): Promise<JobRow[]> {
   const { results } = await env.DB.prepare(
-    "SELECT * FROM trend_jobs ORDER BY created_at DESC LIMIT ?",
+    "SELECT * FROM trend_jobs ORDER BY created_at DESC LIMIT ? OFFSET ?",
   )
-    .bind(limit)
+    .bind(limit, offset)
     .all<JobRow>();
   const rows = results ?? [];
   const cfg = ghConfig(env);
   return Promise.all(rows.map((r) => refreshJob(env, cfg, r).catch(() => r)));
+}
+
+/** 「查看更多」弹框的分页总数，口径与 listJobs 一致 */
+async function countJobs(env: Env): Promise<number> {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM trend_jobs").first<{ n: number }>();
+  return Number(row?.n ?? 0);
 }
 
 /**
@@ -1177,10 +1183,16 @@ trends.post("/publish", async (c) => {
   }
 });
 
-/** 任务列表 */
+/** 任务列表（page/pageSize 供「查看更多」弹框翻页，limit 兼容卡片上的最近 N 条） */
 trends.get("/jobs", async (c) => {
-  const limit = Math.min(Number(c.req.query("limit") ?? 20) || 20, 50);
-  return c.json({ jobs: await listJobs(c.env, limit) });
+  const page = Math.max(1, Math.trunc(Number(c.req.query("page") ?? 1)) || 1);
+  const rawSize = Number(c.req.query("pageSize") ?? c.req.query("limit") ?? 20) || 20;
+  const pageSize = Math.min(Math.max(Math.trunc(rawSize), 1), 50);
+  const [jobs, total] = await Promise.all([
+    listJobs(c.env, pageSize, (page - 1) * pageSize),
+    countJobs(c.env),
+  ]);
+  return c.json({ jobs, total });
 });
 
 export { trends };

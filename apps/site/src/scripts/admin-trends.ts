@@ -24,6 +24,7 @@ import {
   type DataDay,
   type VersionOption,
 } from "./admin-shared";
+import { openJobHistory } from "./admin-jobs-history";
 
 /* --------------------------------- 类型 --------------------------------- */
 
@@ -956,6 +957,21 @@ function jobDesc(job: Job): string {
   }
 }
 
+/** 一行运行记录：卡片与「查看更多」弹框共用，避免两边文案走偏 */
+function jobRowHtml(job: Job): string {
+  const badge = statusBadge(job.status);
+  const link = job.run_url
+    ? `<a href="${esc(job.run_url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a>`
+    : "—";
+  return `<div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
+      <span class="w-14 shrink-0 text-ink-muted">${esc(JOB_KINDS[job.kind] ?? job.kind)}</span>
+      <span class="min-w-0 flex-1 truncate text-ink-secondary">${esc(jobDesc(job))}</span>
+      <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
+      <span class="w-24 shrink-0 text-right text-ink-muted">${fmtTime(job.created_at)}</span>
+      <span class="w-10 shrink-0 text-right">${link}</span>
+    </div>`;
+}
+
 function renderJobs(jobs: Job[]): void {
   const box = $("trends-jobs");
   if (!jobs.length) {
@@ -968,21 +984,7 @@ function renderJobs(jobs: Job[]): void {
     jobs.some((j) => j.status !== "success" && j.status !== "failure" && j.status !== "cancelled"),
   );
 
-  box.innerHTML = jobs
-    .map((job) => {
-      const badge = statusBadge(job.status);
-      const link = job.run_url
-        ? `<a href="${esc(job.run_url)}" target="_blank" rel="noopener" class="text-primary hover:underline">日志</a>`
-        : "—";
-      return `<div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 text-xs last:border-b-0">
-          <span class="w-14 shrink-0 text-ink-muted">${esc(JOB_KINDS[job.kind] ?? job.kind)}</span>
-          <span class="min-w-0 flex-1 truncate text-ink-secondary">${esc(jobDesc(job))}</span>
-          <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold ${badge.cls}">${badge.label}</span>
-          <span class="w-24 shrink-0 text-right text-ink-muted">${fmtTime(job.created_at)}</span>
-          <span class="w-10 shrink-0 text-right">${link}</span>
-        </div>`;
-    })
-    .join("");
+  box.innerHTML = jobs.map((job) => jobRowHtml(job)).join("");
 }
 
 function visibleCandidates(data: StagingResp): CandidateView[] {
@@ -1625,6 +1627,21 @@ async function submitPublish(btnId: string, idle: string): Promise<void> {
 }
 
 function bind(): void {
+  /* 卡片只留最近几次，翻历史走弹框：每页 15 条，和卡片共用 jobRowHtml */
+  $("trends-jobs-more").addEventListener("click", () => {
+    openJobHistory<Job>({
+      title: "趋势榜运行记录",
+      load: async (page, pageSize) => {
+        const r = await apiGet<{ jobs: Job[]; total?: number }>(
+          `/trends/jobs?page=${page}&pageSize=${pageSize}`,
+        );
+        return { items: r.jobs ?? [], total: r.total ?? 0 };
+      },
+      row: (job) => jobRowHtml(job),
+      empty: "还没有任务。拉取、更新、发布都会在这里留下记录。",
+    });
+  });
+
   /*
    * 子页签：数据抓取（采集 + 候选池 + 发布预览）/ 线上榜单（当前版本 + 待发布）。
    * 切换只改显隐，数据各拉各的；线上榜单离开时不渲染，回来时补拉一次最新的。

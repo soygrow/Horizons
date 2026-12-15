@@ -17,7 +17,7 @@ import {
   failedJob,
   ghConfig,
   latestRun,
-  listWorkflowRuns,
+  listWorkflowRunsPage,
   mapStatus,
   missingSecrets,
   type WorkflowRun,
@@ -484,15 +484,20 @@ adminDaily.get("/run-status", async (c) => {
  * 最新一条失败时附带失败 job 与步骤名：列表只写「失败」两个字，
  * 还是得点进日志翻十几个步骤才知道卡在哪。
  */
+/*
+ * 卡片默认取最近 4 次；「查看更多」弹框带 page/pageSize 来翻历史，
+ * 所以上限从 10 放宽到 50（GitHub per_page 的合理区间），但绝不无限放大。
+ */
 adminDaily.get("/jobs", async (c) => {
   const cfg = ghConfig(c.env);
   if (!cfg) return c.json(notConfigured(c.env), 400);
 
-  const raw = Number(c.req.query("limit") ?? 4);
-  const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 10) : 4;
+  const page = Math.max(1, Math.trunc(Number(c.req.query("page") ?? 1)) || 1);
+  const raw = Number(c.req.query("pageSize") ?? c.req.query("limit") ?? 4);
+  const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 50) : 4;
 
-  const runs = await listWorkflowRuns(cfg, WORKFLOW, limit);
-  if (!runs.length) return c.json({ jobs: [], failure: null });
+  const { runs, total } = await listWorkflowRunsPage(cfg, WORKFLOW, { perPage: limit, page });
+  if (!runs.length) return c.json({ jobs: [], failure: null, total });
 
   const jobs = runs.map((run) => {
     const { mode, date } = describeRun(run);
@@ -509,8 +514,10 @@ adminDaily.get("/jobs", async (c) => {
     };
   });
 
-  const failure = jobs[0]?.status === "failure" ? await failedJob(cfg, jobs[0].id) : null;
-  return c.json({ jobs, failure });
+  // 失败详情只对最新一条有意义：翻到第 3 页还在追「最新那次为什么挂」是错位的
+  const failure =
+    page === 1 && jobs[0]?.status === "failure" ? await failedJob(cfg, jobs[0].id) : null;
+  return c.json({ jobs, failure, total });
 });
 
 adminDaily.post("/run", async (c) => {

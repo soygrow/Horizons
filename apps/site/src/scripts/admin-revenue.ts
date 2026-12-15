@@ -10,6 +10,7 @@
  */
 
 import { $, apiDelete, apiGet, apiPost, esc, fmtNum, fmtTime } from "./admin-shared";
+import { openJobHistory } from "./admin-jobs-history";
 
 /* --------------------------------- 类型 --------------------------------- */
 
@@ -280,29 +281,22 @@ function renderBatches(res: StatusRes): void {
     .join("");
 }
 
-function renderJobs(res: StatusRes): void {
-  const box = $("rev-jobs");
-  if (res.jobs.length === 0) {
-    box.innerHTML = `<p class="text-xs text-ink-muted">还没有任务记录。</p>`;
-    return;
-  }
-
-  box.innerHTML = res.jobs
-    .map((j) => {
-      const label = j.kind.replace("revenue-", "");
-      const name =
-        label === "recompute"
-          ? "重新计算"
-          : label === "payments"
-            ? "收款检测"
-            : label === "publish"
-              ? "发布"
-              : label === "rollback"
-                ? "回滚"
-                : label === "sync"
-                  ? "同步下架"
-                  : label;
-      return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
+/** 一条任务记录：卡片与「查看更多」弹框共用，避免两边文案走偏 */
+function revJobRowHtml(j: Job): string {
+  const label = j.kind.replace("revenue-", "");
+  const name =
+    label === "recompute"
+      ? "重新计算"
+      : label === "payments"
+        ? "收款检测"
+        : label === "publish"
+          ? "发布"
+          : label === "rollback"
+            ? "回滚"
+            : label === "sync"
+              ? "同步下架"
+              : label;
+  const card = `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
           ${chip(j.status)}
           <span class="font-medium">${esc(name)}</span>
@@ -316,8 +310,18 @@ function renderJobs(res: StatusRes): void {
             : `<span class="text-[11px] text-ink-muted">—</span>`
         }
       </div>`;
-    })
-    .join("");
+  /* 卡片自带圆角边框，弹框里要留出边距，不然贴着滚动条 */
+  return `<div class="px-3 py-2">${card}</div>`;
+}
+
+function renderJobs(res: StatusRes): void {
+  const box = $("rev-jobs");
+  if (res.jobs.length === 0) {
+    box.innerHTML = `<p class="text-xs text-ink-muted">还没有任务记录。</p>`;
+    return;
+  }
+
+  box.innerHTML = res.jobs.map((j) => revJobRowHtml(j)).join("");
 }
 
 /**
@@ -503,6 +507,21 @@ async function run(action: () => Promise<void>, okText: string): Promise<void> {
 
 function bind(): void {
   $("rev-refresh").addEventListener("click", () => void load());
+
+  /* 卡片只留最近 8 条，翻历史走弹框：每页 15 条，和卡片共用 revJobRowHtml */
+  $("rev-jobs-more").addEventListener("click", () => {
+    openJobHistory<Job>({
+      title: "营收榜任务记录",
+      load: async (page, pageSize) => {
+        const r = await apiGet<{ jobs: Job[]; total?: number }>(
+          `/revenue/jobs?page=${page}&pageSize=${pageSize}`,
+        );
+        return { items: r.jobs ?? [], total: r.total ?? 0 };
+      },
+      row: (j) => revJobRowHtml(j),
+      empty: "还没有任务记录。重算、收款检测、发布都会在这里留下记录。",
+    });
+  });
 
   $("rev-recompute").addEventListener("click", () => {
     if (!confirm("按库里最新的工具数据重算一版草稿？当前草稿会被覆盖，线上不受影响。")) return;

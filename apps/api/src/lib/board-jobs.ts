@@ -60,12 +60,40 @@ export async function refreshJob(
  * 没法用正向前缀挑出来，只能把别的流水线（models-* / opps-*）挡掉 ——
  * 否则 GitHub 榜的运行记录里会冒出 opps-generate，看着像自己跑了个同名任务。
  */
-export async function listJobs(
+export interface JobPage {
+  rows: JobRow[];
+  total: number;
+}
+
+/**
+ * 一页任务 + 总数，给后台「查看更多」弹框翻页用。
+ *
+ * 总数单独 COUNT 一次：前端分页器要显示「第 2 / 7 页」，靠「这一页有没有满」猜
+ * 会在尾页多出一个空页，用户点到就以为坏了。
+ */
+export async function listJobsPage(
   env: Env,
-  limit: number,
-  kindPrefix?: string,
-  excludePrefixes: string[] = [],
-): Promise<JobRow[]> {
+  opts: { limit: number; offset?: number; kindPrefix?: string; excludePrefixes?: string[] },
+): Promise<JobPage> {
+  const { where, binds } = jobFilter(opts.kindPrefix, opts.excludePrefixes ?? []);
+  const offset = Math.max(0, Math.trunc(opts.offset ?? 0));
+
+  const [countRow, listRes] = await Promise.all([
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM github_jobs${where}`)
+      .bind(...binds)
+      .first<{ n: number }>(),
+    env.DB.prepare(`SELECT * FROM github_jobs${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
+      .bind(...binds, opts.limit, offset)
+      .all<JobRow>(),
+  ]);
+
+  const rows = listRes.results ?? [];
+  const cfg = ghConfig(env);
+  const refreshed = await Promise.all(rows.map((r) => refreshJob(env, cfg, r).catch(() => r)));
+  return { rows: refreshed, total: Number(countRow?.n ?? 0) };
+}
+
+function jobFilter(kindPrefix?: string, excludePrefixes: string[] = []) {
   const conds: string[] = [];
   const binds: unknown[] = [];
   if (kindPrefix) {
@@ -76,8 +104,17 @@ export async function listJobs(
     conds.push("kind NOT LIKE ?");
     binds.push(`${prefix}%`);
   }
+  return { where: conds.length ? ` WHERE ${conds.join(" AND ")}` : "", binds };
+}
 
-  const where = conds.length ? ` WHERE ${conds.join(" AND ")}` : "";
+export async function listJobs(
+  env: Env,
+  limit: number,
+  kindPrefix?: string,
+  excludePrefixes: string[] = [],
+): Promise<JobRow[]> {
+  /* 卡片上的最近 N 条不需要总数，别为它多跑一次 COUNT */
+  const { where, binds } = jobFilter(kindPrefix, excludePrefixes);
   const { results } = await env.DB.prepare(
     `SELECT * FROM github_jobs${where} ORDER BY created_at DESC LIMIT ?`,
   )

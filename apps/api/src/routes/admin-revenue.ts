@@ -14,7 +14,7 @@
  */
 import { Hono, type Context } from "hono";
 import type { Env } from "../env";
-import { insertJob, listJobs } from "../lib/board-jobs";
+import { insertJob, listJobs, listJobsPage } from "../lib/board-jobs";
 import { scheduleDeploy } from "../lib/deploy";
 import { dispatchWorkflow, ghConfig, missingSecrets } from "../lib/github";
 import { findDrift, pruneBatch } from "../lib/revenue-sync";
@@ -236,6 +236,19 @@ adminRevenue.get("/status", async (c) => {
     },
     secretsMissing: missingSecrets(env),
   });
+});
+
+/** 运行记录分页：嵌在 /status 里的那 8 条只够卡片用，翻历史走这里 */
+adminRevenue.get("/jobs", async (c) => {
+  const page = Math.max(1, Math.trunc(Number(c.req.query("page") ?? 1)) || 1);
+  const rawSize = Number(c.req.query("pageSize") ?? c.req.query("limit") ?? 20) || 20;
+  const pageSize = Math.min(Math.max(Math.trunc(rawSize), 1), 50);
+  const { rows, total } = await listJobsPage(c.env, {
+    limit: pageSize,
+    offset: (page - 1) * pageSize,
+    kindPrefix: "revenue-",
+  });
+  return c.json({ jobs: rows, total });
 });
 
 /** 一键重算：派发 workflow，脚本跑完写一个 draft 批次 */
