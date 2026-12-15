@@ -120,6 +120,19 @@ export interface BoardItemInput {
 const PARAMS_PER_ROW = 12;
 const ROWS_PER_STATEMENT = Math.floor(99 / PARAMS_PER_ROW);
 
+/**
+ * `IN (...)` 批量更新的每批条数。
+ *
+ * 上限是同一个 100，但这里的 SQL 除了 N 个 key，还要额外传 `now`、`board`
+ * 两个参数 —— 原来写死 100 条一批，实际绑定 102 个参数，**整批被 D1 拒掉**。
+ * 而 catch 里只 console.warn，于是 12-15 那次发布出现：
+ *   日志「152 条已标记发布成功」，库里只有 52 条 published（第二批凑巧是 52 条），
+ *   前 100 条状态没更新、随即被清出队列 —— 前端「待发布」和日志永远对不上。
+ *
+ * 留 10 个余量：将来给 SQL 再加参数（status、kind 之类）不必再回来改这里。
+ */
+const IN_KEYS_PER_STATEMENT = 90;
+
 function openClient(): D1Client | null {
   if (!d1Configured()) return null;
   return createD1Client();
@@ -528,8 +541,8 @@ export async function touchRejected(board: string, itemKeys: readonly string[]):
   if (!client) return 0;
   const now = Date.now();
   let changed = 0;
-  for (let i = 0; i < itemKeys.length; i += 100) {
-    const chunk = itemKeys.slice(i, i + 100);
+  for (let i = 0; i < itemKeys.length; i += IN_KEYS_PER_STATEMENT) {
+    const chunk = itemKeys.slice(i, i + IN_KEYS_PER_STATEMENT);
     try {
       const res = await client.query(
         `UPDATE board_items SET updated_at=? WHERE board=? AND status='rejected' AND item_key IN (${chunk
@@ -728,8 +741,8 @@ export async function markPublished(board: string, domains: readonly string[]): 
   if (!client) return 0;
   let changed = 0;
   const now = Date.now();
-  for (let i = 0; i < domains.length; i += 100) {
-    const chunk = domains.slice(i, i + 100);
+  for (let i = 0; i < domains.length; i += IN_KEYS_PER_STATEMENT) {
+    const chunk = domains.slice(i, i + IN_KEYS_PER_STATEMENT);
     try {
       const res = await client.query(
         `UPDATE board_items SET status='published', updated_at=? WHERE board=? AND item_key IN (${chunk
@@ -739,7 +752,21 @@ export async function markPublished(board: string, domains: readonly string[]): 
       );
       changed += res.changes;
     } catch (e) {
-      console.warn("[items] 标记已发布失败：", e);
+      // 批量语句挂了也要把这一批救回来：逐条重试，单条只有 3 个参数，撞不到上限。
+      // 以前这里只 warn 就算了 —— 「已发布成功」没标上，条目随后被清出队列，
+      // 后台看不到、日志里又有「152 条」，人只会以为面板算错了。
+      console.warn(`[items] 标记已发布失败（${chunk.length} 条），改逐条重试：`, e);
+      for (const key of chunk) {
+        try {
+          const one = await client.query(
+            "UPDATE board_items SET status='published', updated_at=? WHERE board=? AND item_key=?",
+            [now, board, key],
+          );
+          changed += one.changes;
+        } catch (e2) {
+          console.warn(`[items] 标记 ${key} 已发布失败：`, e2);
+        }
+      }
     }
   }
   return changed;
@@ -758,8 +785,8 @@ export async function releasePublishing(board: string, itemKeys: readonly string
   if (!client) return 0;
   let changed = 0;
   const now = Date.now();
-  for (let i = 0; i < itemKeys.length; i += 100) {
-    const chunk = itemKeys.slice(i, i + 100);
+  for (let i = 0; i < itemKeys.length; i += IN_KEYS_PER_STATEMENT) {
+    const chunk = itemKeys.slice(i, i + IN_KEYS_PER_STATEMENT);
     try {
       const res = await client.query(
         `UPDATE board_items SET status='enriched', updated_at=? ` +

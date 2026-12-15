@@ -524,7 +524,24 @@ async function main(): Promise<void> {
   // 这些行留在库里，后台才能显示「发布成功」，等人工点「处理完成」再清掉。
   // 更新条目故意不标 published：它已经在线上，发完就该从队列消失，
   // 否则每轮更新都会在库里堆 200 多行僵尸数据。
-  if (published.size) await markPublished("tools", [...published]);
+  if (published.size) {
+    const marked = await markPublished("tools", [...published]);
+    /*
+     * 标上的条数必须和发出去的条数对上。
+     *
+     * 这一步以前不看返回值，于是「152 条已标记发布成功」写进日志、库里只标了 52 条
+     * （批量 UPDATE 撞了 D1 的 100 参数上限整批失败），条目随后被清出队列 ——
+     * 后台面板显示 52，人只能怀疑是显示错了。数字对不上就说明有半截没落地，
+     * 必须让它吵出来，不能让下一次仍然没人发现。
+     */
+    if (marked < published.size) {
+      console.error(
+        `[publish] 严重：${published.size} 条已发榜，但只有 ${marked} 条标记成功` +
+          `（差 ${published.size - marked} 条），后台「待发布」会少显示这些条目`,
+      );
+      process.exitCode = 1;
+    }
+  }
 
   /*
    * 重建 D1 工作区：只剩「没发出去的条目 + 拒绝名单」，后台看到的就是真实剩余量。
