@@ -29,8 +29,15 @@ export type CollectSource =
   | "commoncrawl"
   | "lergassy";
 
-/** 只有 vortex_base 按月过期，其余源按域名全局唯一 */
-const MONTHLY_SOURCES: ReadonlySet<CollectSource> = new Set<CollectSource>(["vortex_base"]);
+/**
+ * 按月过期的源；其余按域名全局唯一（买一次就永久复用）。
+ *
+ * - `vortex_base`：流量快照每月都变，必须按月。
+ * - `serp`：排名会变，按月；同一月内按 query 粒度复用（见 field-collect 第 8 步）。
+ * - 其余（aitdk / lergassy / whois 类）：WHOIS 注册日不变、词频变化极慢，
+ *   永久复用即可 —— 重跑一次就重买一次是纯浪费。
+ */
+const MONTHLY_SOURCES: ReadonlySet<CollectSource> = new Set<CollectSource>(["vortex_base", "serp"]);
 
 /* ------------------------------- 月份工具 ------------------------------- */
 

@@ -35,10 +35,17 @@ import {
   fetchVortexMode,
   googleSearch,
   hasApify,
+  type LergassyItem,
   type SerpPage,
   type SimilarwebItem,
 } from "./apify";
-import { cachedFetch, currentPeriod, saveTrafficMonths } from "../fetch/collect-store";
+import {
+  cachedFetch,
+  currentPeriod,
+  getRaw,
+  saveRaw,
+  saveTrafficMonths,
+} from "../fetch/collect-store";
 import {
   applyLergassy,
   applySerpKeywordFields,
@@ -60,6 +67,17 @@ export interface SourceReport {
   ok: boolean;
   ms: number;
   error?: string;
+}
+
+/**
+ * SERP 缓存形态：按 query 分别记账。
+ *
+ * 单独定义在 collect_raw.payload 里，而不是把整页结果按域名塞一条 ——
+ * 每轮参与查询的词是本轮现抽的，只有按词记录才能做到「查过的词不再付费」。
+ */
+export interface SerpCache {
+  queries: string[];
+  pages: SerpPage[];
 }
 
 export interface CollectPayload {
@@ -586,9 +604,34 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
       }
 
       await markStep("Similarweb aitdk（词频 + WHOIS 注册日）");
-      const aitdk = await track("Similarweb aitdk", () => fetchVortexMode(domain, "aitdk"));
+      /*
+       * aitdk 也走 collect_raw：WHOIS 注册日不会变、词频一个月才动一次，
+       * 以前却是「每跑一次富化就重买一次」（$0.002）—— 后台点几次「更新」、
+       * 或一次月内多轮触发，就重复扣几次。非月度源按域名全局唯一，一个站只买一次。
+       */
+      const aitdk = await track("Similarweb aitdk", async () => {
+        const out = await cachedFetch<SimilarwebItem>(
+          domain,
+          "vortex_aitdk",
+          "",
+          async () => {
+            const r = await fetchVortexMode(domain, "aitdk");
+            return {
+              payload: r.item,
+              error: r.error,
+              costUsd: r.item ? PRICE.vortexAitdk : 0,
+            };
+          },
+          { via: "enrich" },
+        );
+        return { item: out.payload, error: out.error, cached: out.cached, costUsd: out.costUsd };
+      });
       if (aitdk?.item) {
-        addCost("vortex aitdk", PRICE.vortexAitdk);
+        if (aitdk.cached) {
+          sources.push({ name: "vortex aitdk（命中 collect_raw，$0）", ok: true, ms: 0 });
+        } else {
+          addCost("vortex aitdk", aitdk.costUsd || PRICE.vortexAitdk);
+        }
         const dens = normalizeDensity(aitdk.item);
         if (dens.items.length) {
           fields.set("keyword_density", dens.items, {
@@ -634,11 +677,28 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
       const needFallback = !base?.item || trafficFilled < 6;
       if (needFallback) {
         await markStep(`备选源 lergassy（${!base?.item ? "base_data 失败" : `流量组仅 ${trafficFilled}/12`}）`);
-        const fallback = await track("lergassy Similarweb", () => fetchLergassy(domain));
+        const fallback = await track("lergassy Similarweb", async () => {
+          // 备选源同样落 collect_raw：只有 base_data 缺数时才买，买了就该一次付清
+          const out = await cachedFetch<LergassyItem>(
+            domain,
+            "lergassy",
+            "",
+            async () => {
+              const r = await fetchLergassy(domain);
+              return { payload: r.item, error: r.error, costUsd: r.item ? PRICE.lergassy : 0 };
+            },
+            { via: "enrich" },
+          );
+          return { item: out.payload, error: out.error, cached: out.cached, costUsd: out.costUsd };
+        });
         if (fallback?.item) {
           applyLergassy(fields, fallback.item);
           raw.lergassy = fallback.item;
-          addCost("lergassy Similarweb", PRICE.lergassy);
+          if (fallback.cached) {
+            sources.push({ name: "lergassy（命中 collect_raw，$0）", ok: true, ms: 0 });
+          } else {
+            addCost("lergassy Similarweb", fallback.costUsd || PRICE.lergassy);
+          }
         } else if (fallback?.error) {
           sources.push({ name: "lergassy 明细", ok: false, ms: 0, error: fallback.error });
         }
@@ -680,11 +740,55 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
     const queries = [...sampleKeywords, launchQuery].filter((q) => q && q.trim());
 
     if (!freeOnly && !blockedByGate && hasApify() && queries.length) {
-      const serp = await track("Google Search Scraper", () => googleSearch(queries, { countryCode: "us" }));
-      const pages: SerpPage[] = serp?.pages ?? [];
+      /*
+       * SERP 缓存按 **query 粒度**，不是按域名整体命中。
+       *
+       * 每轮参与查询的词是本轮现抽的（`pickSampleKeywords`），集合会变；按域名
+       * 整体命中会漏掉新词，按域名整体不命中又会把老词重买一遍。所以：
+       * 命中过的词直接复用，只为本轮新增的词付费，新结果并回缓存供下次使用。
+       * 按月过期（与 vortex_base 一致）：排名会变，不能一直吃旧结果。
+       */
+      const serpPeriod = currentPeriod();
+      const cachedSerp = await getRaw<SerpCache>(domain, "serp", serpPeriod);
+      const cache = cachedSerp?.ok ? cachedSerp.payload : null;
+      const norm = (s: string) => s.trim().toLowerCase();
+      const covered = new Set((cache?.queries ?? []).map(norm));
+      const need = queries.filter((q) => !covered.has(norm(q)));
+      const wanted = new Set(queries.map(norm));
+      let pages: SerpPage[] = (cache?.pages ?? []).filter((p) => {
+        const q = typeof p.searchQuery === "string" ? p.searchQuery : (p.searchQuery?.term ?? "");
+        return wanted.has(norm(q));
+      });
+      let serpError: string | undefined;
+      let bought = 0;
+
+      if (need.length) {
+        const serp = await track("Google Search Scraper", () => googleSearch(need, { countryCode: "us" }));
+        const fresh: SerpPage[] = serp?.pages ?? [];
+        serpError = serp?.error;
+        if (fresh.length) {
+          bought = need.length;
+          pages = [...pages, ...fresh];
+          await saveRaw<SerpCache>({
+            domain,
+            source: "serp",
+            period: serpPeriod,
+            ok: true,
+            payload: { queries: [...new Set([...(cache?.queries ?? []), ...need])], pages: [...(cache?.pages ?? []), ...fresh] },
+            error: null,
+            costUsd: Math.round(bought * PRICE.serpPerQuery * 10_000) / 10_000,
+            via: "enrich",
+          });
+        }
+      } else {
+        sources.push({ name: `Google SERP（命中 collect_raw，${queries.length} query $0）`, ok: true, ms: 0 });
+      }
+
       if (pages.length) {
-        // 只有真跑出结果才记这一笔（401 / 限额失败不该算进成本）
-        addCost(`Serp ${queries.length} query`, Math.round(queries.length * PRICE.serpPerQuery * 10_000) / 10_000);
+        // 只有真买了才记这一笔（命中缓存 / 401 / 限额失败都不算成本）
+        if (bought) {
+          addCost(`Serp ${bought} query`, Math.round(bought * PRICE.serpPerQuery * 10_000) / 10_000);
+        }
         raw.serp = pages.map((p) => ({
           query: typeof p.searchQuery === "string" ? p.searchQuery : (p.searchQuery?.term ?? ""),
           results: (p.organicResults ?? []).slice(0, 5).map((r) => ({ position: r.position, url: r.url, date: r.date })),
@@ -692,8 +796,8 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
         applySerpKeywordFields(fields, pages, domain);
         // 官网 JSON-LD 已经给出发布日时不再用 SERP 覆盖
         if (launchQuery && !fields.has("release_date")) applySerpReleaseDate(fields, pages, launchQuery, domain);
-      } else if (serp?.error) {
-        sources.push({ name: "Google Search 明细", ok: false, ms: 0, error: serp.error });
+      } else if (serpError) {
+        sources.push({ name: "Google Search 明细", ok: false, ms: 0, error: serpError });
       }
     } else if (blockedByGate) {
       for (const key of ["keyword_rank", "serp_title", "serp_url", "top10_count", "top20_count"]) {

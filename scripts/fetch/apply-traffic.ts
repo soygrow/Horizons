@@ -120,7 +120,8 @@ export function applyTraffic(tool: AITool, raw: SimilarwebRawItem | null, metric
       return {
         date,
         total,
-        organic: total > 0 && organicShare > 0 ? Math.round(total * organicShare) : 0,
+        // 占比没采到时不写 organic（缺省 ≠ 0）：写 0 会让趋势图画出「自然搜索恒为 0」
+        ...(total > 0 && organicShare > 0 ? { organic: Math.round(total * organicShare) } : {}),
       };
     })
     .filter((t): t is TrafficTrendPoint => t !== null);
@@ -133,7 +134,7 @@ export function applyTraffic(tool: AITool, raw: SimilarwebRawItem | null, metric
       {
         date: metrics.snapshotMonth,
         total: metrics.monthlyVisits,
-        organic: metrics.organicSearchVisits ?? 0,
+        ...(metrics.organicSearchVisits ? { organic: metrics.organicSearchVisits } : {}),
       },
     ];
   }

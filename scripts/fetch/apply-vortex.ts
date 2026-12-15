@@ -12,6 +12,10 @@
  */
 import type { AITool } from "@horizons/shared";
 import type { SimilarwebItem } from "../field-collect/apify";
+import type { CollectPayload } from "../field-collect/index";
+import { FieldBag, summarize } from "../field-collect/fields";
+import { applyVortexBase } from "../field-collect/mapping";
+import { applyFields } from "./apply-fields";
 import { monthKey, type TrafficMonth } from "./collect-store";
 
 export interface VortexSnapshot {
@@ -231,6 +235,50 @@ export function applyVortexAdmission(tool: AITool, snap: VortexSnapshot): void {
   if (snap.countryRank !== undefined) ranks.country = snap.countryRank;
   if (snap.categoryRank !== undefined) ranks.category = snap.categoryRank;
   if (Object.keys(ranks).length > 0) tool.ranks = ranks;
+}
+
+/**
+ * 用**同一次已付费**的 base_data 回包补齐卡片其余字段（渠道 / 地域 / 关键词 / 互动 / AI 引荐）。
+ *
+ * 为什么要在这儿补：
+ *
+ *   `applyVortexAdmission` 只取访问量、国家、排名，注释写「互动/渠道/地域/关键词留给富化阶段」。
+ *   但富化那一步是要**再买一次** base_data 的（同月命中缓存才是 $0），而且会被 AI 闸门拦下 ——
+ *   一旦拦下，这次已经付过钱的回包里，9 个渠道占比、国家分布、头部关键词、AI 引荐明细
+ *   就全被扔掉，卡片永久空着。数据不是没采到，是解析完就丢。
+ *
+ * 所以准入这步顺手把同一份回包走完 `applyVortexBase → applyFields`，与富化阶段
+ * 完全同一条映射（`collect_raw` 已由调用方写入，这里不再发请求，$0）。
+ *
+ * @returns `written` 为实际写入的字段块，`skipped` 为按规则没覆盖的（例如已有更可靠来源）。
+ */
+export function applyVortexPaidFields(
+  tool: AITool,
+  item: SimilarwebItem,
+  opts: { period?: string; collectedAt?: Date } = {},
+): { written: string[]; skipped: string[] } {
+  const bag = new FieldBag();
+  applyVortexBase(bag, item, "Similarweb base_data（vortex，准入同一回包）");
+  const fields = bag.toResults();
+
+  const collectedAt = (opts.collectedAt ?? new Date()).toISOString();
+  const payload: CollectPayload = {
+    url: tool.url ?? `https://${tool.domain}`,
+    domain: tool.domain,
+    requestedAt: collectedAt,
+    collectedAt,
+    durationMs: 0,
+    fields,
+    coverage: summarize(fields),
+    screenshots: { desktop: null, mobile: null },
+    sources: [{ name: "Similarweb base_data（准入阶段，$0 复用）", ok: true, ms: 0 }],
+    raw: { similarwebBase: item },
+    cost: { total: 0, items: [], cached: true },
+  };
+
+  // 不传 history：applyFields 会退回到回包自带的 monthly_visits_history，
+  // 省掉每站一次 D1 读（准入一轮 30 站 = 30 次子进程）。
+  return applyFields(tool, payload, { period: opts.period });
 }
 
 /** 快照日期字符串，写 traffic_history.snapshot_date 用 */

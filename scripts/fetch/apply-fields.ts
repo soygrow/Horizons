@@ -72,14 +72,20 @@ function trailingTrend(
   return Array.from({ length: count }, (_, i) => {
     const date = shiftMonthKey(lastMonth, -(count - 1 - i));
     const visits = byMonth.get(date);
+    /*
+     * 占比未知时**不写 organic**（而不是写 0）。
+     *
+     * organic 是「用当前自然搜索占比反推每个月」的近似值，占比缺失就无从推算；
+     * 写 0 会在图上落成一条贴基线的实线，读起来是「自然搜索访问量为 0」——
+     * 那是把「没采到」当成了「站点没有」，whimsical / saga 就踩在这上面。
+     */
+    const organic = organicShare === undefined ? undefined : pctOf(visits ?? 0, organicShare);
     return visits === undefined || visits <= 0
-      ? { date, total: 0, organic: 0, collected: false }
+      ? { date, total: 0, collected: false }
       : {
           date,
           total: visits,
-          // organic 是「用当前自然搜索占比反推每个月」的近似值：vortex 不给逐月渠道。
-          // 图例上要写清是推算，否则会被当成实测。
-          organic: pctOf(visits, organicShare) ?? 0,
+          ...(organic === undefined ? {} : { organic }),
           collected: true,
         };
   });
@@ -192,6 +198,23 @@ export function applyFields(
   }
 
   /*
+   * 快照月份取「最后一个真有数的月份」，不是采集月（opts.period）。
+   *
+   * vortex 的数据滞后一个月：12 月采到的是 11 月的数。直接写 period 会出现
+   * 「数字是 11 月的、标签写着 2026-12」的错配 —— Pexo 那次就是（数值 10 月、
+   * 标签 11 月），页面与采集结果对不上，排查时还会误判成数据源只到某个月。
+   */
+  const histForMonth =
+    opts.history ?? arr<{ month: string; visits: number; collected?: boolean }>("monthly_visits_history") ?? [];
+  const dataMonth = histForMonth
+    .filter((m) => m.collected !== false && typeof m.visits === "number" && m.visits > 0)
+    .map((m) => m.month)
+    .filter((m): m is string => typeof m === "string" && /^\d{4}-\d{2}$/.test(m))
+    .sort()
+    .pop();
+  const snapshotMonth = dataMonth ?? opts.period;
+
+  /*
    * 01 的 8 指标读的是 trafficMetrics，不是 metrics —— 两套字段一直并存，
    * 只写一套会让「概览卡有数、产品表现卡空着」。这里同步写，保持同一份来源。
    */
@@ -218,7 +241,7 @@ export function applyFields(
       ...(num("pages_per_visit") !== undefined
         ? { monthlyPageviews: Math.round(visits * num("pages_per_visit")!) }
         : {}),
-      ...(opts.period ? { snapshotMonth: opts.period } : {}),
+      ...(snapshotMonth ? { snapshotMonth } : {}),
       /*
        * 来源标注跟着这段数据走。
        *
@@ -283,10 +306,7 @@ export function applyFields(
   }
 
   /* ------------------------------ 流量趋势 ------------------------------ */
-  const hist =
-    opts.history ??
-    arr<{ month: string; visits: number; collected?: boolean }>("monthly_visits_history") ??
-    [];
+  const hist = histForMonth;
   /*
    * 只有真采到月份时才覆盖 trend。
    *
@@ -320,16 +340,47 @@ export function applyFields(
   }
 
   /* ------------------------------ 关键词 ------------------------------ */
-  const kws = arr<{ keyword?: string; volume?: number; cpc?: number; value?: number }>("top_keywords");
-  if (kws?.length) {
-    tool.keywords = kws
-      .filter((k): k is { keyword: string } & typeof k => Boolean(k.keyword))
-      .map<KeywordItem>((k) => ({
+  /*
+   * `top_keywords` 有两种形态：mapping 写的是**关键词字符串数组**（前台展示用），
+   * 而这里以前按 `{keyword, volume, cpc}` 对象数组读 —— 字符串没有 .keyword，
+   * filter 恒为假，于是「每站都已付费买到」的 topKeywords 一条都没落进卡片
+   * （全池 297 张卡关键词 0 条）。两种形态都认，字符串数组从隔壁的
+   * volume / cpc 两张表按关键词回填数值。
+   */
+  const kwRaw = bag.get("top_keywords");
+  const kwRows: { keyword?: string; volume?: number; cpc?: number; value?: number }[] = [];
+  if (Array.isArray(kwRaw)) {
+    for (const it of kwRaw) {
+      if (typeof it === "string") kwRows.push({ keyword: it });
+      else if (it && typeof it === "object") kwRows.push(it as { keyword?: string });
+    }
+  }
+  /** `keyword_search_volume` / `keyword_cpc` 都是 [{keyword, ...}]，拼回成一张表 */
+  const kwNum = (fieldKey: string, valueKey: string): Map<string, number> => {
+    const out = new Map<string, number>();
+    for (const r of arr<Record<string, unknown>>(fieldKey) ?? []) {
+      const term = typeof r.keyword === "string" ? r.keyword : "";
+      const v = r[valueKey];
+      if (term && typeof v === "number" && Number.isFinite(v)) out.set(term, v);
+    }
+    return out;
+  };
+  const kwVolume = kwNum("keyword_search_volume", "searchVolume");
+  const kwCpc = kwNum("keyword_cpc", "cpc");
+  const kws = kwRows
+    .filter((k): k is { keyword: string } & typeof k => Boolean(k.keyword))
+    .map<KeywordItem>((k) => {
+      const volume = typeof k.volume === "number" ? k.volume : kwVolume.get(k.keyword);
+      const cpc = typeof k.cpc === "number" ? k.cpc : kwCpc.get(k.keyword);
+      return {
         term: k.keyword,
-        ...(typeof k.volume === "number" ? { volume: k.volume } : {}),
-        // cpc 在 vortex 里恒为 null，不写这个键，前端就不会渲染空列
-        ...(typeof k.cpc === "number" ? { cpc: k.cpc } : {}),
-      }));
+        ...(typeof volume === "number" ? { volume } : {}),
+        // cpc 在 vortex 里常为 null，不写这个键，前端就不会渲染空列
+        ...(typeof cpc === "number" ? { cpc } : {}),
+      };
+    });
+  if (kws.length) {
+    tool.keywords = kws;
     mark("keywords", "vortex_base", opts.period);
   }
 
@@ -342,7 +393,7 @@ export function applyFields(
     const urls = new Map(
       (arr<{ keyword: string; url: string | null }>("serp_url") ?? []).map((u) => [u.keyword, u.url]),
     );
-    const vols = new Map((kws ?? []).map((k) => [k.keyword, k.volume]));
+    const vols = new Map(kws.map((k) => [k.term, k.volume]));
 
     tool.seoStanding = {
       samples: ranks.map<SerpSample>((r) => ({

@@ -186,8 +186,15 @@ export async function fetchVortexMode(domain: string, mode: VortexMode): Promise
   for (const input of variants) {
     try {
       const items = await runSync<SimilarwebItem>(VORTEX_ACTOR, input);
+      /*
+       * 空数组就到此为止，**不再换第二个入参重试**。
+       *
+       * 空数组的语义是「Similarweb 没有这个站的样本」，换个 datasetMode 不会
+       * 凭空多出数据，但一次 actor run 照样计费 —— 池子里大量小站（月访问低于
+       * 统计下限）每条都会被扣两遍。只有真抛错（入参校验 / 5xx）才值得换变体。
+       */
       if (items.length && items[0]) return { mode, item: items[0], input };
-      lastError = "Actor 返回空数组";
+      return { mode, item: null, error: "Actor 返回空数组（Similarweb 无该站样本）" };
     } catch (e) {
       lastError = e instanceof Error ? e.message : String(e);
     }
