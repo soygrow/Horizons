@@ -51,6 +51,10 @@
     "hydrate:digest": "tsx scripts/admin/hydrate-digest.ts",
     "backfill:boards": "tsx scripts/admin/backfill-board-columns.ts",
     "check:gate": "tsx scripts/check/gate-cases.ts",
+    "check:opp": "tsx scripts/check/opportunity-cases.ts",
+    "opp:run": "tsx scripts/opportunity/run.ts",
+    "opp:audit": "tsx scripts/opportunity/audit-legacy.ts",
+    "opp:recompute": "tsx scripts/opportunity/recompute-legacy.ts",
     "check:paywall": "node scripts/check/paywall-audit.mjs",
     "eval:revenue": "pnpm --filter @horizons/site exec tsx --tsconfig ./tsconfig.json ../../scripts/eval/revenue-eval.ts"
   },

@@ -35,11 +35,11 @@ const weekMax = Math.max(...rows.map((r) => r.solo.weeks));
 const actionPoints = [
   { k: "今晚就能开工", v: "第一周三件事不用完整产品，只差一次真实的付费试探。" },
   { k: "本事在做事里长", v: "撞上没写到的麻烦，解决它就是你的护城河。" },
-  { k: "走不通就换", v: "带着这一轮的经验重开，五条机会够你试到能收钱的那条。" },
+  { k: "走不通就换", v: "带着这一轮的经验重开，几条机会就够你试到能收钱的那条。" },
 ];
 
 const title = "机会榜 · Horizons";
-const description = "一个人、几千块、六周内能站的位置。本期 5 条机会仅对会员开放，收录原则与评分口径公开。";
+const description = "一个人、几千块、两周到十二周能站的位置。本期机会仅对会员开放，收录原则与评分口径公开。";
 ---
 
 <Base title={title} description={description} noindex>
@@ -87,7 +87,9 @@ const description = "一个人、几千块、六周内能站的位置。本期 5
 
         <dl class="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
           <div class="bg-surface px-3 py-1.5">
-            <dt class="text-[11px] text-ink-muted">综合分均值</dt>
+            <dt class="text-[11px] text-ink-muted">
+              {rows[0]?.scoreLabel === "V" ? "V 均值" : "综合分均值"}
+            </dt>
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">
               {avgOverall.toFixed(1)}
             </dd>
@@ -97,7 +99,7 @@ const description = "一个人、几千块、六周内能站的位置。本期 5
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">{totalEvidence}</dd>
           </div>
           <div class="bg-surface px-3 py-1.5">
-            <dt class="text-[11px] text-ink-muted">平均跨榜</dt>
+            <dt class="text-[11px] text-ink-muted">平均来源</dt>
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">
               {avgBoards.toFixed(1)}
             </dd>
@@ -120,19 +122,19 @@ const description = "一个人、几千块、六周内能站的位置。本期 5
       </div>
     </header>
 
-    <!-- 正文位置：会员版这里是本期 5 条，这里换成订阅提醒 -->
+    <!-- 正文位置：会员版这里是本期机会（1–5 条），这里换成订阅提醒 -->
     <section class="mt-10 rounded-2xl border border-border bg-surface p-6 shadow-[0_18px_50px_-24px_rgba(12,31,80,0.28)] sm:p-8">
       <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div class="min-w-0">
           <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-ink-muted">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-medium text-primary">
-              本期 5 条已生成
+              本期 {rows.length} 条已生成
             </span>
             <span>缺口、第一步、谁掏钱、失效条件，只对会员开放</span>
           </p>
 
           <h2 class="mt-3 text-xl font-bold leading-snug tracking-tight text-ink sm:text-2xl">
-            本期 5 条，每条都拆到能开工的程度
+            本期 {rows.length} 条，每条都拆到能开工的程度
           </h2>
         </div>
 
@@ -158,12 +160,12 @@ const description = "一个人、几千块、六周内能站的位置。本期 5
       <p class="mt-4 max-w-2xl text-sm leading-7 text-ink-secondary">
         趋势在涨、工具在收钱、地基建好、成本降下来 —— 四份榜单信号同时对上，才会归成一条机会。
         每条都写清缺口在哪、第一周做什么、谁会自己掏钱、什么条件下作废。
-        订阅会员即可读到本期全部 5 条；多试几条，总能找到一条适合自己动手的。
+        订阅会员即可读到本期全部 {rows.length} 条；多试几条，总能找到一条适合自己动手的。
       </p>
 
       <ul class="mt-5 grid gap-2.5 text-[13px] leading-6 text-ink-secondary sm:grid-cols-3">
         <li class="rounded-xl border border-border bg-surface-2/40 px-3.5 py-3">
-          <span class="block font-medium text-ink">本期 5 条</span>
+          <span class="block font-medium text-ink">本期 {rows.length} 条</span>
           完整路径与失效条件
         </li>
         <li class="rounded-xl border border-border bg-surface-2/40 px-3.5 py-3">

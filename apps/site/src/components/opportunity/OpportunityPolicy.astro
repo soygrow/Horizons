@@ -91,12 +91,30 @@ const weightBars = ["bg-data-1/85", "bg-data-2/85", "bg-data-3/85", "bg-data-4/8
         </ul>
 
         <div class="mt-5 border-t border-border pt-4">
-          <div class="text-[11px] text-ink-muted">分档</div>
+          <div class="text-[11px] text-ink-muted">V 分档</div>
           <div class="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
             {policy.grades.map((g) => (
               <div class:list={["flex items-baseline gap-2 px-3 py-3", gradeTone[g.grade] ?? gradeTone.C]}>
                 <span class="text-lg font-bold leading-none">{g.grade}</span>
                 <span class="font-mono text-[11px] leading-none opacity-75">{g.range}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div class="mt-4 border-t border-border pt-4">
+          <div class="flex items-baseline justify-between gap-3">
+            <div class="text-[11px] text-ink-muted">技术可行档位 F（独立于 V，不是分数）</div>
+            <span class="font-mono text-[11px] text-ink-muted">F ∉ V</span>
+          </div>
+          <div class="mt-2 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+            {policy.fGrades.map((g) => (
+              <div class="flex flex-col gap-1 px-3 py-3">
+                <div class="flex items-baseline gap-2">
+                  <span class="text-lg font-bold leading-none text-ink">{g.grade}</span>
+                  <span class="font-mono text-[11px] leading-none text-ink-muted">{g.range}</span>
+                </div>
+                <span class="text-[11px] leading-5 text-ink-secondary">{g.desc}</span>
               </div>
             ))}
           </div>

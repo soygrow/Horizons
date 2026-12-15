@@ -1,14 +1,15 @@
 ---
 /**
- * 机会榜：四个榜单的交叉结论，每周一批 5 条。
+ * 机会榜：四个榜单的交叉结论，每周一批，上限 5 条、不设下限。
  * 列表页只渲染最新批次；更早批次由 /opportunity/archive 承接。
- * 服务端直出（每批 5 条，不需要浏览器筛选），原则区块与 docs/16-机会榜收录原则.md 同源。
+ * 服务端直出（每批最多 5 条，不需要浏览器筛选），原则区块与 docs/opportunity/README.md 同源。
  */
 import Base from "../../layouts/Base.astro";
 import OpportunityLead from "../../components/opportunity/OpportunityLead.astro";
 import OpportunityPolicy from "../../components/opportunity/OpportunityPolicy.astro";
 import {
-  OPPORTUNITY_WEIGHTS,
+  OPPORTUNITY_V_WEIGHTS,
+  STAGE_LABELS,
   gradeTone,
   scoreTone,
 } from "../../lib/opportunity";
@@ -35,12 +36,12 @@ const sourceCount = (key: string) =>
 
 const title = "机会榜 · Horizons";
 const description =
-  "一个人、几千块、六周内能站的位置。交叉 AI 趋势词、AI 工具、GitHub 开源与 AI 模型四份信号，每周给出 5 条一人公司可执行的机会：缺口在哪、第一周做什么、谁自己刷卡、什么条件下不成立。";
+  "一个人、几千块、两周到十二周能站的位置。交叉 AI 趋势词、AI 工具、GitHub 开源与 AI 模型四份信号，每周最多 5 条一人公司可执行的机会：缺口在哪、第一周做什么、谁自己刷卡、什么条件下不成立。";
 
 const actionPoints = [
   { k: "今晚就能开工", v: "第一周三件事不用完整产品，只差一次真实的付费试探。" },
   { k: "本事在做事里长", v: "撞上没写到的麻烦，解决它就是你的护城河。" },
-  { k: "走不通就换", v: "带着这一轮的经验重开，五条机会够你试到能收钱的那条。" },
+  { k: "走不通就换", v: "带着这一轮的经验重开，几条机会就够你试到能收钱的那条。" },
 ];
 ---
 
@@ -89,7 +90,9 @@ const actionPoints = [
         </div>
         <dl class="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
           <div class="bg-surface px-3 py-1.5">
-            <dt class="text-[11px] text-ink-muted">综合分均值</dt>
+            <dt class="text-[11px] text-ink-muted">
+              {rows[0]?.scoreLabel === "V" ? "V 均值" : "综合分均值"}
+            </dt>
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">
               {avgOverall.toFixed(1)}
             </dd>
@@ -99,7 +102,7 @@ const actionPoints = [
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">{totalEvidence}</dd>
           </div>
           <div class="bg-surface px-3 py-1.5">
-            <dt class="text-[11px] text-ink-muted">平均跨榜</dt>
+            <dt class="text-[11px] text-ink-muted">平均来源</dt>
             <dd class="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">
               {avgBoards.toFixed(1)}
             </dd>
@@ -177,6 +180,29 @@ const actionPoints = [
                 <span class="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-muted">
                   窗口 {row.window}
                 </span>
+                {row.stage && (
+                  <span class="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-secondary">
+                    {STAGE_LABELS[row.stage] ?? row.stage}
+                  </span>
+                )}
+                {row.channel && (
+                  <span class="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+                    通道 {row.channel}
+                  </span>
+                )}
+                {row.invalidReason && (
+                  <span
+                    class="rounded border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-[11px] font-medium text-red-600"
+                    title={row.invalidReason}
+                  >
+                    已失效
+                  </span>
+                )}
+                {row.legacy && (
+                  <span class="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-muted">
+                    v1.0 口径
+                  </span>
+                )}
               </div>
 
               <p class="mt-2 text-sm leading-relaxed text-ink-secondary">{row.oneLiner}</p>
@@ -206,9 +232,9 @@ const actionPoints = [
                 <span class="text-[11px] text-ink-muted">跨 {row.boardCount} 榜</span>
               </div>
 
-              {/* 评分条：条粗一档、数值提到正文色，强弱用深浅区分，扫一眼能看出短板在哪 */}
-              <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-5">
-                {OPPORTUNITY_WEIGHTS.map((w) => (
+              {/* 评分条：v2.3 只展示 V 的四项（F 已退出 V，单独以档位呈现） */}
+              <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-4">
+                {OPPORTUNITY_V_WEIGHTS.map((w) => (
                   <div>
                     <div class="flex items-baseline justify-between gap-1">
                       <span class="truncate text-[11px] text-ink-muted">{w.label}</span>
@@ -245,7 +271,24 @@ const actionPoints = [
                 <div class:list={["font-mono text-3xl font-bold tabular-nums leading-none", scoreTone(row.overall)]}>
                   {row.overall.toFixed(1)}
                 </div>
-                <div class="mt-1 text-[11px] text-ink-muted">综合分</div>
+                <div class="mt-1 text-[11px] text-ink-muted">{row.scoreLabel}</div>
+                <div class="mt-2 flex flex-wrap items-center gap-1 sm:justify-end">
+                  <span
+                    class:list={[
+                      "rounded border px-1.5 py-0.5 text-[11px] font-medium",
+                      row.f
+                        ? "border-border bg-surface-2 text-ink-secondary"
+                        : "border-dashed border-border text-ink-muted",
+                    ]}
+                  >
+                    F {row.f ?? "未评级"}
+                  </span>
+                  {row.e !== null && (
+                    <span class="rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-muted">
+                      E {row.e}
+                    </span>
+                  )}
+                </div>
               </div>
               <span class="text-xs text-ink-muted transition group-hover:text-primary sm:mt-3">
                 看路径 →

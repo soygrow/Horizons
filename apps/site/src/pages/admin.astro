@@ -2746,7 +2746,7 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
             </button>
           </nav>
 
-          <!-- 运行记录同样放在两个页签之上：生成、拒绝补位、发布都跑 Actions -->
+          <!-- 运行记录同样放在两个页签之上：生成、（可选）补一条、发布都跑 Actions -->
           <article class="rounded-2xl border border-border bg-surface">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
               <div class="flex items-center gap-2">
@@ -2801,7 +2801,8 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                     <th class="px-3 py-2 font-medium">标题</th>
                     <th class="px-3 py-2 font-medium">批次</th>
                     <th class="px-3 py-2 text-right font-medium">需求分</th>
-                    <th class="px-3 py-2 text-right font-medium">综合分</th>
+                    <th class="px-3 py-2 text-right font-medium">分数</th>
+                    <th class="px-3 py-2 text-right font-medium">F 档</th>
                     <th class="px-3 py-2 font-medium">受众</th>
                     <th class="px-3 py-2 text-right font-medium">正在做</th>
                   </tr>
@@ -2818,7 +2819,7 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 <div class="min-w-0">
                   <h2 class="text-sm font-semibold">机会生成</h2>
                   <p id="opps-gen-intro" class="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
-                    生成 → 预览 → 逐条拒绝补位 → 发布，每批固定 5 条。批次号形如
+                    生成 → 预览 → 发布，每批上限 5 条、不设下限（宁缺毋滥）；拒绝后可以手动补一条，不补也能直接发布。批次号形如
                     <code class="rounded bg-surface-2 px-1 py-0.5 font-mono">2026-W47</code>，默认当前 ISO 周。
                     生成只写候选池，确认发布后前台才换榜。
                   </p>

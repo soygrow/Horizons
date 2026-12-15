@@ -45,7 +45,7 @@ const MIN_RATIO = 0.9;
 /** 非榜单数据的三元数据，理由见文件头 */
 const META = {
   version: "2.0",
-  policyDoc: "docs/16-机会榜收录原则.md",
+  policyDoc: "docs/opportunity/README.md",
   note: "机会榜唯一真源是 D1。证据必须引用四个榜单的真实主键，构建期逐个回查，找不到即中断构建。",
 } as const;
 

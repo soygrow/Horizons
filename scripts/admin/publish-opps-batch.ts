@@ -5,23 +5,28 @@
  *   pnpm tsx scripts/admin/publish-opps-batch.ts --batch 2026-W47 --no-d1
  *
  * 为什么发布要单独一步、而不是生成完就上：
- * 生成结果先落在候选池，人在后台逐条看、逐条拒，确认 5 条都满意再发布。
+ * 生成结果先落在候选池，人在后台逐条看、逐条拒，留下的再发布。
  * 发布前的任何操作（拒绝、补位）都只动候选池，线上始终是上一次的稳定版本。
  *
- * 条数硬约束 5 条：少于 5 说明还有被拒没补位、或候选没生成全，要拦住；
- * 多于 5 说明补位时没先把被拒的那条标掉，也要拦住让人先处理。
+ * 条数约束（v2.3 / 9.1）：**上限 5 条、不设下限**。为凑满 5 条而补位是被明确
+ * 禁止的失败模式，所以不再要求「正好 5 条」；只有 0 条（没东西可发）时才拦住。
+ * 多于 5 条说明补位时没先把多余的标掉，也要拦住让人先处理。
+ *
+ * v2.3 记录还必须在发布前过四项发布契约（14.3），校验不过就不写文件、不写 D1。
  */
 import "../fetch/config";
 
 import fs from "node:fs";
 import path from "node:path";
 
+import { assertRecord } from "@horizons/shared/opportunity";
+
 import { listCandidates, markPublished } from "./board-items";
 import { hydrateOppsToFile } from "./hydrate-opps";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const OPPS_PATH = path.join(ROOT, "content/opportunities.json");
-const BATCH_SIZE = 5;
+const BATCH_MAX = 5;
 const BATCH_RE = /^\d{4}-W\d{2}$/;
 
 interface OpportunityRecord {
@@ -29,7 +34,16 @@ interface OpportunityRecord {
   batch: string;
   title: string;
   scores?: Record<string, number>;
-  evidence?: Array<{ board?: string; ref?: string }>;
+  evidence?: Array<{ board?: string; ref?: string; layer?: string; origin_id?: string }>;
+  /** v2.3 契约字段（两个命名都接受：站点记录用 camelCase，流水线产物用 snake_case） */
+  scoringVersion?: string;
+  scoring_version?: string;
+  stage?: string;
+  channel?: string;
+  f?: string;
+  f_grade?: string;
+  V?: number;
+  baseline_period?: string;
   [key: string]: unknown;
 }
 
@@ -69,14 +83,16 @@ async function main(): Promise<void> {
   const rejected = inBatch.filter((c) => c.status === "rejected").length;
   const discarded = inBatch.filter((c) => c.status === "discarded").length;
 
-  if (candidates.length !== BATCH_SIZE) {
+  if (candidates.length < 1 || candidates.length > BATCH_MAX) {
     throw new Error(
-      `批次 ${batch} 当前可发布 ${candidates.length} 条，要求正好 ${BATCH_SIZE} 条` +
+      `批次 ${batch} 当前可发布 ${candidates.length} 条，v2.3 要求 1–${BATCH_MAX} 条` +
         (discarded
           ? `（该批次已废弃 ${discarded} 条，不能发布）`
-          : rejected
-            ? `（另有 ${rejected} 条已拒绝，需要先补位）`
-            : "（候选没生成全？）"),
+          : candidates.length > BATCH_MAX
+            ? `（超上限，先标掉多余的候选）`
+            : rejected
+              ? `（已拒绝 ${rejected} 条；不要求补位，留下的就是本批）`
+              : "（候选没生成？）"),
     );
   }
 
@@ -86,6 +102,23 @@ async function main(): Promise<void> {
     if (!item.slug || !item.title) throw new Error(`候选 ${c.itemKey} 缺少 slug 或 title`);
     if (!item.scores) throw new Error(`候选 ${item.slug} 缺少 scores`);
     if (!item.evidence?.length) throw new Error(`候选 ${item.slug} 缺少 evidence`);
+
+    // v2.3 记录：发布前过四项契约，缺项直接中断（不允许降级入库）
+    const version = item.scoringVersion ?? item.scoring_version;
+    if (version === "v2.3") {
+      const evidence = (item.evidence ?? []) as Array<{ layer?: string; origin_id?: string }>;
+      assertRecord({
+        stage: item.stage as string | undefined,
+        V: (typeof item.V === "number" ? item.V : (item.scores as Record<string, unknown> | undefined)?.V) as
+          | number
+          | undefined,
+        F: (item.f ?? item.f_grade) as string | undefined,
+        channel: item.channel as string | undefined,
+        evidence: evidence.map((e) => ({ layer: e.layer, origin_id: e.origin_id })),
+        scoring_version: version,
+        baseline_period: item.baseline_period as string | undefined,
+      });
+    }
   }
 
   /* 同一批次重发要覆盖，不能让旧条目和新条目并存 */

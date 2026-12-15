@@ -91,6 +91,11 @@ jobs:
       - name: 付费墙产物审计（阻塞）
         run: pnpm run check:paywall
 
+      # 机会榜 v2.3 判据契约（docs/23 附录 H）：F 不进 V、探索型不进 A 池、
+      # 配额上限、发布契约四项、状态机非法流转。判据被"顺手放宽"时在这里失败。
+      - name: 机会榜判据契约（阻塞）
+        run: pnpm run check:opp
+
       # Cloudflare 的 versions 接口会偶发返回 code 10013（未分类瞬时错误）：
       # assets 已经全部上传成功，只卡在最后创建 Worker version 这一步，重试即过。
       # 不重试的话，一次抖动就要人工重跑整条 20 分钟的流水线。

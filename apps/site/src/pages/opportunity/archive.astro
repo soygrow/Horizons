@@ -44,7 +44,7 @@ const description =
         历史机会
       </h1>
       <p class="mt-4 max-w-2xl text-[15px] leading-7 text-ink-secondary">
-        每周一批 5 条，主榜只保留最新一批，更早的批次收在这里。
+        每周一批，上限 5 条、不设下限，主榜只保留最新一批，更早的批次收在这里。
         机会有时效：窗口多在 6–12 个月，越早的批次越可能已经被填上或被证伪，读的时候请连同时效条件一起看。
       </p>
     </header>
@@ -58,7 +58,7 @@ const description =
           </span>
           <p class="mt-4 text-sm font-semibold text-ink">还没有更早的批次</p>
           <p class="mx-auto mt-2 max-w-sm text-xs leading-6 text-ink-muted">
-            当前只有 {currentBatch?.label ?? "最新一批"}（{opportunityIndex.latestBatch}）。下一批上线时，这一批 5 条会整体移到此处，按周向下累积。
+            当前只有 {currentBatch?.label ?? "最新一批"}（{opportunityIndex.latestBatch}）。下一批上线时，这一批会整体移到此处，按周向下累积。
           </p>
         </div>
         <div class="flex flex-col items-center gap-3 border-t border-border bg-surface-2/40 px-6 py-4 sm:flex-row sm:justify-between">
@@ -67,7 +67,7 @@ const description =
             href="/opportunity"
             class="shrink-0 rounded-lg border border-primary/40 bg-primary/10 px-3.5 py-2 text-xs font-medium text-primary transition hover:border-primary/70 hover:bg-primary/15"
           >
-            ← 返回本期 5 条
+            ← 返回本期
           </a>
         </div>
       </div>
@@ -117,6 +117,16 @@ const description =
                           >
                             {row.grade}
                           </span>
+                          {row.f && (
+                            <span class="shrink-0 rounded border border-border bg-surface-2 px-1 py-px text-[10px] font-medium leading-tight text-ink-secondary">
+                              F {row.f}
+                            </span>
+                          )}
+                          {row.invalidReason && (
+                            <span class="shrink-0 rounded border border-red-500/40 bg-red-500/10 px-1 py-px text-[10px] font-medium leading-tight text-red-600">
+                              已失效
+                            </span>
+                          )}
                         </span>
                         <span class="mt-1 block truncate text-[11px] text-ink-muted">
                           一个人 {row.solo.weeks} 周 · {row.money.price} · 窗口 {row.window}
@@ -127,13 +137,18 @@ const description =
                         <span class="text-[11px] text-ink-muted">
                           {row.boardCount} 榜 · {row.evidenceCount} 证据
                         </span>
-                        <span
-                          class:list={[
-                            "font-mono text-sm font-semibold tabular-nums",
-                            scoreTone(row.overall),
-                          ]}
-                        >
-                          {row.overall.toFixed(1)}
+                        <span class="text-right">
+                          <span
+                            class:list={[
+                              "font-mono text-sm font-semibold tabular-nums",
+                              scoreTone(row.overall),
+                            ]}
+                          >
+                            {row.overall.toFixed(1)}
+                          </span>
+                          <span class="ml-1 text-[11px] text-ink-muted">
+                            {row.legacy ? "v1.0" : row.scoreLabel}
+                          </span>
                         </span>
                       </span>
                     </a>

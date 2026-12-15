@@ -18,8 +18,16 @@
  */
 import "../config"; // 副作用导入：本地运行时加载 .env.local 里的 LLM_API_KEY
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+import {
+  OPP_SCORING_VERSION,
+  runOpportunityPipeline,
+  type OppDraft,
+  type OppEvidence,
+  type OppSourceType,
+} from "@horizons/shared/opportunity";
 
 import { syncCandidates } from "../../admin/board-items";
 import { chatJSON, IncompleteOutputError, llmModel } from "../sources/llm";
@@ -27,7 +35,16 @@ import { chatJSON, IncompleteOutputError, llmModel } from "../sources/llm";
 const ROOT = process.cwd();
 const STAGING = join(ROOT, "content/opportunities-staging.json");
 const CONTENT = join(ROOT, "content/opportunities.json");
-const POLICY = join(ROOT, "docs/16-机会榜收录原则.md");
+/**
+ * 六个模型任务的 prompt 原文。代码不再另写一份约束，只从这里读「禁止事项」，
+ * 免得文档改了、线上生成还在按旧规则跑（两份文本必然漂移）。
+ */
+const TASK_PROMPTS = join(ROOT, "docs/opportunity/llm");
+/**
+ * 生成阶段的「唯一标准」。v2.3 起判据在 23 号文档与 shared/opportunity 代码里，
+ * 这里只需要对外口径（一人公司适配、页面六问、标题规则）作为写作约束。
+ */
+const POLICY = join(ROOT, "docs/opportunity/README.md");
 
 const BATCH_RE = /^\d{4}-W\d{2}$/;
 
@@ -356,7 +373,18 @@ interface Opportunity {
   solo?: { budget?: string; weeks?: number; channels?: string[]; firstWeek?: string[] };
   money?: { price?: string; payer?: string; first10?: string };
   thesis?: { where?: string; whyNow?: string; dont?: string };
-  evidence?: Array<{ board?: string; ref?: string; note?: string }>;
+  evidence?: Array<{
+    board?: string;
+    ref?: string;
+    note?: string;
+    /** v2.3 契约字段：层级、原始主键、观测时间 */
+    layer?: string;
+    origin_id?: string;
+    observed_at?: string;
+    /** 这条证据支撑哪几条主张（7.6.1）；G1 的 L0 覆盖靠它判 */
+    claims?: string[];
+    source_type?: string;
+  }>;
   build?: {
     form?: string;
     mvpScope?: unknown;
@@ -366,6 +394,23 @@ interface Opportunity {
   path?: Array<{ name?: string; actions?: unknown }>;
   outcome?: { targets?: unknown; ceiling?: string; reality?: string };
   risks?: unknown;
+  /** v2.3：产出该记录的判据版本；缺失即按 v1.0 历史口径处理 */
+  scoringVersion?: string;
+  stage?: string;
+  channel?: string;
+  /** F 技术可行档位（不是分数） */
+  f?: string;
+  /** 证据强度 E 与机会成立度 V（由代码算，模型不写） */
+  e?: number;
+  V?: number;
+  cheap_test?: string;
+  /** G2 用：结论关键词 */
+  summary_tokens?: string[];
+  /**
+   * 判据草稿（14.1）：模型只交结构化判断，V/E/F/档次/通道一律由代码算。
+   * 缺项时流水线不参与判定（记一条 warning），不让整批生成失败。
+   */
+  draft?: Record<string, unknown>;
 }
 
 const REQUIRED: Array<[string, (o: Opportunity) => unknown]> = [
@@ -417,19 +462,60 @@ function validate(
   }
 
   const scores = opp.scores ?? {};
-  for (const key of ["demand", "gap", "feasible", "timing", "monetize"]) {
-    const v = scores[key];
-    if (typeof v !== "number" || v < 0 || v > 100) problems.push(`scores.${key} 必须是 0-100 的数字`);
+  const isV23 = opp.scoringVersion === "v2.3";
+
+  if (isV23) {
+    // v2.3：F 已退出 V，只交 D/G/M/T 四项；feasible 若仍写了只当参考，不做门槛。
+    for (const key of ["demand", "gap", "timing", "monetize"]) {
+      const v = scores[key];
+      if (typeof v !== "number" || v < 0 || v > 100) {
+        problems.push(`scores.${key} 必须是 0-100 的数字（v2.3 的 V 只含 D/G/M/T）`);
+      }
+    }
+    if (!["validated_market", "exploratory"].includes(opp.stage ?? "")) {
+      problems.push(`stage 必须是 validated_market / exploratory，收到「${opp.stage}」`);
+    }
+    if (!["A", "B"].includes(opp.channel ?? "")) {
+      problems.push(`channel 必须是 A / B，收到「${opp.channel}」`);
+    }
+    if (opp.stage === "exploratory" && opp.channel !== "B") {
+      problems.push(`stage=exploratory 时 channel 必须是 B，收到「${opp.channel}」`);
+    }
+    if (opp.stage === "exploratory" && !opp.cheap_test) {
+      problems.push("exploratory 记录必须写 cheap_test（两周内花多少钱、去哪测什么）");
+    }
+    if (!["A", "B", "C"].includes(opp.f ?? "")) {
+      problems.push(`f 必须是档位 A/B/C（不是分数），收到「${opp.f}」`);
+    }
+    if (!opp.evidence?.some((e) => e.layer === "L0")) {
+      problems.push("evidence 至少一条 layer = L0");
+    }
+    opp.evidence?.forEach((e, i) => {
+      if (!e.origin_id) problems.push(`evidence[${i}] 缺 origin_id`);
+      if (!e.observed_at) problems.push(`evidence[${i}] 缺 observed_at（ISO 日期）`);
+    });
+  } else {
+    // v1.0 历史口径：F 仍在分内且是门槛。仅用于尚未重算的记录。
+    for (const key of ["demand", "gap", "feasible", "timing", "monetize"]) {
+      const v = scores[key];
+      if (typeof v !== "number" || v < 0 || v > 100) problems.push(`scores.${key} 必须是 0-100 的数字`);
+    }
+    if (typeof scores.feasible === "number" && scores.feasible < 60) {
+      problems.push(`feasible=${scores.feasible} 低于门槛 60`);
+    }
+    if (typeof scores.monetize === "number" && scores.monetize < 50) {
+      problems.push(`monetize=${scores.monetize} 低于门槛 50`);
+    }
   }
-  // 原则 0：一人公司适配，构建期也会查
-  if (typeof scores.feasible === "number" && scores.feasible < 60) {
-    problems.push(`feasible=${scores.feasible} 低于门槛 60`);
-  }
-  if (typeof scores.monetize === "number" && scores.monetize < 50) {
-    problems.push(`monetize=${scores.monetize} 低于门槛 50`);
-  }
-  if (opp.solo?.weeks && opp.solo.weeks > 6) {
+  /*
+   * 周数上限只看口径：v1.0 历史记录仍是 ≤6；v2.3 由 F 档表达（A ≤2 / B 3–12 / C >12），
+   * 再套一层 6 周会把合法记录打回，也会让 F 档失去意义。
+   */
+  if (!isV23 && opp.solo?.weeks && opp.solo.weeks > 6) {
     problems.push(`solo.weeks=${opp.solo.weeks} 超过 6 周上限`);
+  }
+  if (isV23 && !(typeof opp.solo?.weeks === "number" && opp.solo.weeks > 0)) {
+    problems.push("v2.3 记录必须写 solo.weeks（F 档由它决定）");
   }
 
   /*
@@ -492,14 +578,171 @@ function validate(
   return problems;
 }
 
+/* ------------------------------ 判据流水线（14.1） ------------------------------ */
+
+/** 榜单 → 来源类型：证据来源决定默认主张归属与可靠度，模型不必再写一遍 */
+const BOARD_SOURCE: Record<string, OppSourceType> = {
+  trends: "traffic_estimate",
+  tools: "official_pricing",
+  github: "github_meta",
+  models: "model_release",
+};
+
+/** 模型交的 draft 块：只声明会用到的那几项，其余字段引擎有默认 */
+interface DraftPayload {
+  excluded_group?: string;
+  task?: string;
+  change_fact?: OppDraft["change_fact"];
+  falsifier?: string;
+  missing?: OppDraft["missing"];
+  align?: OppDraft["align"];
+  dims?: OppDraft["dims"];
+  feasibility?: OppDraft["feasibility"];
+  distribution?: OppDraft["distribution"];
+  facet?: OppDraft["facet"];
+  g3?: OppDraft["g3"];
+}
+
+/**
+ * 模型交的 draft → OppDraft。
+ *
+ * 缺块时返回 missing 而不是抛错：生成流水线的第一要务是出稿，
+ * 判据引擎当"附加闸门"用——缺项就明说没走判据，别让整批因为一个字段失败。
+ */
+function toPipelineDraft(opp: Opportunity, batch: string): { draft: OppDraft | null; missing: string[] } {
+  const d = (opp.draft ?? {}) as DraftPayload;
+  const missing: string[] = [];
+
+  for (const key of ["excluded_group", "task", "change_fact", "falsifier", "align", "dims", "feasibility", "distribution", "facet"] as const) {
+    if (!d[key]) missing.push(`draft.${key}`);
+  }
+  if (d.dims && (typeof d.dims.demand !== "number" || typeof d.dims.monetize !== "number" || !d.dims.timing)) {
+    missing.push("draft.dims.demand/monetize/timing");
+  }
+  if (d.feasibility && typeof d.feasibility.mvpWeeks !== "number") missing.push("draft.feasibility.mvpWeeks");
+  if (d.distribution && !d.distribution.df) missing.push("draft.distribution.df");
+  if (missing.length) return { draft: null, missing };
+
+  const evidence: OppEvidence[] = (opp.evidence ?? [])
+    .filter((e) => e.origin_id && e.layer && e.observed_at)
+    .map((e) => ({
+      origin_id: String(e.origin_id),
+      layer: e.layer as OppEvidence["layer"],
+      derivation: "direct",
+      observed_at: String(e.observed_at),
+      source_type: (e.source_type as OppSourceType | undefined) ?? BOARD_SOURCE[e.board ?? ""] ?? "community_voice",
+      claims: (e.claims ?? []) as OppEvidence["claims"],
+      claim_primary: (e.claims?.[0] ?? undefined) as OppEvidence["claim_primary"],
+      excerpt: e.note,
+    }));
+
+  return {
+    draft: {
+      id: opp.slug,
+      slug: opp.slug,
+      batch,
+      title: opp.title,
+      oneLiner: opp.oneLiner,
+      excluded_group: String(d.excluded_group),
+      task: String(d.task),
+      change_fact: d.change_fact!,
+      falsifier: String(d.falsifier),
+      evidence,
+      missing: d.missing,
+      cheap_test: opp.cheap_test,
+      g3: d.g3,
+      align: d.align,
+      dims: d.dims!,
+      feasibility: d.feasibility!,
+      distribution: d.distribution!,
+      facet: d.facet!,
+      summary_tokens: opp.summary_tokens,
+      scoring_version: OPP_SCORING_VERSION,
+    },
+    missing: [],
+  };
+}
+
+/**
+ * 用判据引擎复核一条候选：硬阻断、G0–G3、DF/DA、F 档、分级、V/E 全部走代码。
+ *
+ * 返回值三态：problems 非空 → 打回重试；skipped 非空 → 没走判据（日志要说清）；
+ * 两者都空 → 判据通过，且 V/E/F/档次/通道已按代码结果覆盖。
+ */
+function applyPipeline(opp: Opportunity, batch: string): { problems: string[]; skipped: string[] } {
+  const { draft, missing } = toPipelineDraft(opp, batch);
+  if (!draft) return { problems: [], skipped: missing };
+
+  const out = runOpportunityPipeline({ drafts: [draft], batch, select: false });
+  const ev = out.results[0];
+  if (!ev) return { problems: ["判据引擎没有返回结果"], skipped: [] };
+
+  if (!ev.ok) {
+    const problems = ev.rejections.map((r) => `判据未过（${r.stage}/${r.code}）：${r.detail}`);
+    return { problems: problems.length ? problems : ["判据未过（未给出原因）"], skipped: [] };
+  }
+
+  /* 分数与分级一律以代码为准：模型写过的同名字段在这里被覆盖 */
+  opp.scoringVersion = "v2.3";
+  opp.V = ev.scores?.V;
+  opp.e = ev.scores?.E;
+  opp.f = ev.f_grade;
+  if (ev.stage) opp.stage = ev.stage;
+  if (ev.channel) opp.channel = ev.channel;
+  return { problems: [], skipped: [] };
+}
+
 /* ------------------------------ 提示词 ------------------------------ */
 
 function loadPolicy(): string {
   try {
     return readFileSync(POLICY, "utf8");
   } catch {
-    return "（原则文档缺失，仍按「一人公司、四周能跑通、首月零成本」的默认口径执行）";
+    return "（原则文档缺失，仍按「一人公司、两周到十二周能跑通、首月零成本」的默认口径执行）";
   }
+}
+
+/**
+ * 从六个任务 prompt 里抽取「禁止事项」，作为系统提示的一部分。
+ *
+ * 为什么这样做：这些禁止条款以前在代码里抄了一遍，改了文档线上不生效，
+ * 改了代码文档又对不上。现在文档是唯一来源，缺文件就退化为空（不阻断生成）。
+ */
+function loadTaskPromptRules(): string {
+  let files: string[] = [];
+  try {
+    files = readdirSync(TASK_PROMPTS)
+      .filter((f) => f.endsWith(".md"))
+      .sort();
+  } catch {
+    return "";
+  }
+
+  const blocks = files
+    .map((file) => {
+      let text = "";
+      try {
+        text = readFileSync(join(TASK_PROMPTS, file), "utf8");
+      } catch {
+        return "";
+      }
+      const title = text.match(/^#\s+(.+)$/m)?.[1] ?? file;
+      /* 只取「禁止」小节：输入/输出 schema 是给流水线任务用的，单发场景用不上 */
+      const start = text.search(/^##\s*禁止/m);
+      if (start < 0) return "";
+      const rest = text.slice(start);
+      const next = rest.slice(1).search(/^##\s/m);
+      const section = (next < 0 ? rest : rest.slice(0, next + 1))
+        .split("\n")
+        .filter((line) => line.trim())
+        .slice(0, 8)
+        .join("\n");
+      return `### ${title}\n${section}`;
+    })
+    .filter(Boolean);
+
+  if (!blocks.length) return "";
+  return ["## 六个任务的禁止事项（源：docs/opportunity/llm/*.md，逐条遵守）", ...blocks].join("\n\n");
 }
 
 function loadExisting(): Opportunity[] {
@@ -524,12 +767,13 @@ function renderSummary(items: Opportunity[]): string {
     .join("\n");
 }
 
-function systemPrompt(policy: string): string {
+function systemPrompt(policy: string, rules = ""): string {
   return [
-    "你是一家小型工作室的机会研究员。你的读者是中国的独立开发者与一人公司，他们在找「四周内能做出可收费产品」的缝隙。",
+    "你是一家小型工作室的机会研究员。你的读者是中国的独立开发者与一人公司，他们在找「两周到十二周内能做出可收费最小版本」的缝隙。",
     "",
     "## 收录原则（唯一标准，逐条遵守）",
     policy,
+    ...(rules ? ["", rules] : []),
     "",
     "## 输出要求",
     "- 只输出 JSON 对象，不要任何解释文字。",
@@ -541,7 +785,19 @@ function systemPrompt(policy: string): string {
     "- evidence 至少 3 条，ref 必须来自给定榜单且原样照抄；编造 ref 会让构建失败。",
     "- scores 的 5 个维度各自打分，scoreBasis 每一条都必须引用素材里的具体数字（某 tool 的月访问与环比、某 repo 的星数或评分、某 trend 的热度变化、某 model 的价格），不得只写抽象定性理由。",
     "- 整体篇幅与结构示例一致，不要展开：scoreBasis 每条一句话、只引一个具体数字，evidence 3~4 条即可，其余字段按示例的详略程度写。",
-    "- solo.weeks ≤ 6，scores.feasible ≥ 60，scores.monetize ≥ 50。",
+    "- solo.weeks 写 1–12 的整数（F 档由它决定：≤2 为 A，3–12 为 B；超过 12 只有同时给出 C 档三条例外才允许）。",
+    "- scores 五项都要填 0–100，但 v2.3 只有 D/G/M/T 参与 V；feasible 与 monetize 不再单独设门槛。",
+    "",
+    "## v2.3 附加字段（必填，缺一即打回）",
+    '- scoringVersion 固定写 "v2.3"。',
+    '- stage 只能取 "validated_market" 或 "exploratory"：Q1–Q3 有 L0 证据、Q4 至少到付费能力层才算 validated_market；否则 exploratory。',
+    '- channel 只能取 "A" 或 "B"。stage 为 exploratory 时 channel 必须是 B；stage 为 validated_market 时 A/B 都可，B 需写 cheap_test（两周内花多少钱、去哪测什么）。',
+    '- f 是技术可行档位，只能取 "A"/"B"/"C"：A = 单人 ≤ 2 周；B = 3–12 周；C = > 12 周。C 档必须同时给出三条例外理由。**f 不是分数，不要写数字。**',
+    "- scores 里的 V 只能由代码算：你只交 D/G/M/T 四项原始分（0–100），不要自己算综合分；F 不进 V。",
+    "- evidence 每一项除了 board/ref/note，必须补 layer（L0/L1/L2/L3）、origin_id（榜单主键的原始标识）、observed_at（ISO 日期）、claims（数组，取值 C1–C5：这条证据支撑哪几条主张）。至少一条 layer = L0，否则契约校验会抛错。",
+    "- draft 是判据的原始输入（见示例）。你只交「事实与结构化判断」，不要交 V、E、stage、channel、f —— 这五个值由代码从 draft 算出，你写了也会被覆盖。",
+    "- draft 里确实写不出的子项写 null，代码会按缺项降级；编一个像样的数字反而会被判为造假。",
+    "- 拿不准的字段写 unknown，不要编一个看起来合理的具体名字；填 unknown 的条目会被降为 exploratory，不会被拒稿。",
   ].join("\n");
 }
 
@@ -596,6 +852,10 @@ function userPrompt(options: {
       {
         slug: "sample-slug",
         batch: options.batch,
+        scoringVersion: "v2.3",
+        stage: "validated_market",
+        channel: "A",
+        f: "B",
         title: "给自媒体运营的封面诊断工具，发出去前先知道哪里会让人划走",
         oneLiner: "两三句讲清需求从哪来、谁在疼、怎么收钱",
         audience: ["独立创作者", "播客主"],
@@ -612,7 +872,65 @@ function userPrompt(options: {
         solo: { budget: "首月 0 美元 · 稳定期 ≤ 60 美元/月", weeks: 4, channels: ["Google 搜索"], firstWeek: ["第一周要做的验证动作"] },
         money: { price: "12 美元/月", payer: "自己付钱的人", first10: "前 10 个付费用户具体怎么来" },
         thesis: { where: "缺口在哪一层", whyNow: "为什么现在成立", dont: "不要做什么" },
-        evidence: [{ board: "trends", ref: "素材里的 slug", note: "这条证据说明什么" }],
+        evidence: [
+          {
+            board: "trends",
+            ref: "素材里的 slug",
+            origin_id: "该榜单条目的原始主键",
+            layer: "L0",
+            claims: ["C1"],
+            observed_at: "2026-12-07",
+            note: "这条证据说明什么",
+          },
+        ],
+        cheap_test: "两周内花 X 元，在 Y 社区做 Z，看是否有人主动问价（仅 exploratory 必填）",
+        draft: {
+          excluded_group: "明确不服务的那类人",
+          task: "用户要完成的任务（动宾短语，不是品类名）",
+          change_fact: { type: "event | trend | condition", anchor: "时间戳 / 序列斜率 / 前后成本对比" },
+          falsifier: "什么观察一旦出现就说明这条判断错了",
+          missing: ["Q4:①"],
+          align: { hardKey: true, semanticSim: 0.8 },
+          dims: {
+            demand: 78,
+            gap: {
+              user: { score: 72, who: "被漏掉的那群人" },
+              flow: { score: 68, breakPoint: "现有方案在哪一步断裂" },
+              biz: { score: 70, pricingGap: "定价缺口怎么算出来" },
+            },
+            monetize: 80,
+            wtp_layer: "① / ①② / ①②③ / none",
+            free_alternative_hits: [],
+            payment_verified: false,
+            timing: { t_cap: 0.8, closure: 1, in_window: true },
+          },
+          feasibility: {
+            hardStop: false,
+            independent: true,
+            noUncontrolledResource: true,
+            maintainable: true,
+            riskAcceptable: true,
+            mvpWeeks: 4,
+            externalDeps: 0,
+          },
+          distribution: {
+            df: { offlineDelivery: false, enterpriseSales: false, customPerOrder: false, complianceMaintenance: false, oncallSupport: false },
+            da: {
+              where: { ref: "具体社区/关键词", scale: "成员量或搜索量", reason: "可被反驳的一句话" },
+              how: { ref: "具体渠道", scale: "可核对数字", reason: "为什么这条路通" },
+              affordable: { ref: "渠道", scale: "单次成本", reason: "为什么付得起" },
+            },
+          },
+          facet: { category: "品类", audience: "人群", entryPoint: "入口", pricing: "定价形态" },
+          g3: {
+            vendorTakeover: "likely | unlikely",
+            differentiatedHold: true,
+            distribution: { stronghold: "长期积累的壁垒" },
+            frequency: "daily | weekly | yearly",
+            priceUsd: 12,
+            onlyWayToSurvive: "如果一定要做，唯一能活的方式",
+          },
+        },
         build: { form: "产品形态", mvpScope: ["MVP 边界"], stack: ["技术栈"], leverage: [{ kind: "open-source", ref: "owner/repo", how: "怎么复用" }] },
         path: [{ phase: "0", name: "手工验证", weeks: "1–2 周", actions: ["做什么"], deliverable: "交付物", gate: "过了这道门才继续" }],
         outcome: {
@@ -649,7 +967,16 @@ interface Rejection {
 
 interface StagingFile {
   updatedAt: string;
-  batches: Record<string, { generatedAt: string; model: string; items: Opportunity[] }>;
+  batches: Record<
+    string,
+    {
+      generatedAt: string;
+      model: string;
+      items: Opportunity[];
+      /** 执行代价（15.15）：调用次数与墙钟耗时，供 audit 与复盘用 */
+      cost?: { calls: number; ms: number };
+    }
+  >;
   rejections?: Rejection[];
   /** 跨批次已引用过的素材 ref，按 board（trends/tools/github/models）分组。
    *  供 buildMaterial 沉底，推进式消费素材库，避免榜单不变时每批都撞同一批头部素材。 */
@@ -720,7 +1047,10 @@ async function main(): Promise<void> {
   for (const o of batchItems) usedSlugs.add(o.slug);
   const excludeTitles = [...args.exclude, ...batchItems.map((o) => o.title)].filter(Boolean);
 
-  const system = systemPrompt(policy);
+  /* 判据引擎与写作规则都从仓库读，代码里不留第二份 */
+  const system = systemPrompt(policy, loadTaskPromptRules());
+  /** 执行代价（15.15）：调用次数与墙钟耗时——比 token 数更容易横向比较 */
+  const cost = { calls: 0, ms: 0 };
   const materialText = renderMaterial(material);
   const { dropped } = material;
   if (dropped.trends || dropped.tools || dropped.github) {
@@ -771,6 +1101,7 @@ async function main(): Promise<void> {
       // deepseek-flash（V4.1-Flash-1017）的 maxOutput 达 90 万+，16000 在其能力内，且单价约为 pro 的 1/3。
       // 换成输出上限更低的模型时不必改这里：配 LLM_MAX_OUTPUT，chatJSON 会取两者较小值。
       let res: { opportunity?: Opportunity };
+      const t0 = Date.now();
       try {
         res = await chatJSON<{ opportunity?: Opportunity }>(system, prompt, 16000, 0.7, args.model);
       } catch (e) {
@@ -787,6 +1118,10 @@ async function main(): Promise<void> {
         ];
         console.log(`[opps] 第 ${i + 1} 条调用失败（第 ${attempt + 1} 次）：${msg}`);
         continue;
+      } finally {
+        /* 失败的调用也算代价：重试两次的批次，成本是单次的两倍 */
+        cost.calls += 1;
+        cost.ms += Date.now() - t0;
       }
       const opp = res.opportunity;
       if (!opp) {
@@ -795,7 +1130,15 @@ async function main(): Promise<void> {
       }
 
       opp.batch = args.batch;
-      lastProblems = validate(opp, material.refs, usedSlugs);
+      /*
+       * 先过判据、再查页面字段：判据通过时 V/E/F/档次/通道会由代码覆盖，
+       * 页面字段的校验才有意义（否则是拿模型自报的分级去校验它自己）。
+       */
+      const gate = applyPipeline(opp, args.batch);
+      if (gate.skipped.length) {
+        console.log(`[opps] 第 ${i + 1} 条没走判据引擎：缺 ${gate.skipped.join("、")}（退回页面字段校验）`);
+      }
+      lastProblems = gate.problems.length ? gate.problems : validate(opp, material.refs, usedSlugs);
       if (!lastProblems.length) {
         picked = opp;
         break;
@@ -847,9 +1190,16 @@ async function main(): Promise<void> {
     generatedAt: new Date().toISOString(),
     model: args.model,
     items: merged,
+    cost: { calls: cost.calls, ms: cost.ms },
   };
   saveStaging(staging);
   console.log(`[opps] 已写 content/opportunities-staging.json（本批次共 ${merged.length} 条）`);
+  if (cost.calls) {
+    console.log(
+      `[opps] 本次代价：${cost.calls} 次模型调用 / ${(cost.ms / 1000).toFixed(1)} 秒，` +
+        `平均每条约 ${(cost.ms / cost.calls / 1000).toFixed(1)} 秒`,
+    );
+  }
 
   if (args.writeD1) {
     const n = await pushToD1(args.batch, accepted);

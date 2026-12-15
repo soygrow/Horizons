@@ -1,0 +1,107 @@
+name: 机会状态流转
+
+# 后台把一条已发布机会改态（可尝试 → 已失效 / 已失效 → 研究中）。
+# 为什么不并进发布批次：发布是「这一期上哪几条」，状态是「这一条现在还算不算机会」，
+# 两件事的时间尺度差一个数量级，混在一起会让人以为改状态要等下一期。
+#
+# 改完必须重新构建站点，否则标签停在旧状态——所以显式 dispatch deploy-site。
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "机会 slug（前台路由，等于后台 key）"
+        required: true
+        type: string
+      to:
+        description: "目标状态"
+        required: true
+        type: choice
+        options:
+          - 新发现
+          - 研究中
+          - 待验证
+          - 可尝试
+          - 已验证
+          - 已失效
+      invalid_reason:
+        description: "失效原因（进已失效必填）"
+        required: false
+        type: string
+      reopen_condition:
+        description: "重开条件（进已失效必填）"
+        required: false
+        type: string
+      job_id:
+        description: "后台任务 id（用于前台轮询）"
+        required: false
+        type: string
+
+concurrency:
+  group: update-opp-status
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 记录后台任务号
+        if: inputs.job_id != ''
+        run: echo "::notice::后台任务 job_id=${{ inputs.job_id }}"
+
+      - name: 改状态
+        env:
+          OPP_SLUG: ${{ inputs.slug }}
+          OPP_TO: ${{ inputs.to }}
+          OPP_INVALID_REASON: ${{ inputs.invalid_reason }}
+          OPP_REOPEN_CONDITION: ${{ inputs.reopen_condition }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          pnpm exec tsx scripts/admin/set-opp-status.ts \
+            --slug "$OPP_SLUG" \
+            --to "$OPP_TO" \
+            --reason "$OPP_INVALID_REASON" \
+            --reopen "$OPP_REOPEN_CONDITION"
+
+      - name: 回写线上榜单
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm exec tsx scripts/admin/publish-opps.ts
+
+      - name: 触发站点构建
+        env:
+          BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${BOT_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-site.yml/dispatches" \
+            -d '{"ref":"main"}' | head -c 400
+          echo
+          echo "::notice::已请求 Deploy Site"

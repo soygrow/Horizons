@@ -4,7 +4,8 @@
  * `content/opportunities.json` 是人工策展文件，没有采集流程，所以本脚本
  * 既是发布入口也是唯一的同步点 —— 改完 JSON 跑一次即可。
  *
- * 名次口径：每个批次内各自按 demand 分降序排名（与 /opportunity 页一致）。
+ * 名次口径：每个批次内各自排名（批之间并列，跨批名次没有意义）。
+ * v2.3 记录按 V 降序；历史记录没有 V，仍按 demand 降序 —— 与 /opportunity 页一致。
  * 所有批次都写进 D1 —— 后台的「线上机会」要能按批次回查，只留最新一批就查不到历史。
  * 前台不受影响：首页与 archive 都是构建期直接读这个 JSON，不走 D1。
  *
@@ -15,7 +16,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { opportunityScore, type OppScores } from "../../apps/site/src/lib/opportunity";
+import { opportunityScore, opportunityV, type OppScores } from "../../apps/site/src/lib/opportunity";
 import { syncBoardToD1, versionOf } from "./board-sync";
 import type { PublishRow } from "./publish-board";
 
@@ -29,6 +30,10 @@ interface OpportunityRecord {
   oneLiner?: string;
   audience?: string[];
   scores: OppScores;
+  /** v2.3 口径：V 是主分数，F 与 V 并列展示；历史记录缺这两个字段 */
+  V?: number;
+  scoringVersion?: string;
+  scoring_version?: string;
   [key: string]: unknown;
 }
 
@@ -64,18 +69,33 @@ async function main(): Promise<void> {
 
   const rows: PublishRow[] = [];
   for (const batch of batches) {
-    const items = all
+    /*
+     * 先算分再排序：v2.3 的主分数是 V（四项加权，F 不计入），
+     * 历史记录没有 V，退回 v1.0 的五维综合分。批次内名次＝按各自口径降序。
+     */
+    const scored = all
       .filter((o) => o.batch === batch)
-      .sort((a, b) => {
-        const d = b.scores.demand - a.scores.demand;
-        if (d !== 0) return d;
-        return a.slug.localeCompare(b.slug);
-      });
+      .map((opp) => {
+        const v23 = (opp.scoringVersion ?? opp.scoring_version) === "v2.3";
+        const score = v23
+          ? typeof opp.V === "number"
+            ? opp.V
+            : opportunityV(opp.scores)
+          : opportunityScore(opp.scores);
+        /* 同分时需求分高的靠前，再同分按 slug 稳定排序 */
+        return { opp, score };
+      })
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.opp.scores.demand - a.opp.scores.demand ||
+          a.opp.slug.localeCompare(b.opp.slug),
+      );
 
-    items.forEach((opp, i) => {
+    const items = scored.map((s) => s.opp);
+    scored.forEach(({ opp, score }, i) => {
       /* 每个批次内从 1 重新排名：批次之间是并列关系，跨批排名没有意义 */
       const rank = i + 1;
-      const score = opportunityScore(opp.scores);
       rows.push({
         key: opp.slug,
         rank,

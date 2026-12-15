@@ -55,6 +55,11 @@ interface Card {
   capability?: number;
   batch?: string;
   audience?: string[];
+  /** v2.3 才有的口径字段；历史记录缺失，表格要据此回退到旧综合分 */
+  scoringVersion?: string;
+  scoring_version?: string;
+  f?: string;
+  f_grade?: string;
   [key: string]: unknown;
 }
 
@@ -831,22 +836,39 @@ const oppsDef: OppsDef = {
   prefix: "opp",
   api: "/opps",
   unit: "条机会",
-  columns: ["#", "标题", "批次", "需求分", "综合分", "受众", "正在做"],
+  columns: ["#", "标题", "批次", "需求分", "分数", "F 档", "受众", "正在做"],
   row: (item) => {
     const batch = item.card?.batch ?? "—";
     const audience = item.cats.length ? item.cats.join(" / ") : "—";
     const demand = item.card?.scores as { demand?: number } | undefined;
+    /* v2.3 的分数是 V（四项加权，F 不计入）；历史记录没有版本字段，仍是旧综合分 */
+    const version = item.card?.scoringVersion ?? item.card?.scoring_version;
+    const versionLabel = version === "v2.3" ? "V" : "综合分";
+    const f = item.card?.f ?? item.card?.f_grade;
     /* 后台的 key 就是前台路由的 slug，直接跳详情，不必再做一个详情弹窗 */
     const href = `/opportunity/${encodeURIComponent(item.key)}`;
     const doing = item.doing ?? 0;
+    /*
+     * 状态是判断的延续，不是删除（12.1）：列表里给一个入口直接改态。
+     * 已失效的只能回到「研究中」，其余默认往「已失效」走——两条最常用的路径，
+     * 不做成下拉是因为这一屏的主要动作是浏览，不是维护状态。
+     */
+    const card = item.card as OppCard | undefined;
+    const status = (card?.status ?? card?.opportunity_status ?? "").trim();
+    const to = status === "已失效" ? "研究中" : "已失效";
+    const statusBtn = `<button type="button" data-opp-status="${esc(item.key)}" data-opp-to="${to}" data-opp-title="${esc(item.name)}"
+        class="mt-0.5 text-[10px] ${status === "已失效" ? "text-red-600" : "text-ink-muted"} underline-offset-2 transition hover:text-primary hover:underline"
+        title="机会状态：${esc(status || "未标记")}">状态：${esc(status || "未标记")}</button>`;
     return `<td class="px-3 py-2 text-right text-xs tabular-nums text-ink-muted">${item.rank}</td>
       <td class="max-w-[280px] px-3 py-2">
         <a href="${href}" target="_blank" rel="noopener" class="block truncate font-medium text-ink transition hover:text-primary hover:underline" title="${esc(item.name)}">${esc(item.name)}</a>
         <div class="truncate font-mono text-[11px] text-ink-muted">${esc(item.key)}</div>
+        ${statusBtn}
       </td>
       <td class="px-3 py-2 font-mono text-xs text-ink-secondary">${esc(batch)}</td>
       <td class="px-3 py-2 text-right text-xs tabular-nums text-ink-secondary">${num(demand?.demand)}</td>
-      <td class="px-3 py-2 text-right text-xs font-medium tabular-nums text-ink">${num(item.score)}</td>
+      <td class="px-3 py-2 text-right text-xs font-medium tabular-nums text-ink" title="${versionLabel}">${num(item.score)}<span class="ml-1 text-[10px] font-normal text-ink-muted">${versionLabel}</span></td>
+      <td class="px-3 py-2 text-right text-xs tabular-nums ${f ? "text-ink-secondary" : "text-ink-muted"}">${f ? `${esc(String(f))} 档` : "—"}</td>
       <td class="max-w-[200px] px-3 py-2 text-xs text-ink-muted"><div class="truncate" title="${esc(audience)}">${esc(audience)}</div></td>
       <td class="px-3 py-2 text-right text-xs tabular-nums ${doing ? "font-medium text-ink" : "text-ink-muted"}">${doing ? fmtNum(doing) : "—"}</td>`;
   },
@@ -950,10 +972,39 @@ async function loadOppsBatches(): Promise<void> {
 /** 机会流水线的 job kind → 中文，和别的榜一样用人话显示，不甩 opps-generate */
 const OPP_JOB_LABEL: Record<string, string> = {
   "opps-generate": "生成候选",
-  "opps-refill": "拒绝补位",
+  "opps-refill": "补位候选（可选）",
   "opps-publish-batch": "发布批次",
   "opps-publish": "按文件重建",
+  "opps-status": "状态流转",
 };
+
+/**
+ * 状态流转入口：改态不删记录，进「已失效」必须留下死因与重开条件（12.2）。
+ * 用 prompt 而不是自建弹窗——这是低频维护动作，不值得为它写一套表单组件。
+ */
+async function changeOppStatus(slug: string, to: string, title: string): Promise<void> {
+  let reason = "";
+  let reopen = "";
+
+  if (to === "已失效") {
+    const r1 = window.prompt(`把「${title}」标记为已失效。\n\n为什么失效？（会公开显示，写给一年后的人看）`);
+    if (!r1?.trim()) return;
+    const r2 = window.prompt("什么条件满足才值得重开？（会公开显示，不能留空）");
+    if (!r2?.trim()) return;
+    reason = r1.trim();
+    reopen = r2.trim();
+  } else if (!window.confirm(`把「${title}」从「已失效」恢复到「研究中」？\n\n确认外部条件确实变了，否则会再一次失效。`)) {
+    return;
+  }
+
+  try {
+    await apiPost("/opps/status", { slug, to, invalid_reason: reason, reopen_condition: reopen });
+    setStatus("opp", `已提交：${slug} → ${to}，构建完成后前台生效`, "ok");
+    window.setTimeout(() => void loadOppsItems(1, oppsGoPage), 1500);
+  } catch (e) {
+    setStatus("opp", `状态流转失败：${msg(e)}`, "bad");
+  }
+}
 
 /** 状态文案与 GitHub 榜的运行记录对齐：成功 / 运行中 / 失败 / 已取消 / 排队中 */
 function oppJobBadge(status: string): { label: string; cls: string } {
@@ -997,7 +1048,7 @@ function renderOppsJobs(jobs: Job[]): void {
   if (!box) return;
 
   if (!jobs.length) {
-    box.innerHTML = `<p class="px-4 py-4 text-xs text-ink-muted">还没有任务。生成批次、拒绝补位、发布会在这里显示进度。</p>`;
+    box.innerHTML = `<p class="px-4 py-4 text-xs text-ink-muted">还没有任务。生成批次、逐条取舍、发布会在这里显示进度。</p>`;
     return;
   }
 
@@ -1032,7 +1083,7 @@ async function loadOppsJobs(): Promise<void> {
   }
 }
 
-/* ---------------- 机会生成：批次 → 预览 → 拒绝补位 → 发布 ---------------- */
+/* ---------------- 机会生成：批次 → 预览 → 逐条取舍 → 发布（1–5 条即可） ---------------- */
 
 interface OppCard {
   slug?: string;
@@ -1041,7 +1092,20 @@ interface OppCard {
   batch?: string;
   audience?: string[];
   scores?: Record<string, number>;
-  evidence?: Array<{ board?: string; ref?: string; note?: string }>;
+  evidence?: Array<{ board?: string; ref?: string; note?: string; layer?: string }>;
+  /* v2.3 口径字段：预览卡要先把发布后的读数显示出来，否则审核时看不到契约是否满足 */
+  scoringVersion?: string;
+  scoring_version?: string;
+  V?: number;
+  f?: string;
+  f_grade?: string;
+  e?: number;
+  stage?: string;
+  channel?: string;
+  cheap_test?: string;
+  /* 生命周期状态：站点读 status，契约读 opportunity_status，两个都可能出现 */
+  status?: string;
+  opportunity_status?: string;
 }
 
 interface OppStaging {
@@ -1075,11 +1139,24 @@ function renderOppsPreview(res: OppStaging): void {
       <div class="text-xs text-ink-muted">
         批次 <span class="font-mono text-ink">${esc(res.batch)}</span>
         <span class="mx-1">·</span>
-        <span class="${res.ready ? "font-medium text-emerald-600" : "font-medium text-amber-600"}">${res.kept}/${res.size} 条可发布</span>
+        <span class="${res.ready ? "font-medium text-emerald-600" : "font-medium text-amber-600"}">${res.kept} 条可发布</span>
+        <span class="text-ink-muted">（上限 ${res.size}）</span>
         ${res.rejected ? `<span class="mx-1">·</span>已拒绝 ${res.rejected} 条` : ""}
         ${res.discarded ? `<span class="mx-1">·</span><span class="font-medium text-red-600">已废弃 ${res.discarded} 条</span>` : ""}
       </div>
       <div class="flex items-center gap-2">
+        ${
+          res.kept > 0 && res.kept < res.size
+            ? `<button
+                data-refill-batch="${esc(res.batch)}"
+                type="button"
+                class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-primary hover:text-primary"
+                title="不补也能发布；补一条只是可选动作"
+              >
+                补 1 条（可选）
+              </button>`
+            : ""
+        }
         ${
           res.kept > 0
             ? `<button
@@ -1117,12 +1194,27 @@ function renderOppsPreview(res: OppStaging): void {
   const cards = res.items
     .map((card, i) => {
       const scores = card.scores ?? {};
-      const chips = ["demand", "gap", "feasible", "timing", "monetize"]
+      /*
+       * v2.3 的卡先显示发布后真正会出现的读数（V / F / E / 阶段 / 通道），
+       * 而不是五维明细 —— 审核时最需要确认的是「四项契约齐不齐」，不是 feasible 又打了多少分。
+       */
+      const isV23 = (card.scoringVersion ?? card.scoring_version) === "v2.3";
+      const chips = (
+        isV23
+          ? [
+              ["V", typeof card.V === "number" ? card.V.toFixed(1) : "—"],
+              ["F", card.f ?? card.f_grade ?? "—"],
+              ["E", typeof card.e === "number" ? String(card.e) : "—"],
+              ["阶段", card.stage === "exploratory" ? "探索" : card.stage === "validated_market" ? "已验证" : "—"],
+              ["通道", card.channel ?? "—"],
+            ]
+          : ["demand", "gap", "feasible", "timing", "monetize"].map(
+              (k) => [k, String(scores[k] ?? "—")] as [string, string],
+            )
+      )
         .map(
-          (k) =>
-            `<span class="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-secondary">${k} <b class="text-ink">${
-              scores[k] ?? "—"
-            }</b></span>`,
+          ([k, v]) =>
+            `<span class="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-secondary">${esc(k)} <b class="text-ink">${esc(v)}</b></span>`,
         )
         .join("");
       const evidence = (card.evidence ?? [])
@@ -1157,6 +1249,7 @@ function renderOppsPreview(res: OppStaging): void {
               <div class="mt-2 flex flex-wrap items-center gap-1.5">${chips}</div>
               ${evidence ? `<div class="mt-2 flex flex-wrap gap-1.5">${evidence}</div>` : ""}
               ${audience ? `<p class="mt-2 text-[11px] text-ink-muted">受众：${esc(audience)}</p>` : ""}
+              ${card.cheap_test ? `<p class="mt-2 text-[11px] leading-5 text-ink-muted">两周验证：${esc(card.cheap_test)}</p>` : ""}
               <div class="mt-3 flex flex-wrap items-center gap-2">
                 <input
                   data-reason-for="${esc(card.slug ?? "")}"
@@ -1169,7 +1262,7 @@ function renderOppsPreview(res: OppStaging): void {
                   type="button"
                   class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-red-300 hover:text-red-600 disabled:opacity-50"
                 >
-                  拒绝并补位
+                  拒绝这条
                 </button>
               </div>
             </div>
@@ -1213,10 +1306,18 @@ function renderOppsPending(batch: string, note: string): void {
 /**
  * 生成/补位期间轮询候选池：模型跑一条要半分钟到一分钟，5 条约 3–6 分钟。
  *
- * 判定完成只认「凑满 5 条」—— 生成是一条条落库的，看到 1 条就停会让人
- * 以为这批只出了 1 条；补位时池子里本来就有 4 条，更不能按条数提前收工。
+ * 「完成」有两个条件，因为批次上限是 5、下限是 1：
+ *   1. 已到上限（正常情况，凑满就停）；
+ *   2. 连续 3 次条数没变（模型跑完只出了 2–3 条，再等也不会有新的）。
+ * 不能按 ready 判断 —— ready 只表示「可以发布」，第一批落库就为真，会让人以为已经生成完。
  */
-function pollOppsStaging(batch: string, tries = 0, refill = false): void {
+function pollOppsStaging(
+  batch: string,
+  tries = 0,
+  mode: "generate" | "refill" = "generate",
+  lastKept = -1,
+  stable = 0,
+): void {
   if (tries > 30) {
     setStatus("opp-gen", "等待超时，去「运行记录」看日志", "bad");
     return;
@@ -1224,17 +1325,31 @@ function pollOppsStaging(batch: string, tries = 0, refill = false): void {
   window.setTimeout(async () => {
     try {
       const res = await apiGet<OppStaging>(`/opps/staging?batch=${encodeURIComponent(batch)}`);
-      if (res.ready) {
+      const full = res.kept >= res.size;
+      const nextStable = res.kept === lastKept ? stable + 1 : 0;
+
+      if (full || nextStable >= 3) {
         renderOppsPreview(res);
-        setStatus("opp-gen", `批次 ${batch} 已${refill ? "补齐" : "生成"} ${res.kept} 条，可以发布了`, "ok");
+        setStatus(
+          "opp-gen",
+          `批次 ${batch} 已${mode === "refill" ? "补" : "生成"} ${res.kept} 条${
+            full ? "" : "（未满上限）"
+          }，可以发布了`,
+          "ok",
+        );
         return;
       }
+
       if (res.items.length) renderOppsPreview(res);
-      else renderOppsPending(batch, `${refill ? "补位" : "生成"}中，还没有候选落库…`);
-      setStatus("opp-gen", `${refill ? "补位" : "生成"}中，已有 ${res.kept}/${res.size} 条`, "busy");
-      pollOppsStaging(batch, tries + 1, refill);
+      else renderOppsPending(batch, `${mode === "refill" ? "补位" : "生成"}中，还没有候选落库…`);
+      setStatus(
+        "opp-gen",
+        `${mode === "refill" ? "补位" : "生成"}中，已有 ${res.kept}/${res.size} 条`,
+        "busy",
+      );
+      pollOppsStaging(batch, tries + 1, mode, res.kept, nextStable);
     } catch {
-      pollOppsStaging(batch, tries + 1, refill);
+      pollOppsStaging(batch, tries + 1, mode, lastKept, stable);
     }
   }, 20_000);
 }
@@ -1244,21 +1359,43 @@ async function rejectOpp(batch: string, slug: string, btn: HTMLElement): Promise
   const reason = input?.value.trim() ?? "";
 
   btn.setAttribute("disabled", "true");
-  setStatus("opp-gen", `拒绝 ${esc(slug)}，正在补位…`, "busy");
+  setStatus("opp-gen", `正在拒绝 ${esc(slug)}…`, "busy");
   try {
     const res = await apiPost<{ kept: number; missing: number }>("/opps/reject", { batch, slug, reason });
-    if (res.missing > 0) {
-      setStatus("opp-gen", `已拒绝，正在补 ${res.missing} 条（约 1–2 分钟）`, "busy");
-      /* 先按拒绝后的真实状态刷一次，让人看到 4/5，再等补位回到 5/5 */
-      await loadOppsStaging(batch);
-      pollOppsStaging(batch, 0, true);
-    } else {
-      setStatus("opp-gen", "已拒绝，本批候选仍满 5 条", "ok");
-      await loadOppsStaging(batch);
-    }
+    /*
+     * v2.3 不自动补位：拒绝后剩下的就是本批，可以直接发布。
+     * 想凑数的人去点「补 1 条（可选）」，不点也不影响发布。
+     */
+    setStatus(
+      "opp-gen",
+      res.missing > 0
+        ? `已拒绝，本批剩 ${res.kept} 条，可直接发布；想补再点「补 1 条」`
+        : "已拒绝，本批候选仍是上限条数",
+      "ok",
+    );
+    await loadOppsStaging(batch);
     void loadOppsJobs();
   } catch (e) {
     setStatus("opp-gen", `拒绝失败：${esc(msg(e))}`, "bad");
+    btn.removeAttribute("disabled");
+  }
+}
+
+/** 可选动作：按缺口再生成，最多补到上限。拒绝不是补位的触发器，这个按钮才是 */
+async function refillOpps(batch: string, btn: HTMLElement): Promise<void> {
+  btn.setAttribute("disabled", "true");
+  setStatus("opp-gen", "正在补 1 条（约 1–2 分钟）…", "busy");
+  try {
+    const res = await apiPost<{ missing: number }>("/opps/refill", { batch });
+    if (!res.missing) {
+      setStatus("opp-gen", "本批已到上限，无需补位", "ok");
+      await loadOppsStaging(batch);
+      return;
+    }
+    void loadOppsJobs();
+    pollOppsStaging(batch, 0, "refill");
+  } catch (e) {
+    setStatus("opp-gen", `补位失败：${esc(msg(e))}`, "bad");
     btn.removeAttribute("disabled");
   }
 }
@@ -1400,7 +1537,7 @@ export function mountAdminOpps(): void {
       await apiPost("/opps/generate", { batch });
       void loadOppsJobs();
       renderOppsPending(batch, "模型正在生成 5 条候选，约 3–6 分钟…");
-      /* 生成在 Actions 里跑，候选池凑满 5 条就自动渲染，不用人盯着 */
+      /* 生成在 Actions 里跑：凑满上限或条数稳定后自动渲染，不用人盯着 */
       pollOppsStaging(batch);
     } catch (e) {
       setStatus("opp-gen", `生成失败：${esc(msg(e))}`, "bad");
@@ -1426,6 +1563,13 @@ export function mountAdminOpps(): void {
       return;
     }
 
+    const refillBtn = target.closest<HTMLElement>("[data-refill-batch]");
+    if (refillBtn) {
+      const batch = refillBtn.dataset.refillBatch ?? "";
+      if (batch) void refillOpps(batch, refillBtn);
+      return;
+    }
+
     const discardBtn = target.closest<HTMLElement>("[data-discard-batch]");
     if (discardBtn) {
       const batch = discardBtn.dataset.discardBatch ?? "";
@@ -1438,6 +1582,15 @@ export function mountAdminOpps(): void {
       const batch = publishBtn.dataset.publishBatch ?? "";
       if (batch) void publishOppsBatch(batch, publishBtn);
     }
+  });
+
+  /* 线上列表每次翻页都重渲染，状态按钮同样只能委托在 tbody 上 */
+  $("opp-list")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-opp-status]");
+    if (!btn) return;
+    const slug = btn.dataset.oppStatus ?? "";
+    const to = btn.dataset.oppTo ?? "";
+    if (slug && to) void changeOppStatus(slug, to, btn.dataset.oppTitle ?? slug);
   });
 
   reload();

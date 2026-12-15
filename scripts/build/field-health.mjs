@@ -162,7 +162,7 @@ const FIELDS = {
   },
   opportunity: {
     name: "机会榜", route: "/opportunity", file: "content/dist/opportunity/detail/*.json",
-    note: "按详情页条目统计，每批 5 条，百分比颗粒度为 20%。",
+    note: "按详情页条目统计，每批最多 5 条（下限 1 条），百分比颗粒度随本批条数变化。",
     load() {
       const dir = resolve(root, "content/dist/opportunity/detail");
       const rows = existsSync(dir)

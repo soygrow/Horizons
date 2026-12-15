@@ -476,7 +476,7 @@ export const opps = makeRoutes({
 /* ==================== 机会榜：批次生成 / 预览 / 拒绝补位 ==================== */
 
 const OPP_BATCH_RE = /^\d{4}-W\d{2}$/;
-/** 线上每批固定 5 条 */
+/** 线上每批上限 5 条、不设下限（v2.3 / 9.1：禁止为凑数补位） */
 const OPP_BATCH_SIZE = 5;
 /** 留空：模型由 generate-opps.yml 的仓库 Variables `LLM_MODEL` 决定，换供应商不用改 Worker */
 const OPP_MODEL = "";
@@ -531,7 +531,8 @@ opps.get("/staging", async (c) => {
     batch,
     size: OPP_BATCH_SIZE,
     ...counts,
-    ready: counts.kept === OPP_BATCH_SIZE,
+    // 1–5 条都可发布；kept=0 说明没东西可发，不是「还需补位」
+    ready: counts.kept >= 1 && counts.kept <= OPP_BATCH_SIZE,
     items,
   });
 });
@@ -610,10 +611,11 @@ opps.post("/generate", async (c) => {
 });
 
 /**
- * 拒绝一条：先标记，再按缺口自动补生成。
+ * 拒绝一条：只标记，**不自动补位**。
  *
- * 补位与生成走同一条流水线，靠 count 控制补几条 —— 连拒 2 条就补 2 条，
- * 保证预览区始终朝 5 条收敛。
+ * v2.3 的批次是「上限 5 条、不设下限」，所以拒绝后剩下的就是本批，
+ * 可以直接发布。要凑数就显式调 `/refill`，不要靠拒绝动作偷偷补 ——
+ * 自动补位会把「宁缺毋滥」变成「必须凑满 5 条」。
  */
 opps.post("/reject", async (c) => {
   const body = (await c.req.json().catch(() => null)) as {
@@ -632,36 +634,59 @@ opps.post("/reject", async (c) => {
 
   const counts = await batchCounts(c.env.DB, batch);
   const missing = Math.max(0, OPP_BATCH_SIZE - counts.kept);
-
-  let run: { id: number; url: string } | null = null;
-  const cfg = ghConfig(c.env);
-  if (missing > 0 && cfg) {
-    try {
-      const dispatched = await dispatchWorkflow(cfg, "generate-opps.yml", {
-        batch,
-        fill: "true",
-        /* 拒绝原因回传给模型，避免补上来的还是同一个毛病 */
-        reason: (body?.reason ?? "").slice(0, 300),
-        exclude: slug,
-        count: String(missing),
-        model: OPP_MODEL,
-      });
-      await insertJob(c.env, "opps-refill", { batch, missing, reason: body?.reason ?? "" }, dispatched, null).catch(
-        () => {},
-      );
-      run = dispatched ? { id: dispatched.id, url: dispatched.html_url } : null;
-    } catch (e) {
-      return c.json(
-        { ok: true, kept: counts.kept, missing, refillError: e instanceof Error ? e.message : String(e) },
-        200,
-      );
-    }
-  }
-
-  return c.json({ ok: true, kept: counts.kept, rejected: counts.rejected, missing, run });
+  return c.json({ ok: true, kept: counts.kept, rejected: counts.rejected, missing, run: null });
 });
 
-/** 发布：候选正好 5 条才允许，门槛与发布脚本一致 */
+/**
+ * 手动补一条（可选动作）：按当前缺口再生成，最多补到上限。
+ *
+ * 拒绝原因可以带过来，避免补上来的还是同一个毛病；
+ * 不调这个接口不影响发布 —— 1 条也能发。
+ */
+opps.post("/refill", async (c) => {
+  const body = (await c.req.json().catch(() => null)) as {
+    batch?: string;
+    reason?: string;
+    exclude?: string;
+  } | null;
+  const batch = (body?.batch ?? "").trim();
+  if (!OPP_BATCH_RE.test(batch)) {
+    return c.json({ error: "bad_batch", detail: "批次号形如 2026-W47" }, 400);
+  }
+
+  const cfg = ghConfig(c.env);
+  if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
+
+  const counts = await batchCounts(c.env.DB, batch);
+  const missing = Math.max(0, OPP_BATCH_SIZE - counts.kept);
+  if (missing === 0) {
+    return c.json({ ok: true, kept: counts.kept, missing, run: null, detail: "本批已到上限，无需补位" });
+  }
+
+  try {
+    const run = await dispatchWorkflow(cfg, "generate-opps.yml", {
+      batch,
+      fill: "true",
+      reason: (body?.reason ?? "").slice(0, 300),
+      exclude: (body?.exclude ?? "").slice(0, 120),
+      count: String(missing),
+      model: OPP_MODEL,
+    });
+    await insertJob(c.env, "opps-refill", { batch, missing, reason: body?.reason ?? "" }, run, null).catch(
+      () => {},
+    );
+    return c.json({
+      ok: true,
+      kept: counts.kept,
+      missing,
+      run: run ? { id: run.id, url: run.html_url } : null,
+    });
+  } catch (e) {
+    return c.json({ error: "dispatch_failed", detail: e instanceof Error ? e.message : String(e) }, 502);
+  }
+});
+
+/** 发布：1–5 条即可（不设下限），门槛与发布脚本一致 */
 opps.post("/publish-batch", async (c) => {
   const cfg = ghConfig(c.env);
   if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
@@ -673,12 +698,12 @@ opps.post("/publish-batch", async (c) => {
   }
 
   const counts = await batchCounts(c.env.DB, batch);
-  if (counts.kept !== OPP_BATCH_SIZE) {
+  if (counts.kept < 1 || counts.kept > OPP_BATCH_SIZE) {
     return c.json(
       {
         error: "not_ready",
-        detail: `当前 ${counts.kept} 条，需要正好 ${OPP_BATCH_SIZE} 条${
-          counts.rejected ? `（已拒绝 ${counts.rejected} 条，等补位完成）` : ""
+        detail: `当前 ${counts.kept} 条，v2.3 要求 1–${OPP_BATCH_SIZE} 条（不设下限，无需补位）${
+          counts.rejected ? `（已拒绝 ${counts.rejected} 条，留下的即本批）` : ""
         }`,
         kept: counts.kept,
       },
@@ -690,6 +715,53 @@ opps.post("/publish-batch", async (c) => {
     const run = await dispatchWorkflow(cfg, "publish-opps-batch.yml", { batch });
     await insertJob(c.env, "opps-publish-batch", { batch }, run, null).catch(() => {});
     return c.json({ ok: true, batch, run: run ? { id: run.id, url: run.html_url } : null });
+  } catch (e) {
+    return c.json({ error: "dispatch_failed", detail: e instanceof Error ? e.message : String(e) }, 502);
+  }
+});
+
+/**
+ * 机会状态流转（12.1 / 12.2）：发布后判断变了就改状态，不删记录。
+ * 这里只做入口校验，真正的流转合法性由 set-opp-status.ts 用同一份状态机判定——
+ * 两处都拦一遍是故意的：接口层给即时反馈，脚本层是最后一道闸。
+ */
+const OPP_STATUSES = ["新发现", "研究中", "待验证", "可尝试", "已验证", "已失效"];
+
+opps.post("/status", async (c) => {
+  const cfg = ghConfig(c.env);
+  if (!cfg) return c.json({ error: "github_not_configured", missing: missingSecrets(c.env) }, 400);
+
+  const body = (await c.req.json().catch(() => null)) as
+    | { slug?: string; to?: string; invalid_reason?: string; reopen_condition?: string }
+    | null;
+  const slug = (body?.slug ?? "").trim();
+  const to = (body?.to ?? "").trim();
+  const reason = (body?.invalid_reason ?? "").trim().slice(0, 300);
+  const reopen = (body?.reopen_condition ?? "").trim().slice(0, 300);
+
+  if (!slug) return c.json({ error: "bad_slug", detail: "缺少 slug" }, 400);
+  if (!OPP_STATUSES.includes(to)) {
+    return c.json({ error: "bad_status", detail: `状态必须是：${OPP_STATUSES.join(" / ")}` }, 400);
+  }
+  if (to === "已失效" && (!reason || !reopen)) {
+    return c.json(
+      {
+        error: "status_need_reason",
+        detail: "进「已失效」必须同时写失效原因与重开条件——否则等于把这条悄悄删掉",
+      },
+      400,
+    );
+  }
+
+  try {
+    const run = await dispatchWorkflow(cfg, "update-opp-status.yml", {
+      slug,
+      to,
+      invalid_reason: reason,
+      reopen_condition: reopen,
+    });
+    await insertJob(c.env, "opps-status", { slug, to }, run, null).catch(() => {});
+    return c.json({ ok: true, slug, to, run: run ? { id: run.id, url: run.html_url } : null });
   } catch (e) {
     return c.json({ error: "dispatch_failed", detail: e instanceof Error ? e.message : String(e) }, 502);
   }

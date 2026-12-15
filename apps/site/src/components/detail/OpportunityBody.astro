@@ -9,7 +9,15 @@
  * 一个不存在的 slug 上写（initDoing 找不到 [data-doing] 会直接退出）。
  */
 import SectionHeader from "./SectionHeader.astro";
-import { BOARD_LABELS, OPPORTUNITY_WEIGHTS, gradeTone, scoreTone } from "../../lib/opportunity";
+import {
+  BOARD_LABELS,
+  F_GRADES,
+  OPPORTUNITY_LEGACY_WEIGHTS,
+  OPPORTUNITY_V_WEIGHTS,
+  STAGE_LABELS,
+  gradeTone,
+  scoreTone,
+} from "../../lib/opportunity";
 import type { BoardKey, OpportunityDetail } from "../../lib/opportunity";
 
 interface Props {
@@ -44,6 +52,19 @@ const firstAction = opp.path[0]?.actions[0];
 const leverageLabels = opp.build.leverage.map(
   (l) => opp.build.leverageLabels.find((x) => x.kind === l.kind)?.label ?? l.kind,
 );
+
+/** F 档只写字母时，旁边补上「≤2 周 / 3–12 周 / >12 周」，否则读者不知道字母什么意思 */
+const F_RANGE = new Map(F_GRADES.map((g) => [g.grade, g.range]));
+const fRange = opp.f ? F_RANGE.get(opp.f) : undefined;
+/** 历史记录仍按 v1.0 的五维展示，否则「可执行性」那一行会凭空消失 */
+const weightRows = opp.legacy ? OPPORTUNITY_LEGACY_WEIGHTS : OPPORTUNITY_V_WEIGHTS;
+/** 每条证据的层级只在 v2.3 记录里存在；历史记录不显示空徽标 */
+const hasLayer = opp.evidence.some((e) => Boolean(e.layer));
+/** 证据分层汇总：L0 条数与 L1 条数决定 E 的上限，读者一眼要能看到比例 */
+const layerCount = opp.evidence.reduce<Record<string, number>>((acc, e) => {
+  if (e.layer) acc[e.layer] = (acc[e.layer] ?? 0) + 1;
+  return acc;
+}, {});
 ---
   <div class="wrap-wide px-4 pb-16 pt-6 sm:px-6">
     <nav class="flex min-w-0 items-center gap-1.5 text-[11px] text-ink-muted">
@@ -62,7 +83,7 @@ const leverageLabels = opp.build.leverage.map(
       <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-amber-500/60 bg-amber-500/5 px-4 py-2.5 text-[11px] leading-5 text-ink-secondary">
         <span class="font-medium text-amber-500">历史批次</span>
         <span>发布于 {opp.batchLabel}（{opp.batchRange}），窗口与价格可能已变化，请结合「什么条件下不成立」一起读。</span>
-        <a href="/opportunity" class="ml-auto shrink-0 text-primary hover:underline">看本期 5 条 →</a>
+        <a href="/opportunity" class="ml-auto shrink-0 text-primary hover:underline">看本期机会 →</a>
       </div>
     )}
 
@@ -111,10 +132,12 @@ const leverageLabels = opp.build.leverage.map(
           </p>
         </div>
 
-        <!-- 评分卡：整体 + 五维，后续不再重复 -->
+        <!-- 评分卡：V（四项）+ F 档位等四项契约，后续不再重复 -->
         <div class="rounded-xl border border-border bg-canvas/40 p-5">
           <div>
-            <div class="text-[11px] text-ink-muted">综合分</div>
+            <div class="text-[11px] text-ink-muted">
+              {opp.legacy ? "综合分（v1.0 口径，与 v2.3 不可比）" : "V · 机会成立度"}
+            </div>
             <div class="mt-1 flex items-baseline gap-2.5">
               <span class:list={["font-mono text-4xl font-bold leading-none tabular-nums", scoreTone(opp.overall)]}>
                 {opp.overall.toFixed(1)}
@@ -124,8 +147,40 @@ const leverageLabels = opp.build.leverage.map(
               </span>
             </div>
           </div>
+
+          <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg border border-border bg-surface/60 p-3 text-[11px]">
+            <div>
+              <dt class="text-ink-muted">F 技术可行</dt>
+              <dd class:list={["mt-0.5 font-semibold", opp.f ? "text-ink" : "text-ink-muted"]}>
+                {opp.f ? `${opp.f} 档` : "未评级"}
+                {fRange && <span class="ml-1 text-[10px] font-normal text-ink-muted">{fRange}</span>}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-ink-muted">E 证据强度</dt>
+              <dd class="mt-0.5 font-semibold text-ink">{opp.e ?? "—"}</dd>
+            </div>
+            <div>
+              <dt class="text-ink-muted">分级</dt>
+              <dd class="mt-0.5 font-medium text-ink-secondary">
+                {opp.stage ? (STAGE_LABELS[opp.stage] ?? opp.stage) : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-ink-muted">通道</dt>
+              <dd class="mt-0.5 font-medium text-ink-secondary">{opp.channel ?? "—"}</dd>
+            </div>
+          </dl>
+
+          {opp.baselinePeriod && (
+            <p class="mt-2 text-[11px] leading-5 text-ink-muted">
+              基准期 <span class="font-mono text-ink-secondary">{opp.baselinePeriod}</span>
+              <span class="ml-1">· 证据与数据都以这段时间为准</span>
+            </p>
+          )}
+
           <div class="mt-4 space-y-2">
-            {OPPORTUNITY_WEIGHTS.map((w) => (
+            {OPPORTUNITY_V_WEIGHTS.map((w) => (
               <div>
                 <div class="flex items-baseline justify-between">
                   <span class="text-[11px] text-ink-muted">{w.label}</span>
@@ -151,6 +206,32 @@ const leverageLabels = opp.build.leverage.map(
           <a href="#path" class="shrink-0 text-[11px] font-medium text-primary hover:underline">
             查看完整路径 →
           </a>
+        </div>
+      )}
+
+      {/* 探索型必须给出「两周内花多少钱、去哪测什么」，这是它区别于已验证型的地方 */}
+      {opp.stage === "exploratory" && opp.cheapTest && (
+        <div class="flex flex-col gap-2 border-t border-border bg-amber-500/[0.06] px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+          <p class="text-xs leading-6 text-ink-secondary">
+            <span class="font-medium text-amber-600">两周验证：</span>
+            {opp.cheapTest}
+          </p>
+          <span class="shrink-0 rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600">
+            早期探索型
+          </span>
+        </div>
+      )}
+
+      {/* 已失效的机会仍然留档：写清死因和重开条件，比悄悄删掉更有用 */}
+      {opp.invalidReason && (
+        <div class="flex flex-col gap-1.5 border-t border-red-500/30 bg-red-500/[0.06] px-6 py-3.5 sm:px-7">
+          <p class="text-xs leading-6 text-ink-secondary">
+            <span class="font-medium text-red-600">已失效：</span>
+            {opp.invalidReason}
+          </p>
+          {opp.reopenCondition && (
+            <p class="text-[11px] leading-5 text-ink-muted">重开条件：{opp.reopenCondition}</p>
+          )}
         </div>
       )}
 
@@ -309,6 +390,24 @@ const leverageLabels = opp.build.leverage.map(
             title="四榜证据"
             desc="每条证据都指向榜单中的具体条目，数值由构建期从榜单注入，可点回原条目核对。"
           />
+          {hasLayer && (
+            <p class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-ink-muted">
+              <span>证据分层：</span>
+              {Object.entries(layerCount).map(([layer, count]) => (
+                <span
+                  class:list={[
+                    "rounded border px-1.5 py-0.5",
+                    layer === "L0"
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600"
+                      : "border-border bg-surface-2",
+                  ]}
+                >
+                  {layer} {count} 条
+                </span>
+              ))}
+              {opp.e != null && <span class="ml-1">合成强度 E {opp.e}</span>}
+            </p>
+          )}
           <div class="mt-5 space-y-6">
             {grouped.map((g) => (
               <div>
@@ -329,6 +428,24 @@ const leverageLabels = opp.build.leverage.map(
                             {e.title}
                           </span>
                           <span class="mt-0.5 block truncate text-[11px] text-ink-muted">{e.subtitle}</span>
+                          {hasLayer && e.layer && (
+                            <span class="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span
+                                class:list={[
+                                  "rounded border px-1 py-px text-[10px] font-medium leading-tight",
+                                  e.layer === "L0"
+                                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600"
+                                    : "border-border bg-surface-2 text-ink-muted",
+                                ]}
+                                title={e.layer === "L0" ? "一手观察：付费、发布、真实使用记录" : "二手信号：趋势、流量、声量"}
+                              >
+                                {e.layer}
+                              </span>
+                              {e.observed_at && (
+                                <span class="font-mono text-[10px] text-ink-muted">观测 {e.observed_at}</span>
+                              )}
+                            </span>
+                          )}
                         </span>
                         <span class="shrink-0 text-[11px] text-ink-muted transition group-hover:text-primary">
                           核对 →
@@ -547,10 +664,12 @@ const leverageLabels = opp.build.leverage.map(
         <div class="rounded-2xl border border-border bg-surface p-5">
           <div class="flex items-baseline justify-between">
             <h2 class="text-xs font-semibold text-ink">分项依据</h2>
-            <span class="font-mono text-[11px] tabular-nums text-ink-muted">综合 {opp.overall.toFixed(1)}</span>
+            <span class="font-mono text-[11px] tabular-nums text-ink-muted">
+              {opp.scoreLabel} {opp.overall.toFixed(1)}
+            </span>
           </div>
           <ul class="mt-3 space-y-3">
-            {OPPORTUNITY_WEIGHTS.map((w) => (
+            {weightRows.map((w) => (
               <li>
                 <div class="flex items-baseline justify-between gap-2">
                   <span class="text-xs font-medium text-ink">{w.label}</span>
@@ -563,6 +682,11 @@ const leverageLabels = opp.build.leverage.map(
               </li>
             ))}
           </ul>
+          {!opp.legacy && (
+            <p class="mt-3 border-t border-border pt-2.5 text-[11px] leading-6 text-ink-muted">
+              F（技术可行）不在 V 里：它按「单人做出窄版本」的周数分 A/B/C 三档，单独看上面的档位。
+            </p>
+          )}
         </div>
 
         <div class="rounded-2xl border border-border bg-surface p-5">
@@ -588,13 +712,26 @@ const leverageLabels = opp.build.leverage.map(
         <div class="rounded-2xl border border-border bg-surface p-5">
           <h2 class="text-xs font-semibold text-ink">入榜条件</h2>
           <ul class="mt-2.5 space-y-1.5 text-[11px] leading-6 text-ink-muted">
-            {["一个人 6 周内能做出收费版", "至少跨 3 个榜单且含趋势词", "必须写明效果不成立的条件"].map((c) => (
+            {(opp.legacy
+              ? ["跨 3 个榜单且含趋势词", "可执行性 ≥ 60（一人 6 周内可交付）", "写明效果不成立的条件"]
+              : [
+                  "V 达标：四项加权，F 不计入 V",
+                  "F 档可交付：A ≤2 周 / B 3–12 周 / C 需三条例外",
+                  "阶段与通道已定：已验证 / 探索，A / B 两池互不补位",
+                  "至少 1 条 L0 一手证据，且每条有原始来源",
+                ]
+            ).map((c) => (
               <li class="flex gap-2">
                 <span class="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-ink-muted/50" />
                 <span>{c}</span>
               </li>
             ))}
           </ul>
+          {opp.legacy && (
+            <p class="mt-2 rounded border border-border bg-surface-2 px-2 py-1.5 text-[10px] leading-5 text-ink-muted">
+              v1.0 历史口径，与本期 v2.3 的分数不可比。
+            </p>
+          )}
           <a href="/opportunity#policy" class="mt-2 inline-block text-[11px] font-medium text-primary hover:underline">
             完整原则 →
           </a>
