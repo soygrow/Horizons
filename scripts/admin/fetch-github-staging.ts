@@ -111,6 +111,13 @@ const REFRESH_LIMIT = (() => {
  */
 const REFRESH_DELAY = Math.max(0, parseInt(process.env.REFRESH_DELAY ?? "250", 10) || 250);
 /**
+ * `--refresh-all` 进循环前的配额预检留多少余量。
+ *
+ * `/rate_limit` 自身不计数，这里留的是收尾用的：发布摘要、deploy-site 派发
+ * 都会各消耗一次；留少了会在最后一刻撞 403 而前面已经白跑。
+ */
+const QUOTA_RESERVE = 50;
+/**
  * 候选缓存的有效期（分钟）。默认 3 小时：
  * 全量搜索要打 700+ 次接口、跑近 50 分钟，后台每次点「采集」都重搜没有意义；
  * 想要最新数据就勾「强制重搜」（--refresh-cache）。
@@ -148,15 +155,27 @@ function headers(extra?: Record<string, string>): Record<string, string> {
   return h;
 }
 
-async function coreRemaining(): Promise<number> {
+/**
+ * 查核心配额余量；查不到返回 null。
+ *
+ * 必须能和「真的用完了（0）」区分开：刷新前那道预检拿 0 当「用完了」会直接
+ * 跳过整轮，一次网络抖动就能误杀；富化预算拿 0 当「用完了」则只是不补，
+ * 无害。所以拆成两个入口，别让一处失败影响另一处。
+ */
+async function coreRemainingOrNull(): Promise<number | null> {
   try {
     const res = await fetch("https://api.github.com/rate_limit", { headers: headers() });
-    if (!res.ok) return 0;
+    if (!res.ok) return null;
     const d = (await res.json()) as { resources?: { core?: { remaining?: number } } };
-    return d.resources?.core?.remaining ?? 0;
+    return d.resources?.core?.remaining ?? null;
   } catch {
-    return 0;
+    return null;
   }
+}
+
+/** 富化预算用：查不到就按 0 算，本轮不补，宁可少补也不冒 403 的风险 */
+async function coreRemaining(): Promise<number> {
+  return (await coreRemainingOrNull()) ?? 0;
 }
 
 /** 搜索候选池：与 rebuild-github.ts 共用同一份缓存文件（格式保持一致） */
@@ -625,12 +644,51 @@ async function refreshRepos(keys: string[], auto = false): Promise<void> {
 async function main(): Promise<void> {
   /* 存量定期刷新：名单取自现榜，只产出数值更新，不碰候选池 */
   if (REFRESH_ALL) {
-    const keys = await refreshAllKeys();
+    let keys = await refreshAllKeys();
     if (keys.length === 0) {
       console.log("[refresh] 现榜为空，没有可刷新的仓库");
       console.log(`##GH_STAGING_RESULT##${JSON.stringify({ ok: false, error: "empty_board" })}`);
       process.exitCode = 1;
       return;
+    }
+    /*
+     * 配额预检，必须发生在进循环之前。
+     *
+     * 名单是现榜自身（1500 条），而个人账号下的 GITHUB_TOKEN 只有 1000/h。
+     * 超出的部分每条约要 15+30+45 秒退避才肯放弃，500 条就是 12 小时 ——
+     * 远早于此的 timeout 会先杀掉进程，而 updates 是在循环全部结束后才
+     * 落盘的，被杀等于这一轮一条都没写，纯白跑两小时。
+     *
+     * /rate_limit 本身不消耗配额，一次请求换一个可靠的批大小：
+     * 配了 PAT（5000/h）就照刷全榜，只有 GITHUB_TOKEN 就截到余量以内，
+     * 靠 lastCrawledAt 升序，剩下的下一轮从头接着刷。
+     */
+    const remaining = await coreRemainingOrNull();
+    if (remaining === null) {
+      /* 查询失败不等于没配额：照全量刷，最坏也只是退回到原来的退避行为 */
+      console.warn("[refresh] 配额查询失败，本轮按全量名单继续");
+    } else {
+      const budget = Math.max(0, remaining - QUOTA_RESERVE);
+      if (keys.length > budget) {
+        console.warn(
+          `[refresh] API 余量 ${remaining}（预留 ${QUOTA_RESERVE}）：` +
+            `本轮刷 ${budget} 条，其余 ${keys.length - budget} 条顺延到下一轮`,
+        );
+        keys = keys.slice(0, budget);
+      }
+      if (keys.length === 0) {
+        /* 余量连一条都不够：跳过比硬跑一次注定 403 的循环干净，也别触发部署 */
+        console.error(`[refresh] API 余量不足以支撑本轮（剩余 ${remaining}），跳过`);
+        console.log(
+          `##GH_STAGING_RESULT##${JSON.stringify({
+            ok: false,
+            error: "quota_exhausted",
+            remaining,
+          })}`,
+        );
+        process.exitCode = 1;
+        return;
+      }
     }
     await refreshRepos(keys, true);
     return;

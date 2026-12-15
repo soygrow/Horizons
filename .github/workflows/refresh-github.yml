@@ -38,9 +38,10 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    # 1500 条 × 250ms ≈ 6 分钟，正常十几分钟跑完；
-    # 这个上限留给 403 退避与两次 hydrate（各 1500 条分页读）。
-    timeout-minutes: 120
+    # 1500 条 × 250ms ≈ 6 分钟，加两次 hydrate（各 1500 条分页读）正常十来分钟。
+    # 40 分钟是给 D1 抖动的余量，不是给 403 退避的：脚本进循环前会按
+    # /rate_limit 的余量自动截断名单，配额不足时提前退出而不是硬耗到超时。
+    timeout-minutes: 40
     permissions:
       contents: write
       actions: write
