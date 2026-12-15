@@ -69,7 +69,8 @@ export function buildSiteMarkdown(tool: AITool): string {
       L.push("");
       L.push("| 月份 | 总访问量 | 自然搜索 |");
       L.push("| --- | --- | --- |");
-      for (const p of rows) L.push(`| ${p.date} | ${p.total} | ${p.organic} |`);
+      // 自然搜索缺失时写「—」而不是 0/undefined：这份文本会喂给模型，写 0 等于告诉它「没有自然搜索」
+      for (const p of rows) L.push(`| ${p.date} | ${p.total} | ${p.organic ?? "—"} |`);
       L.push("");
     }
   }

@@ -91,7 +91,13 @@ export interface SiteMetrics {
 export interface TrafficTrendPoint {
   date: string;   // YYYY-MM
   total: number;  // 总访问量
-  organic: number; // 自然搜索
+  /**
+   * 自然搜索访问量（按当前渠道占比推算）。
+   *
+   * **缺省 = 该站的自然搜索占比没采到**，不是 0。以前强制 number，缺份额时
+   * 上游只能写 0，详情页就画出一条「自然搜索恒为 0」的曲线 —— 把缺失读成事实。
+   */
+  organic?: number;
   /**
    * false = 该月没有采集记录，total 是补的 0（不是「零访问」）。
    *

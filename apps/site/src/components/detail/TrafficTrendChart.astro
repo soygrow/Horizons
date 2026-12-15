@@ -9,7 +9,13 @@ import { pendingTrendFlags } from "../../lib/tool-fields";
 interface Point {
   date: string;
   total: number;
-  organic: number;
+  /**
+   * 自然搜索访问量；**缺省 = 该站的自然搜索占比没采到**，不是 0。
+   *
+   * 早先这里要求必填，缺份额时上游只能写 0，图上就是一条贴着基线的实线，
+   * 读者看到的是「自然搜索访问量为 0」—— 把「我们没采到」画成了「站点没有」。
+   */
+  organic?: number;
   /** false = 该月没有采集记录（补 0 占位），不参与连线与数值标签 */
   collected?: boolean;
 }
@@ -22,6 +28,13 @@ interface Props {
 
 const { points, variant = "traffic" } = Astro.props;
 const isStars = variant === "stars";
+/**
+ * 有任何一个月缺 organic 就不画这条系列。
+ *
+ * 缺份额的站画出来是一条 0 线，比不画更容易被读成「自然搜索真的为 0」；
+ * 宁可在图例里少一项，也不能把缺失当事实。
+ */
+const hasOrganic = !isStars && points.some((p) => typeof p.organic === "number" && p.organic > 0);
 
 /**
  * 画布尺寸按实际展示宽度选。
@@ -122,7 +135,7 @@ const toSegments = (key: "total" | "organic") =>
   });
 
 const totalRuns = toSegments("total");
-const organicRuns = toSegments("organic");
+const organicRuns = hasOrganic ? toSegments("organic") : [];
 
 /** 面积只在连续段内闭合：跨缺口闭合会把「没采集」画成「0 访问」 */
 const areaOf = (coords: { x: number; y: number }[]): string =>
@@ -291,7 +304,7 @@ const labelStep = Math.max(1, Math.ceil(points.length / (isStars ? 5 : 8)));
     <span class="h-2 w-2 rounded-[2px] bg-primary" aria-hidden></span>{isStars ? "星标" : "总访问量"}
   </span>
   {
-    !isStars && (
+    hasOrganic && (
       <span class="flex items-center gap-1.5">
         <span class="h-2 w-2 rounded-[2px] bg-ocean" aria-hidden></span>自然搜索
       </span>

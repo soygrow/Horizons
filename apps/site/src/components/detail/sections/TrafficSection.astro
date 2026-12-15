@@ -27,7 +27,22 @@ const rawTrend: any[] = tool.trend ?? [];
 const geo: any[] = tool.geoDistribution ?? [];
 const ranks = tool.ranks;
 const keywords: any[] = tool.keywords ?? [];
-const td = tool.trafficDecrypt;
+/**
+ * 流量总览只在「真的有话」时才渲染。
+ *
+ * 以前是 `const td = tool.trafficDecrypt` + 下面 `td ? … : <Pending />`，判的是字段在不在。
+ * 线上 quickcreator.io 存的是 `{overview:"", sections:[]}` —— 字段在、内容空，
+ * 于是渲染出一个只剩「💡 流量总览」标题的空卡片，看起来像页面坏了。
+ * 空 overview 一律当没有，走 Pending；sections 逐段过滤，缺段不会渲染空块。
+ */
+const rawTd = tool.trafficDecrypt;
+const td =
+  rawTd && String(rawTd.overview ?? "").trim()
+    ? {
+        overview: String(rawTd.overview).trim(),
+        sections: (rawTd.sections ?? []).filter((s: any) => s?.title && s?.insight),
+      }
+    : undefined;
 /**
  * 渠道占比整份归一化成百分数。
  * 用整份数据的量级判定口径（九项和≈1 即小数），逐项猜会把「真实 1%」放成 100%。

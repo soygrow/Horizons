@@ -201,20 +201,22 @@ function shiftMonthKey(key: string, delta: number): string {
 export function trendFromMetrics(
   tool: AITool,
   count = 6,
-): { date: string; total: number; organic: number; collected: boolean }[] {
+): { date: string; total: number; organic?: number; collected: boolean }[] {
   const tm = tool.trafficMetrics;
   const visits = tm?.monthlyVisits ?? tool.metrics?.monthlyVisits;
   const month = tm?.snapshotMonth ?? tool.dataSnapshot?.period;
   if (!visits || visits <= 0 || !month || !/^\d{4}-\d{2}$/.test(month)) return [];
 
-  const organic = tm?.organicSearchVisits && tm.organicSearchVisits > 0 ? tm.organicSearchVisits : 0;
+  // 没有自然搜索访问量就不写这个键：缺省是「没采到」，不是「0 访问」
+  const organic =
+    tm?.organicSearchVisits && tm.organicSearchVisits > 0 ? tm.organicSearchVisits : undefined;
   return Array.from({ length: count }, (_, i) => {
     const date = shiftMonthKey(month, -(count - 1 - i));
     const isSnapshot = date === month;
     return {
       date,
       total: isSnapshot ? visits : 0,
-      organic: isSnapshot ? organic : 0,
+      ...(isSnapshot && organic !== undefined ? { organic } : {}),
       collected: isSnapshot,
     };
   });
