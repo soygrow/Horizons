@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T11:09:27.814Z",
+  "updatedAt": "2026-12-15T13:43:50.065Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -7454,7 +7454,7 @@
       ]
     },
     "2026-W51": {
-      "generatedAt": "2026-12-15T11:09:27.814Z",
+      "generatedAt": "2026-12-15T13:43:50.065Z",
       "model": "deepseek-v4.1-flash-1017",
       "items": [
         {
@@ -12170,14 +12170,304 @@
             "monetize": 62,
             "timing": 70
           }
+        },
+        {
+          "slug": "llm-context-budget-planner",
+          "title": "给接多家模型做 RAG 的开发者，按上下文窗口自动裁剪重排的预算编排器",
+          "oneLiner": "RAG 和 Agent 流水线里，检索回来的片段经常超出目标模型的上下文窗口，开发者只能靠手写截断逻辑和拍脑袋估算 token，结果要么丢关键证据要么多付钱。这个工具按各模型的窗口与单价，自动裁剪、摘要、重排上下文并给出成本对比，先做 CLI 和本地看板，按项目订阅收费。",
+          "audience": [
+            "做 RAG 客服的独立开发者",
+            "接多家模型做 Agent 的一人公司",
+            "自建 LLM 应用的小团队工程师"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "上下文预算",
+            "token 裁剪",
+            "多模型成本对比"
+          ],
+          "cheap_test": "两周内花 0 元，在 r/LocalLLaMA 与 V2EX 的 AI 节点各发一篇「我把 RAG 上下文按模型窗口自动裁剪后省了多少钱」的实测帖，附一个能跑的 CLI demo，看是否有人主动要仓库地址或问能不能接自己的模型清单。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "niieani/gpt-tokenizer",
+              "origin_id": "niieani/gpt-tokenizer",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "精准 token 计数已有成熟开源件，说明按模型窗口算预算这件事在工程上可行，缺口不在能不能数，而在怎么按窗口自动编排。"
+            },
+            {
+              "board": "trends",
+              "ref": "search-api-for-ai-agents",
+              "origin_id": "search-api-for-ai-agents",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "采集端已指出 Agent 检索结果需要按 token 预算裁剪，说明「结果清洗与成本控制」是尚未饱和的细分。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-5-9b",
+              "origin_id": "qwen3-5-9b",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "同一批模型里窗口与单价差异极大，开发者要在多个模型间切换，裁剪策略必须跟着目标模型走。"
+            },
+            {
+              "board": "trends",
+              "ref": "llm-observability",
+              "origin_id": "llm-observability",
+              "layer": "L1",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-15",
+              "note": "成本归因被采集端标为拥挤赛道，但那是事后观测；事前按窗口裁剪重排是另一侧的动作，不与其正面冲突。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有专职平台团队、自建了完整 RAG 编排平台的中大型公司",
+            "task": "帮接多家模型做 RAG 的开发者按目标模型的上下文窗口自动裁剪、摘要并重排检索片段，同时给出各模型的成本对比",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年开源模型窗口从 8k 普遍拉到 128k 以上、单价差到十倍量级，同一份检索结果投给不同模型的成本与截断策略不再能共用一套硬编码"
+            },
+            "falsifier": "如果主流模型厂商在 API 层直接内置了按窗口自动裁剪与重排的官方能力，且免费开放给所有调用方，这条判断即失效",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "没有平台团队、只能自己写截断逻辑的独立开发者和一人公司"
+                },
+                "flow": {
+                  "score": 72,
+                  "breakPoint": "检索回来的片段在拼 prompt 那一步断裂，开发者手写截断，丢证据或多付费"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "观测类工具按月收费，但事前裁剪是项目级一次性配置，按项目订阅更贴合"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "gpt-tokenizer 免费开源只做计数，不做编排"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/LocalLLaMA 与 V2EX AI 节点",
+                  "scale": "r/LocalLLaMA 数十万成员",
+                  "reason": "这两个社区里有人正在自建 RAG 并讨论上下文与成本，不是泛流量"
+                },
+                "how": {
+                  "ref": "开源 CLI + 实测帖",
+                  "scale": "单帖可触达数千浏览",
+                  "reason": "开发者愿意为能直接跑的 demo 点进仓库，这是这类工具的主要获客路径"
+                },
+                "affordable": {
+                  "ref": "社区发帖与 GitHub",
+                  "scale": "0 元",
+                  "reason": "没有投放预算也能靠内容与仓库自然扩散"
+                }
+              }
+            },
+            "facet": {
+              "category": "上下文预算编排工具",
+              "audience": "接多家模型做 RAG 的独立开发者",
+              "entryPoint": "开源 CLI + 本地看板",
+              "pricing": "按项目订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "自建 RAG 的开发者会在模型选型与成本讨论帖里找能直接用的裁剪方案，看到实测省钱数据会点进仓库",
+                "cheapTest": "两周内 0 元，在 r/LocalLLaMA 与 V2EX 各发一篇实测帖加 CLI demo，统计仓库 star 与主动问价人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 149,
+              "onlyWayToSurvive": "只做「按模型窗口自动裁剪重排 + 成本对比」这一件事，绑定多模型切换场景，靠开源 CLI 建立信任，托管看板收费；一旦扩成通用可观测平台就会被大厂和开源正面压死"
+            }
+          },
+          "batch": "2026-W51",
+          "scoringVersion": "v2.3",
+          "V": 58.4,
+          "e": 5.1,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：r/LocalLLaMA 数十万成员里持续有人自建 RAG 并讨论上下文与成本，qwen3-5-9b 这类开源模型窗口已到长上下文档、价格 0.085/0.125 美元每百万，同一份检索结果投给不同模型的成本差被开发者反复算。",
+            "gap": "依据：gpt-tokenizer 这类免费开源只做精准 token 计数、不做按窗口裁剪与重排，检索片段在拼 prompt 那一步仍靠手写截断，缺口落在编排层而不是计数层。",
+            "monetize": "依据：现有观测类工具按月收费，但事前裁剪是项目级一次性配置，按项目订阅 149 美元更贴合使用方式，且已有开发者愿意为能跑的 CLI demo 主动问价。",
+            "timing": "依据：2026 年开源模型窗口从 8k 普遍拉到 128k 以上、单价差到十倍量级，硬编码一套截断策略不再能跨模型复用，窗口与价格的离散度正好撑起这个工具。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（社区发帖 + GitHub 仓库）· 稳定期 ≤ 40 美元/月（托管看板服务器与域名）",
+            "channels": [
+              "r/LocalLLaMA 实测帖",
+              "V2EX AI 节点",
+              "GitHub 仓库与 README 里的 demo"
+            ],
+            "firstWeek": [
+              "写一个能跑的最小 CLI：输入检索片段与目标模型名，输出裁剪重排后的上下文与 token 数对比",
+              "用 qwen3-5-9b 与另一家模型各跑一遍同一份片段，量出省下的 token 与费用，做成一张对比表",
+              "在 r/LocalLLaMA 发一篇带这张表的实测帖，统计仓库 star 与主动问「能不能接我的模型清单」的人数"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "149 美元/项目/年，含托管看板与模型价格表更新",
+            "payer": "接多家模型做 RAG 客服或 Agent 的独立开发者与一人公司，费用由项目预算出而不是个人掏",
+            "first10": "从 r/LocalLLaMA 与 V2EX 实测帖下主动问价的人里逐个私信，帮他们把现有截断逻辑接进 CLI 跑一遍，跑出省钱数字后再谈订阅"
+          },
+          "thesis": {
+            "where": "缺口在编排层：检索片段到 prompt 之间那一步，计数工具只数不裁，观测工具只看事后，没人按目标模型的窗口与单价在事前自动裁剪、摘要、重排并给成本对比。",
+            "whyNow": "开源模型窗口拉到 128k 以上、单价差到十倍量级，同一份检索结果投给不同模型的截断策略不再能共用一套硬编码，多模型切换从少数人的做法变成默认做法。",
+            "dont": "不要扩成通用 LLM 可观测平台，不要做全链路追踪与告警，不要碰企业级权限与合规，只做按窗口裁剪重排加成本对比这一件事。"
+          },
+          "build": {
+            "form": "开源 CLI + 本地看板，托管看板按项目订阅",
+            "mvpScope": [
+              "读取一份检索片段 JSON 与目标模型名，按该模型窗口自动裁剪、摘要、重排",
+              "输出裁剪前后的 token 数与按模型单价折算的费用对比",
+              "内置主流模型的窗口与单价表，支持用户自己加模型条目",
+              "本地看板展示单次运行的裁剪明细与省下的费用"
+            ],
+            "stack": [
+              "Node.js 或 Python CLI",
+              "gpt-tokenizer 做精准 token 计数",
+              "本地 SQLite 存运行记录",
+              "轻量前端做本地看板"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "niieani/gpt-tokenizer",
+                "how": "直接复用其精准 token 计数，裁剪前后的 token 数不用自己实现分词器"
+              },
+              {
+                "kind": "model",
+                "ref": "qwen3-5-9b",
+                "how": "作为内置价格表里的低成本长上下文对照项，实测帖里用它和另一家模型做费用对比"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "实测帖验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "写最小 CLI 跑通裁剪重排与 token 对比",
+                "在 r/LocalLLaMA 与 V2EX 各发一篇带省钱数字的实测帖",
+                "统计 star、仓库 clone 与主动问价人数"
+              ],
+              "deliverable": "一个能跑的 CLI demo 与两篇实测帖",
+              "gate": "两周内至少 5 人主动问「能不能接我的模型清单」，否则停"
+            },
+            {
+              "phase": "1",
+              "name": "托管看板与订阅",
+              "weeks": "3–5 周",
+              "actions": [
+                "把本地看板做成托管版，支持多项目与模型价格表自动更新",
+                "给前 5 个问价的人开试用，帮他们接进现有流水线",
+                "定 149 美元/项目/年的订阅页与付款流程"
+              ],
+              "deliverable": "托管看板 + 订阅页 + 前 5 个试用项目",
+              "gate": "试用项目里至少 3 个跑出可量化的省钱数字并愿意付费，否则退回只做开源 CLI"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费项目数",
+                "value": "首季度 10 个"
+              },
+              {
+                "metric": "单项目平均省下的上下文 token 比例",
+                "value": "≥ 30%"
+              },
+              {
+                "metric": "GitHub star",
+                "value": "首季度 500"
+              }
+            ],
+            "ceiling": "149 美元/项目/年 × 可触达的自建 RAG 独立开发者与一人公司，按 r/LocalLLaMA 与 V2EX 里能触达的数千人量级、转化 1%–2% 估算，年收入在十几万美元量级，再往上要靠模型价格表覆盖更多厂商。",
+            "reality": "如果主流模型厂商在 API 层直接内置按窗口自动裁剪与重排并免费开放，或者 gpt-tokenizer 这类开源项目自己加上编排能力，这条机会就不成立。"
+          },
+          "risks": [
+            {
+              "risk": "模型厂商在 API 层内置自动裁剪与重排，工具价值被吸收",
+              "mitigation": "绑定多模型切换场景做跨厂商成本对比，厂商内置只覆盖自家模型，跨模型比价仍需要第三方"
+            },
+            {
+              "risk": "开源项目补上编排能力，免费替代直接压死订阅",
+              "mitigation": "开源 CLI 本身免费，收费只放在托管看板与模型价格表持续更新上，靠维护成本而不是功能锁人"
+            },
+            {
+              "risk": "开发者觉得自己手写截断就够，不愿为项目级配置付费",
+              "mitigation": "实测帖里直接给出省下的 token 与费用数字，把「手写够用」变成可对比的成本差"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 69,
+            "monetize": 70,
+            "timing": 70
+          }
         }
       ],
       "cost": {
-        "calls": 15,
-        "judgeCalls": 10,
-        "composeCalls": 5,
-        "ms": 188289,
-        "accepted": 5
+        "calls": 2,
+        "judgeCalls": 1,
+        "composeCalls": 1,
+        "ms": 17254,
+        "accepted": 1
       }
     }
   },
@@ -12244,7 +12534,9 @@
       "ai-coding-agent",
       "ai-autonomy",
       "ai-agent-monitoring",
-      "claude-code-tokens-cost"
+      "claude-code-tokens-cost",
+      "search-api-for-ai-agents",
+      "llm-observability"
     ],
     "tools": [
       "tavily.com",
@@ -12348,7 +12640,8 @@
       "FluidInference/FluidAudio",
       "boxlite-ai/boxlite",
       "sipyourdrink-ltd/bernstein",
-      "zebbern/no-cost-ai"
+      "zebbern/no-cost-ai",
+      "niieani/gpt-tokenizer"
     ],
     "models": [
       "glm-5-3-flash",
@@ -12380,7 +12673,8 @@
       "qwen4-35b-a3b-tee",
       "nemotron-3-nano-30b-a3b",
       "minimax-m3-1-flash",
-      "glm-4-7-flashx"
+      "glm-4-7-flashx",
+      "qwen3-5-9b"
     ]
   }
 }
