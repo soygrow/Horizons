@@ -725,14 +725,18 @@ export function batchKey(batch: string): string {
 }
 
 /**
- * 2026-12-16 → { label: "2026 年 12 月 16 日", range: "2026-12-16" }
+ * 2026-12-16 → { label: "2026 年 12 月 16 日", range: "" }
  * 2026-W44  → { label: "2026 年第 44 周", range: "2026-10-26 – 2026-11-01" }
+ *
+ * 日更批次的 label 已经是完整日期，range 再返回同一个日期就成了
+ * 「2026 年 12 月 16 日 · 2026-12-16」这种重复计数，所以留空。
+ * 调用方都用 `range &&` 判断，空串自然不会渲染。
  */
 export function describeBatch(batch: string): { label: string; range: string } {
   const date = DATE_BATCH.exec(batch);
   if (date) {
     const [, y, m, d] = date;
-    return { label: `${y} 年 ${Number(m)} 月 ${Number(d)} 日`, range: batch };
+    return { label: `${y} 年 ${Number(m)} 月 ${Number(d)} 日`, range: "" };
   }
   const m = WEEK_BATCH.exec(batch);
   if (!m) return { label: batch, range: "" };
@@ -822,7 +826,8 @@ export function summarizeBatches(rows: OpportunityRow[]): OpportunityBatch[] {
     map.set(r.batch, list);
   }
   return [...map.entries()]
-    .sort((a, b) => b[0].localeCompare(a[0]))
+    /* 与 buildOpportunityRows 同源排序：周格式要先归一成日期，否则 'W' > 数字 */
+    .sort((a, b) => batchKey(b[0]).localeCompare(batchKey(a[0])))
     .map(([batch, list]) => ({
       batch,
       label: describeBatch(batch).label,

@@ -61,7 +61,7 @@ const description =
           </span>
           <p class="mt-4 text-sm font-semibold text-ink">还没有更早的批次</p>
           <p class="mx-auto mt-2 max-w-sm text-xs leading-6 text-ink-muted">
-            当前只有 {currentBatch?.label ?? "最新一批"}（{opportunityIndex.latestBatch}）。下一批上线时，这一批会整体移到此处，按天向下累积。
+            当前只有 {currentBatch?.label ?? "最新一批"}。下一批上线时，这一批会整体移到此处，按天向下累积。
           </p>
         </div>
         <div class="flex flex-col items-center gap-3 border-t border-border bg-surface-2/40 px-6 py-4 sm:flex-row sm:justify-between">
@@ -84,7 +84,9 @@ const description =
                 <span class="h-1.5 w-1.5 rounded-full bg-ink-muted/50" />
                 <h2 class="text-sm font-semibold text-ink">{batch.label}</h2>
               </div>
-              <p class="mt-1 pl-3.5 font-mono text-[11px] tabular-nums text-ink-muted">{batch.range}</p>
+              {batch.range && (
+                <p class="mt-1 pl-3.5 font-mono text-[11px] tabular-nums text-ink-muted">{batch.range}</p>
+              )}
               <p class="mt-0.5 pl-3.5 text-[11px] text-ink-muted">
                 {batch.count} 条 · 均分 {batch.avgOverall.toFixed(1)}
               </p>
