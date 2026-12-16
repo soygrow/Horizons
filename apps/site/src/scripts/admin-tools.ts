@@ -248,10 +248,14 @@ const state = {
   /** 来源渠道筛选（all = 不筛），与后端 staging 的 origin 参数一一对应 */
   origin: "all",
   /**
-   * 仅看有流量：隐藏 Similarweb 没收录（显示「无数据」）和还没买（显示「待买」）的条目。
-   * 首屏默认关 —— 默认少看几条比默认看不到更危险，由审核员自己决定要不要收窄。
+   * 流量筛选，与后端 staging 的 traffic 参数一一对应：
+   *   all  —— 不筛；
+   *   has  —— 只看有月访问量的，隐藏「无数据」（Similarweb 没收录）和「待买」（本轮没排到）；
+   *   none —— 反过来，只把没数的捞出来，用于挑出来批量拒绝。
+   *
+   * 首屏默认 all —— 默认少看几条比默认看不到更危险，由审核员自己决定要不要收窄。
    */
-  onlyTraffic: false,
+  traffic: "all" as "all" | "has" | "none",
   staging: null as StagingResp | null,
   /** 最近一次发布预览：勾选一变就要据此重算按钮数字，不能等接口回来 */
   preview: null as PreviewResp | null,
@@ -1728,7 +1732,11 @@ function renderStaging(data: StagingResp): void {
       `待确认 ${data.pending} · 已确认 ${data.approved}${busy}${bad} · 可发榜 ${data.enriched} · 已拒绝 ${data.rejected}` +
       `｜筛选后 ${data.total} 个${last}` +
       // 数字变小了要说清是筛选造成的，否则会被当成条目丢了
-      (state.onlyTraffic ? "（已隐藏无流量/待买）" : "");
+      (state.traffic === "has"
+        ? "（仅看有流量，已隐藏无流量/待买）"
+        : state.traffic === "none"
+          ? "（仅看无流量/待买）"
+          : "");
   }
 
   // 选中项只保留当前列表里还存在的，避免删改后残留
@@ -1750,9 +1758,11 @@ function renderStaging(data: StagingResp): void {
   const body = $("tools-staging-body");
   if (!data.items.length) {
     body.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-xs text-ink-muted">${
-      state.onlyTraffic
-        ? "没有符合条件的条目：当前开了「仅看有流量」，取消勾选可看全部"
-        : "没有符合条件的条目"
+      state.traffic === "has"
+        ? "没有符合条件的条目：当前只看有流量，切回「全部流量」可看全部"
+        : state.traffic === "none"
+          ? "没有符合条件的条目：这批都查到月访问量了"
+          : "没有符合条件的条目"
     }</td></tr>`;
   } else {
     body.innerHTML = data.items
@@ -1845,7 +1855,7 @@ function renderStaging(data: StagingResp): void {
             ? `<span class="block text-[11px] text-amber-600" title="单轮只买 60 条流量，这条还没排到；点「补判定与中文简介」会继续买">待买</span>`
             : row.aiCheck?.isAI === false
               ? `<span class="block text-[11px] text-ink-muted" title="关键词规则判定不是 AI 工具，刻意不花流量费；条目仍留候选池待人工确认">未查</span>`
-              : `<span class="block text-[11px] text-ink-muted" title="查过了，Similarweb 没给出这个域名的月访问量（新站/长尾站常见）。月访问量只会是正数，所以这是「没查到」而不是「访问量为 0」；可勾选「仅看有流量」把它们隐藏">无数据</span>`;
+              : `<span class="block text-[11px] text-ink-muted" title="查过了，Similarweb 没给出这个域名的月访问量（新站/长尾站常见）。月访问量只会是正数，所以这是「没查到」而不是「访问量为 0」；可切到「有流量」把它们隐藏">无数据</span>`;
         return `<tr class="transition ${rowTone}">
             <td class="px-2 py-2.5">
               <input type="checkbox" data-tool-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked}${locked ? ` disabled title="${esc(lockTitle)}"` : ""} aria-label="选择 ${esc(row.name)}" />
@@ -2131,7 +2141,7 @@ async function loadStaging(opts: { poll?: boolean } = {}): Promise<void> {
   });
   if (state.q) params.set("q", state.q);
   if (state.origin !== "all") params.set("origin", state.origin);
-  if (state.onlyTraffic) params.set("traffic", "has");
+  if (state.traffic !== "all") params.set("traffic", state.traffic);
   /*
    * 轮询时带上「上次看到的最新落库时间」：服务端先只读 1 行比对，
    * 没变就回 unchanged —— 后台开着不动不再每秒几千行地空转。
@@ -2569,9 +2579,9 @@ function bind(): void {
     void loadStaging();
   });
 
-  const onlyTraffic = $("tools-staging-has-traffic") as HTMLInputElement | null;
-  onlyTraffic?.addEventListener("change", () => {
-    state.onlyTraffic = onlyTraffic.checked;
+  const trafficSelect = $("tools-staging-traffic") as HTMLSelectElement | null;
+  trafficSelect?.addEventListener("change", () => {
+    state.traffic = trafficSelect.value as "all" | "has" | "none";
     state.page = 1;
     // 同理：筛选变了，服务端的 since 短路会以旧口径返回「没变」，必须清掉
     state.staging = null;

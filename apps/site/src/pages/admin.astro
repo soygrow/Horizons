@@ -1509,21 +1509,20 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   <option value="iml">IndieMakerList</option>
                   <option value="aiidelist">AI IDE List</option>
                 </select>
-                <!-- 一键隐藏「Similarweb 没收录、月访问量根本不存在」的条目。
-                     这类站显示的是「无数据」（不是 0 访问），在待发布里几乎不可能达标，
-                     留着只占版面；想看它们时取消勾选即可。 -->
-                <label
-                  for="tools-staging-has-traffic"
-                  title="只显示有月访问量的条目：隐藏 Similarweb 没收录（显示「无数据」）和还没买流量（显示「待买」）的条目"
-                  class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:border-border-strong"
+                <!-- 按「有没有月访问量」筛，两种用法：
+                     平时选「有流量」把查不到数的隐藏掉（它们显示「无数据」，不是 0 访问，
+                     在待发布里几乎不可能达标，只占版面）；
+                     要清理时选「无流量/待买」把它们单独捞出来，全选批量拒绝。
+                     两个方向都得有，否则只能藏不能清。 -->
+                <select
+                  id="tools-staging-traffic"
+                  title="按有没有月访问量筛选。「无数据」是 Similarweb 没收录或本轮没排到，不是访问量为 0"
+                  class="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-primary"
                 >
-                  <input
-                    id="tools-staging-has-traffic"
-                    type="checkbox"
-                    class="h-3.5 w-3.5 rounded border-border"
-                  />
-                  仅看有流量
-                </label>
+                  <option value="all">全部流量</option>
+                  <option value="has">有流量</option>
+                  <option value="none">无流量/待买</option>
+                </select>
                 <input
                   id="tools-staging-search"
                   type="search"
