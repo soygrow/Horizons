@@ -13,6 +13,7 @@
  *
  * 数据全部读 D1 的 board_listed（当前生效版本），不回落到仓库文件。
  */
+import { batchKey } from "@horizons/shared/opportunity";
 import { Hono } from "hono";
 import type { Env } from "../env";
 import { insertJob, listJobs, listJobsPage } from "../lib/board-jobs";
@@ -238,7 +239,10 @@ function makeRoutes(def: Def): Hono<{ Bindings: Env }> {
       version,
       batches: (results ?? [])
         .filter((r): r is { batch: string; n: number } => Boolean(r.batch))
-        .map((r) => ({ batch: r.batch, count: r.n })),
+        .map((r) => ({ batch: r.batch, count: r.n }))
+        /* SQL 的 ORDER BY batch DESC 在两种格式混排时会把周批次排到日期批次前面
+         * （'W' > 数字），迁移完成前必须再按归一化日期排一次 */
+        .sort((a, b) => batchKey(b.batch).localeCompare(batchKey(a.batch))),
     });
   });
 
