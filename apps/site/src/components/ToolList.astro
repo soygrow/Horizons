@@ -2,6 +2,7 @@
 import ToolListHead from "./ToolListHead.astro";
 import Pagination from "./Pagination.astro";
 import { fillRank } from "../lib/row-html";
+import { buildStamp } from "../lib/dataset";
 import {
   TABLE_EMPTY,
   TABLE_EMPTY_HINT,
@@ -36,7 +37,8 @@ const {
 <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-surface">
   <div class="min-w-[1080px]">
     <ToolListHead />
-    <div id="list-rows">
+    {/* data-batch：检索接口返回的批次对不上就整页刷新，避免页面与结果混版 */}
+    <div id="list-rows" data-static-rows data-batch={buildStamp}>
       {
         rows.map((t) => <Fragment set:html={fillRank(t.h, t.rank)} />)
       }

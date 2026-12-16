@@ -10,7 +10,7 @@
  *   或：cd apps/site && pnpm exec tsx --tsconfig ./tsconfig.json ../../scripts/build/artifacts.ts
  */
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -81,6 +81,10 @@ import type {
   TrendRow,
 } from "../../apps/site/src/lib/types";
 import type { RevenueSlim } from "../../apps/site/src/lib/revenue-search";
+import type { ToolSlim } from "../../apps/site/src/lib/tool-search";
+import type { RepoSlim } from "../../apps/site/src/lib/repo-search";
+import type { ModelSlim } from "../../apps/site/src/lib/model-search";
+import type { TrendSlim } from "../../apps/site/src/lib/trend-search";
 import { formatCount, formatDateShort } from "../../apps/site/src/lib/format";
 // 列表的周均/日均增速与详情页同一口径，避免两处各算一套
 import { starsPerDay, starsPerWeek } from "../../apps/site/src/lib/repo";
@@ -811,14 +815,38 @@ async function main() {
   }
 
   // ---------- 写入 ----------
+  /*
+   * 检索副本的时间戳。页面把它注入 data-batch，接口返回同一个值，
+   * 对不上说明「页面是上一批、数据是这一批」，前端整页刷新。
+   *
+   * 这四个榜没有收入榜那样的发布批次号，用「这次构建的时刻」代替：
+   * 同时写进 stamp.json（构建期给页面）和每个 slim.json（R2 给接口），天然一致。
+   */
+  const builtAt = new Date().toISOString();
+  await write("stamp.json", { builtAt });
+
+  /**
+   * 去掉构建期预渲染的 `h`。
+   *
+   * `h` 占各榜产物的 70%-87%，而 Worker 拿到数据后会现场用同一个模板渲染，
+   * 所以这份副本可以安全瘦身。不能去 `hay`：模型榜和趋势榜的关键词检索
+   * 直接用它，重拼必然漏字段，两边还会慢慢跑偏。
+   */
+  const stripH = <T extends { h: string }>(rows: T[]): Omit<T, "h">[] =>
+    rows.map(({ h: _h, ...rest }) => rest);
+
   await write("tools/index.json", toolRows);
+  await write("tools/slim.json", { builtAt, rows: stripH(toolRows) } satisfies ToolSlim);
   await write("tools/filters.json", toolFilters);
   await write("trends/index.json", trendRows);
+  await write("trends/slim.json", { builtAt, rows: stripH(trendRows) } satisfies TrendSlim);
   await write("trends/filters.json", trendFilters);
   await writeMany(trendDetail);
   await write("github/index.json", repoRows);
+  await write("github/slim.json", { builtAt, rows: stripH(repoRows) } satisfies RepoSlim);
   await write("github/filters.json", repoFilters);
   await write("models/index.json", modelRows);
+  await write("models/slim.json", { builtAt, rows: stripH(modelRows) } satisfies ModelSlim);
   await write("models/filters.json", modelFilters);
   await write("opportunity/index.json", oppIndex);
   if (revenueIndex) {
@@ -828,9 +856,8 @@ async function main() {
      * R2 检索用的精简版：去掉 `h`（构建期预渲染的行 HTML，占收入榜产物的 87%）。
      * Worker 读到它之后现场用 revenueRowHtml 渲染，每次只回 20 行 ——
      * 浏览器永远拿不到全量，但首屏静态页和搜索结果仍然出自同一套模板。
+     * 收入榜自带发布批次号（batchId），不需要 builtAt。
      */
-    const stripH = (rows: RevenueRow[]): Omit<RevenueRow, "h">[] =>
-      rows.map(({ h: _h, ...rest }) => rest);
     await write("revenue/slim.json", {
       batchId: revenueIndex.batchId,
       publishedAt: revenueIndex.publishedAt,
@@ -988,22 +1015,21 @@ async function main() {
   };
   await write("manifest.json", manifest);
 
-  // ---------- 发布客户端数据（浏览器筛选时抓取，构建期不需要）----------
+  // ---------- 客户端数据出口已全部关闭 ----------
+  /*
+   * 五个榜的「全量 JSON 一次下载、浏览器本地筛选」全部下线。
+   *
+   * 这些文件曾经是会员 curl 一次就能拿走整批数据的地方（收入榜 8.6MB、
+   * GitHub 7.4MB）。现在检索统一走 Worker + R2（/<board>/search，每次 20 行），
+   * 全量数据只在 Worker ↔ R2 之间流动。
+   *
+   * public/data 已被 gitignore，不清就会一直躺着；rm 是幂等的，没有残留也不报错。
+   */
   const PUB = path.join(ROOT, "apps/site/public/data");
   await mkdir(PUB, { recursive: true });
-  await copyFile(path.join(OUT, "tools/index.json"), path.join(PUB, "tools.json"));
-  await copyFile(path.join(OUT, "github/index.json"), path.join(PUB, "github.json"));
-  await copyFile(path.join(OUT, "trends/index.json"), path.join(PUB, "trends.json"));
-  await copyFile(path.join(OUT, "models/index.json"), path.join(PUB, "models.json"));
-  /*
-   * 收入榜不再发布全量 JSON。
-   *
-   * 它曾经是「一次下载 8.6MB，浏览器本地筛选」的最后一个出口：产品侧早就
-   * 不读这个文件（RevenueListStatic 只做 DOM 显隐），但会员 curl 一次仍能
-   * 拿到完整批次。现在检索走 Worker + R2（/revenue/search，每次 20 行），
-   * 这里顺手把历史残留清掉 —— public/data 已被 gitignore，不清就会一直躺着。
-   */
-  await rm(path.join(PUB, "revenue.json"), { force: true });
+  for (const name of ["tools", "github", "trends", "models", "revenue"]) {
+    await rm(path.join(PUB, `${name}.json`), { force: true });
+  }
 
   // ---------- 报告 ----------
   const ms = Date.now() - t0;

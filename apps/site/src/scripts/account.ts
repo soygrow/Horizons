@@ -536,13 +536,16 @@ export function initAccount() {
   /**
    * 名字与指标分开取：
    * - name/url 由 /api/favorites 直接带回（免费账号也有）；
-   * - 流量类指标只有会员能从 /data/tools.json 拿到，匿名/免费账号请求会被 403，
-   *   这时不能把「没权限」渲染成「已下榜」。
+   * - 流量类指标由 /tools/metrics 按域名精确取，匿名/免费账号会被 403。
+   *   取不到时返回空表：前端只会少显示几个指标，不能把「没权限」渲染成「已下榜」。
+   *
+   * 以前这里直接下 /data/tools.json（1.7MB 全量）只为取这几列，那个出口已关闭。
    */
-  async function getToolsIndex(): Promise<Map<string, ToolIndexRow>> {
+  async function getToolsIndex(domains: string[]): Promise<Map<string, ToolIndexRow>> {
     if (toolsIndex) return toolsIndex;
-    const rows = await getJson<ToolIndexRow[]>("/data/tools.json");
-    toolsIndex = new Map((rows ?? []).map((r) => [r.domain, r]));
+    const q = new URLSearchParams({ domains: domains.slice(0, 100).join(",") });
+    const data = await getJson<{ rows: ToolIndexRow[] }>(`/tools/metrics?${q}`);
+    toolsIndex = new Map((data?.rows ?? []).map((r) => [r.domain, r]));
     return toolsIndex;
   }
 
@@ -601,7 +604,9 @@ export function initAccount() {
 
     const data = await getJson<{ favorites: FavRow[] }>("/api/favorites");
     const items = data?.favorites ?? [];
-    const index = items.length ? await getToolsIndex() : new Map<string, ToolIndexRow>();
+    const index = items.length
+      ? await getToolsIndex(items.map((f) => f.domain))
+      : new Map<string, ToolIndexRow>();
     renderFavorites(items, index);
   }
 

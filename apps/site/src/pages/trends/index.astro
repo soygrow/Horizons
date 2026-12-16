@@ -9,7 +9,8 @@ import SearchInput from "../../components/SearchInput.astro";
 import FilterGroup from "../../components/FilterGroup.astro";
 import TrendListHead from "../../components/TrendListHead.astro";
 import TrendTodayPanel from "../../components/TrendTodayPanel.astro";
-import { trendRows, trendFilters, trendToday, PAGE_SIZE } from "../../lib/dataset";
+import { trendRows, trendFilters, trendToday, buildStamp, PAGE_SIZE } from "../../lib/dataset";
+import { pagerHtml } from "../../lib/pager";
 import { formatDateShort } from "../../lib/format";
 import {
   TABLE_EMPTY,
@@ -176,7 +177,7 @@ const description =
     <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-surface">
       <div class="min-w-[1220px]">
         <TrendListHead />
-        <div id="trends-rows">
+        <div id="trends-rows" data-static-rows data-batch={buildStamp}>
           {firstPage.map((r) => <Fragment set:html={r.h} />)}
         </div>
         <div id="trends-empty" class:list={["hidden", TABLE_EMPTY]}>
@@ -188,7 +189,17 @@ const description =
         </div>
       </div>
     </div>
-    <div class="mt-6" id="trends-pager" data-page-size={PAGE_SIZE}></div>
+    {/*
+      没有 /trends/page/N 静态页，分页器只能由这里渲染出来：
+      首屏无筛选时它就是构建期产物（清空条件后脚本会把它原样贴回），
+      点任何一页都由脚本向 /trends/search 要数据。
+    */}
+    <div
+      class="mt-6"
+      id="trends-pager"
+      data-page-size={PAGE_SIZE}
+      set:html={pagerHtml(1, Math.max(1, Math.ceil(trendRows.length / PAGE_SIZE)))}
+    />
 
     <section class="mt-10 rounded-2xl border border-border bg-surface p-5">
       <h2 class="text-sm font-semibold text-ink">分数是怎么来的</h2>

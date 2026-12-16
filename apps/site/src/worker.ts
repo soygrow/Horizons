@@ -26,6 +26,10 @@ import { handle } from "@astrojs/cloudflare/handler";
 import { resolveMember } from "@horizons/shared";
 import { classify, normalizePath, under, type GateVerdict } from "./lib/gate";
 import { readFilterState, searchRevenue, type RevenueSlim } from "./lib/revenue-search";
+import { readToolQuery, searchTools, type ToolSlim } from "./lib/tool-search";
+import { readRepoQuery, searchRepos, type RepoSlim } from "./lib/repo-search";
+import { readModelQuery, searchModels, type ModelSlim } from "./lib/model-search";
+import { readTrendQuery, searchTrends, type TrendSlim } from "./lib/trend-search";
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -352,49 +356,126 @@ async function serveGated(
   return publicBoard(path, verdict, url, env);
 }
 
-/* ---------------------- 收入榜检索（R2，只回 20 行） ---------------------- */
+/* ------------------ 榜单检索（R2，每次只回 20 行） ------------------ */
 
 /**
- * 收入榜搜索接口。
+ * 五个榜的检索接口共用这一段。
  *
  * 为什么不是 `/api/*`：那个前缀被 horizons-api 的路由（horizons.tools/api/*）
- * 整段接管，请求根本到不了这个 Worker。`/revenue/*` 本来就在 run_worker_first
- * 里，`/revenue/search` 又不在静态产物的 getStaticPaths 中，正好可以在这里拦。
+ * 整段接管，请求根本到不了这个 Worker。`/<board>/*` 本来就在 run_worker_first
+ * 里，而 `/<board>/search` 不在任何静态产物的 getStaticPaths 中，正好可以拦。
  *
  * 数据住在 R2（私有对象，没有公网 URL）：浏览器最多拿到当前页 20 行，
  * 全量精简数据只在 Worker ↔ R2 之间流动，不落进任何用户手里。
  */
-const REVENUE_SEARCH_PATH = "/revenue/search";
-const REVENUE_R2_KEY = "data/revenue/current.json";
-/** 精简数据 60 秒内复用：同一 isolate 的连续搜索不重复读 R2 */
-const REVENUE_CACHE_MS = 60_000;
-/** 单账号每分钟上限。只在 isolate 内存里计数，重启即清零 —— 零依赖，够挡住脚本 */
-const REVENUE_RATE_LIMIT = 60;
+const BOARDS = {
+  revenue: "data/revenue/current.json",
+  tools: "data/tools/current.json",
+  github: "data/github/current.json",
+  models: "data/models/current.json",
+  trends: "data/trends/current.json",
+} as const;
 
-let revenueCache: { at: number; data: RevenueSlim } | null = null;
-const revenueHits = new Map<string, { n: number; reset: number }>();
+type BoardKey = keyof typeof BOARDS;
+
+/** 路径 → 榜单。改为精确匹配，避免 `/tools/search/` 这种变体漏进来 */
+const BOARD_PATHS: Record<string, BoardKey> = {
+  "/revenue/search": "revenue",
+  "/tools/search": "tools",
+  "/github/search": "github",
+  "/models/search": "models",
+  "/trends/search": "trends",
+};
+
+/**
+ * 收藏列表要的那几个指标（月访问 / 环比 / 全球排名）。
+ *
+ * 账号页原来为了这几列直接下 `/data/tools.json`（1.7MB 全量），那个出口已经
+ * 关掉了。这里按域名精确取：收藏上限只有几十条，回几十行，几十字节。
+ * 权限与限流和检索接口同一套 —— 流量指标本来就在付费墙里。
+ */
+const TOOL_METRICS_PATH = "/tools/metrics";
+
+/** 精简数据 60 秒内复用：同一 isolate 的连续检索不重复读 R2 */
+const BOARD_CACHE_MS = 60_000;
+/** 单账号每分钟上限（按榜分别计数）。isolate 内存态，重启即清零 —— 零依赖，够挡脚本 */
+const BOARD_RATE_LIMIT = 60;
+
+const boardCache = new Map<BoardKey, { at: number; data: unknown }>();
+const boardHits = new Map<string, { n: number; reset: number }>();
 
 function rateLimited(key: string): boolean {
   const now = Date.now();
-  const cur = revenueHits.get(key);
+  const cur = boardHits.get(key);
   if (!cur || cur.reset <= now) {
-    revenueHits.set(key, { n: 1, reset: now + 60_000 });
+    boardHits.set(key, { n: 1, reset: now + 60_000 });
     return false;
   }
   cur.n += 1;
-  return cur.n > REVENUE_RATE_LIMIT;
+  return cur.n > BOARD_RATE_LIMIT;
 }
 
-async function loadRevenue(env: Env): Promise<RevenueSlim | null> {
-  if (revenueCache && Date.now() - revenueCache.at < REVENUE_CACHE_MS) return revenueCache.data;
-  const obj = await env.IMAGES.get(REVENUE_R2_KEY);
+async function loadBoard(env: Env, board: BoardKey): Promise<unknown | null> {
+  const hit = boardCache.get(board);
+  if (hit && Date.now() - hit.at < BOARD_CACHE_MS) return hit.data;
+
+  const obj = await env.IMAGES.get(BOARDS[board]);
   if (!obj?.body) return null;
-  const data = (await new Response(obj.body).json()) as RevenueSlim;
-  revenueCache = { at: Date.now(), data };
+  const data: unknown = await new Response(obj.body).json();
+  boardCache.set(board, { at: Date.now(), data });
   return data;
 }
 
-async function serveRevenueSearch(request: Request, env: Env, url: URL): Promise<Response> {
+/** 这一份数据属于哪一批。收入榜有发布批次号，其余用构建时间戳 */
+function batchOf(board: BoardKey, data: unknown): string {
+  if (board === "revenue") return (data as RevenueSlim).batchId || "";
+  return (data as { builtAt?: string }).builtAt || "";
+}
+
+interface BoardRunResult {
+  page: number;
+  pages: number;
+  total: number;
+  rows: string;
+  /** 仅用于日志 */
+  q: string;
+}
+
+/**
+ * 按榜分派。每个分支只做一件事：把 URL 交给该榜的 query 解析器，
+ * 再交给该榜的 search（匹配/排序规则都在各自的 -filter-core.ts 里，与浏览器共用）。
+ */
+function runBoard(board: BoardKey, data: unknown, url: URL): BoardRunResult {
+  switch (board) {
+    case "revenue": {
+      const q = readFilterState(url.searchParams);
+      return { ...searchRevenue(data as RevenueSlim, q), q: `${q.board}/${q.q}` };
+    }
+    case "tools": {
+      const q = readToolQuery(url.searchParams);
+      return { ...searchTools(data as ToolSlim, q), q: q.q };
+    }
+    case "github": {
+      const q = readRepoQuery(url.searchParams);
+      return { ...searchRepos(data as RepoSlim, q), q: q.q };
+    }
+    case "models": {
+      const q = readModelQuery(url.searchParams);
+      return { ...searchModels(data as ModelSlim, q), q: q.q };
+    }
+    case "trends": {
+      const q = readTrendQuery(url.searchParams);
+      return { ...searchTrends(data as TrendSlim, q), q: q.q };
+    }
+  }
+}
+
+async function serveBoardSearch(
+  board: BoardKey,
+  request: Request,
+  env: Env,
+  url: URL,
+): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(JSON.stringify({ error: "method_not_allowed" }), {
       status: 405,
@@ -409,7 +490,8 @@ async function serveRevenueSearch(request: Request, env: Env, url: URL): Promise
   const state = await resolveMember(request.headers.get("cookie"), env);
   if (state.enforced && !state.member) return forbidden(url.pathname, state.reason);
 
-  const key = state.user?.id || request.headers.get("cf-connecting-ip") || "anon";
+  const who = state.user?.id || request.headers.get("cf-connecting-ip") || "anon";
+  const key = `${board}:${who}`;
   if (rateLimited(key)) {
     return new Response(JSON.stringify({ error: "too_many_requests" }), {
       status: 429,
@@ -421,16 +503,14 @@ async function serveRevenueSearch(request: Request, env: Env, url: URL): Promise
     });
   }
 
-  const query = readFilterState(url.searchParams);
-  const batch = url.searchParams.get("batch") || "";
-  const data = await loadRevenue(env);
+  const data = await loadBoard(env, board);
 
   /*
    * R2 没数据时不要回空列表：前端会把它当成「筛选结果为空」，用户看到
-   * 「没有符合条件的站」而实际是搜索不可用。503 让前端保留静态列表并提示。
+   * 「没有符合条件的项目」而实际是检索不可用。503 让前端保留静态列表并提示。
    */
   if (!data) {
-    console.log(JSON.stringify({ evt: "revenue_search_missing", key: REVENUE_R2_KEY }));
+    console.log(JSON.stringify({ evt: `${board}_search_missing`, key: BOARDS[board] }));
     return new Response(JSON.stringify({ error: "search_unavailable" }), {
       status: 503,
       headers: {
@@ -442,28 +522,100 @@ async function serveRevenueSearch(request: Request, env: Env, url: URL): Promise
   }
 
   /* 页面是构建期这一批、R2 已经是下一批时，宁可让前端整页刷新，也不要混版 */
-  if (batch && data.batchId && batch !== data.batchId) {
-    return new Response(JSON.stringify({ error: "batch_mismatch", batchId: data.batchId }), {
+  const batchId = batchOf(board, data);
+  const want = url.searchParams.get("batch") || "";
+  if (want && batchId && want !== batchId) {
+    return new Response(JSON.stringify({ error: "batch_mismatch", batchId }), {
       status: 409,
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
     });
   }
 
   const t0 = Date.now();
-  const result = searchRevenue(data, query);
+  const result = runBoard(board, data, url);
   console.log(
     JSON.stringify({
-      evt: "revenue_search",
+      evt: `${board}_search`,
       key,
-      board: query.board,
-      q: query.q,
+      q: result.q,
       page: result.page,
       total: result.total,
       ms: Date.now() - t0,
     }),
   );
 
-  const body = JSON.stringify({ ok: true, batchId: data.batchId, ...result });
+  const body = JSON.stringify({ ok: true, batchId, ...result });
+  return new Response(request.method === "HEAD" ? null : body, {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "private, no-store",
+      "x-robots-tag": "noindex, nofollow",
+    },
+  });
+}
+
+/**
+ * 收藏列表的指标补全：`?domains=a.com,b.com`，只回命中那几个域名的行。
+ *
+ * 为什么不复用 /tools/search：那个接口按关键词模糊匹配 name/desc，拿域名当关键词
+ * 会把「简介里提过这个域名」的行也带回来，收藏列表要的是精确一一对应。
+ */
+async function serveToolMetrics(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+      status: 405,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        allow: "GET, HEAD",
+      },
+    });
+  }
+
+  const state = await resolveMember(request.headers.get("cookie"), env);
+  if (state.enforced && !state.member) return forbidden(url.pathname, state.reason);
+
+  const who = state.user?.id || request.headers.get("cf-connecting-ip") || "anon";
+  const key = `tools-metrics:${who}`;
+  if (rateLimited(key)) {
+    return new Response(JSON.stringify({ error: "too_many_requests" }), {
+      status: 429,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "retry-after": "60",
+      },
+    });
+  }
+
+  /* 收藏上限远小于 100；多出来的参数一律忽略，避免被当成批量导出口 */
+  const wanted = new Set(
+    (url.searchParams.get("domains") || "")
+      .split(",")
+      .map((d) => d.trim().toLowerCase())
+      .filter(Boolean)
+      .slice(0, 100),
+  );
+
+  const fail = (status: number, error: string) =>
+    new Response(JSON.stringify({ error }), {
+      status,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    });
+
+  if (!wanted.size) return fail(400, "domains_required");
+
+  const data = (await loadBoard(env, "tools")) as ToolSlim | null;
+  if (!data) {
+    console.log(JSON.stringify({ evt: "tools_metrics_missing", key: BOARDS.tools }));
+    return fail(503, "metrics_unavailable");
+  }
+
+  const rows = data.rows
+    .filter((r) => wanted.has(r.domain))
+    .map((r) => ({ domain: r.domain, name: r.name, visits: r.visits, mom: r.mom, grank: r.grank }));
+
+  const body = JSON.stringify({ ok: true, builtAt: batchOf("tools", data), rows });
   return new Response(request.method === "HEAD" ? null : body, {
     headers: {
       "content-type": "application/json; charset=utf-8",
@@ -483,20 +635,33 @@ export default {
 
     if (isPreviewPath(path)) return servePreview(request, env, ctx, url);
 
-    if (path === REVENUE_SEARCH_PATH) return serveRevenueSearch(request, env, url);
+    const board = BOARD_PATHS[path];
+    if (board) return serveBoardSearch(board, request, env, url);
+
+    if (path === TOOL_METRICS_PATH) return serveToolMetrics(request, env, url);
 
     /*
-     * 收入榜全量 JSON 已下线。
+     * 五个榜的全量 JSON 全部下线。
      *
-     * 页面早就改成「首屏 20 行静态 + 本地显隐」，这个文件没有任何消费者，
-     * 但对会员来说它仍是一次 8.6MB 的完整批次下载。410 比 404 更明确：
-     * 不是「文件丢了」，是「这个出口被有意关掉了」。
+     * 页面都是「首屏 20 行静态 + 检索走接口」，这些文件没有任何消费者，
+     * 但对会员来说它们仍是一次几 MB 的完整数据下载（GitHub 7.4MB、
+     * 收入 8.6MB）。410 比 404 更明确：不是「文件丢了」，
+     * 是「这个出口被有意关掉了」。
+     *
+     * field-health.json 不在名单里 —— 它是运维用的健康摘要，本来就公开。
      */
-    if (path === "/data/revenue.json") {
-      return new Response(JSON.stringify({ error: "gone", hint: "使用 /revenue/search" }), {
-        status: 410,
-        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-      });
+    if (path.startsWith("/data/") && path.endsWith(".json")) {
+      const name = path.slice("/data/".length, -".json".length);
+      const hint = name in BOARDS ? `使用 /${name}/search` : "接口已下线";
+      if (name === "revenue" || name === "tools" || name === "github" || name === "models" || name === "trends") {
+        return new Response(JSON.stringify({ error: "gone", hint }), {
+          status: 410,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "no-store",
+          },
+        });
+      }
     }
 
     // 公开版只能被 Worker 内部取用；直连一律 404，避免多出一份可索引的重复站

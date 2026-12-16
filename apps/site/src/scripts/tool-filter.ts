@@ -1,186 +1,180 @@
 /**
  * AI 工具榜：浏览器端筛选 / 搜索 / 分页
  *
- * 设计：
- *  - 首屏是构建期渲染好的静态 HTML（无参数时零请求，SEO 友好）；
- *  - 用户一旦交互，才懒加载 /data/tools.json（gzip 约 45KB），之后全在本地过滤；
+ * 设计（五个榜同一套）：
+ *  - 首屏是构建期渲染好的静态 HTML：无筛选、默认排序时一个请求都不发；
+ *  - 一旦有筛选、非默认排序或非首屏页码，才向 Worker 要数据（/tools/search），
+ *    数据在 R2，每次只回当前页 20 行 —— 浏览器手里不会出现全量榜单；
+ *  - 清空条件后把首屏快照贴回去，不重新请求、不闪烁；
  *  - URL 仍是 ?q=&cat=&visits=…，可直接分享 / 刷新，兼容旧站链接。
+ *
+ * 匹配与排序规则不在这里：统一在 lib/tool-filter-core.ts，与 Worker 共用一份。
  */
-type Row = {
-  /** 全库综合得分名次：由构建期固化，与筛选 / 排序 / 页码无关 */
-  rank: number;
-  cats: string[];
-  visits: number | null;
-  mom: number | null;
-  org: number | null;
-  launchedAt: string | null;
-  heat: number;
-  collectedAt: string;
-  name: string;
-  domain: string;
-  desc: string;
-  h: string;
-};
+import { hasToolFilter, readToolQuery, type ToolQuery } from "../lib/tool-filter-core";
+import { pagerHtml } from "../lib/pager";
 
-const DATA_URL = "/data/tools.json";
-const FILTER_KEYS = ["q", "cat", "visits", "growth", "org", "reg"] as const;
+const SEARCH_URL = "/tools/search";
+const BASE_PATH = "/tools";
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-function matchVisits(v: number | null, sel: string): boolean {
-  if (sel === "all") return true;
-  if (v === null) return false;
-  if (sel === "lt1k") return v < 1000;
-  if (sel === "1k10k") return v >= 1000 && v < 10_000;
-  if (sel === "10k100k") return v >= 10_000 && v < 100_000;
-  if (sel === "100k1m") return v >= 100_000 && v < 1_000_000;
-  if (sel === "gt1m") return v >= 1_000_000;
-  return true;
-}
-
-function matchGrowth(g: number | null, sel: string): boolean {
-  if (sel === "all") return true;
-  if (g === null) return false;
-  if (sel === "neg") return g < 0;
-  if (sel === "0_50") return g >= 0 && g < 50;
-  if (sel === "50_200") return g >= 50 && g < 200;
-  if (sel === "gt200") return g >= 200;
-  return true;
-}
-
-function matchOrg(s: number | null, sel: string): boolean {
-  if (sel === "all") return true;
-  if (s === null) return false;
-  if (sel === "lt10") return s < 10;
-  if (sel === "10_30") return s >= 10 && s < 30;
-  if (sel === "30_60") return s >= 30 && s < 60;
-  if (sel === "gt60") return s >= 60;
-  return true;
-}
-
-function matchReg(launched: string | null, sel: string): boolean {
-  if (sel === "all") return true;
-  if (!launched) return false;
-  const age = (Date.now() - new Date(launched).getTime()) / 86_400_000;
-  if (sel === "3m") return age < 90;
-  if (sel === "6m") return age >= 90 && age < 180;
-  if (sel === "1y") return age >= 180 && age < 365;
-  if (sel === "gt1y") return age >= 365;
-  return true;
-}
-
-const btnCls = (active: boolean) =>
-  active
-    ? "rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white"
-    : "rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-ink-secondary transition hover:text-ink";
-
-function pagerHtml(page: number, total: number): string {
-  if (total <= 1) return "";
-  const pages = Array.from({ length: total }, (_, i) => i + 1);
-  const visible = pages.filter((p) => p === 1 || p === total || Math.abs(p - page) <= 1);
-
-  let html = `<nav class="flex items-center justify-center gap-1.5">`;
-  if (page > 1) html += `<a href="#" data-page="${page - 1}" class="${btnCls(false)}">上一页</a>`;
-  visible.forEach((p, i) => {
-    const prev = visible[i - 1];
-    if (prev && p - prev > 1) html += `<span class="text-ink-muted">…</span>`;
-    html += `<a href="#" data-page="${p}" class="${btnCls(p === page)}">${p}</a>`;
-  });
-  if (page < total) html += `<a href="#" data-page="${page + 1}" class="${btnCls(false)}">下一页</a>`;
-  html += `</nav>`;
-  return html;
-}
-
-export function initToolsFilter() {
+export function initToolsFilter(): void {
   const rowsBox = document.getElementById("list-rows");
   const meta = document.getElementById("list-meta");
   const empty = document.getElementById("list-empty");
   const pager = document.getElementById("list-pager");
   if (!rowsBox || !meta || !pager) return;
 
-  const pageSize = Number(pager.dataset.pageSize || 20);
-  let cache: Row[] | null = null;
+  /** 构建期渲染的静态行：清空条件后贴回来用的就是它 */
+  const snapshot = { rows: rowsBox.innerHTML, meta: meta.innerHTML, pager: pager.innerHTML };
+  let remoteActive = false;
+  let inflight: AbortController | null = null;
+
+  /** 这一页属于哪一批：接口返回别的批次时整页刷新，避免半新半旧 */
+  const batchId = rowsBox.dataset.batch || "";
+
+  /**
+   * 静态首屏也可能长在 /tools/page/N 上。那种页面的「静态态」是第 N 页，
+   * 一路清空条件后不能把第 N 页的行留在 /tools 这个地址上。
+   */
+  const pagedPath = location.pathname.replace(/\/+$/, "") !== BASE_PATH;
 
   const search = document.querySelector<HTMLInputElement>("[data-search]");
   const catBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-cat]")];
   const selects = [...document.querySelectorAll<HTMLSelectElement>("[data-filter]")];
 
-  const hasFilter = () => FILTER_KEYS.some((k) => new URLSearchParams(location.search).get(k));
+  function paintControls(s: ToolQuery): void {
+    if (search && document.activeElement !== search) search.value = s.q;
 
-  async function load(): Promise<Row[]> {
-    if (!cache) {
-      const res = await fetch(DATA_URL);
-      if (!res.ok) throw new Error(`加载榜单数据失败：${res.status}`);
-      cache = (await res.json()) as Row[];
-    }
-    return cache;
-  }
-
-  const setParam = (key: string, value: string) => {
-    const p = new URLSearchParams(location.search);
-    if (!value || value === "all" || value === "All") p.delete(key);
-    else p.set(key, value);
-    p.delete("page");
-    history.replaceState(null, "", p.toString() ? `/tools?${p}` : "/tools");
-    void render();
-  };
-
-  async function render() {
-    const p = new URLSearchParams(location.search);
-    const q = (p.get("q") || "").trim().toLowerCase();
-    const cat = p.get("cat") || "All";
-    const visits = p.get("visits") || "all";
-    const growth = p.get("growth") || "all";
-    const org = p.get("org") || "all";
-    const reg = p.get("reg") || "all";
-    const sort = p.get("sort") || "heat";
-
-    // 同步筛选控件到 URL 状态
-    if (search && document.activeElement !== search) search.value = p.get("q") || "";
     catBtns.forEach((b) => {
-      const active = b.dataset.cat === cat;
+      const active = (b.dataset.cat || "All") === s.cat;
       b.className = active
         ? "rounded-full bg-primary px-3 py-1.5 text-sm text-white"
         : "rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-ink-secondary transition hover:text-ink";
     });
-    selects.forEach((s) => {
-      const v = p.get(s.dataset.filter || "") || "all";
-      if (s.value !== v) s.value = v;
+
+    const values: Record<string, string> = {
+      visits: s.visits,
+      growth: s.growth,
+      org: s.org,
+      reg: s.reg,
+      sort: s.sort,
+    };
+    selects.forEach((el) => {
+      const v = values[el.dataset.filter || ""] || "all";
+      if (el.value !== v) el.value = v;
     });
-
-    const all = await load();
-    const filtered = all.filter((r) => {
-      if (cat !== "All" && !r.cats.includes(cat)) return false;
-      if (!matchVisits(r.visits, visits)) return false;
-      if (!matchGrowth(r.mom, growth)) return false;
-      if (!matchOrg(r.org, org)) return false;
-      if (!matchReg(r.launchedAt, reg)) return false;
-      if (q) {
-        const hay = `${r.name} ${r.domain} ${r.desc}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    filtered.sort((a, b) =>
-      // 默认 = 排名顺序（综合得分降序；rank 由构建期固化，同分也稳定）
-      sort === "recent" ? b.collectedAt.localeCompare(a.collectedAt) : a.rank - b.rank,
-    );
-
-    const total = Math.max(1, Math.ceil(filtered.length / pageSize));
-    const page = Math.min(Math.max(1, Number(p.get("page") || 1)), total);
-    const slice = filtered.slice((page - 1) * pageSize, page * pageSize);
-
-    rowsBox.innerHTML = slice.map((r) => r.h.replace("%R%", pad(r.rank))).join("");
-
-    if (empty) empty.classList.toggle("hidden", slice.length > 0);
-    /* 计数文案全站同一句：共 N 项 · 第 P/T 页（五个榜单都一样，别写第三种） */
-    meta.textContent = `共 ${filtered.length} 项 · 第 ${page}/${total} 页`;
-    pager.innerHTML = pagerHtml(page, total);
-
-    // 让「刷新后保持状态」，同时不改动首屏 URL 之外的东西
-    if (p.toString()) history.replaceState(null, "", `${location.pathname}?${p}`);
   }
+
+  /**
+   * 退回静态态：把构建期那 20 行、计数文案、真链接分页器原样贴回。
+   * 不重新请求、不重新渲染，清空搜索的手感是「瞬间」。
+   */
+  function renderStatic(): void {
+    if (remoteActive) {
+      if (rowsBox.innerHTML !== snapshot.rows) rowsBox.innerHTML = snapshot.rows;
+      if (meta.innerHTML !== snapshot.meta) meta.innerHTML = snapshot.meta;
+      if (pager.innerHTML !== snapshot.pager) pager.innerHTML = snapshot.pager;
+      remoteActive = false;
+      if (empty) empty.classList.add("hidden");
+    }
+  }
+
+  /** 服务端检索：只拿到当前页 20 行 */
+  async function renderRemote(s: ToolQuery): Promise<void> {
+    paintControls(s);
+
+    const params = new URLSearchParams(location.search);
+    if (batchId) params.set("batch", batchId);
+
+    inflight?.abort();
+    const ac = new AbortController();
+    inflight = ac;
+
+    meta.textContent = "正在检索…";
+
+    let res: Response;
+    try {
+      res = await fetch(`${SEARCH_URL}?${params}`, {
+        signal: ac.signal,
+        headers: { accept: "application/json" },
+      });
+    } catch (err) {
+      /* 被下一次输入打断：静默退出，不要覆盖新结果 */
+      if ((err as Error)?.name === "AbortError") return;
+      meta.textContent = "检索暂时不可用，请稍后重试";
+      return;
+    }
+    if (ac.signal.aborted) return;
+
+    if (res.status === 409) {
+      /* 页面与 R2 不是同一批：刷新一次；刷新后还是对不上就停手，别死循环 */
+      const guard = "board-batch-reload";
+      if (sessionStorage.getItem(guard) === batchId) {
+        meta.textContent = "数据已更新，请手动刷新页面";
+        return;
+      }
+      sessionStorage.setItem(guard, batchId);
+      location.reload();
+      return;
+    }
+
+    if (!res.ok) {
+      meta.textContent =
+        res.status === 403 ? "搜索仅对会员开放" : `检索失败（${res.status}），请稍后重试`;
+      return;
+    }
+
+    const data = (await res.json()) as {
+      page: number;
+      pages: number;
+      total: number;
+      rows: string;
+    };
+    if (ac.signal.aborted) return;
+
+    rowsBox.innerHTML = data.rows;
+    remoteActive = true;
+    if (empty) empty.classList.toggle("hidden", data.total > 0);
+    meta.textContent = `共 ${data.total} 项 · 第 ${data.page}/${data.pages} 页`;
+    pager.innerHTML = pagerHtml(data.page, data.pages);
+  }
+
+  async function render(): Promise<void> {
+    const s = readToolQuery(new URLSearchParams(location.search));
+    paintControls(s);
+
+    /*
+     * 静态首屏只能表达「默认排序的第 1 页」。其余情况一律问后端：
+     * 筛选、非默认排序、以及手写在 /tools 上的 ?page=N。
+     */
+    if (hasToolFilter(s) || s.page > 1) {
+      await renderRemote(s);
+      return;
+    }
+
+    /* 在 /tools/page/N 上清空条件：回基础路径重新取第一页，别把快照贴错地址 */
+    if (pagedPath) {
+      location.replace(BASE_PATH);
+      return;
+    }
+
+    renderStatic();
+  }
+
+  /** 有筛选时 URL 收敛到 /tools（/tools/page/N 不认识筛选参数） */
+  function writeUrl(p: URLSearchParams): void {
+    const filtered = hasToolFilter(readToolQuery(p));
+    const base = filtered ? BASE_PATH : location.pathname;
+    history.replaceState(null, "", p.toString() ? `${base}?${p}` : base);
+  }
+
+  const setParam = (key: string, value: string): void => {
+    const p = new URLSearchParams(location.search);
+    if (!value || value === "all" || value === "All") p.delete(key);
+    else p.set(key, value);
+    p.delete("page");
+    writeUrl(p);
+    void render();
+  };
 
   // ---- 交互绑定 ----
   let timer: number | undefined;
@@ -189,24 +183,27 @@ export function initToolsFilter() {
     timer = window.setTimeout(() => setParam("q", search.value.trim()), 200);
   });
 
-  catBtns.forEach((b) =>
-    b.addEventListener("click", () => setParam("cat", b.dataset.cat || "All")),
-  );
+  catBtns.forEach((b) => b.addEventListener("click", () => setParam("cat", b.dataset.cat || "All")));
 
-  selects.forEach((s) =>
-    s.addEventListener("change", () => setParam(s.dataset.filter || "", s.value)),
-  );
+  selects.forEach((s) => s.addEventListener("change", () => setParam(s.dataset.filter || "", s.value)));
 
   pager.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("a[data-page]");
     if (!a) return;
+
+    /* 无筛选时静态分页器是真链接（换一张 /tools/page/N），交给浏览器跳 */
+    if (!hasToolFilter(readToolQuery(new URLSearchParams(location.search)))) return;
+
     e.preventDefault();
     const p = new URLSearchParams(location.search);
     p.set("page", (a as HTMLElement).dataset.page || "1");
-    history.replaceState(null, "", `${location.pathname}?${p}`);
+    writeUrl(p);
     void render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  if (hasFilter()) void render();
+  /* 静态页带筛选参数（分享链接 / 刷新）时，首屏那 20 行要换成检索结果 */
+  const initial = readToolQuery(new URLSearchParams(location.search));
+  if (hasToolFilter(initial) || initial.page > 1) void renderRemote(initial);
+  else paintControls(initial);
 }

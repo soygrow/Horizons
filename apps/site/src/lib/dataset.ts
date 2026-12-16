@@ -20,11 +20,20 @@ import repoFiltersRaw from "../../../../content/dist/github/filters.json";
 import trendFiltersRaw from "../../../../content/dist/trends/filters.json";
 import modelFiltersRaw from "../../../../content/dist/models/filters.json";
 import homeRaw from "../../../../content/dist/home.json";
+import stampRaw from "../../../../content/dist/stamp.json";
 import oppIndexRaw from "../../../../content/dist/opportunity/index.json";
 import revenueIndexRaw from "../../../../content/dist/revenue/index.json";
 
 import type { OpportunityDetail, OpportunityIndex } from "./opportunity";
 import type { RevenueIndex } from "./types";
+
+/**
+ * 本次构建的时间戳。
+ *
+ * 页面注入 data-batch，检索接口返回同一个值；对不上说明「页面是上一批、
+ * R2 里是这一批」，前端整页刷新一次。收入榜用自己的 batchId，不用这个。
+ */
+export const buildStamp = (stampRaw as { builtAt: string }).builtAt;
 
 export const toolRows = toolsRaw as unknown as ToolRow[];
 export const repoRows = reposRaw as unknown as RepoRow[];

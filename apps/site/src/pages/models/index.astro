@@ -7,7 +7,8 @@
 import Base from "../../layouts/Base.astro";
 import SearchInput from "../../components/SearchInput.astro";
 import ModelListHead from "../../components/ModelListHead.astro";
-import { modelRows, modelFilters, PAGE_SIZE } from "../../lib/dataset";
+import { modelRows, modelFilters, buildStamp, PAGE_SIZE } from "../../lib/dataset";
+import { pagerHtml } from "../../lib/pager";
 import { formatDateShort } from "../../lib/format";
 import { priceText } from "../../lib/model-score";
 import {
@@ -248,7 +249,7 @@ const description =
     <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-surface">
       <div class="min-w-[1200px]">
         <ModelListHead />
-        <div id="models-rows">
+        <div id="models-rows" data-static-rows data-batch={buildStamp}>
           {firstPage.map((r) => <Fragment set:html={r.h} />)}
         </div>
         <div id="models-empty" class:list={["hidden", TABLE_EMPTY]}>
@@ -260,7 +261,17 @@ const description =
         </div>
       </div>
     </div>
-    <div class="mt-6" id="models-pager" data-page-size={PAGE_SIZE}></div>
+    {/*
+      没有 /models/page/N 静态页，分页器只能由这里渲染出来：
+      首屏无筛选时它就是构建期产物（清空条件后脚本会把它原样贴回），
+      点任何一页都由脚本向 /models/search 要数据。
+    */}
+    <div
+      class="mt-6"
+      id="models-pager"
+      data-page-size={PAGE_SIZE}
+      set:html={pagerHtml(1, Math.max(1, Math.ceil(modelRows.length / PAGE_SIZE)))}
+    />
 
     <section id="method" class="mt-10 scroll-mt-20 rounded-2xl border border-border bg-surface p-5">
       <h2 class="text-sm font-semibold text-ink">评分与价格是怎么算的</h2>

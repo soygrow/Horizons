@@ -1,158 +1,169 @@
 /**
  * GitHub 榜：浏览器端筛选 / 搜索 / 排序 / 分页
- * 过滤与排序口径与服务端产物保持一致。
+ *
+ * 设计（五个榜同一套）：
+ *  - 首屏是构建期渲染好的静态 HTML：无筛选、默认排序时一个请求都不发；
+ *  - 一旦有筛选、非默认排序或非首屏页码，才向 Worker 要数据（/github/search），
+ *    数据在 R2，每次只回当前页 20 行 —— 浏览器手里不会出现全量榜单；
+ *  - 清空条件后把首屏快照贴回去，不重新请求、不闪烁；
+ *  - URL 仍是 ?q=&cat=&lang=…，可直接分享 / 刷新，兼容旧站链接。
+ *
+ * 匹配与排序规则不在这里：统一在 lib/repo-filter-core.ts，与 Worker 共用一份。
  */
-type Row = {
-  /** 真实排名：由综合得分决定，与当前排序/筛选/页码无关 */
-  rank: number;
-  cats: string[];
-  lang: string | null;
-  diff: string;
-  license: string | null;
-  permissive: boolean;
-  score: number;
-  stars: number;
-  g7: number | null;
-  g30: number | null;
-  /** 周均 / 日均新增星标（全周期均值），列表展示与「周均增速」排序都看这两个 */
-  w: number | null;
-  d: number | null;
-  fullName: string;
-  desc: string | null;
-  intro: string;
-  h: string;
-};
+import { hasRepoFilter, readRepoQuery, type RepoQuery } from "../lib/repo-filter-core";
+import { pagerHtml } from "../lib/pager";
 
-const DATA_URL = "/data/github.json";
-const FILTER_KEYS = ["q", "cat", "lang", "diff", "license", "sort"] as const;
-
-const pad = (n: number) => String(n).padStart(2, "0");
+const SEARCH_URL = "/github/search";
+const BASE_PATH = "/github";
 
 const chipCls = (active: boolean) =>
   active
     ? "rounded-full bg-primary px-3 py-1 text-xs font-medium text-white"
     : "rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink";
 
-const btnCls = (active: boolean) =>
-  active
-    ? "rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white"
-    : "rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-ink-secondary transition hover:text-ink";
-
-function pagerHtml(page: number, total: number): string {
-  if (total <= 1) return "";
-  const pages = Array.from({ length: total }, (_, i) => i + 1);
-  const visible = pages.filter((p) => p === 1 || p === total || Math.abs(p - page) <= 1);
-
-  let html = `<nav class="flex items-center justify-center gap-1.5">`;
-  if (page > 1) html += `<a href="#" data-page="${page - 1}" class="${btnCls(false)}">上一页</a>`;
-  visible.forEach((p, i) => {
-    const prev = visible[i - 1];
-    if (prev && p - prev > 1) html += `<span class="text-ink-muted">…</span>`;
-    html += `<a href="#" data-page="${p}" class="${btnCls(p === page)}">${p}</a>`;
-  });
-  if (page < total) html += `<a href="#" data-page="${page + 1}" class="${btnCls(false)}">下一页</a>`;
-  html += `</nav>`;
-  return html;
-}
-
-const numDesc = (a: number | null, b: number | null) => (b ?? -1) - (a ?? -1);
-
-/** 「周均增速」列的排序值：周均优先，算不出周均时用日均，保证老项目与新项目可比 */
-const rateOf = (r: Row) => (r.w !== null ? r.w : r.d);
-
-export function initReposFilter() {
+export function initReposFilter(): void {
   const rowsBox = document.getElementById("list-rows");
   const meta = document.getElementById("list-meta");
   const empty = document.getElementById("list-empty");
   const pager = document.getElementById("list-pager");
-  const sorts = document.getElementById("list-sorts");
   if (!rowsBox || !meta || !pager) return;
 
-  const pageSize = Number(pager.dataset.pageSize || 20);
-  let cache: Row[] | null = null;
+  /** 构建期渲染的静态行：清空条件后贴回来用的就是它 */
+  const snapshot = { rows: rowsBox.innerHTML, meta: meta.innerHTML, pager: pager.innerHTML };
+  let remoteActive = false;
+  let inflight: AbortController | null = null;
+
+  /** 这一页属于哪一批：接口返回别的批次时整页刷新，避免半新半旧 */
+  const batchId = rowsBox.dataset.batch || "";
+
+  /**
+   * 静态首屏也可能长在 /github/page/N 上。那种页面的「静态态」是第 N 页，
+   * 一路清空条件后不能把第 N 页的行留在 /github 这个地址上。
+   */
+  const pagedPath = location.pathname.replace(/\/+$/, "") !== BASE_PATH;
 
   const search = document.querySelector<HTMLInputElement>("[data-search]");
   const chips = [...document.querySelectorAll<HTMLAnchorElement>("[data-filter-btn]")];
   const sortBtns = [...document.querySelectorAll<HTMLAnchorElement>("[data-sort]")];
 
-  const hasFilter = () =>
-    FILTER_KEYS.some((k) => {
-      const v = new URLSearchParams(location.search).get(k);
-      return !!v && v !== "All";
-    });
+  function paintControls(s: RepoQuery): void {
+    if (search && document.activeElement !== search) search.value = s.q;
 
-  async function load(): Promise<Row[]> {
-    if (!cache) {
-      const res = await fetch(DATA_URL);
-      if (!res.ok) throw new Error(`加载榜单数据失败：${res.status}`);
-      cache = (await res.json()) as Row[];
-    }
-    return cache;
+    chips.forEach((c) => {
+      c.className = chipCls((s as unknown as Record<string, string>)[c.dataset.filterBtn || ""] === c.dataset.value);
+    });
+    sortBtns.forEach((b) => {
+      b.className = chipCls(s.sort === b.dataset.sort);
+    });
   }
 
-  function setParam(key: string, value: string) {
+  /** 退回静态态：把构建期那 20 行、计数文案、真链接分页器原样贴回 */
+  function renderStatic(): void {
+    if (remoteActive) {
+      if (rowsBox.innerHTML !== snapshot.rows) rowsBox.innerHTML = snapshot.rows;
+      if (meta.innerHTML !== snapshot.meta) meta.innerHTML = snapshot.meta;
+      if (pager.innerHTML !== snapshot.pager) pager.innerHTML = snapshot.pager;
+      remoteActive = false;
+      if (empty) empty.classList.add("hidden");
+    }
+  }
+
+  /** 服务端检索：只拿到当前页 20 行 */
+  async function renderRemote(s: RepoQuery): Promise<void> {
+    paintControls(s);
+
+    const params = new URLSearchParams(location.search);
+    if (batchId) params.set("batch", batchId);
+
+    inflight?.abort();
+    const ac = new AbortController();
+    inflight = ac;
+
+    meta.textContent = "正在检索…";
+
+    let res: Response;
+    try {
+      res = await fetch(`${SEARCH_URL}?${params}`, {
+        signal: ac.signal,
+        headers: { accept: "application/json" },
+      });
+    } catch (err) {
+      /* 被下一次输入打断：静默退出，不要覆盖新结果 */
+      if ((err as Error)?.name === "AbortError") return;
+      meta.textContent = "检索暂时不可用，请稍后重试";
+      return;
+    }
+    if (ac.signal.aborted) return;
+
+    if (res.status === 409) {
+      /* 页面与 R2 不是同一批：刷新一次；刷新后还是对不上就停手，别死循环 */
+      const guard = "board-batch-reload";
+      if (sessionStorage.getItem(guard) === batchId) {
+        meta.textContent = "数据已更新，请手动刷新页面";
+        return;
+      }
+      sessionStorage.setItem(guard, batchId);
+      location.reload();
+      return;
+    }
+
+    if (!res.ok) {
+      meta.textContent =
+        res.status === 403 ? "搜索仅对会员开放" : `检索失败（${res.status}），请稍后重试`;
+      return;
+    }
+
+    const data = (await res.json()) as {
+      page: number;
+      pages: number;
+      total: number;
+      rows: string;
+    };
+    if (ac.signal.aborted) return;
+
+    rowsBox.innerHTML = data.rows;
+    remoteActive = true;
+    if (empty) empty.classList.toggle("hidden", data.total > 0);
+    meta.textContent = `共 ${data.total} 项 · 第 ${data.page}/${data.pages} 页`;
+    pager.innerHTML = pagerHtml(data.page, data.pages);
+  }
+
+  async function render(): Promise<void> {
+    const s = readRepoQuery(new URLSearchParams(location.search));
+    paintControls(s);
+
+    /* 静态首屏只能表达「默认排序的第 1 页」，其余情况一律问后端 */
+    if (hasRepoFilter(s) || s.page > 1) {
+      await renderRemote(s);
+      return;
+    }
+
+    /* 在 /github/page/N 上清空条件：回基础路径重新取第一页，别把快照贴错地址 */
+    if (pagedPath) {
+      location.replace(BASE_PATH);
+      return;
+    }
+
+    renderStatic();
+  }
+
+  /** 有筛选时 URL 收敛到 /github（/github/page/N 不认识筛选参数） */
+  function writeUrl(p: URLSearchParams): void {
+    const filtered = hasRepoFilter(readRepoQuery(p));
+    const base = filtered ? BASE_PATH : location.pathname;
+    history.replaceState(null, "", p.toString() ? `${base}?${p}` : base);
+  }
+
+  const setParam = (key: string, value: string): void => {
     const p = new URLSearchParams(location.search);
     if (!value || value === "all" || value === "All") p.delete(key);
     else p.set(key, value);
     if (key !== "page") p.delete("page");
-    history.replaceState(null, "", p.toString() ? `/github?${p}` : "/github");
+    writeUrl(p);
     void render();
-  }
+  };
 
-  async function render() {
-    const p = new URLSearchParams(location.search);
-    const q = (p.get("q") || "").trim().toLowerCase();
-    const cat = p.get("cat") || "All";
-    const lang = p.get("lang") || "All";
-    const diff = p.get("diff") || "All";
-    const license = p.get("license") || "All";
-    const sort = p.get("sort") || "score";
-
-    if (search && document.activeElement !== search) search.value = p.get("q") || "";
-    chips.forEach((c) => {
-      const active = (p.get(c.dataset.filterBtn || "") || "All") === c.dataset.value;
-      c.className = chipCls(active);
-    });
-    sortBtns.forEach((b) => {
-      b.className = chipCls((p.get("sort") || "score") === b.dataset.sort);
-    });
-
-    const all = await load();
-    const filtered = all.filter((r) => {
-      if (cat !== "All" && !r.cats.includes(cat)) return false;
-      if (lang !== "All" && r.lang !== lang) return false;
-      if (diff !== "All" && r.diff !== diff) return false;
-      if (license === "yes" && !r.permissive) return false;
-      if (license === "no" && r.permissive) return false;
-      if (q) {
-        const hay = `${r.fullName} ${r.desc ?? ""} ${r.intro}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    filtered.sort((a, b) => {
-      if (sort === "stars") return b.stars - a.stars || a.rank - b.rank;
-      // 7d 分支保留给真实采样接入后的 UI 加回（当前列表未暴露该选项，g7 恒 null）
-      if (sort === "7d") return numDesc(a.g7, b.g7) || a.rank - b.rank;
-      // 列口径是周均增速：周均优先，上线不足一周的用日均兜底
-      if (sort === "30d") return numDesc(rateOf(a), rateOf(b)) || a.rank - b.rank;
-      // 默认 = 排名顺序：综合得分降序，同分按星标、再按排名兜底，保证与 # 列一致
-      return b.score - a.score || b.stars - a.stars || a.rank - b.rank;
-    });
-
-    const total = Math.max(1, Math.ceil(filtered.length / pageSize));
-    const page = Math.min(Math.max(1, Number(p.get("page") || 1)), total);
-    const slice = filtered.slice((page - 1) * pageSize, page * pageSize);
-
-    rowsBox.innerHTML = slice.map((r) => r.h.replace("%R%", pad(r.rank))).join("");
-    if (empty) empty.classList.toggle("hidden", slice.length > 0);
-    meta.textContent = `共 ${filtered.length} 项 · 第 ${page}/${total} 页`;
-    pager.innerHTML = pagerHtml(page, total);
-
-    if (p.toString()) history.replaceState(null, "", `${location.pathname}?${p}`);
-  }
-
+  // ---- 交互绑定 ----
   let timer: number | undefined;
   search?.addEventListener("input", () => {
     window.clearTimeout(timer);
@@ -176,15 +187,20 @@ export function initReposFilter() {
   pager.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("a[data-page]");
     if (!a) return;
+
+    /* 无筛选时静态分页器是真链接（换一张 /github/page/N），交给浏览器跳 */
+    if (!hasRepoFilter(readRepoQuery(new URLSearchParams(location.search)))) return;
+
     e.preventDefault();
     const p = new URLSearchParams(location.search);
     p.set("page", (a as HTMLElement).dataset.page || "1");
-    history.replaceState(null, "", `${location.pathname}?${p}`);
+    writeUrl(p);
     void render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  void sorts;
-
-  if (hasFilter()) void render();
+  /* 静态页带筛选参数（分享链接 / 刷新）时，首屏那 20 行要换成检索结果 */
+  const initial = readRepoQuery(new URLSearchParams(location.search));
+  if (hasRepoFilter(initial) || initial.page > 1) void renderRemote(initial);
+  else paintControls(initial);
 }

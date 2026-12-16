@@ -272,7 +272,7 @@ export function chipCell(labels: string[], max = 3): string {
 
 /* ------------------------------ AI 工具榜行 ------------------------------ */
 
-export function toolRowHtml(t: ToolRow): string {
+export function toolRowHtml(t: Omit<ToolRow, "h">): string {
   const momCls = t.mom === null ? TONE_FLAT : t.mom >= 0 ? TONE_UP : TONE_DOWN;
   const momText = formatMom(t.mom);
   const momHint =
@@ -347,7 +347,7 @@ const GRADE_TONE: Record<string, string> = {
   C: "border-border bg-surface-2 text-ink-muted",
 };
 
-export function repoRowHtml(r: RepoRow): string {
+export function repoRowHtml(r: Omit<RepoRow, "h">): string {
   const diffCls =
     r.diff === "低"
       ? "border-success/30 bg-success/10 text-success"
@@ -432,7 +432,7 @@ export function repoRowHtml(r: RepoRow): string {
 
 /* ------------------------------ AI 趋势词行 ------------------------------ */
 
-export function trendRowHtml(t: TrendRow): string {
+export function trendRowHtml(t: Omit<TrendRow, "h">): string {
   /* 机会列：最多两个方向标签 + 一个「N 个方向」尾格，宽度随文字，整组在列内居中 */
   const oppShown = t.oppTypes.slice(0, 2);
 
@@ -482,7 +482,7 @@ export function trendRowHtml(t: TrendRow): string {
 
 /* ------------------------------ AI 模型榜行 ------------------------------ */
 
-export function modelRowHtml(m: ModelRow): string {
+export function modelRowHtml(m: Omit<ModelRow, "h">): string {
   const openCls = m.open
     ? "border-success/30 bg-success/10 text-success"
     : "border-border bg-surface-2 text-ink-muted";

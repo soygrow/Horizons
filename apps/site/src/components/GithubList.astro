@@ -5,6 +5,7 @@ import RepoListHead from "./RepoListHead.astro";
 import Pagination from "./Pagination.astro";
 import GithubTodayPanel from "./GithubTodayPanel.astro";
 import { fillRank } from "../lib/row-html";
+import { buildStamp } from "../lib/dataset";
 import { categoryLabel } from "../lib/labels";
 import {
   TABLE_EMPTY,
@@ -138,7 +139,8 @@ const sorts = [
 <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-surface">
   <div class="min-w-[1200px]">
     <RepoListHead />
-    <div id="list-rows">
+    {/* data-batch：检索接口返回的批次对不上就整页刷新，避免页面与结果混版 */}
+    <div id="list-rows" data-static-rows data-batch={buildStamp}>
       {rows.map((r) => <Fragment set:html={fillRank(r.h, r.rank)} />)}
     </div>
     <div id="list-empty" class:list={["hidden", TABLE_EMPTY]}>
