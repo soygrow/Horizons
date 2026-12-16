@@ -78,7 +78,15 @@
           alt="通知图片"
           class="mx-auto block max-h-[46vh] w-auto max-w-[300px] rounded"
         />
-        <p class="mt-2 text-center text-[11px] text-gray-500">手机上长按图片可保存</p>
+        <!--
+          保存方式是设备相关的：手机长按、电脑右键。
+          用 pointer 而不是 sm: 断点判断——手机横屏也有 800px+ 宽，
+          按宽度切换会让手机看到「右键」这种用不上的说法。
+        -->
+        <p class="mt-2 text-center text-[11px] text-gray-500">
+          <span class="pointer-fine:hidden">长按图片可保存</span>
+          <span class="hidden pointer-fine:inline">右键图片可另存为</span>
+        </p>
       </div>
     </div>
     <div id="notice-detail-foot" hidden class="shrink-0 border-t border-border px-4 py-3">
