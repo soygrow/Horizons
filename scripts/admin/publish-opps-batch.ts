@@ -1,8 +1,8 @@
 /**
  * 发布一个批次的机会：候选池 → content/opportunities.json → D1。
  *
- *   pnpm tsx scripts/admin/publish-opps-batch.ts --batch 2026-W47
- *   pnpm tsx scripts/admin/publish-opps-batch.ts --batch 2026-W47 --no-d1
+ *   pnpm tsx scripts/admin/publish-opps-batch.ts --batch 2026-12-16
+ *   pnpm tsx scripts/admin/publish-opps-batch.ts --batch 2026-12-16 --no-d1
  *
  * 为什么发布要单独一步、而不是生成完就上：
  * 生成结果先落在候选池，人在后台逐条看、逐条拒，留下的再发布。

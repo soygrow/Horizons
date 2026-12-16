@@ -50,7 +50,7 @@ export interface PublishRow {
    */
   variantOf?: string | null;
   /**
-   * 所属批次（只有机会榜用，形如 2026-W47）。
+   * 所属批次（只有机会榜用，形如 2026-12-16（历史批次 2026-W47））。
    *
    * 0024 起写成 board_listed.batch 列：后台的批次下拉原来是
    * `json_extract(card,'$.batch') + GROUP BY`，每行都要解析几 KB 的卡片；

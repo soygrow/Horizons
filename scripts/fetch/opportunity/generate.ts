@@ -1,9 +1,9 @@
 /**
  * 机会榜按批次生成（生成 / 拒绝补位共用一条路径）。
  *
- *   pnpm opps:generate --batch 2026-W47            # 生成 5 条候选
- *   pnpm opps:generate --batch 2026-W47 --fill     # 拒绝 1 条后补 1 条
- *   pnpm opps:generate --batch 2026-W47 --dry       # 只看 prompt 规模，不调模型
+ *   pnpm opps:generate --batch 2026-12-16            # 生成 5 条候选
+ *   pnpm opps:generate --batch 2026-12-16 --fill     # 拒绝 1 条后补 1 条
+ *   pnpm opps:generate --batch 2026-12-16 --dry       # 只看 prompt 规模，不调模型
  *
  * 为什么逐条生成而不是一次出 5 条：
  * 拒绝补位的常态是「其余 4 条都留着，只换第 3 条」，逐条生成让正常生成和补位
