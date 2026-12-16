@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T11:43:36.176Z",
+  "generatedAt": "2026-12-16T12:08:59.562Z",
   "total": 24,
   "itemsWithIssues": 3,
   "dimensions": [
@@ -29,9 +29,14 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 4,
+      "invalidSamples": [
+        {
+          "domain": "coldtea.ai",
+          "reason": "月访问量为 0 或负数"
+        }
+      ]
     },
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
@@ -59,9 +64,14 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 4,
+      "invalidSamples": [
+        {
+          "domain": "coldtea.ai",
+          "reason": "自然搜索流量 3,190 大于总访问 0"
+        }
+      ]
     },
     {
       "key": "geoDistribution",
@@ -96,11 +106,15 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 2,
-      "missingRatio": 8,
+      "missing": 6,
+      "missingRatio": 25,
       "missingDomains": [
-        "shortfy.io",
-        "pygpt.net"
+        "levo.ai",
+        "lexmount.com",
+        "ghost.ai",
+        "coldtea.ai",
+        "builder.ai",
+        "askmywardrobe.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -109,14 +123,21 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
-      "invalid": 1,
-      "invalidRatio": 4,
+      "missing": 2,
+      "missingRatio": 8,
+      "missingDomains": [
+        "turboscribe.ai",
+        "builder.ai"
+      ],
+      "invalid": 2,
+      "invalidRatio": 8,
       "invalidSamples": [
         {
-          "domain": "lifestack.ai",
+          "domain": "workbuddy.ai",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "odyssey.systems",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -124,9 +145,11 @@
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 1,
+      "missingRatio": 4,
+      "missingDomains": [
+        "builder.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -134,9 +157,12 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 2,
+      "missingRatio": 8,
+      "missingDomains": [
+        "turboscribe.ai",
+        "builder.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -157,142 +183,55 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 2,
-      "invalidRatio": 8,
-      "invalidSamples": [
-        {
-          "domain": "floot.com",
-          "reason": "四要素缺 1 项"
-        },
-        {
-          "domain": "atlabs.ai",
-          "reason": "四要素缺 1 项"
-        }
-      ]
+      "invalid": 0,
+      "invalidRatio": 0,
+      "invalidSamples": []
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "yomu.ai",
-      "name": "Yomu",
+      "domain": "youart.ai",
+      "name": "YouArt",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 57234,
+      "monthlyVisits": 309483,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "spira.ai",
-      "name": "Spira Maxima",
+      "domain": "turboscribe.ai",
+      "name": "Turboscribe",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 339268,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "shortfy.io",
-      "name": "Shortfy",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 58055,
-      "gapCount": 1,
+      "monthlyVisits": 26724055,
+      "gapCount": 2,
       "gaps": [
-        "pricing"
+        "pageStructure",
+        "siteAudit"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "thesisai.io",
-      "name": "Thesisai",
+      "domain": "usecutai.com",
+      "name": "CutAI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 191813,
+      "monthlyVisits": 57416,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "todo.is",
-      "name": "ToDo.is",
+      "domain": "workbuddy.ai",
+      "name": "WorkBuddy",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 8096,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "openbot.run",
-      "name": "OpenBot",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 933244,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "netus.ai",
-      "name": "Netus",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 203499,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "pygpt.net",
-      "name": "Pygpt",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 6672,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "needl.ai",
-      "name": "Needl",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 9029,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "landbase.com",
-      "name": "Landbase",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 76178,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "lifestack.ai",
-      "name": "Lifestack",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 140602,
+      "monthlyVisits": 1704217,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 1,
@@ -305,157 +244,254 @@
       ]
     },
     {
-      "domain": "mylens.ai",
-      "name": "MyLens",
+      "domain": "sim.ai",
+      "name": "Sim",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 66542,
+      "monthlyVisits": 261914,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "fliki.ai",
-      "name": "Fliki",
+      "domain": "prelulu.ai",
+      "name": "Prelulu",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 1069493,
+      "monthlyVisits": 41768,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "kuse.ai",
-      "name": "Kuse",
+      "domain": "sourcely.net",
+      "name": "Sourcely",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 123408,
+      "monthlyVisits": 94359,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "hopscotchlabs.ai",
-      "name": "Hopscotch AI",
+      "domain": "rtrvr.ai",
+      "name": "Retriever AI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 18810,
+      "monthlyVisits": 38813,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "floot.com",
-      "name": "Floot MCP",
+      "domain": "levo.ai",
+      "name": "Levo",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 596707,
+      "monthlyVisits": 13429,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "odyssey.systems",
+      "name": "Odyssey 3",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 105223,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 1,
       "issues": [
         {
-          "key": "performanceInsight",
-          "label": "AI 判断",
-          "reason": "四要素缺 1 项"
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
         }
       ]
     },
     {
-      "domain": "copilotkit.ai",
-      "name": "OpenMuse",
+      "domain": "invofox.com",
+      "name": "Invofox Self Serve",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 249863,
+      "monthlyVisits": 23755,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "clueso.io",
-      "name": "Clueso MCP",
+      "domain": "lexmount.com",
+      "name": "Moli by Lexmount",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 122484,
+      "monthlyVisits": 120684,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "getinboxzero.com",
+      "name": "Inbox Zero",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 78859,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "finbrain.tech",
-      "name": "Finbrain",
+      "domain": "frevana.com",
+      "name": "Frevana",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 7416,
+      "monthlyVisits": 35090,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "docsbot.ai",
-      "name": "Docsbot",
+      "domain": "incredible.one",
+      "name": "Incredible",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 361991,
+      "monthlyVisits": 25795,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "atlabs.ai",
-      "name": "Atlabs",
+      "domain": "ghost.ai",
+      "name": "Ghost Core",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 233775,
+      "monthlyVisits": 85139,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "ctrlops.io",
+      "name": "CtrlOps 1.0",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 27223,
       "gapCount": 0,
       "gaps": [],
-      "issueCount": 1,
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "flick.social",
+      "name": "Flick",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 144183,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "fastrouter.ai",
+      "name": "FastRouter.ai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 21061,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "coldtea.ai",
+      "name": "Coldtea.ai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 0,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 2,
       "issues": [
         {
-          "key": "performanceInsight",
-          "label": "AI 判断",
-          "reason": "四要素缺 1 项"
+          "key": "trafficMetrics.monthlyVisits",
+          "label": "月访问量",
+          "reason": "月访问量为 0 或负数"
+        },
+        {
+          "key": "trafficMetrics.organicSearchVisits",
+          "label": "自然搜索流量",
+          "reason": "自然搜索流量 3,190 大于总访问 0"
         }
       ]
     },
     {
-      "domain": "heyvid.ai",
-      "name": "Heyvid",
+      "domain": "builder.ai",
+      "name": "Builder",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 125905,
+      "monthlyVisits": 30566,
+      "gapCount": 4,
+      "gaps": [
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chatcut.io",
+      "name": "ChatCut",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 512084,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "chatgoat.ai",
-      "name": "ChatGOAT AI",
+      "domain": "autoshorts.ai",
+      "name": "Autoshorts",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 222907,
+      "monthlyVisits": 124292,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "audo.ai",
-      "name": "Audo",
+      "domain": "askmywardrobe.com",
+      "name": "AskMyWardrobe",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 178228,
-      "gapCount": 0,
-      "gaps": [],
+      "monthlyVisits": 13781,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
       "issueCount": 0,
       "issues": []
     }
