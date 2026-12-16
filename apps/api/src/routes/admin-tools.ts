@@ -44,6 +44,7 @@ import {
   releaseStalePublishing,
   setItemsStatus,
   settleEnriching,
+  type TrafficFilter,
 } from "../lib/board-items";
 import { readReport } from "../lib/reports";
 import { listExclusions, removeExclusion, saveExclusion } from "../lib/tool-exclusions";
@@ -1169,6 +1170,33 @@ function fieldGapsOf(t: Record<string, unknown>): string[] {
   return FIELD_PATHS.filter((p) => !hasValueAt(t, p));
 }
 
+/**
+ * 「这条到底是不是 AI 产品」的风险标记，后台据此把整行标红/标橙。
+ *
+ * 只用两个已经落库的信号，不去猜理由文案：
+ *   · `verdict.checks.a1 === false` —— 采集判定里 A1（是不是 AI 产品）没过。
+ *     它有两种去向：直接 reject（明确非 AI），或降级到观察区等人工拍板（可疑）。
+ *   · `aiCheck` —— 目录导入时模型给的结论：isAI=false / skip 是判非 AI，
+ *     review 是「沾边，待人工确认」。
+ *
+ * 这两条都是否命题才敢标色：语义复核说「像 AI」但置信不足时不会留痕迹，
+ * 那种条目看起来和正常条目一样，属于已知的漏网，不在这里假装识别。
+ */
+function aiRiskOf(input: {
+  tier: string;
+  verdict?: { checks?: { a1?: boolean } };
+  aiCheck: { isAI?: boolean; verdict?: string } | null;
+}): "non_ai" | "suspect" | null {
+  if (input.verdict?.checks?.a1 === false) {
+    return input.tier === "reject" ? "non_ai" : "suspect";
+  }
+  const check = input.aiCheck;
+  if (!check) return null;
+  if (check.isAI === false || check.verdict === "skip") return "non_ai";
+  if (check.verdict === "review") return "suspect";
+  return null;
+}
+
 /** 待发布队列：只读 board_items，返回列表页需要的精简字段 */
 tools.get("/staging", async (c) => {
   /*
@@ -1217,6 +1245,19 @@ tools.get("/staging", async (c) => {
   const ORIGINS = ["all", "trustmrr", "iml", "aiidelist", "manual"] as const;
   const originRaw = (c.req.query("origin") ?? "all").toLowerCase();
   const origin = (ORIGINS as readonly string[]).includes(originRaw) ? originRaw : "all";
+  /*
+   * 流量筛选（后台「仅看有流量」）。
+   *
+   * 待发布列表里有一批条目：富化跑完了、Similarweb 却没收录这个域名，卡片里根本没有
+   * monthlyVisits —— 编辑看到的是「无数据」，既不是 0，也没法判断该不该上。这类站
+   * 月访问量通常远低于门槛，留着纯粹占版面，所以给一个一键筛选。
+   * 取值走白名单，非法值按 all（防止手改 URL 拼进 SQL）。
+   */
+  const TRAFFIC_FILTERS = ["all", "has", "none"] as const;
+  const trafficRaw = (c.req.query("traffic") ?? "all").toLowerCase();
+  const traffic = (TRAFFIC_FILTERS as readonly string[]).includes(trafficRaw)
+    ? (trafficRaw as TrafficFilter)
+    : "all";
   const page = Math.max(1, Number(c.req.query("page") ?? 1) || 1);
   const pageSize = Math.min(Math.max(1, Number(c.req.query("pageSize") ?? 50) || 50), MAX_PAGE_SIZE);
   const since = Number(c.req.query("since") ?? 0) || 0;
@@ -1234,7 +1275,13 @@ tools.get("/staging", async (c) => {
     return c.json({ unchanged: true, updatedAt, total: 0, counts: {}, items: [] });
   }
 
-  const { byKindStatus } = await countWorkspaceStatuses(c.env.DB, "tools", q || undefined, origin);
+  const { byKindStatus } = await countWorkspaceStatuses(
+    c.env.DB,
+    "tools",
+    q || undefined,
+    origin,
+    traffic,
+  );
 
   /** 按 status 归并计数；source 决定是否只算某个 kind */
   const byStatus: Record<string, number> = {};
@@ -1307,6 +1354,7 @@ tools.get("/staging", async (c) => {
         kind: kindFilter,
         q: q || undefined,
         origin,
+        traffic,
         limit: pageSize,
         offset,
       })),
@@ -1320,6 +1368,7 @@ tools.get("/staging", async (c) => {
         kind: kindFilter,
         q: q || undefined,
         origin,
+        traffic,
         limit: need,
         offset: Math.max(0, offset - restTotal),
       })),
@@ -1327,7 +1376,14 @@ tools.get("/staging", async (c) => {
   }
 
   const mapped = pageRows.map((t) => {
-    const verdict = t.verdict as { tier?: string; reason?: string } | undefined;
+    const verdict = t.verdict as
+      | { tier?: string; reason?: string; checks?: { a1?: boolean } }
+      | undefined;
+    const aiCheck =
+      (t.aiCheck as { isAI?: boolean; verdict?: string; reason?: string; by?: string } | null) ??
+      null;
+    // 采集时的判定结果优先，缺失才回退本地兜底判定
+    const tier = verdict?.tier ?? tierOf(t);
     return {
       domain: t.domain,
       name: (t.name as string) ?? t.domain,
@@ -1344,9 +1400,13 @@ tools.get("/staging", async (c) => {
       heatScore: (t.heatScore as number) ?? 0,
       categories: ((t.categories as string[]) ?? []).slice(0, 3),
       firstSeenAt: (t.firstSeenAt as string) ?? null,
-      // 采集时的判定结果优先，缺失才回退本地兜底判定
-      tier: verdict?.tier ?? tierOf(t),
+      tier,
       reason: verdict?.reason ?? null,
+      /*
+       * 非 AI / 可疑：判过的条目不该和没判过的长得一样。
+       * 待发布一页 50 条，逐条点开才发现「这站压根不是 AI 工具」太浪费时间。
+       */
+      aiRisk: aiRiskOf({ tier: tier ?? "watch", verdict, aiCheck }),
       stage: (t.stage as string) ?? "candidate",
       kind: t.kind === "refresh" ? "refresh" : "new",
       // 来源渠道：trustmrr / iml / aiidelist / manual / null（0033 之前的老数据）
@@ -1358,9 +1418,7 @@ tools.get("/staging", async (c) => {
        * aiCheck，「判定」列只能显示行上的 tier（候选池里一律是「未判定」），
        * 模型判完也像没跑过一样。
        */
-      aiCheck:
-        (t.aiCheck as { isAI?: boolean; verdict?: string; reason?: string; by?: string } | null) ??
-        null,
+      aiCheck,
       /*
        * 判定阶段因「本轮购买上限」没查到流量的条目标了这个字段：
        * 它的档位是「无数据·观察区」，不是查过之后得出的结论。

@@ -106,6 +106,13 @@ interface StagingRow {
    */
   aiCheck?: AiCheck | null;
   /**
+   * 非 AI / 可疑标记（后端按 verdict.checks.a1 与 aiCheck 推出）：
+   *   non_ai  —— 判定明确说这不是 AI 产品，整行标红；
+   *   suspect —— 沾边或语义复核给出「不是 AI」但置信不足，降级到观察区待人工拍板，标橙。
+   * 为空的条目不做任何强调，保持原来的观感。
+   */
+  aiRisk?: "non_ai" | "suspect" | null;
+  /**
    * 判定阶段因「单轮购买上限」没查到流量：档位是「无数据·观察区」，
    * 不是 Similarweb 真没收录。重跑判定会优先补买，这里只做提示。
    */
@@ -240,6 +247,11 @@ const state = {
   tier: "all",
   /** 来源渠道筛选（all = 不筛），与后端 staging 的 origin 参数一一对应 */
   origin: "all",
+  /**
+   * 仅看有流量：隐藏 Similarweb 没收录（显示「无数据」）和还没买（显示「待买」）的条目。
+   * 首屏默认关 —— 默认少看几条比默认看不到更危险，由审核员自己决定要不要收窄。
+   */
+  onlyTraffic: false,
   staging: null as StagingResp | null,
   /** 最近一次发布预览：勾选一变就要据此重算按钮数字，不能等接口回来 */
   preview: null as PreviewResp | null,
@@ -1714,7 +1726,9 @@ function renderStaging(data: StagingResp): void {
     const bad = data.enrichFailed ? ` · 富化失败 ${data.enrichFailed}` : "";
     meta.textContent =
       `待确认 ${data.pending} · 已确认 ${data.approved}${busy}${bad} · 可发榜 ${data.enriched} · 已拒绝 ${data.rejected}` +
-      `｜筛选后 ${data.total} 个${last}`;
+      `｜筛选后 ${data.total} 个${last}` +
+      // 数字变小了要说清是筛选造成的，否则会被当成条目丢了
+      (state.onlyTraffic ? "（已隐藏无流量/待买）" : "");
   }
 
   // 选中项只保留当前列表里还存在的，避免删改后残留
@@ -1735,7 +1749,11 @@ function renderStaging(data: StagingResp): void {
 
   const body = $("tools-staging-body");
   if (!data.items.length) {
-    body.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-xs text-ink-muted">没有符合条件的条目</td></tr>`;
+    body.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-xs text-ink-muted">${
+      state.onlyTraffic
+        ? "没有符合条件的条目：当前开了「仅看有流量」，取消勾选可看全部"
+        : "没有符合条件的条目"
+    }</td></tr>`;
   } else {
     body.innerHTML = data.items
       .map((row) => {
@@ -1794,6 +1812,25 @@ function renderStaging(data: StagingResp): void {
           // 没买到流量时档位只是「观察区」兜底，说清楚免得被当成 Similarweb 真没收录
           (row.previewPending ? "（本轮未查流量，重跑判定可补）" : "");
         /*
+         * 非 AI / 可疑：整行标色，名字后面挂徽章。
+         *
+         * 判过的条目和没判过的一模一样，审核时只能逐条点开才知道「这站压根不是
+         * AI 工具」。非 AI 用红（不用再花时间），可疑用橙（需要人工拍板：
+         * A1 没过但当时降级放行了，例如关键词只命中弱信号或人工指定）。
+         */
+        const riskBadge =
+          row.aiRisk === "non_ai"
+            ? `<span class="shrink-0 rounded bg-danger px-1.5 py-0.5 text-[10px] leading-none text-canvas" title="判定认为这不是 AI 产品${row.reason ? `：${esc(row.reason)}` : ""}">非 AI</span>`
+            : row.aiRisk === "suspect"
+              ? `<span class="shrink-0 rounded bg-warning px-1.5 py-0.5 text-[10px] leading-none text-canvas" title="可疑：AI 相关性判定没过、但当时降级放行，需要人工确认${row.reason ? `：${esc(row.reason)}` : ""}">可疑</span>`
+              : "";
+        const rowTone =
+          row.aiRisk === "non_ai"
+            ? "bg-danger-soft"
+            : row.aiRisk === "suspect"
+              ? "bg-warning-soft"
+              : "hover:bg-surface-2/50";
+        /*
          * 流量列的空值有三种来源，过去一律显示「—」，读起来像「查过了、这站没流量」。
          * 实际上绝大多数是压根还没查：
          *   · 排队没买：单轮只买 60 条，超出的打 previewPending，重跑判定会补；
@@ -1808,13 +1845,16 @@ function renderStaging(data: StagingResp): void {
             ? `<span class="block text-[11px] text-amber-600" title="单轮只买 60 条流量，这条还没排到；点「补判定与中文简介」会继续买">待买</span>`
             : row.aiCheck?.isAI === false
               ? `<span class="block text-[11px] text-ink-muted" title="关键词规则判定不是 AI 工具，刻意不花流量费；条目仍留候选池待人工确认">未查</span>`
-              : `<span class="block text-[11px] text-ink-muted" title="查过了，Similarweb 没有该域名的月访问数据（新站常见），不代表零访问">无数据</span>`;
-        return `<tr class="transition hover:bg-surface-2/50">
+              : `<span class="block text-[11px] text-ink-muted" title="查过了，Similarweb 没给出这个域名的月访问量（新站/长尾站常见）。月访问量只会是正数，所以这是「没查到」而不是「访问量为 0」；可勾选「仅看有流量」把它们隐藏">无数据</span>`;
+        return `<tr class="transition ${rowTone}">
             <td class="px-2 py-2.5">
               <input type="checkbox" data-tool-select="${esc(row.domain)}" class="h-3.5 w-3.5 rounded border-border"${checked}${locked ? ` disabled title="${esc(lockTitle)}"` : ""} aria-label="选择 ${esc(row.name)}" />
             </td>
             <td class="px-4 py-2.5">
-              ${nameCell}
+              <div class="flex min-w-0 items-center gap-1.5">
+                <div class="min-w-0">${nameCell}</div>
+                ${riskBadge}
+              </div>
               ${origin ? `<div class="mt-1">${origin}</div>` : ""}
             </td>
             <!-- 简介独立成列：它是审核时要通读的唯一长文本，原先挤在名称下面只能看到半行 -->
@@ -2091,6 +2131,7 @@ async function loadStaging(opts: { poll?: boolean } = {}): Promise<void> {
   });
   if (state.q) params.set("q", state.q);
   if (state.origin !== "all") params.set("origin", state.origin);
+  if (state.onlyTraffic) params.set("traffic", "has");
   /*
    * 轮询时带上「上次看到的最新落库时间」：服务端先只读 1 行比对，
    * 没变就回 unchanged —— 后台开着不动不再每秒几千行地空转。
@@ -2524,6 +2565,15 @@ function bind(): void {
     state.origin = originSelect.value;
     state.page = 1;
     // 换筛选后旧列表的 updatedAt 不能再用来短路轮询，交给 loadStaging 重新全量读
+    state.staging = null;
+    void loadStaging();
+  });
+
+  const onlyTraffic = $("tools-staging-has-traffic") as HTMLInputElement | null;
+  onlyTraffic?.addEventListener("change", () => {
+    state.onlyTraffic = onlyTraffic.checked;
+    state.page = 1;
+    // 同理：筛选变了，服务端的 since 短路会以旧口径返回「没变」，必须清掉
     state.staging = null;
     void loadStaging();
   });

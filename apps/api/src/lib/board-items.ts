@@ -487,12 +487,17 @@ export interface WorkspaceCounts {
  *
  * 走 idx_items_kind (board, kind, status, updated_at DESC) 覆盖索引：
  * 后台下拉里的「待确认 12 / 待发布 3」只需要计数，不需要把每行几 KB 的卡片捞出来。
+ *
+ * 唯一例外是 traffic 筛选：它只能靠 card 里的月访问量判断，必须回表读卡片。
+ * 调用方只在审核员主动打开「仅看有流量」时才传这个参数 —— 关掉就走原来的覆盖索引，
+ * 常开的轮询则被 since 短路挡在前面，不会每次都付这笔行读。
  */
 export async function countWorkspaceStatuses(
   db: D1Database,
   board: string,
   q?: string,
   origin?: string,
+  traffic?: TrafficFilter,
 ): Promise<WorkspaceCounts> {
   const where = ["board = ?"];
   const args: unknown[] = [board];
@@ -509,6 +514,7 @@ export async function countWorkspaceStatuses(
       args.push(origin);
     }
   }
+  pushTrafficWhere(where, traffic);
   const { results } = await db
     .prepare(
       `SELECT kind, status, COUNT(*) AS n
@@ -529,10 +535,44 @@ export async function countWorkspaceStatuses(
   return { byKindStatus, total };
 }
 
+/** 流量筛选：has = 只留有月访问量的；none = 只留没数的；all = 不筛 */
+export type TrafficFilter = "all" | "has" | "none";
+
+/**
+ * 「有没有月访问量」的 SQL 谓词，口径与卡片上的 hasVisits 一致：
+ * trafficMetrics 优先、metrics 兜底，> 0 才算有数据。
+ *
+ * 为什么必须带 json_valid：卡片是流水线写进来的 JSON 文本，历史上有过解析不出来的
+ * 脏行（半截写入、编码坏掉）。直接 json_extract 会让整条查询报 malformed JSON，
+ * 一行坏数据就能把整个后台列表打成 500 —— 少筛一条远比这个代价小。
+ *
+ * 另外注意：月访问量只可能是正数或不存在。采集侧解析时就把 <= 0 的月份丢掉了
+ * （见 apply-vortex.ts 的 parseMonthlyVisits），所以「没有这个字段」表示
+ * Similarweb 没给出数据，而不是「流量为 0」。
+ */
+const HAS_VISITS_SQL =
+  "(json_valid(card)" +
+  " AND COALESCE(json_extract(card, '$.trafficMetrics.monthlyVisits')," +
+  " json_extract(card, '$.metrics.monthlyVisits'), 0) > 0)";
+
+/** 把流量条件拼进 WHERE；all 或未传不拼 */
+function pushTrafficWhere(where: string[], traffic?: TrafficFilter): void {
+  if (traffic === "has") where.push(HAS_VISITS_SQL);
+  else if (traffic === "none") where.push(`NOT ${HAS_VISITS_SQL}`);
+}
+
 export interface WorkspacePageQuery {
   /** 命中的状态集合（由后台档位映射而来，全部是白名单常量） */
   statuses: readonly ItemStatus[];
   kind?: "new" | "refresh";
+  /**
+   * 流量筛选（后台「仅看有流量」）。
+   *
+   * 待发布列表里混着一批「富化跑完了，但 Similarweb 没收录」的条目，月访问量压根
+   * 不存在，留着只能占版面。筛选下推 SQL 是为了分页仍然正确 —— 前端筛会退化成
+   * 「读一页再丢掉几条」。
+   */
+  traffic?: TrafficFilter;
   q?: string;
   /**
    * 来源渠道（board_items.source，0033）。
@@ -573,6 +613,7 @@ export async function listWorkspacePage<T = Record<string, unknown>>(
       args.push(query.origin);
     }
   }
+  pushTrafficWhere(where, query.traffic);
 
   const { results } = await db
     .prepare(

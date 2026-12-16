@@ -1509,6 +1509,21 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   <option value="iml">IndieMakerList</option>
                   <option value="aiidelist">AI IDE List</option>
                 </select>
+                <!-- 一键隐藏「Similarweb 没收录、月访问量根本不存在」的条目。
+                     这类站显示的是「无数据」（不是 0 访问），在待发布里几乎不可能达标，
+                     留着只占版面；想看它们时取消勾选即可。 -->
+                <label
+                  for="tools-staging-has-traffic"
+                  title="只显示有月访问量的条目：隐藏 Similarweb 没收录（显示「无数据」）和还没买流量（显示「待买」）的条目"
+                  class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink-secondary transition hover:border-border-strong"
+                >
+                  <input
+                    id="tools-staging-has-traffic"
+                    type="checkbox"
+                    class="h-3.5 w-3.5 rounded border-border"
+                  />
+                  仅看有流量
+                </label>
                 <input
                   id="tools-staging-search"
                   type="search"
