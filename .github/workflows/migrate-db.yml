@@ -1,0 +1,63 @@
+name: Migrate D1
+
+# 手动触发：把 apps/api/migrations 里未应用的迁移打到线上 D1。
+#
+# 为什么单独开一个工作流：日常发布（deploy-api.yml）不自动跑迁移，
+# 避免线上结构被无人值守地改掉；而本地 `wrangler --remote` 在某些网络下
+# 直接 fetch failed。GitHub 机器到 Cloudflare API 是通的，token 也是现成的，
+# 所以把「偶尔要做一次的迁移」放在这里，点一下就行。
+#
+# 用法：Actions → Migrate D1 → Run workflow
+#   第一次建议先勾 dry_run（默认就是勾上的），只看待执行的清单，确认无误后取消勾选再跑一次。
+on:
+  workflow_dispatch:
+    inputs:
+      database:
+        description: "D1 库名（wrangler.jsonc 里的 database_name）"
+        required: true
+        default: horizons-db
+      dry_run:
+        description: "只列清单，不写库"
+        type: boolean
+        required: false
+        default: true
+
+# 迁移不能并发：两个 job 同时 apply 会把同一份 SQL 跑两遍
+concurrency:
+  group: migrate-d1
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # GitHub Actions 自带 CI=true，wrangler 据此跳过交互式确认
+      CI: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 待执行的迁移清单
+        run: pnpm --filter @horizons/api exec wrangler d1 migrations list "${{ inputs.database }}" --remote
+
+      - name: 执行迁移
+        if: ${{ inputs.dry_run == false }}
+        run: pnpm --filter @horizons/api exec wrangler d1 migrations apply "${{ inputs.database }}" --remote
+
+      - name: 已应用的迁移
+        if: ${{ inputs.dry_run == false }}
+        run: pnpm --filter @horizons/api exec wrangler d1 migrations list "${{ inputs.database }}" --remote
