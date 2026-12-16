@@ -39,6 +39,7 @@ interface Ui {
   backdrop: HTMLElement;
   detail: HTMLElement;
   detailTitle: HTMLElement;
+  detailTime: HTMLElement;
   detailBody: HTMLElement;
   detailImageWrap: HTMLElement;
   detailImage: HTMLImageElement;
@@ -84,6 +85,14 @@ function relTime(ms: number): string {
   const d = new Date(ms);
   const md = `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   return d.getFullYear() === new Date().getFullYear() ? md : `${d.getFullYear()}-${md}`;
+}
+
+/** 详情层用绝对时间：看到「3 小时前」还得自己算，不如直接给到分钟 */
+function absTime(ms: number): string {
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return "";
+  const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  return `${date} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 /** 后台填错的协议不该变成可点的链接 */
@@ -383,6 +392,8 @@ async function load(): Promise<void> {
 function openDetail(item: NoticeItem): void {
   if (!ui) return;
   ui.detailTitle.textContent = item.title ?? "通知";
+  ui.detailTime.textContent = absTime(item.at);
+  ui.detailTime.hidden = !ui.detailTime.textContent;
   ui.detailBody.textContent = item.body;
 
   if (item.imageUrl) {
@@ -420,6 +431,7 @@ export async function initNotices(): Promise<void> {
   const backdrop = byId<HTMLElement>("notice-backdrop");
   const detail = byId<HTMLElement>("notice-detail");
   const detailTitle = byId<HTMLElement>("notice-detail-title");
+  const detailTime = byId<HTMLElement>("notice-detail-time");
   const detailBody = byId<HTMLElement>("notice-detail-body");
   const detailImageWrap = byId<HTMLElement>("notice-detail-image-wrap");
   const detailImage = byId<HTMLImageElement>("notice-detail-image");
@@ -435,6 +447,7 @@ export async function initNotices(): Promise<void> {
     !backdrop ||
     !detail ||
     !detailTitle ||
+    !detailTime ||
     !detailBody ||
     !detailImageWrap ||
     !detailImage ||
@@ -452,6 +465,7 @@ export async function initNotices(): Promise<void> {
     backdrop,
     detail,
     detailTitle,
+    detailTime,
     detailBody,
     detailImageWrap,
     detailImage,
