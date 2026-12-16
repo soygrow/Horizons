@@ -155,20 +155,32 @@ jobs:
       # 只有真的发一次匿名请求才能发现。所以这里阻塞，不放进非阻塞验收。
       - name: 线上门禁自检（阻塞）
         run: |
-          # secret 生效与新版本上线之间有几十秒，重试几次再判失败
+          # 探针是检索接口而不是 /data/tools.json：后者已经有意下线（410，
+          # 在门禁之前就返回），拿它探测会让「门禁没生效」也显示成预期值。
+          # 检索接口必须先过 resolveMember，门禁一失效匿名就能拿到 200。
           full=000
           for attempt in 1 2 3 4 5; do
             full=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
               --retry 2 --retry-delay 2 --retry-all-errors \
-              "https://horizons.tools/data/tools.json" || true)
+              "https://horizons.tools/tools/search?q=a&page=1" || true)
             [ "$full" = "403" ] && break
-            echo "第 ${attempt}/5 次：匿名 /data/tools.json → ${full}（期望 403），10 秒后重试"
+            echo "第 ${attempt}/5 次：匿名 /tools/search → ${full}（期望 403），10 秒后重试"
             sleep 10
           done
           if [ "$full" != "403" ]; then
-            echo "::error::付费墙未生效：匿名访问 /data/tools.json 返回 ${full}（期望 403）。检查 horizons-site 的 SESSION_SECRET 是否与 horizons-api 一致、DB 绑定是否存在 —— 缺任意一项 resolveMember 都会退回 not_configured 并整站放行"
+            echo "::error::付费墙未生效：匿名访问 /tools/search 返回 ${full}（期望 403）。检查 horizons-site 的 SESSION_SECRET 是否与 horizons-api 一致、DB 绑定是否存在 —— 缺任意一项 resolveMember 都会退回 not_configured 并整站放行"
             exit 1
           fi
+
+          # 全量 JSON 出口必须保持关闭：不再回 200（410 或 403 都算对）
+          for board in tools github trends models revenue; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+              "https://horizons.tools/data/${board}.json" || true)
+            if [ "$code" = "200" ]; then
+              echo "::error::全量 JSON 出口又被打开了：/data/${board}.json 返回 200"
+              exit 1
+            fi
+          done
 
           # 榜单：匿名必须拿公开版（public 缓存头），不是会员版（private）
           board=$(curl -s -o /dev/null -D - --max-time 10 "https://horizons.tools/tools" || true)
@@ -184,7 +196,7 @@ jobs:
             exit 1
           fi
 
-          echo "✓ 线上门禁自检通过（全量 JSON 403 / 榜单公开版 / 会员内容锁页）"
+          echo "✓ 线上门禁自检通过（检索 403 / 全量 JSON 已关 / 榜单公开版 / 会员内容锁页）"
 
       # 部署已经成功，验收只用于暴露问题：失败不阻塞流水线，
       # 避免网络抖动把一次成功发布标成失败。
