@@ -110,13 +110,16 @@ jobs:
       # 忘记这一步的后果不是报错，而是搜索一直读上一期 —— 所以缺文件必须阻塞。
       - name: 上传收入榜检索数据到 R2（阻塞）
         run: |
-          test -f content/dist/revenue/slim.json || {
-            echo "缺少 content/dist/revenue/slim.json —— 收入榜搜索会回 503"
+          # 路径必须用 $GITHUB_WORKSPACE 展开：`pnpm --filter <pkg> exec` 会把
+          # 工作目录切到该包下（apps/site），相对路径 content/... 在那里不存在。
+          SLIM="${GITHUB_WORKSPACE}/content/dist/revenue/slim.json"
+          test -f "$SLIM" || {
+            echo "缺少 $SLIM —— 收入榜搜索会回 503"
             exit 1
           }
           pnpm --filter @horizons/site exec wrangler r2 object put \
             "horizons-archive/data/revenue/current.json" \
-            --file content/dist/revenue/slim.json \
+            --file "$SLIM" \
             --remote
 
       # Cloudflare 的 versions 接口会偶发返回 code 10013（未分类瞬时错误）：
