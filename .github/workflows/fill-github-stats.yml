@@ -12,11 +12,11 @@ name: Fill GitHub Stats
 # 可重复跑：已经补齐的会自动跳过，配额不够就停下，下次接着补。
 on:
   schedule:
-    # UTC 周二 20:20 = 北京周三 04:20。
+    # UTC 周二 21:40 = 北京周三 05:40。
     # 一周一次就够：缺口是历史遗留的一次性欠账，补齐后这条流水线每天都是空跑。
-    # 与 refresh-github（周一/三/五 01:37）、fetch-github（周一 03:20）错开，
-    # 虽然共用 publish-github 锁，但没必要把同一晚的配额叠在一起。
-    - cron: "20 20 * * 2"
+    # 与 refresh-github（一/三/五 01:37）、fetch-github（每天 03:20，约 70 分钟）
+    # 错开一小时以上：虽然共用 publish-github 锁，但没必要把同一时段的配额叠在一起。
+    - cron: "40 21 * * 2"
   workflow_dispatch:
     inputs:
       limit:

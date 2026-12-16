@@ -17,11 +17,12 @@ name: Fetch GitHub Board (staging)
 # 只配 GITHUB_TOKEN 也能跑，但会因为限流跑到一半。
 on:
   schedule:
-    # UTC 周日 19:20 = 北京周一 03:20。
-    # 排在 refresh-github（北京周一 01:37）之后：那条先把线上数值刷成今天的，
+    # 每天 UTC 19:20 = 北京次日 03:20。
+    # 排在 refresh-github（北京一/三/五 01:37）之后：那条先把线上数值刷成当天的，
     # 这条再决定要不要收新仓库 —— 发布合并时用的基线才是新鲜的。
-    # 与趋势榜的两条定时（周一 02:17 指标 / 03:30 文案）错开，避免同一时刻抢 runner。
-    - cron: "20 19 * * 0"
+    # 与趋势榜的两条定时（周一 02:17 指标 / 03:30 文案）、Fill（周三 05:40）、
+    # Backfill Star（周日 06:00）都错开，避免同一时刻抢 runner 与配额。
+    - cron: "20 19 * * *"
   workflow_dispatch:
     inputs:
       target:
@@ -175,11 +176,11 @@ jobs:
             const s = require("./content/github-staging.json");
             process.stdout.write(String((s.board?.rows ?? []).length));
           ')
-          # 上限 = 现榜条数的 10%，夹在 20–120 之间。
-          # 20 是下限：榜单刚建时 10% 只有个位数，一刀切会把正常换血也拦掉。
-          limit=$(( listed / 10 ))
-          [ "$limit" -lt 20 ] && limit=20
-          [ "$limit" -gt 120 ] && limit=120
+          # 日更通道的换血上限：固定 20 条。
+          # 实测新增约 4–10 条/天（11-11 全量命中 10142 个候选，仅新进 89 条），
+          # 20 留了 2–5 倍余量；超了说明搜索口径跑偏，此时宁可不发也不一次换掉上百条。
+          # 与 Publish 的富化上限（120 条）无关：日报体量远达不到那个数量级。
+          limit=20
           echo "预计进榜 ${enter} 个 / 现榜 ${listed} 条 / 上限 ${limit} 个"
           echo "enter=$enter" >> "$GITHUB_OUTPUT"
           if [ "$enter" -le "$limit" ]; then
@@ -221,13 +222,12 @@ jobs:
             exit 0
           fi
           set +e
-          # 定时通道建完整版本（patch=0），人工通道走增量（patch=1）。
+          # 只有 UTC 周日（北京周一）那轮建完整版本（patch=0），其余日更走增量（patch=1）。
           #
-          # 理由：日常的存量刷新一直是 patch，不产生版本；如果每周的
-          # 结构变更也 patch，D1 里就永远没有「上周榜单长什么样」的快照，
-          # 一旦某次候选采集跑偏（捞进一堆同质仓库），没有地方退回去。
-          # 一次完整版本两万多行，一周一次在免费额度内。
-          if [ "${GITHUB_EVENT_NAME}" = "schedule" ]; then PATCH="0"; else PATCH="1"; fi
+          # 理由：日更如果每轮都建版本，D1 每天多写两万多行，版本表也会快速膨胀。
+          # 保留每周一次完整快照，是为了某次候选采集跑偏（捞进一堆同质仓库）时
+          # 有地方退回去；一次完整版本两万多行，一周一次仍在免费额度内。
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ] && [ "$(date -u +%u)" = "7" ]; then PATCH="0"; else PATCH="1"; fi
           resp=$(curl -sS -w '\n%{http_code}' -X POST \
             -H "Authorization: Bearer ${BOT_TOKEN}" \
             -H "Accept: application/vnd.github+json" \

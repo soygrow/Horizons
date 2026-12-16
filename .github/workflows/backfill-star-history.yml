@@ -13,11 +13,12 @@ name: Backfill Star History
 # 推荐分批：全榜约 6000 次请求，超过 5000/小时，分 3 次 limit=500 跑完更稳。
 on:
   schedule:
-    # UTC 周六 20:20 = 北京周日 04:20。
+    # UTC 周六 22:00 = 北京周日 06:00。
     # 定时通道固定跑 600 条（约 2400 次请求，占配额一半）：三周轮完全榜，
     # 之后靠 historyMeta.backfilledAt 的 30 天标记自动跳过，
     # 正好覆盖 history 365 天窗口里新长出来的 stargazers 数据。
-    - cron: "20 20 * * 6"
+    # 排在 fetch-github（每天 03:20，约 70 分钟）之后两小时，避免抢配额。
+    - cron: "0 22 * * 6"
   workflow_dispatch:
     inputs:
       limit:
