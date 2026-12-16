@@ -34,6 +34,8 @@ function plan(rows: BatchRow[]): Map<string, string> {
   for (const row of rows) {
     const batch = row.batch ?? "";
     if (!WEEK_BATCH_RE.test(batch)) continue;
+    /* 同一批次在两张表里各有一行，合并后仍可能出现重复项，只记一次 */
+    if (mapping.has(batch)) continue;
     const next = batchKey(batch);
     mapping.set(batch, next);
     const list = reverse.get(next) ?? [];
@@ -71,7 +73,14 @@ async function main(): Promise<void> {
     [BOARD],
   );
 
-  const rows = [...listed.results, ...items.results];
+  /* 两个表各自 GROUP BY，同一批次会各出现一次。先按批次合并行数再判冲突，
+   * 否则每个批次都会被当成「同周多批」，永远走不到映射那一步。 */
+  const merged = new Map<string, number>();
+  for (const row of [...listed.results, ...items.results]) {
+    if (!row.batch) continue;
+    merged.set(row.batch, (merged.get(row.batch) ?? 0) + row.n);
+  }
+  const rows: BatchRow[] = [...merged.entries()].map(([batch, n]) => ({ batch, n }));
   if (rows.length === 0) {
     console.log("[migrate] 库里没有 W 格式的批次，无需迁移");
     return;
