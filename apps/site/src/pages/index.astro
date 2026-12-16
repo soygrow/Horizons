@@ -9,7 +9,14 @@ import RepoRowCompact from "../components/RepoRowCompact.astro";
 import TrendRowCompact from "../components/TrendRowCompact.astro";
 import RevenueRowCompact from "../components/RevenueRowCompact.astro";
 import ModelRowCompact from "../components/ModelRowCompact.astro";
-import { toolRows, repoRows, trendRows, modelRows, revenueScale } from "../lib/dataset";
+import {
+  toolRows,
+  repoRows,
+  trendRows,
+  modelRows,
+  revenueScale,
+  latestOpportunityRows,
+} from "../lib/dataset";
 import { resolveFeatured, reportFeaturedMisses } from "../lib/featured";
 import {
   MODEL_HOME_COLUMNS,
@@ -85,8 +92,8 @@ const boards = [
   },
 ];
 
-/** 四个榜单是原料，每周固定只交出 5 个机会 */
-const WEEKLY_OPPORTUNITIES = 5;
+/** 四个榜单是原料，每天交出 0–5 个机会；这里显示最新一批的真实条数，不写死 */
+const LATEST_OPPORTUNITIES = latestOpportunityRows.length;
 
 const title = "Horizons — 越过地平线，找到还没被抢走的机会";
 const description =
@@ -221,22 +228,22 @@ const description =
             class="mx-4 hidden h-9 w-px shrink-0 bg-primary/35 sm:block"
           ></span>
 
-          <!-- 产出格：结构与前四格同源，用淡主色底托起，边框加一道流光表示「这 5 个机会是活的」 -->
+          <!-- 产出格：结构与前四格同源，用淡主色底托起，边框加一道流光表示「这批机会是活的」 -->
           <a
             href="/opportunity"
-            aria-label={`每周 ${WEEKLY_OPPORTUNITIES} 个机会`}
+            aria-label={`今日 ${LATEST_OPPORTUNITIES} 个机会`}
             class="flow-ring group relative flex w-full max-w-[17rem] items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-primary/25 bg-primary/[0.05] px-4 py-2.5 text-center transition duration-200 hover:border-primary/45 hover:bg-primary/[0.09] hover:shadow-[0_2px_10px_rgba(12,31,80,0.08)] sm:-my-1 sm:block sm:w-auto sm:max-w-none sm:px-4 sm:py-1"
           >
             <div
               class="text-[1.65rem] font-bold leading-none tracking-tight text-primary tabular-nums sm:text-[2.1rem]"
             >
-              {WEEKLY_OPPORTUNITIES}
+              {LATEST_OPPORTUNITIES}
             </div>
             <div
               class="flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-primary/85 sm:mt-2 sm:text-xs"
             >
               <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-              每周机会
+              今日机会
             </div>
           </a>
         </div>

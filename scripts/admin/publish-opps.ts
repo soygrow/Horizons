@@ -16,6 +16,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { batchKey } from "@horizons/shared/opportunity";
 import { opportunityScore, opportunityV, type OppScores } from "../../apps/site/src/lib/opportunity";
 import { syncBoardToD1, versionOf } from "./board-sync";
 import type { PublishRow } from "./publish-board";
@@ -64,8 +65,14 @@ async function main(): Promise<void> {
   const all = file.opportunities ?? [];
   if (all.length === 0) throw new Error("opportunities.json 里没有条目，拒绝发布空榜");
 
-  /* 批次号形如 2026-W44，W 后两位补零，字典序即时间序 */
-  const batches = [...new Set(all.map((o) => o.batch))].sort().reverse();
+  /*
+   * 批次号有两种格式：新的 2026-12-16 与历史的 2026-W44。
+   * 不能直接排字符串 —— 'W' 大于所有数字，历史周批次会永远压在日期批次前面，
+   * 名次表的「最新一批」就会认错。batchKey 把周格式换算成周一日期再比。
+   */
+  const batches = [...new Set(all.map((o) => o.batch))].sort((a, b) =>
+    batchKey(b).localeCompare(batchKey(a)),
+  );
 
   const rows: PublishRow[] = [];
   for (const batch of batches) {

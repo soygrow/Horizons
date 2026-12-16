@@ -6,8 +6,8 @@ name: 机会榜发布批次
 # 发布脚本写完 D1 就结束，不再提交这份文件。因此这次提交不会带 content/**，
 # 需要显式 dispatch deploy-site，否则站点会停在上一期。
 #
-# 前置条件：该批次候选正好 5 条（被拒的都补过位）。少于/多于 5 条都会直接失败，
-# 这是刻意的 —— 线上每次就 5 条，让流水线替人守住这条线。
+# 前置条件：该批次候选 1–5 条（v2.3 / 9.1：上限 5 条、不设下限，禁止为凑数补位）。
+# 0 条或多于 5 条都会直接失败 —— 0 条是没东西可发，多于 5 条说明补位时没把多余的标掉。
 #
 # 需要的仓库 Secrets：
 #   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / D1_DATABASE_ID
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       batch:
-        description: "要发布的批次号（YYYY-Www）"
+        description: "要发布的批次号（YYYY-MM-DD；历史批次 YYYY-Www 也可）"
         required: true
       job_id:
         description: "后台任务 ID（仅回显）"

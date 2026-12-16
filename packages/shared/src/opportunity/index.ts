@@ -15,3 +15,4 @@ export * from "./decision";
 export * from "./lifecycle";
 export * from "./contract";
 export * from "./pipeline";
+export * from "./batch";

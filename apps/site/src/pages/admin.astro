@@ -3075,19 +3075,18 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 <div class="min-w-0">
                   <h2 class="text-sm font-semibold">机会生成</h2>
                   <p id="opps-gen-intro" class="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
-                    生成 → 预览 → 发布，每批上限 5 条、不设下限（宁缺毋滥）；拒绝后可以手动补一条，不补也能直接发布。批次号形如
-                    <code class="rounded bg-surface-2 px-1 py-0.5 font-mono">2026-W47</code>，默认当前 ISO 周。
-                    生成只写候选池，确认发布后前台才换榜。
+                    生成 → 预览 → 发布，每批上限 5 条、不设下限（宁缺毋滥）；拒绝后可以手动补一条，不补也能直接发布。批次号就是
+                    <code class="rounded bg-surface-2 px-1 py-0.5 font-mono">2026-12-16</code> 这样的日期，默认今天。
+                    每天 07:30 有一次自动生成并直接发布，这里用来手动补位或重出；生成只写候选池，确认发布后前台才换榜。
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <input
                     id="opp-gen-batch"
-                    type="text"
+                    type="date"
                     autocomplete="off"
                     spellcheck="false"
-                    placeholder="2026-W47"
-                    class="w-28 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 font-mono text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary"
+                    class="w-36 rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 font-mono text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary"
                   />
                   <button
                     id="opp-gen-reload"

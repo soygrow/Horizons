@@ -22,8 +22,12 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+  batchDayIndex,
+  batchKey,
+  isBatchId,
   OPP_SCORING_VERSION,
   runOpportunityPipeline,
+  todayBatch,
   type OppDraft,
   type OppEvidence,
   type OppSourceType,
@@ -53,17 +57,18 @@ const TASK_PROMPTS = join(ROOT, "docs/opportunity/llm");
  */
 const POLICY = join(ROOT, "docs/opportunity/README.md");
 
-const BATCH_RE = /^\d{4}-W\d{2}$/;
-
 interface Args {
   batch: string;
   count: number;
   fill: boolean;
+  /** 保底：正常全拒时用「F 档 C 放宽」再跑一条 */
+  floor: boolean;
   reason: string;
   exclude: string[];
   model: string;
   dry: boolean;
   writeD1: boolean;
+  strict: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -80,9 +85,10 @@ function parseArgs(argv: string[]): Args {
   const fromArgOrEnv = (arg: string, env: string): string =>
     (pick(arg) ?? process.env[env] ?? "").trim();
 
-  const batch = fromArgOrEnv("batch", "OPPS_BATCH");
-  if (!BATCH_RE.test(batch)) {
-    throw new Error(`批次号必须是 YYYY-Www 形式（例：2026-W47），收到「${batch}」`);
+  /* 批次号留空 = 北京时间的今天：每日流水线不必在 shell 里拼日期（UTC 23:30 会写错一天） */
+  const batch = fromArgOrEnv("batch", "OPPS_BATCH") || todayBatch();
+  if (!isBatchId(batch)) {
+    throw new Error(`批次号必须是 YYYY-MM-DD（历史批次 YYYY-Www 也接受），收到「${batch}」`);
   }
 
   const fill = argv.includes("--fill") || process.env.OPPS_FILL === "true";
@@ -91,6 +97,7 @@ function parseArgs(argv: string[]): Args {
     batch,
     count: Number.isFinite(count) && count > 0 ? Math.min(count, 5) : 5,
     fill,
+    floor: argv.includes("--floor") || process.env.OPPS_FLOOR === "true",
     reason: fromArgOrEnv("reason", "OPPS_REASON").slice(0, 300),
     exclude: fromArgOrEnv("exclude", "OPPS_EXCLUDE")
       .split(",")
@@ -129,6 +136,8 @@ interface ToolRow {
   domain: string;
   description?: string;
   categories?: string[];
+  /** 采集端给的细分标签，L3 的品类去重优先用它 */
+  segmentLabel?: string;
   heatScore?: number;
   collectedAt?: string;
   firstSeenAt?: string;
@@ -142,6 +151,7 @@ interface RepoRow {
   stars?: number;
   starsGrowth?: number;
   language?: string;
+  topics?: string[];
   lastCrawledAt?: string;
   pushedAt?: string;
   productScore?: { score?: number; grade?: string };
@@ -199,14 +209,150 @@ function sinkConsumed<T>(rows: T[], refOf: (r: T) => string, consumed: Set<strin
 }
 
 /**
- * 挑素材：每榜按「机会信号强度」排序，再叠加两条硬约束——
+ * 每榜三层的配额。总数固定，比例按「这个榜的变化速度」定：
  *
- * 1. 新鲜度门槛：每榜取一条时间戳锚点，数据久未更新的素材剔除（models 例外，发布≠失效）。
- *    采集端若几周不刷榜，老素材会自动落选，而不是无限复用同一批僵尸信号。
- * 2. 已消费记忆：跨批次记住哪些 ref 已被引用过，沉底后让连续批次推进式消费素材库，
- *    而不是每批都撞同一批 top（解决「榜单不变 → 素材一样 → 机会重复」）。
+ * - L1 新信号：刚进库 / 刚变化，时机窗口还开着。tools 每天新增两三百条，给最多
+ * - L2 强势存量：信号一直在、但还没被引用过 —— 有承接、没被占
+ * - L3 冷门覆盖：质量一般但从没进过 prompt、品类与已选不重合 —— 躲开拥挤方向的入口
+ *
+ * 为什么不能只按「最新」取：每天取头部会让素材永远在最新那一段打转，879 条工具
+ * 里只有前 40 条被反复看见。分层是把「新」和「旧但没被用」分开配额，各自有
+ * 独立的入选理由，而不是让老的充当兜底。
  */
-function buildMaterial(consumedRefs: Record<string, string[]> = {}): {
+const MATERIAL_LAYOUT = {
+  trends: { l1: 14, l2: 12, l3: 9 },
+  tools: { l1: 30, l2: 26, l3: 19 },
+  github: { l1: 12, l2: 10, l3: 8 },
+  models: { l1: 8, l2: 7, l3: 5 },
+} as const;
+
+/** 「新」的时间窗：变化越快的榜窗口越短 */
+const FRESH_WINDOW_DAYS = { trends: 7, tools: 7, github: 14, models: 30 } as const;
+
+/** 已消费记忆只留最近这么多条（约两圈），否则一天十几条、一年就堆成几千条 */
+const CONSUMED_KEEP = 500;
+
+/**
+ * 沿批次时间轴取一段连续窗口。
+ *
+ * L2 的候选远多于配额（tools 有几百条），按分数取头部永远是同一批。
+ * 起点按「天序号 × 每次前进的配额」推进，`候选数 / 配额` 天正好覆盖全部候选，
+ * 然后从新一轮开始 —— 重来时分数已经变过一轮，不是机械重复。
+ */
+function rotateWindow<T>(rows: T[], size: number, stride: number, batch: string): T[] {
+  if (rows.length <= size) return rows;
+  const step = stride > 0 ? stride : 1;
+  const start = (((batchDayIndex(batch) * step) % rows.length) + rows.length) % rows.length;
+  return Array.from({ length: Math.min(size, rows.length) }, (_, i) => rows[(start + i) % rows.length]!);
+}
+
+interface TierLayout {
+  l1: number;
+  l2: number;
+  l3: number;
+}
+
+/**
+ * 分层挑选：三层各自排序、各自占配额，缺口从全体候选按质量回填。
+ *
+ * 回填必须存在：某天采集没跑，L1 会空，空着等于白扔名额，不如让 L2 多取几条，
+ * 总数保持稳定。
+ */
+function pickTiered<T>(options: {
+  rows: T[];
+  layout: TierLayout;
+  refOf: (r: T) => string;
+  consumed: Set<string>;
+  batch: string;
+  isNew: (r: T) => boolean;
+  newness: (r: T) => number;
+  quality: (r: T) => number;
+  bucket: (r: T) => string;
+}): { picked: T[]; stats: TierLayout } {
+  const { rows, layout, refOf, consumed, batch, isNew, newness, quality, bucket } = options;
+  const total = layout.l1 + layout.l2 + layout.l3;
+  const picked: T[] = [];
+  const seen = new Set<string>();
+  const take = (r: T): boolean => {
+    const ref = refOf(r);
+    if (!ref || seen.has(ref)) return false;
+    seen.add(ref);
+    picked.push(r);
+    return true;
+  };
+
+  // L1 新信号：越新越前，同一天按质量分
+  let l1 = 0;
+  const fresh = rows.filter(isNew).sort((a, b) => newness(b) - newness(a) || quality(b) - quality(a));
+  for (const r of fresh) {
+    if (l1 >= layout.l1) break;
+    if (take(r)) l1 += 1;
+  }
+
+  const rest = rows.filter((r) => !seen.has(refOf(r))).sort((a, b) => quality(b) - quality(a));
+
+  // L2 强势存量：窗口负责长期覆盖，窗口内已消费的沉底
+  let l2 = 0;
+  const l2Window = rotateWindow(rest, layout.l2 * 3, layout.l2, batch);
+  for (const r of sinkConsumed(l2Window, refOf, consumed)) {
+    if (l2 >= layout.l2) break;
+    if (take(r)) l2 += 1;
+  }
+
+  // L3 冷门覆盖：按品类分桶，每桶先取一条（未消费优先）；桶的起点随批次轮转
+  const buckets = new Map<string, T[]>();
+  for (const r of rows) {
+    const key = bucket(r) || "other";
+    const list = buckets.get(key);
+    if (list) list.push(r);
+    else buckets.set(key, [r]);
+  }
+  for (const list of buckets.values()) {
+    list.sort(
+      (a, b) =>
+        Number(consumed.has(refOf(a))) - Number(consumed.has(refOf(b))) || quality(b) - quality(a),
+    );
+  }
+  const keys = [...buckets.keys()].sort();
+  const pivot = keys.length ? ((batchDayIndex(batch) % keys.length) + keys.length) % keys.length : 0;
+  const ordered = [...keys.slice(pivot), ...keys.slice(0, pivot)];
+  let l3 = 0;
+  for (let round = 0; l3 < layout.l3; round++) {
+    let progressed = false;
+    for (const key of ordered) {
+      if (l3 >= layout.l3) break;
+      const r = buckets.get(key)?.[round];
+      if (r && take(r)) {
+        l3 += 1;
+        progressed = true;
+      }
+    }
+    if (!progressed) break;
+  }
+
+  // 缺口回填：某层池子不够时不让名额空转
+  if (picked.length < total) {
+    for (const r of [...rows].sort((a, b) => quality(b) - quality(a))) {
+      if (picked.length >= total) break;
+      take(r);
+    }
+  }
+
+  return { picked, stats: { l1, l2, l3 } };
+}
+
+/**
+ * 挑素材：先过新鲜度门槛，再按三层配额挑选。
+ *
+ * 1. 新鲜度门槛：数据久未更新的素材剔除（models 例外，发布≠失效）。
+ *    采集端若几周不刷榜，老素材会自动落选，而不是无限复用同一批僵尸信号。
+ * 2. 分层配额：见 MATERIAL_LAYOUT。只按「最新」取会让素材永远在头部打转。
+ * 3. 已消费记忆：跨批次记住哪些 ref 已被引用过，在 L2 / L3 内沉底。
+ */
+function buildMaterial(
+  consumedRefs: Record<string, string[]> = {},
+  batch: string = todayBatch(),
+): {
   trends: TrendRow[];
   tools: ToolRow[];
   repos: RepoRow[];
@@ -214,6 +360,7 @@ function buildMaterial(consumedRefs: Record<string, string[]> = {}): {
   refs: { trends: Set<string>; tools: Set<string>; github: Set<string>; models: Set<string> };
   consumed: { trends: Set<string>; tools: Set<string>; github: Set<string>; models: Set<string> };
   dropped: { trends: number; tools: number; github: number };
+  stats: Record<string, TierLayout>;
 } {
   const FRESH_DAYS = { trends: 30, tools: 45, github: 45 } as const;
   const CONF_RANK: Record<string, number> = { high: 3, medium: 2, low: 1 };
@@ -236,24 +383,45 @@ function buildMaterial(consumedRefs: Record<string, string[]> = {}): {
   });
   const trendRank = (t: TrendRow) =>
     (STATUS_RANK[t.status ?? "cooling"] ?? 0) * 10 + (CONF_RANK[t.confidence ?? "low"] ?? 1);
-  const trends = sinkConsumed(
-    trendsAct.sort((a, b) => trendRank(b) - trendRank(a)),
-    (t) => t.slug,
-    consumed.trends,
-  ).slice(0, 60);
+  /** 趋势词的「新」看内容更新时间：全量刷新只碰 updatedAt，不能让整榜都算新 */
+  const trendStamp = (t: TrendRow) => t.contentUpdatedAt ?? t.updatedAt ?? t.lastSeenAt;
+  const trendsPick = pickTiered({
+    rows: trendsAct,
+    layout: MATERIAL_LAYOUT.trends,
+    refOf: (t) => t.slug,
+    consumed: consumed.trends,
+    batch,
+    isNew: (t) => {
+      const age = daysSince(trendStamp(t));
+      return age !== null && age <= FRESH_WINDOW_DAYS.trends;
+    },
+    newness: (t) => -(daysSince(trendStamp(t)) ?? 9_999),
+    quality: trendRank,
+    bucket: (t) => t.category ?? "other",
+  });
 
-  // tools：机会分排序，剔除久未采集者
+  // tools：L1 用 firstSeenAt（真正的新工具），不用 collectedAt ——
+  // 后者是「最近一次抓取时间」，全量重采会把老工具刷成新
   const toolsRaw = readJSON<unknown>("aitools.json", []);
   const toolsFresh = asArray<ToolRow>(toolsRaw, "items").filter((t) => t.domain);
   const toolsAct = toolsFresh.filter((t) => {
     const age = daysSince(t.collectedAt ?? t.firstSeenAt);
     return age === null || age <= FRESH_DAYS.tools;
   });
-  const tools = sinkConsumed(
-    toolsAct.sort((a, b) => (b.opportunity?.score ?? 0) - (a.opportunity?.score ?? 0)),
-    (t) => t.domain,
-    consumed.tools,
-  ).slice(0, 40);
+  const toolsPick = pickTiered({
+    rows: toolsAct,
+    layout: MATERIAL_LAYOUT.tools,
+    refOf: (t) => t.domain,
+    consumed: consumed.tools,
+    batch,
+    isNew: (t) => {
+      const age = daysSince(t.firstSeenAt);
+      return age !== null && age <= FRESH_WINDOW_DAYS.tools;
+    },
+    newness: (t) => -(daysSince(t.firstSeenAt) ?? 9_999),
+    quality: (t) => t.opportunity?.score ?? 0,
+    bucket: (t) => t.segmentLabel ?? t.categories?.[0] ?? "other",
+  });
 
   // repos：按机会空间（derivative.space 1-10）排序——不是 productScore 质量分；剔除久未抓取者
   const reposRaw = readJSON<unknown>("github.json", {});
@@ -264,26 +432,42 @@ function buildMaterial(consumedRefs: Record<string, string[]> = {}): {
     const age = daysSince(r.lastCrawledAt ?? r.pushedAt);
     return age === null || age <= FRESH_DAYS.github;
   });
-  const repos = sinkConsumed(
-    reposAct.sort((a, b) => (b.derivative?.space ?? 0) - (a.derivative?.space ?? 0)),
-    (r) => r.fullName,
-    consumed.github,
-  ).slice(0, 40);
+  const reposPick = pickTiered({
+    rows: reposAct,
+    layout: MATERIAL_LAYOUT.github,
+    refOf: (r) => r.fullName,
+    consumed: consumed.github,
+    batch,
+    isNew: (r) => {
+      const age = daysSince(r.pushedAt);
+      return age !== null && age <= FRESH_WINDOW_DAYS.github;
+    },
+    newness: (r) => -(daysSince(r.pushedAt) ?? 9_999),
+    quality: (r) => r.derivative?.space ?? 0,
+    bucket: (r) => r.language ?? r.topics?.[0] ?? "other",
+  });
 
   // models：服务于 feasible/timing，开源可复用优先、输入价升序；不设新鲜度门槛（发布≠失效）
   const modelsRaw = readJSON<unknown>("models.json", {});
-  const models = sinkConsumed(
-    asArray<ModelRow>(modelsRaw, "models")
-      .filter((m) => m.slug)
-      .sort(
-        (a, b) =>
-          (b.open ? 1 : 0) - (a.open ? 1 : 0) ||
-          (a.price?.input ?? Number.POSITIVE_INFINITY) -
-            (b.price?.input ?? Number.POSITIVE_INFINITY),
-      ),
-    (m) => m.slug,
-    consumed.models,
-  ).slice(0, 25);
+  const modelsPick = pickTiered({
+    rows: asArray<ModelRow>(modelsRaw, "models").filter((m) => m.slug),
+    layout: MATERIAL_LAYOUT.models,
+    refOf: (m) => m.slug,
+    consumed: consumed.models,
+    batch,
+    isNew: (m) => {
+      const age = daysSince(m.releasedAt);
+      return age !== null && age <= FRESH_WINDOW_DAYS.models;
+    },
+    newness: (m) => -(daysSince(m.releasedAt) ?? 9_999),
+    quality: (m) => (m.open ? 1_000 : 0) - (m.price?.input ?? 999),
+    bucket: (m) => m.provider ?? "other",
+  });
+
+  const trends = trendsPick.picked;
+  const tools = toolsPick.picked;
+  const repos = reposPick.picked;
+  const models = modelsPick.picked;
 
   const allTrends = asArray<TrendRow>(trendsRaw, "keywords");
   const allTools = asArray<ToolRow>(toolsRaw, "items");
@@ -305,6 +489,12 @@ function buildMaterial(consumedRefs: Record<string, string[]> = {}): {
       models: new Set(allModels.map((m) => m.slug).filter(Boolean)),
     },
     consumed,
+    stats: {
+      trends: trendsPick.stats,
+      tools: toolsPick.stats,
+      github: reposPick.stats,
+      models: modelsPick.stats,
+    },
     dropped: {
       trends: trendsFresh.length - trendsAct.length,
       tools: toolsFresh.length - toolsAct.length,
@@ -784,13 +974,17 @@ function normalizeDraftPlacement(opp: Opportunity): void {
   if (moved) opp.draft = draft as DraftPayload;
 }
 
-function applyPipeline(opp: Opportunity, batch: string): { problems: string[]; skipped: string[] } {
+function applyPipeline(
+  opp: Opportunity,
+  batch: string,
+  relaxF = false,
+): { problems: string[]; skipped: string[] } {
   normalizeDraftPlacement(opp);
   normalizeEvidenceLayers(opp);
   const { draft, missing } = toPipelineDraft(opp, batch);
   if (!draft) return { problems: [], skipped: missing };
 
-  const out = runOpportunityPipeline({ drafts: [draft], batch, select: false });
+  const out = runOpportunityPipeline({ drafts: [draft], batch, select: false, relaxF });
   const ev = out.results[0];
   if (!ev) return { problems: ["判据引擎没有返回结果"], skipped: [] };
 
@@ -970,6 +1164,16 @@ function loadTaskPromptRules(): string {
   return ["## 六个任务的禁止事项（源：docs/opportunity/llm/*.md，逐条遵守）", ...blocks].join("\n\n");
 }
 
+/**
+ * 判据 prompt 只喂近期历史。
+ *
+ * 每周 5 条时全量注入才几十条；日更后一年 1800 条 × 每条约 100 字 ≈ 18 万字，
+ * 判据层本身已经三万字，再加这个会直接顶到上下文上限，而且会稀释当期素材。
+ */
+const EXISTING_DAYS = 30;
+const EXISTING_MAX = 100;
+
+/** 全量历史 —— 只用于 slug / 标题去重，去重不能只看近期，否则一年前的会重发 */
 function loadExisting(): Opportunity[] {
   try {
     const data = JSON.parse(readFileSync(CONTENT, "utf8")) as { opportunities?: Opportunity[] };
@@ -977,6 +1181,18 @@ function loadExisting(): Opportunity[] {
   } catch {
     return [];
   }
+}
+
+/** 近 30 天、最多 100 条 —— 只用于 prompt */
+function recentExisting(all: Opportunity[]): Opportunity[] {
+  const cutoff = Date.now() - EXISTING_DAYS * 86_400_000;
+  return all
+    .filter((o) => {
+      const t = Date.parse(`${batchKey(o.batch)}T00:00:00Z`);
+      return Number.isNaN(t) || t >= cutoff;
+    })
+    .sort((a, b) => batchKey(a.batch).localeCompare(batchKey(b.batch)))
+    .slice(-EXISTING_MAX);
 }
 
 function renderSummary(items: Opportunity[]): string {
@@ -1534,12 +1750,14 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   // 先读 staging：它携带的 consumedRefs 决定本批素材怎么沉底（推进式消费）
   const staging = readStaging();
-  const material = buildMaterial(staging.consumedRefs ?? {});
+  const material = buildMaterial(staging.consumedRefs ?? {}, args.batch);
   const policy = loadPolicy();
-  const existing = loadExisting();
+  const allExisting = loadExisting();
+  /* 去重用全量；喂 prompt 只用近 30 天 / 最多 100 条 */
+  const existing = recentExisting(allExisting);
 
-  const usedSlugs = new Set(existing.map((o) => o.slug));
-  const usedTitles = new Set(existing.map((o) => titleKey(o.title)));
+  const usedSlugs = new Set(allExisting.map((o) => o.slug));
+  const usedTitles = new Set(allExisting.map((o) => titleKey(o.title)));
   const accepted: Opportunity[] = [];
   /** 跳过的条目：不阻断同批其它条目，但要留痕，否则「为什么这期少一条」无从查 */
   const failed: string[] = [];
@@ -1562,8 +1780,17 @@ async function main(): Promise<void> {
       `[opps] stale 剔除：trends ${dropped.trends} / tools ${dropped.tools} / github ${dropped.github}（超过新鲜度门槛的素材）`,
     );
   }
+  /* 括号里是「L1+L2+L3（+缺口回填）」，方便一眼看出哪一层的池子不够 */
+  const tier = (s: TierLayout | undefined, total: number) => {
+    if (!s) return "?";
+    const fill = total - s.l1 - s.l2 - s.l3;
+    return fill > 0 ? `${s.l1}+${s.l2}+${s.l3}+补${fill}` : `${s.l1}+${s.l2}+${s.l3}`;
+  };
   console.log(
-    `[opps] 批次 ${args.batch} · 生成 ${args.count} 条 · 模型 ${args.model} · 素材 trends ${material.trends.length} / tools ${material.tools.length} / github ${material.repos.length} / models ${material.models.length}`,
+    `[opps] 批次 ${args.batch} · 生成 ${args.count} 条 · 模型 ${args.model} · 素材 trends ${material.trends.length}(${tier(material.stats.trends, material.trends.length)}) / tools ${material.tools.length}(${tier(material.stats.tools, material.tools.length)}) / github ${material.repos.length}(${tier(material.stats.github, material.repos.length)}) / models ${material.models.length}(${tier(material.stats.models, material.models.length)})`,
+  );
+  console.log(
+    `[opps] 分层 L1 新信号 + L2 强势存量 + L3 冷门覆盖 · 滑动窗口起点 day=${batchDayIndex(args.batch)}`,
   );
 
   /* dry-run：两层的 prompt 规模都要能看见，否则改完不知道是变长还是变短 */
@@ -1674,7 +1901,7 @@ async function main(): Promise<void> {
       }
 
       opp.batch = args.batch;
-      const gate = applyPipeline(opp, args.batch);
+      const gate = applyPipeline(opp, args.batch, relaxF);
       /*
        * draft 不全是结构问题，与「判据没过」分开报：
        * 混成一句时模型会以为方向错了，下一轮去改方向，而它只该把缺的块补上。
@@ -1771,6 +1998,13 @@ async function main(): Promise<void> {
     usedTitles.add(titleKey(picked.title));
     accepted.push(picked);
     console.log(`[opps] ✓ ${picked.slug} · ${picked.title}`);
+
+    /* 一整轮跑完仍 0 条通过 → 追加一条保底，只放宽 F 档 */
+    if (i === target - 1 && args.floor && !relaxF && accepted.length === 0) {
+      relaxF = true;
+      target += 1;
+      console.log("[opps] 本轮 0 条通过，追加 1 条保底（F 档放宽到 C）");
+    }
   }
 
   // 补位 = 「拒绝某条后换一条」，把这次被拒的理由沉淀下来，跨批次喂回
@@ -1795,11 +2029,13 @@ async function main(): Promise<void> {
       if (e.board && e.ref && consumedAdd[e.board]) consumedAdd[e.board].add(e.ref);
     }
   }
+  /* 只留最近 500 条：一天十几条 ref，不裁一年就堆成几千条，还会撑大 staging */
+  const keepRecent = (set: Set<string>) => [...set].slice(-CONSUMED_KEEP);
   staging.consumedRefs = {
-    trends: [...consumedAdd.trends],
-    tools: [...consumedAdd.tools],
-    github: [...consumedAdd.github],
-    models: [...consumedAdd.models],
+    trends: keepRecent(consumedAdd.trends),
+    tools: keepRecent(consumedAdd.tools),
+    github: keepRecent(consumedAdd.github),
+    models: keepRecent(consumedAdd.models),
   };
 
   // 落盘：同批次补位是追加，不是覆盖

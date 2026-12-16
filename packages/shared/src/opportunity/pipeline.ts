@@ -59,6 +59,11 @@ export interface OppPipelineInput {
   llm?: Record<string, OppLlmVerdicts>;
   /** 是否执行配额选择；false 时只做准入判定（沙盘用） */
   select?: boolean;
+  /**
+   * 保底模式：允许 F 档 C 在「三条例外未同时成立」时放行。
+   * 只影响商业规模汇总，硬约束与四问照旧卡人。每日自动流水线在 0 条通过时用。
+   */
+  relaxF?: boolean;
 }
 
 export interface OppFunnel {
@@ -126,7 +131,7 @@ export function runOpportunityPipeline(input: OppPipelineInput): OppPipelineOutp
     evaluation.e_flags = [...ev.flags, ...gap.zeroed.map((z) => `gap_${z}_zeroed`), ...mon.flags, ...tim.flags];
     afterG012 += 1;
 
-    const f = evaluateF(draft.feasibility);
+    const f = evaluateF(draft.feasibility, { allowCWithoutException: input.relaxF === true });
     const df = evaluateDF(draft.distribution.df);
     const da = evaluateDA(draft.distribution.da);
     evaluation.f_grade = f.grade;

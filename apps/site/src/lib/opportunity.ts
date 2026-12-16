@@ -203,7 +203,7 @@ export interface OppMoney {
 
 export interface OpportunitySource {
   slug: string;
-  /** 批次：ISO 周，如 2026-W44。列表页只展示最新批次，其余进归档 */
+  /** 批次：日期（如 2026-12-16），历史批次为 ISO 周（如 2026-W44）。列表页只展示最新批次，其余进归档 */
   batch?: string;
   /** 判据版本；缺失 = v1.0 历史记录（口径与 v2.3 不可比） */
   scoringVersion?: string;
@@ -422,7 +422,7 @@ export function validateOpportunities(
     batchCount.set(b, (batchCount.get(b) ?? 0) + 1);
   }
   for (const [b, n] of batchCount) {
-    if (!b) errors.push("存在缺少 batch 的机会（ISO 周，如 2026-W44）");
+    if (!b) errors.push("存在缺少 batch 的机会（日期，如 2026-12-16）");
     // v2.3：上限 5 条、不设下限（9.1）。v1.0 的「固定 5 条」已作废。
     else if (n > 5) errors.push(`批次 ${b} 超过 5 条上限，当前 ${n} 条（v2.3 不设下限，宁缺毋滥）`);
   }
@@ -431,8 +431,9 @@ export function validateOpportunities(
   for (const o of file.opportunities) {
     const tag = o.slug || "(缺 slug)";
     if (!o.slug || !o.title || !o.oneLiner) errors.push(`${tag}：缺少 slug / title / oneLiner`);
-    if (!o.batch) errors.push(`${tag}：缺少 batch（ISO 周，如 2026-W44）`);
-    else if (!BATCH_PATTERN.test(o.batch)) errors.push(`${tag}：batch 格式应为 YYYY-Www，当前 ${o.batch}`);
+    if (!o.batch) errors.push(`${tag}：缺少 batch（日期，如 2026-12-16）`);
+    else if (!BATCH_PATTERN.test(o.batch))
+      errors.push(`${tag}：batch 格式应为 YYYY-MM-DD（历史 YYYY-Www 也接受），当前 ${o.batch}`);
     if (slugs.has(o.slug)) errors.push(`${tag}：slug 重复`);
     slugs.add(o.slug);
 
@@ -583,7 +584,7 @@ export interface OpportunityRow {
   /** 批内名次（跨批次不混排） */
   rank: number;
   slug: string;
-  /** 批次：ISO 周，如 2026-W44 */
+  /** 批次：日期（如 2026-12-16），历史为 ISO 周（如 2026-W44） */
   batch: string;
   /** 批次可读标题：2026 年第 44 周 */
   batchLabel: string;
@@ -690,9 +691,15 @@ export const LEVERAGE_LABELS: Record<string, string> = {
   tool: "对标工具",
 };
 
-/* ------------------------------ 批次（ISO 周） ------------------------------ */
+/* --------------------- 批次（日期为主，历史 ISO 周兼容） --------------------- */
 
-export const BATCH_PATTERN = /^(\d{4})-W(\d{2})$/;
+/**
+ * 2026-12 起机会榜改为每天一批，批次号从 `YYYY-Www` 换成 `YYYY-MM-DD`：
+ * 同一周可能有两批，周编号无法区分。历史数据不迁移也要能读，所以两种格式都收。
+ */
+export const BATCH_PATTERN = /^(?:\d{4}-\d{2}-\d{2}|\d{4}-W\d{2})$/;
+const DATE_BATCH = /^(\d{4})-(\d{2})-(\d{2})$/;
+const WEEK_BATCH = /^(\d{4})-W(\d{2})$/;
 
 /** ISO 周 → 该周周一（UTC） */
 function isoWeekMonday(year: number, week: number): Date {
@@ -706,9 +713,28 @@ function isoWeekMonday(year: number, week: number): Date {
 const md = (d: Date) =>
   `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 
-/** 2026-W44 → { label: "2026 年第 44 周", range: "2026-10-26 – 2026-11-01" } */
+/**
+ * 排序键：两种格式都归一成 `YYYY-MM-DD`。
+ *
+ * 不能直接比字符串 —— `'W'` 大于所有数字，`2026-W51` 会永远排在 `2026-12-16`
+ * 之后，首页会把上周的榜当成最新一期。
+ */
+export function batchKey(batch: string): string {
+  const m = WEEK_BATCH.exec(batch);
+  return m ? md(isoWeekMonday(Number(m[1]), Number(m[2]))) : batch;
+}
+
+/**
+ * 2026-12-16 → { label: "2026 年 12 月 16 日", range: "2026-12-16" }
+ * 2026-W44  → { label: "2026 年第 44 周", range: "2026-10-26 – 2026-11-01" }
+ */
 export function describeBatch(batch: string): { label: string; range: string } {
-  const m = BATCH_PATTERN.exec(batch);
+  const date = DATE_BATCH.exec(batch);
+  if (date) {
+    const [, y, m, d] = date;
+    return { label: `${y} 年 ${Number(m)} 月 ${Number(d)} 日`, range: batch };
+  }
+  const m = WEEK_BATCH.exec(batch);
   if (!m) return { label: batch, range: "" };
   const year = Number(m[1]);
   const week = Number(m[2]);
@@ -723,10 +749,10 @@ export function describeBatch(batch: string): { label: string; range: string } {
 
 export function buildOpportunityRows(file: OpportunityFile, updatedAt: string): OpportunityRow[] {
   const batchOf = (o: OpportunitySource) => o.batch ?? "";
-  const latestBatch = file.opportunities.map(batchOf).sort().at(-1) ?? "";
+  const latestBatch = file.opportunities.map(batchOf).sort((a, b) => batchKey(a).localeCompare(batchKey(b))).at(-1) ?? "";
 
   const ordered = [...file.opportunities].sort((a, b) => {
-    const byBatch = batchOf(b).localeCompare(batchOf(a));
+    const byBatch = batchKey(batchOf(b)).localeCompare(batchKey(batchOf(a)));
     if (byBatch) return byBatch;
     // 名次只在批内比较，同批记录口径一致（要么全是 v2.3，要么全是历史）
     const sa = scoreOf(a);

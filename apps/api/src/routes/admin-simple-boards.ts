@@ -482,7 +482,8 @@ export const opps = makeRoutes({
 
 /* ==================== 机会榜：批次生成 / 预览 / 拒绝补位 ==================== */
 
-const OPP_BATCH_RE = /^\d{4}-W\d{2}$/;
+/** 新批次按天（YYYY-MM-DD），历史批次是 ISO 周（YYYY-Www），两种都要能查能发 */
+const OPP_BATCH_RE = /^(?:\d{4}-\d{2}-\d{2}|\d{4}-W\d{2})$/;
 /** 线上每批上限 5 条、不设下限（v2.3 / 9.1：禁止为凑数补位） */
 const OPP_BATCH_SIZE = 5;
 /** 留空：模型由 generate-opps.yml 的仓库 Variables `LLM_MODEL` 决定，换供应商不用改 Worker */
@@ -521,7 +522,7 @@ async function batchCounts(
 opps.get("/staging", async (c) => {
   const batch = (c.req.query("batch") ?? "").trim();
   if (!OPP_BATCH_RE.test(batch)) {
-    return c.json({ error: "bad_batch", detail: "批次号形如 2026-W47" }, 400);
+    return c.json({ error: "bad_batch", detail: "批次号形如 2026-12-16（历史批次 2026-W47）" }, 400);
   }
 
   /* batch 下推到 SQL（0023）：以前是读整个候选池再在 JS 里 filter，
@@ -554,7 +555,7 @@ opps.post("/discard", async (c) => {
   const body = (await c.req.json().catch(() => null)) as { batch?: string };
   const batch = (body?.batch ?? "").trim();
   if (!OPP_BATCH_RE.test(batch)) {
-    return c.json({ error: "bad_batch", detail: `批次号形如 2026-W47，收到「${batch}」` }, 400);
+    return c.json({ error: "bad_batch", detail: `批次号形如 2026-12-16（历史批次 2026-W47），收到「${batch}」` }, 400);
   }
 
   const res = await c.env.DB.prepare(
@@ -577,7 +578,7 @@ opps.post("/generate", async (c) => {
   const body = (await c.req.json().catch(() => null)) as { batch?: string } | null;
   const batch = (body?.batch ?? "").trim();
   if (!OPP_BATCH_RE.test(batch)) {
-    return c.json({ error: "bad_batch", detail: "批次号形如 2026-W47" }, 400);
+    return c.json({ error: "bad_batch", detail: "批次号形如 2026-12-16（历史批次 2026-W47）" }, 400);
   }
 
   const counts = await batchCounts(c.env.DB, batch);
@@ -658,7 +659,7 @@ opps.post("/refill", async (c) => {
   } | null;
   const batch = (body?.batch ?? "").trim();
   if (!OPP_BATCH_RE.test(batch)) {
-    return c.json({ error: "bad_batch", detail: "批次号形如 2026-W47" }, 400);
+    return c.json({ error: "bad_batch", detail: "批次号形如 2026-12-16（历史批次 2026-W47）" }, 400);
   }
 
   const cfg = ghConfig(c.env);
@@ -701,7 +702,7 @@ opps.post("/publish-batch", async (c) => {
   const body = (await c.req.json().catch(() => null)) as { batch?: string } | null;
   const batch = (body?.batch ?? "").trim();
   if (!OPP_BATCH_RE.test(batch)) {
-    return c.json({ error: "bad_batch", detail: "批次号形如 2026-W47" }, 400);
+    return c.json({ error: "bad_batch", detail: "批次号形如 2026-12-16（历史批次 2026-W47）" }, 400);
   }
 
   const counts = await batchCounts(c.env.DB, batch);

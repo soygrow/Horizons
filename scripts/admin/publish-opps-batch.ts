@@ -19,7 +19,7 @@ import "../fetch/config";
 import fs from "node:fs";
 import path from "node:path";
 
-import { assertRecord } from "@horizons/shared/opportunity";
+import { assertRecord, batchKey, isBatchId, todayBatch } from "@horizons/shared/opportunity";
 
 import { listCandidates, markPublished } from "./board-items";
 import { hydrateOppsToFile } from "./hydrate-opps";
@@ -27,7 +27,6 @@ import { hydrateOppsToFile } from "./hydrate-opps";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const OPPS_PATH = path.join(ROOT, "content/opportunities.json");
 const BATCH_MAX = 5;
-const BATCH_RE = /^\d{4}-W\d{2}$/;
 
 interface OpportunityRecord {
   slug: string;
@@ -60,9 +59,10 @@ function argValue(name: string, env: string): string {
 }
 
 async function main(): Promise<void> {
-  const batch = argValue("batch", "OPP_BATCH");
-  if (!BATCH_RE.test(batch)) {
-    throw new Error(`批次号必须是 YYYY-Www 形式，收到「${batch}」`);
+  /* 留空 = 北京时间的今天；历史 YYYY-Www 批次仍可手动发布 */
+  const batch = argValue("batch", "OPP_BATCH") || todayBatch();
+  if (!isBatchId(batch)) {
+    throw new Error(`批次号必须是 YYYY-MM-DD（历史批次 YYYY-Www 也接受），收到「${batch}」`);
   }
 
   /*
@@ -123,7 +123,8 @@ async function main(): Promise<void> {
 
   /* 同一批次重发要覆盖，不能让旧条目和新条目并存 */
   const others = (file.opportunities ?? []).filter((o) => o.batch !== batch);
-  const merged = [...others, ...items].sort((a, b) => a.batch.localeCompare(b.batch));
+  /* 不能直接比字符串：'W' 大于所有数字，历史周批次会永远排到日期批次后面 */
+  const merged = [...others, ...items].sort((a, b) => batchKey(a.batch).localeCompare(batchKey(b.batch)));
 
   file.opportunities = merged;
   file.updatedAt = new Date().toISOString().slice(0, 19);

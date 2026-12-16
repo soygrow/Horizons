@@ -2,7 +2,8 @@
 /**
  * 历史机会归档：只承接「非最新批次」。
  * 最新一批留在 /opportunity，保证首页注意力集中；归档页只做回看，不抢主榜。
- * 版式按「时间轴」组织：左侧批次坐标，右侧该批 5 条的索引。
+ * 版式按「时间轴」组织：左侧批次坐标，右侧该批条目的索引。
+ * 每天一批，所以只渲染最近 90 批 —— 再多会把页面撑到几 MB，也更早的批次基本已失效。
  */
 import Base from "../../layouts/Base.astro";
 import { gradeTone, scoreTone } from "../../lib/opportunity";
@@ -12,13 +13,15 @@ import {
   opportunityIndex,
 } from "../../lib/dataset";
 
+/* 每天一批，一年就是 365 组：只渲染最近 90 批，更早的仍在数据里，只是不上页面 */
+const ARCHIVE_LIMIT = 90;
 const currentBatch = opportunityBatches.find((b) => b.isLatest);
-const pastBatches = opportunityBatches.filter((b) => !b.isLatest);
+const pastBatches = opportunityBatches.filter((b) => !b.isLatest).slice(0, ARCHIVE_LIMIT);
 const total = archivedOpportunityRows.length;
 
 const title = "历史机会 · 机会榜 · Horizons";
 const description =
-  "往期机会批次归档：按周回看过去的机会判断、评分与失效条件。窗口有明显时效，越早的批次越可能已经过期，请结合发布周与失效条件一起读。";
+  "往期机会批次归档：按天回看过去的机会判断、评分与失效条件。窗口有明显时效，越早的批次越可能已经过期，请结合发布日期与失效条件一起读。";
 ---
 
 <Base title={title} description={description}>
@@ -44,7 +47,7 @@ const description =
         历史机会
       </h1>
       <p class="mt-4 max-w-2xl text-[15px] leading-7 text-ink-secondary">
-        每周一批，上限 5 条、不设下限，主榜只保留最新一批，更早的批次收在这里。
+        每天一批，有新机会才更新，上限 5 条、不设下限；主榜只保留最新一批，更早的批次收在这里。
         机会有时效：窗口多在 6–12 个月，越早的批次越可能已经被填上或被证伪，读的时候请连同时效条件一起看。
       </p>
     </header>
@@ -54,11 +57,11 @@ const description =
         <div class="px-6 py-10 text-center">
           <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[11px] text-ink-muted">
             <span class="h-1.5 w-1.5 rounded-full bg-ink-muted/50" />
-            下周开始累积
+            明天开始累积
           </span>
           <p class="mt-4 text-sm font-semibold text-ink">还没有更早的批次</p>
           <p class="mx-auto mt-2 max-w-sm text-xs leading-6 text-ink-muted">
-            当前只有 {currentBatch?.label ?? "最新一批"}（{opportunityIndex.latestBatch}）。下一批上线时，这一批会整体移到此处，按周向下累积。
+            当前只有 {currentBatch?.label ?? "最新一批"}（{opportunityIndex.latestBatch}）。下一批上线时，这一批会整体移到此处，按天向下累积。
           </p>
         </div>
         <div class="flex flex-col items-center gap-3 border-t border-border bg-surface-2/40 px-6 py-4 sm:flex-row sm:justify-between">

@@ -1136,17 +1136,21 @@ interface OppStaging {
   items: OppCard[];
 }
 
-/** 与后端一致：批次号必须是 YYYY-Www，形如 2026-W47 */
-const OPP_BATCH_RE = /^\d{4}-W\d{2}$/;
+/**
+ * 与后端一致：新批次是日期 YYYY-MM-DD（每天一批），历史批次 YYYY-Www 也要能查。
+ */
+const OPP_BATCH_RE = /^(?:\d{4}-\d{2}-\d{2}|\d{4}-W\d{2})$/;
 
-/** 当前 ISO 周，形如 2026-W47 —— 批次号输入框的默认值 */
-function isoBatch(now = new Date()): string {
-  const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-  const day = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+/** 北京时间的今天，形如 2026-12-16 —— 批次号输入框的默认值 */
+function todayBatch(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 function renderOppsPreview(res: OppStaging): void {
@@ -1297,10 +1301,10 @@ async function loadOppsStaging(batch?: string): Promise<void> {
   if (!box) return;
 
   const input = $("opp-gen-batch") as HTMLInputElement | null;
-  const target = (batch ?? input?.value ?? "").trim() || isoBatch();
+  const target = (batch ?? input?.value ?? "").trim() || todayBatch();
   if (input && !input.value) input.value = target;
   if (!OPP_BATCH_RE.test(target)) {
-    box.innerHTML = `<p class="text-xs text-red-600">批次号形如 2026-W47（按 ISO 周）</p>`;
+    box.innerHTML = `<p class="text-xs text-red-600">批次号形如 2026-12-16（按天），历史批次形如 2026-W47</p>`;
     return;
   }
 
@@ -1502,7 +1506,7 @@ export function mountAdminOpps(): void {
       const generate = $("opps-view-generate");
       if (listed) listed.hidden = view !== "listed";
       if (generate) generate.hidden = view !== "generate";
-      /* 切到生成页签就把当前批次（默认本 ISO 周）的候选读一遍，别让人点空页面 */
+      /* 切到生成页签就把当前批次（默认今天）的候选读一遍，别让人点空页面 */
       if (view === "generate") void loadOppsStaging();
     });
   });
@@ -1549,7 +1553,7 @@ export function mountAdminOpps(): void {
   /* ---------------- 机会生成：批次输入 → 生成 → 预览 → 拒绝 / 发布 ---------------- */
 
   const genBatch = $("opp-gen-batch") as HTMLInputElement | null;
-  if (genBatch && !genBatch.value) genBatch.value = isoBatch();
+  if (genBatch && !genBatch.value) genBatch.value = todayBatch();
 
   $("opp-gen-reload")?.addEventListener("click", () => {
     void loadOppsStaging();
@@ -1559,7 +1563,7 @@ export function mountAdminOpps(): void {
     const btn = $("opp-gen-btn") as HTMLButtonElement | null;
     const batch = (genBatch?.value ?? "").trim();
     if (!OPP_BATCH_RE.test(batch)) {
-      setStatus("opp-gen", "批次号形如 2026-W47（按 ISO 周）", "bad");
+      setStatus("opp-gen", "批次号形如 2026-12-16（按天）", "bad");
       return;
     }
 

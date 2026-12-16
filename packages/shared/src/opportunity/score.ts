@@ -84,8 +84,18 @@ export function computeV(parts: { D: number; G: number; M: number; T: number }):
 
 /* ------------------------------ 独立门槛 ------------------------------ */
 
-/** F 技术可行（7.5.1）：先四问，再看工期分档；C 档需要三条例外同时成立 */
-export function evaluateF(f: OppFeasibility): {
+/**
+ * F 技术可行（7.5.1）：先四问，再看工期分档；C 档需要三条例外同时成立。
+ *
+ * `allowCWithoutException` 是「保底模式」：只放宽最后那道「三条例外必须同时成立」。
+ * 前面两道不放宽 —— `hardStop`（硬约束）与四问（能不能独立做完）是事实判断，
+ * 放宽等于让做不出来的机会上线；三条例外只是商业规模的汇总，C 档允许「分数一般
+ * 但事实扎实」。默认关闭，只有每日自动流水线在 0 条通过时才打开。
+ */
+export function evaluateF(
+  f: OppFeasibility,
+  options: { allowCWithoutException?: boolean } = {},
+): {
   ok: boolean;
   grade: OppFGrade;
   code?: string;
@@ -111,9 +121,8 @@ export function evaluateF(f: OppFeasibility): {
       ex.daComplete &&
       (ex.priceUsdYear >= OPP_PARAMS.C_EXCEPTION.priceUsdYear || ex.oneOffUsd >= OPP_PARAMS.C_EXCEPTION.oneOffUsd),
   );
-  return exceptionOk
-    ? { ok: true, grade: "C" }
-    : { ok: false, grade: "C", code: "F_C_EXCEPTION", detail: "C 档三条例外未同时成立" };
+  if (exceptionOk || options.allowCWithoutException) return { ok: true, grade: "C" };
+  return { ok: false, grade: "C", code: "F_C_EXCEPTION", detail: "C 档三条例外未同时成立" };
 }
 
 /** DF 经营可行（7.5.2）：五项否决清单，命中任一即 DF_min 不通过 */

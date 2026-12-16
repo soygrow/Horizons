@@ -15,8 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       batch:
-        description: "批次号（YYYY-Www，例：2026-W47）"
-        required: true
+        description: "批次号（YYYY-MM-DD，例：2026-12-16；留空=北京时间的今天）"
+        required: false
+        default: ""
       fill:
         description: "补位模式（拒绝某条后只补 1 条）"
         type: boolean

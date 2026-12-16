@@ -1,0 +1,154 @@
+name: 机会榜每日更新
+
+# 每批机会的全自动链路：还原榜单基线 → 生成候选 → 直接发布 → 重建站点。
+#
+# 和另外两条流水线的区别：
+#   generate-opps.yml       只写候选池，等人工预览（后台补位用）
+#   publish-opps-batch.yml  只发布，人工触发
+#   daily-opps.yml          全自动，0 条合格就当天不发
+#
+# 批次号 = 北京时间的今天。runner 在 UTC，北京 07:30 是 UTC 前一天 23:30，
+# 所以日期必须显式按 Asia/Shanghai 算，否则整批会记成昨天。
+#
+# 需要的仓库 Secrets：
+#   LLM_API_KEY / CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / D1_DATABASE_ID
+on:
+  schedule:
+    # 北京 07:30（UTC 23:30）。GitHub 的 cron 是最小 5 分钟粒度的 UTC 表达式
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "本次生成条数（1–5）"
+        required: false
+        default: "5"
+      no_publish:
+        description: "只生成候选、不发布（排查用）"
+        type: boolean
+        default: false
+
+# 与生成/发布共用同一个 group：三条流水线都会写 opportunities-staging.json
+concurrency:
+  group: opps-staging
+  queue: max
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 计算批次号（北京日期）
+        id: batch
+        run: echo "value=$(TZ='Asia/Shanghai' date +%F)" >> "$GITHUB_OUTPUT"
+
+      # 四个榜单文件都在 .gitignore 里，不先还原生成脚本会拿到 0 条素材
+      - name: 还原榜单基线
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          pnpm exec tsx scripts/admin/hydrate-trends.ts
+          pnpm exec tsx scripts/admin/hydrate-tools.ts
+          pnpm exec tsx scripts/admin/hydrate-github.ts
+          pnpm exec tsx scripts/admin/hydrate-models.ts
+
+      - name: 端点连通性自检
+        continue-on-error: true
+        env:
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+        run: |
+          url="${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}"
+          url="${url%/}/models"
+          echo "自检地址：$url"
+          for i in 1 2 3; do
+            curl -4 -sS -o /dev/null \
+              -w "第 $i 次：dns=%{time_namelookup}s conn=%{time_connect}s tls=%{time_appconnect}s http=%{http_code}\n" \
+              --max-time 20 "$url" || echo "第 $i 次：连不上"
+          done
+
+      # --floor：一轮跑完一条都没过时，放宽 F 档到 C 再保 1 条
+      # （只放宽商业规模汇总，硬约束与四问照旧卡人，见 evaluateF）
+      - name: 生成机会
+        env:
+          OPPS_BATCH: ${{ steps.batch.outputs.value }}
+          OPPS_COUNT: ${{ inputs.count || '5' }}
+          OPPS_FLOOR: "true"
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          LLM_THINKING: ${{ vars.LLM_THINKING }}
+          LLM_TIMEOUT_MS: "300000"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm exec tsx scripts/fetch/opportunity/generate.ts
+
+      - name: 统计本批候选数
+        id: cand
+        env:
+          BATCH: ${{ steps.batch.outputs.value }}
+        run: |
+          n=$(node -e "const s=require('./content/opportunities-staging.json');const b=s.batches[process.env.BATCH];console.log(b?b.items.length:0)" 2>/dev/null || echo 0)
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+          echo "本批候选 ${n} 条"
+
+      # 一条都没有是正常结果（判据宁缺毋滥），不能标红，否则每天一个红叉
+      - name: 无合格机会
+        if: steps.cand.outputs.n == '0'
+        run: |
+          echo "::notice::今日没有通过判据的机会，按宁缺毋滥跳过发布"
+          exit 0
+
+      - name: 发布批次
+        if: steps.cand.outputs.n != '0' && inputs.no_publish != true
+        env:
+          OPP_BATCH: ${{ steps.batch.outputs.value }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm exec tsx scripts/admin/publish-opps-batch.ts
+
+      # 只提交候选池簿记；线上榜单已写进 D1，opportunities.json 是构建缓存不入库
+      - name: 提交候选池簿记
+        uses: ./.github/actions/push-content
+        with:
+          paths: content/opportunities-staging.json
+          message: "chore(opps): 每日生成批次 ${{ steps.batch.outputs.value }}（${{ steps.cand.outputs.n }} 条）"
+
+      # 上面这次提交只动 staging（deploy-site 的 paths 排除了 *-staging.json），必须显式派发
+      - name: 触发站点构建
+        if: steps.cand.outputs.n != '0' && inputs.no_publish != true
+        env:
+          BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${BOT_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-site.yml/dispatches" \
+            -d '{"ref":"main"}' | head -c 400
+          echo
+          echo "::notice::已请求 Deploy Site"
