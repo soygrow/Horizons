@@ -1,6 +1,6 @@
 import "../fetch/config"; // 副作用导入：加载 .env.local
 import type { AITrend } from "@horizons/shared";
-import { auditTrendFields, hasEnoughTrendData } from "@horizons/shared";
+import { auditTrendFields, hasEnoughTrendData, rowOverall, toRankRow } from "@horizons/shared";
 import { collectEvidence } from "../fetch/trends/discovery";
 import { enrichKeyword } from "../fetch/trends/enrich";
 import { fetchRelatedQueriesOnly } from "../fetch/trends/sources/google-trends";
@@ -103,6 +103,25 @@ async function main(): Promise<void> {
       // 否则只补未富化的；--force 才重刷已有内容的词
       return force || Boolean(t.enrichStatus);
     });
+    /*
+     * 候选池模式的限流：只在**显式**传了 --limit 时生效。
+     *
+     * 后台手动富化（不传）保持原行为，一次跑完所有未富化词——人点一下就是要它跑完；
+     * 每日自动链路传 20，把每天固定的 LLM 花费钉死，池子积压也不会某天突然炸账单。
+     * 截断前按排位口径排序：数据充足、综合分高的先富化，积压时先上最值钱的。
+     */
+    if (wanted.size === 0 && limitArg !== undefined && picked.length > limit) {
+      picked = [...picked]
+        .sort((a, b) => {
+          const ra = toRankRow(a);
+          const rb = toRankRow(b);
+          const sa = ra.enough ? rowOverall(ra) : -1;
+          const sb = rb.enough ? rowOverall(rb) : -1;
+          return sb - sa || rb.trend - ra.trend || ra.slug.localeCompare(rb.slug);
+        })
+        .slice(0, limit);
+      console.log(`[enrich] 本轮限流：按排位取前 ${limit} 个候选（其余留池下一轮）`);
+    }
   }
 
   const skipped: { keyword: string; reason: string }[] = [];

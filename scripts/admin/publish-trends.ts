@@ -20,6 +20,7 @@ import {
   syncStagingToD1,
 } from "../fetch/trends/store";
 import { clearCandidates } from "./board-items";
+import { arg } from "./cli";
 import { syncBoardToD1 } from "./board-sync";
 import { d1Configured } from "./d1-client";
 import { readListedTrends } from "./hydrate-trends";
@@ -203,9 +204,46 @@ async function main(): Promise<void> {
   ).length;
   // refresh-only 只认榜单里已有的词：候选池里那批没人审过的新词一律丢弃
   const boardKeys = new Set(board.keywords.map((t) => t.keyword.toLowerCase()));
-  const accepted = refreshOnly
+  let accepted = refreshOnly
     ? enriched.filter((t) => boardKeys.has(t.keyword.toLowerCase()))
     : enriched;
+
+  /*
+   * 自动上新的硬上限：一天最多进几个新词。
+   *
+   * 默认不限（人工发布时由人看着池子）。每日自动链路必须传，
+   * 否则「今天采 40 个、明天再采 40 个」会一次性全部上线：
+   * 榜单一天涨 80 条，排位表整体位移，读者看到的是名次集体乱跳。
+   *
+   * 截断按排位规则挑（数据充足的优先、综合分降序），溢出的词留在候选池，
+   * 下一轮继续排队；池子本身有 15 天 TTL，长期排不上会自然清掉。
+   * 已在榜的词不受这个上限影响——那是内容更新，不是上新。
+   */
+  const maxNewArg = arg("--max-new");
+  const maxNew = maxNewArg === undefined ? null : Math.max(0, Number(maxNewArg) || 0);
+  if (!refreshOnly && maxNew !== null) {
+    const fresh = accepted.filter((t) => !boardKeys.has(t.keyword.toLowerCase()));
+    if (fresh.length > maxNew) {
+      const keep = new Set(
+        fresh
+          .map((t) => toRankRow(t))
+          .sort((a, b) => {
+            const sa = a.enough ? rowOverall(a) : -1;
+            const sb = b.enough ? rowOverall(b) : -1;
+            return sb - sa || b.trend - a.trend || a.slug.localeCompare(b.slug);
+          })
+          .slice(0, maxNew)
+          .map((r) => r.slug),
+      );
+      accepted = accepted.filter(
+        (t) => boardKeys.has(t.keyword.toLowerCase()) || keep.has(t.slug),
+      );
+      console.log(
+        `[publish] 上新上限 ${maxNew}：${fresh.length - maxNew} 个已富化候选留在池中，下一轮继续`,
+      );
+    }
+  }
+
   const freshDropped = enriched.length - accepted.length;
   // 旧内容快照只在候选池里有意义，不进榜单文件
   const incoming = accepted.map(stripSnapshot);

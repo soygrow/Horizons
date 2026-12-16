@@ -1,0 +1,302 @@
+name: Daily Trends (auto)
+
+# 每天自动走完整条链路：发现新词 → 富化 → 上新到榜单。
+#
+# 与另外三条的分工：
+#   fetch-trends / enrich-trends / publish-trends  后台按钮，人工逐段执行、逐段核对
+#   refresh-trends / rewrite-trends                周一、周四凌晨只刷指标与文案，不上新词
+#   daily-trends（本文件）                          每天凌晨把三段串起来，无人值守上新
+#
+# 为什么串在一个 job 里，而不是 dispatch 三次：
+#   四条流水线共用 concurrency group trends-staging。互相 dispatch 会各排一次队，
+#   凌晨窗口能被拆到上午（12-14 那次自动刷新就是下午才跑完）；分三次 checkout
+#   还意味着 staging 被 push 三次、每次都可能被手动操作抢先。串起来只有一次检出、
+#   两次提交，且失败即停，不会出现「富化了一半就发布」。
+#
+# 无人值守的安全边界（改动前先读这几条）：
+#   1. 采集只进候选池（--staging --no-enrich），线上榜单在这一步一个字都不动；
+#   2. 四道闸依次把守：LLM 准入判定 → 数据点 ≥14 → 富化逐词门禁 → 坏词率 >5% 整批不发；
+#   3. 每天上新有硬上限（--max-new）：溢出的候选留池下一轮继续，不会一天涨 80 条
+#      让整张榜的名次集体位移；
+#   4. 采集被 429 挡掉不阻断发布——池子里积压的已富化候选当天照样能上线，
+#      只是当天没有新候选进来（continue-on-error + 摘要里标红）。
+on:
+  schedule:
+    # UTC 21:30 = 北京 05:30。
+    # 排在 refresh-trends（北京 02:17）与 rewrite-trends（北京 03:30）之后：
+    # 周一/四那两条先跑完，新上的词下一轮刷新与重写时自然带上文案，
+    # 三条任务也不至于同时抢同一条出口去撞 Google 的 429。
+    # 避开 :00：GitHub 的 cron 在整点最拥堵，实际常延迟 10–30 分钟。
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: "本轮采集词数上限"
+        required: false
+        default: "40"
+      enrich_limit:
+        description: "本轮富化词数上限（直接决定 LLM 花费）"
+        required: false
+        default: "20"
+      max_new:
+        description: "本轮最多上新几个词（其余留池）"
+        required: false
+        default: "20"
+      geo:
+        description: "地区代码（US / GB / JP …）"
+        required: false
+        default: "US"
+      provider:
+        description: "数据通道：google（默认，429 自动回落 Apify）或 apify（强制）"
+        type: choice
+        options:
+          - google
+          - apify
+        default: google
+      job_id:
+        description: "后台任务 ID（仅回显，便于对日志）"
+        required: false
+        default: ""
+
+# 与采集/富化/发布/刷新/重写共用同一个 group：它们都写 content/trends-staging.json，
+# 并行跑必然互相覆盖。queue: max 让它们排队而不是失败。
+concurrency:
+  group: trends-staging
+  queue: max
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    # 采集 40 词（含 429 长睡）+ 富化 20 词 + 发布，留足余量
+    timeout-minutes: 240
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # 浅克隆不允许 rebase，push 被抢先时就没法自动重试
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # 会话持久化：explore 那个 HTML 页是唯一会被 Google 机器人判定拦住的入口，
+      # 存下 NID 之后正常轮次完全不碰它，429 暴露面直接降一个数量级。
+      - name: 恢复 Trends 会话
+        uses: actions/cache@v5
+        with:
+          path: .cache/trends
+          key: trends-cookie-${{ github.run_id }}
+          restore-keys: |
+            trends-cookie-
+
+      - name: 记录后台任务号
+        if: inputs.job_id != ''
+        run: echo "::notice::后台任务 job_id=${{ inputs.job_id }}"
+
+      # 榜单真源是 D1，content/trends.json 在 .gitignore 里、checkout 下来没有。
+      # 不先还原，采集侧算不出「这批候选会让谁掉名次」，发布侧也没有可比的基线。
+      - name: 还原榜单基线
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm exec tsx scripts/admin/hydrate-trends.ts
+
+      # 第一步：只采发现，不花富化 token（--no-enrich），线上不动。
+      #
+      # continue-on-error：出口被 429 整轮挡掉时 run.ts 会以非 0 退出（不能算成功），
+      # 但池子里积压的已富化候选是之前采的、15 天内都有效，当天照样该让它们上线。
+      # 所以这一步失败只标红，不掐断后面的富化与发布。
+      - name: 采集新词（只写候选池）
+        id: fetch
+        continue-on-error: true
+        env:
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          LLM_TIMEOUT_MS: "120000"
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+          TRENDS_COOKIE: ${{ secrets.TRENDS_COOKIE }}
+          TRENDS_PROVIDER: ${{ inputs.provider || 'google' }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TRENDS_DELAY_MIN: "5000"
+          TRENDS_DELAY_MAX: "13000"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          # --patient 无条件加：无人值守时被限流打断等于当天白跑，
+          # 长睡重试比「快速失败等人工重跑」划算。上游先换出口再重试。
+          pnpm exec tsx scripts/fetch/trends/run.ts \
+            --staging \
+            --no-enrich \
+            --limit "${{ inputs.budget || 40 }}" \
+            --geo "${{ inputs.geo || 'US' }}" \
+            --new-ratio 0.25 \
+            --patient
+
+      # 注意这两个统计的分工，别混用：
+      #   raw   = enrichStatus 有值 = 未富化，富化步骤要吃掉的量；
+      #   ready = 没有 enrichStatus = 已富化待发布，发布与否看它。
+      # 采集后先记 raw 只是为了让提交信息能说清「今天新进来多少」。
+      - name: 统计候选池
+        id: pool
+        run: |
+          raw=$(node -e "const d=require('./content/trends-staging.json');console.log(d.items.filter(t=>t.enrichStatus&&!t.variantOf).length)" 2>/dev/null || echo 0)
+          echo "raw=$raw" >> "$GITHUB_OUTPUT"
+          echo "未富化候选 $raw 个"
+
+      # 采集先落一次盘：后面富化/发布若失败，这一批已经花过 Trends 配额与判定
+      # token 的候选不至于白丢。
+      - name: 提交候选池
+        uses: ./.github/actions/push-content
+        with:
+          paths: content/trends-staging.json content/trends-skipped.json
+          message: "chore(trends): 每日采集（待富化 ${{ steps.pool.outputs.raw }} 个）"
+
+      # 第二步：富化。--limit 把每天固定的 LLM 花费钉死，按排位优先挑最值钱的词。
+      # 逐词门禁（缺 why/机会/行动/证据就保留旧版）与坏词率 5% 整批门禁都在脚本里，
+      # 触发后退出码非 0，后面的发布不会执行——宁可当天不上新，也不上半成品。
+      - name: 富化候选词
+        id: enrich
+        env:
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          pnpm exec tsx scripts/admin/enrich-trends.ts \
+            --limit "${{ inputs.enrich_limit || 20 }}" \
+            --concurrency 4
+
+      # 富化之后的真实可发布量：池子里没有已富化的词就没什么可发的，
+      # 此时跳过发布——默认发布路径即使 incoming=0 也会建一个空版本，
+      # 白占后台回滚列表还触发一次无意义的站点构建。
+      - name: 统计可发布数
+        id: after
+        run: |
+          ready=$(node -e "const d=require('./content/trends-staging.json');console.log(d.items.filter(t=>!t.enrichStatus&&!t.variantOf).length)" 2>/dev/null || echo 0)
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          echo "已富化待发布 $ready 个"
+
+      # 第三步：上新。--max-new 是唯一的量闸：超出的候选留在池里，
+      # 由明天的任务继续排队，不会堆到某一天一起发。
+      # 已在榜的词走的是内容更新，不受这个上限约束。
+      - name: 发布到榜单（限量上新）
+        id: publish
+        if: steps.after.outputs.ready != '0'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          out=$(pnpm exec tsx scripts/admin/publish-trends.ts \
+            --max-new "${{ inputs.max_new || 20 }}")
+          echo "$out"
+          summary=$(echo "$out" | tail -1)
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+          if node -e 'const s=JSON.parse(process.argv[1]);process.exit(s.incoming>0?0:1)' "$summary"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::本轮没有可发布的词，跳过部署"
+          fi
+
+      - name: 写入步骤摘要
+        if: always()
+        env:
+          SUM: ${{ steps.publish.outputs.summary }}
+          FETCH: ${{ steps.fetch.outcome }}
+          READY: ${{ steps.after.outputs.ready }}
+        run: |
+          {
+            echo "## 每日趋势词流水线"
+            echo ""
+            echo "- 采集：**${FETCH}**（被 429 挡掉时这一步为 failure，发布仍会继续）"
+            echo "- 待发布候选：${READY} 个"
+            echo ""
+            echo '```json'
+            echo "${SUM:-（没有走到发布，看上面日志）}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # 发布摘要是几十 KB 的 JSON（含 top 40 变动），直接进 commit message 会撑爆。
+      # 这里只抽出提交信息要用的两个数字。
+      - name: 解析发布结果
+        id: result
+        if: steps.publish.outputs.summary != ''
+        env:
+          SUM: ${{ steps.publish.outputs.summary }}
+        run: |
+          node -e '
+            const s = JSON.parse(process.env.SUM);
+            const fs = require("fs");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `board=${s.boardAfter}\nentered=${s.entered}\n`);
+          '
+
+      - name: 提交候选池快照
+        id: commit
+        if: steps.publish.outputs.summary != ''
+        uses: ./.github/actions/push-content
+        with:
+          paths: content/trends-staging.json
+          message: "feat(trends): 每日自动上新 +${{ steps.result.outputs.entered }}（${{ steps.result.outputs.board }} 条在榜）"
+
+      # 富化成功但没走到发布（池子里没有可发的词、或发布这一步失败了）时，
+      # 富化结果必须落盘：这批词已经花过 LLM 的钱，不推上去下一轮还得重写一遍。
+      # 发布成功的话上面那步已经带上了，不重复提交。
+      - name: 富化结果落盘
+        if: always() && steps.enrich.outcome == 'success' && steps.publish.outputs.summary == ''
+        uses: ./.github/actions/push-content
+        with:
+          paths: content/trends-staging.json
+          message: "feat(trends): 富化候选词（本轮未发布，留池待上）"
+
+      # 构建读 R2 快照，不认 D1 的实时状态：不导出的话站点还是旧数据。
+      - name: 导出榜单快照
+        if: steps.publish.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm exec tsx scripts/admin/hydrate-trends.ts --upload-snapshot
+
+      # 用默认 GITHUB_TOKEN 提交时 push 不会触发其它 workflow，部署必须显式 dispatch。
+      - name: 触发站点构建
+        if: steps.publish.outputs.changed == 'true'
+        env:
+          BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${BOT_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-site.yml/dispatches" \
+            -d '{"ref":"main"}' | head -c 400
+          echo
+          echo "::notice::已请求 Deploy Site（若未开始，请检查 ADMIN_BOT_TOKEN 权限）"
+
+      # 采集被挡是有价值的信号（出口信誉掉了），但不能因此把整轮判成失败：
+      # 发布可能已经成功上线，红色会让「今天到底上了没有」变得难判断。
+      - name: 采集失败提示
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "::warning::本轮采集未通过（多半是 Google 429 或出口被挡），今日只发布了池中积压的候选"

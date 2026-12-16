@@ -11,9 +11,12 @@ name: Fetch Trends (staging)
 #                      runner 是 Azure 美国机房，不配代理大概率 429。
 #                      格式与本地一致："host:port" 或 "direct,host:port"。
 on:
-  # 刻意不定时：发现新词是需要人判断的事（采进来就得审、要富化、要发布），
-  # 无人值守地往候选池堆词只会让审核队列越积越长。
-  # 线上榜单的日常更新走 refresh-trends.yml 的凌晨定时——那条只刷指标，不上新词。
+  # 这里只留手动触发：后台「拉取新词」按钮、以及想在两轮定时之间补采时用。
+  #
+  # 定时上新在 daily-trends.yml（每天北京 05:30，采集→富化→限量发布一条龙），
+  # 指标刷新与文案重写在 refresh-trends / rewrite-trends（周一、周四凌晨）。
+  # 本文件只负责「采进候选池」，采完还得人去审、去富化、去发布——
+  # 这个不确定的节奏正是它不适合挂 cron 的原因：堆料而不上线，池子只会越积越长。
   workflow_dispatch:
     inputs:
       budget:

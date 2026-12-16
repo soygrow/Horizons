@@ -17,6 +17,27 @@ import { noticeImageUrl } from "./notices";
 
 export const adminNotices = new Hono<{ Bindings: Env }>();
 
+/**
+ * 迁移没跑的时候 SQL 会报 `no such table`，父级 onError 一律吐 internal_error，
+ * 后台只能看到「读取失败」却不知道要去补迁移。这里把这一种错误翻译成人话，
+ * 其余异常仍按原样落到父级兜底。
+ */
+adminNotices.onError((err, c) => {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (/no such table/i.test(raw)) {
+    console.error(`[admin/notices] 缺表：${raw}`);
+    return c.json(
+      {
+        error: "notices_table_missing",
+        detail: "数据库还没有 notices 表：先跑迁移 wrangler d1 migrations apply horizons-db --remote",
+      },
+      503,
+    );
+  }
+  console.error(`[admin/notices] ${c.req.method} ${c.req.path} →`, err instanceof Error ? err.stack : raw);
+  return c.json({ error: "internal_error" }, 500);
+});
+
 const MAX_TITLE = 60;
 const MAX_BODY = 600;
 const MAX_TARGETS = 200;
