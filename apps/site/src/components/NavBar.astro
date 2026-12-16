@@ -72,15 +72,15 @@ const path = Astro.url.pathname;
       </button>
 
       <!--
-        通知铃：默认 hidden。只有 /api/me 带回「有可见通知」时才由 notices.ts 显出来，
-        新用户不会看到一个永远空着的入口。面板在 <header> 之外（见 NoticeBell.astro）。
+        通知铃：常显，不依赖 JS 就存在（未登录点了走登录弹窗，见 notices.ts）。
+        徽标 #notice-badge 默认 hidden，只有未读 > 0 时由 notices.ts 填数字并显示。
+        面板在 <header> 之外（见 NoticeBell.astro）。
       -->
       <button
         id="notice-bell"
         type="button"
         aria-label="通知"
         aria-haspopup="dialog"
-        hidden
         class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-ink-secondary transition hover:text-ink"
       >
         <svg

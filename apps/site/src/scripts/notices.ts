@@ -57,6 +57,8 @@ let items: NoticeItem[] = [];
 let loaded = false;
 let loading = false;
 let lastSync = 0;
+/** 游客点喇叭不弹空面板，直接唤登录弹窗；登录态由 /api/me 决定 */
+let signedIn = false;
 /** 无图通知点开后原地展开的 id 集合 */
 const expanded = new Set<string>();
 
@@ -225,13 +227,30 @@ function setBadge(count: number): void {
   }
 }
 
-/** 用 /api/me 带回来的计数决定「喇叭出来不出来」和徽标数字 */
+/**
+ * 用 /api/me 带回来的计数更新徽标。
+ *
+ * 喇叭本身常显（不做「有没有通知」的开关）：入口忽隐忽现更难找，
+ * 没有通知时就是一个安静的铃铛，有未读才在右上角挂红点数字。
+ */
 function applyCounts(counts?: NoticeCounts): void {
   if (!ui) return;
   const total = counts?.total ?? 0;
-  ui.bell.hidden = total === 0;
   if (total === 0) closePanel();
   setBadge(counts?.unread ?? 0);
+}
+
+/** 游客点喇叭：直接把登录弹窗叫起来，而不是弹一个空面板 */
+function openLogin(): void {
+  const opener = document.querySelector<HTMLElement>("[data-login-open]");
+  if (opener) {
+    opener.click();
+    return;
+  }
+  // 兜底：老浏览器没 showModal 时 LoginDialog 不接管，直接跳账号页
+  const dialog = document.getElementById("login-dialog") as HTMLDialogElement | null;
+  if (dialog && typeof dialog.showModal === "function") dialog.showModal();
+  else location.href = "/account";
 }
 
 /** 桌面端按喇叭的实际位置摆面板；窄屏交回 CSS 的贴底抽屉 */
@@ -301,6 +320,10 @@ function closePanel(): void {
 
 async function toggle(): Promise<void> {
   if (!ui) return;
+  if (!signedIn) {
+    openLogin();
+    return;
+  }
   if (ui.panel.hidden) await openPanel();
   else closePanel();
 }
@@ -333,12 +356,13 @@ async function load(): Promise<void> {
       cache: "no-store",
     });
     if (res.status === 401) {
-      // 会话过期：整块收起来，别留一个点不开的入口
-      if (ui) ui.bell.hidden = true;
+      // 会话过期：喇叭留着（点了会重新走登录），面板关掉即可
+      signedIn = false;
       closePanel();
       return;
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    signedIn = true;
 
     const data = (await res.json()) as { items?: NoticeItem[]; unread?: number };
     items = Array.isArray(data.items) ? data.items : [];
@@ -451,11 +475,13 @@ export async function initNotices(): Promise<void> {
     if (Date.now() - lastSync < MIN_REFRESH_MS) return;
     void refreshSession().then((data) => {
       lastSync = Date.now();
+      signedIn = Boolean(data.user);
       applyCounts(data.notices);
     });
   });
 
   const session = await getSession();
   lastSync = Date.now();
+  signedIn = Boolean(session.user);
   applyCounts(session.notices);
 }
