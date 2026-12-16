@@ -80,6 +80,19 @@ deploy_site() {
   if [ "$DRY" = "1" ]; then
     ok "构建完成（未上传）"
   else
+    # 收入榜检索数据（R2 私有对象）。先推数据再上 Worker：
+    # 顺序反了会出现一段「搜索 503」的窗口。
+    if [ -f "$ROOT/content/dist/revenue/slim.json" ]; then
+      log "上传收入榜检索数据到 R2（data/revenue/current.json）"
+      pnpm --filter @horizons/site exec wrangler r2 object put \
+        "horizons-archive/data/revenue/current.json" \
+        --file "$ROOT/content/dist/revenue/slim.json" \
+        --remote
+      ok "R2 数据已更新"
+    else
+      warn "缺少 content/dist/revenue/slim.json —— 收入榜搜索将回 503"
+    fi
+
     log "上传到 Cloudflare（horizons-site，主域 horizons.tools/*）"
     pnpm --filter @horizons/site exec wrangler deploy
   fi

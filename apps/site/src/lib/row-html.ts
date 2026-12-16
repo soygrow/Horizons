@@ -617,7 +617,7 @@ export function payBadgeHtml(
  * 不会让第 300 名变成第 1 名。
  */
 export function revenueRowHtml(
-  r: RevenueRow,
+  r: Omit<RevenueRow, "h">,
   board: "scale" | "growth",
   basePath = "/revenue",
   query = "",

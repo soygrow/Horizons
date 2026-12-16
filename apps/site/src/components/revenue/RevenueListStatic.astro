@@ -4,9 +4,11 @@
  *
  * 与 AI 工具榜完全同构：
  *   - 首屏 20 行在构建期由 `revenueRowHtml` 预渲染成字符串，`set:html` 直出；
- *   - 之后的筛选与翻页全部在浏览器完成（scripts/revenue-filter.ts），
- *     数据来自 `/data/revenue.json`，服务端不参与；
- *   - 行模板只有一份（lib/row-html.ts），首屏与客户端拼出来的 DOM 必然一致。
+ *   - 无筛选时翻页是构建好的 `/revenue/page/N`，一个请求都不发；
+ *   - 一旦开始搜索/筛选，改走 Worker 的 `/revenue/search`（数据在 R2，
+ *     每次只回 20 行），浏览器手里不会出现全量数据；
+ *   - 行模板只有一份（lib/row-html.ts），首屏、服务端返回、客户端恢复
+ *     三处 DOM 必然一致。
  *
  * 后台预览页不走这里：它需要看未发布的草稿批次，继续用服务端筛选的
  * `RevenueListView`（数据来自 D1，不能用线上那份 JSON）。
@@ -223,11 +225,20 @@ const sel =
             <span class:list={["truncate whitespace-nowrap", HEAD_LEFT]}>收款渠道</span>
           </div>
 
-          {/* 两榜的行都在构建期渲染好，data-static-rows 告诉脚本「本地过滤，别发请求」 */}
-          <div id="list-rows" data-rows="scale" data-static-rows>
+          {/* 两榜的行都在构建期渲染好，data-static-rows 告诉脚本「本地过滤，别发请求」；
+              data-total 是这个榜的全部条数：页面上只有 20 行，分页器得靠它才能算出总页数 */}
+          {/* data-batch 是这一页的批次号：搜索接口返回的批次对不上时整页刷新，
+              避免「页面是上一批、搜索结果是最新批」的混版 */}
+          <div
+            id="list-rows"
+            data-rows="scale"
+            data-static-rows
+            data-total={scale.length}
+            data-batch={index.batchId}
+          >
             {first.map((r) => <Fragment set:html={r.h} />)}
           </div>
-          <div id="list-rows-growth" data-rows="growth" data-static-rows hidden>
+          <div id="list-rows-growth" data-rows="growth" data-static-rows data-total={growth.length} hidden>
             {growthFirst.map((r) => <Fragment set:html={r.h} />)}
           </div>
 
@@ -243,7 +254,14 @@ const sel =
         </div>
       </div>
 
-      <div class="mt-6" id="list-pager" data-base-path="/revenue" data-page-size={PAGE_SIZE}>
+      {/* data-page 是构建期这一页的页码：脚本要据此显示「第 N/M 页」，不能一律当成第 1 页 */}
+      <div
+        class="mt-6"
+        id="list-pager"
+        data-base-path="/revenue"
+        data-page-size={PAGE_SIZE}
+        data-page={page}
+      >
         {
           totalPages > 1 && (
             <Pagination

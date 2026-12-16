@@ -25,6 +25,7 @@
 import { handle } from "@astrojs/cloudflare/handler";
 import { resolveMember } from "@horizons/shared";
 import { classify, normalizePath, under, type GateVerdict } from "./lib/gate";
+import { readFilterState, searchRevenue, type RevenueSlim } from "./lib/revenue-search";
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -351,6 +352,127 @@ async function serveGated(
   return publicBoard(path, verdict, url, env);
 }
 
+/* ---------------------- 收入榜检索（R2，只回 20 行） ---------------------- */
+
+/**
+ * 收入榜搜索接口。
+ *
+ * 为什么不是 `/api/*`：那个前缀被 horizons-api 的路由（horizons.tools/api/*）
+ * 整段接管，请求根本到不了这个 Worker。`/revenue/*` 本来就在 run_worker_first
+ * 里，`/revenue/search` 又不在静态产物的 getStaticPaths 中，正好可以在这里拦。
+ *
+ * 数据住在 R2（私有对象，没有公网 URL）：浏览器最多拿到当前页 20 行，
+ * 全量精简数据只在 Worker ↔ R2 之间流动，不落进任何用户手里。
+ */
+const REVENUE_SEARCH_PATH = "/revenue/search";
+const REVENUE_R2_KEY = "data/revenue/current.json";
+/** 精简数据 60 秒内复用：同一 isolate 的连续搜索不重复读 R2 */
+const REVENUE_CACHE_MS = 60_000;
+/** 单账号每分钟上限。只在 isolate 内存里计数，重启即清零 —— 零依赖，够挡住脚本 */
+const REVENUE_RATE_LIMIT = 60;
+
+let revenueCache: { at: number; data: RevenueSlim } | null = null;
+const revenueHits = new Map<string, { n: number; reset: number }>();
+
+function rateLimited(key: string): boolean {
+  const now = Date.now();
+  const cur = revenueHits.get(key);
+  if (!cur || cur.reset <= now) {
+    revenueHits.set(key, { n: 1, reset: now + 60_000 });
+    return false;
+  }
+  cur.n += 1;
+  return cur.n > REVENUE_RATE_LIMIT;
+}
+
+async function loadRevenue(env: Env): Promise<RevenueSlim | null> {
+  if (revenueCache && Date.now() - revenueCache.at < REVENUE_CACHE_MS) return revenueCache.data;
+  const obj = await env.IMAGES.get(REVENUE_R2_KEY);
+  if (!obj?.body) return null;
+  const data = (await new Response(obj.body).json()) as RevenueSlim;
+  revenueCache = { at: Date.now(), data };
+  return data;
+}
+
+async function serveRevenueSearch(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+      status: 405,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        allow: "GET, HEAD",
+      },
+    });
+  }
+
+  const state = await resolveMember(request.headers.get("cookie"), env);
+  if (state.enforced && !state.member) return forbidden(url.pathname, state.reason);
+
+  const key = state.user?.id || request.headers.get("cf-connecting-ip") || "anon";
+  if (rateLimited(key)) {
+    return new Response(JSON.stringify({ error: "too_many_requests" }), {
+      status: 429,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "retry-after": "60",
+      },
+    });
+  }
+
+  const query = readFilterState(url.searchParams);
+  const batch = url.searchParams.get("batch") || "";
+  const data = await loadRevenue(env);
+
+  /*
+   * R2 没数据时不要回空列表：前端会把它当成「筛选结果为空」，用户看到
+   * 「没有符合条件的站」而实际是搜索不可用。503 让前端保留静态列表并提示。
+   */
+  if (!data) {
+    console.log(JSON.stringify({ evt: "revenue_search_missing", key: REVENUE_R2_KEY }));
+    return new Response(JSON.stringify({ error: "search_unavailable" }), {
+      status: 503,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "retry-after": "30",
+      },
+    });
+  }
+
+  /* 页面是构建期这一批、R2 已经是下一批时，宁可让前端整页刷新，也不要混版 */
+  if (batch && data.batchId && batch !== data.batchId) {
+    return new Response(JSON.stringify({ error: "batch_mismatch", batchId: data.batchId }), {
+      status: 409,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+
+  const t0 = Date.now();
+  const result = searchRevenue(data, query);
+  console.log(
+    JSON.stringify({
+      evt: "revenue_search",
+      key,
+      board: query.board,
+      q: query.q,
+      page: result.page,
+      total: result.total,
+      ms: Date.now() - t0,
+    }),
+  );
+
+  const body = JSON.stringify({ ok: true, batchId: data.batchId, ...result });
+  return new Response(request.method === "HEAD" ? null : body, {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "private, no-store",
+      "x-robots-tag": "noindex, nofollow",
+    },
+  });
+}
+
 /* --------------------------------- 入口 --------------------------------- */
 
 export default {
@@ -360,6 +482,22 @@ export default {
     const path = normalizePath(url.pathname);
 
     if (isPreviewPath(path)) return servePreview(request, env, ctx, url);
+
+    if (path === REVENUE_SEARCH_PATH) return serveRevenueSearch(request, env, url);
+
+    /*
+     * 收入榜全量 JSON 已下线。
+     *
+     * 页面早就改成「首屏 20 行静态 + 本地显隐」，这个文件没有任何消费者，
+     * 但对会员来说它仍是一次 8.6MB 的完整批次下载。410 比 404 更明确：
+     * 不是「文件丢了」，是「这个出口被有意关掉了」。
+     */
+    if (path === "/data/revenue.json") {
+      return new Response(JSON.stringify({ error: "gone", hint: "使用 /revenue/search" }), {
+        status: 410,
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
 
     // 公开版只能被 Worker 内部取用；直连一律 404，避免多出一份可索引的重复站
     if (verdict.kind === "pub") {

@@ -9,74 +9,31 @@
  *   2. 全量数据懒加载 `/data/revenue.json`，参数名与原来完全一致，旧链接照旧可用；
  *   3. 首屏无筛选时不发请求、不重渲染，避免无谓的 2.7MB 下载和闪动。
  */
-import type { RevenueIndex, RevenueRow } from "../lib/types";
+import {
+  FILTER_KEYS,
+  hasFilter,
+  matchRevenueRow,
+  readFilterState,
+  type FilterBoard,
+  type FilterState,
+} from "../lib/revenue-filter-core";
+import type { RevenueIndex } from "../lib/types";
 
+/**
+ * 全量 JSON 已下线（Worker 对 /data/revenue.json 回 410）。
+ * 只有后台预览用的 dynamic 分支还会读它，线上静态页不会走到那里。
+ */
 const DATA_URL = "/data/revenue.json";
 
-type Board = "scale" | "growth";
+/** 检索接口：数据在 R2，每次只回 20 行 */
+const SEARCH_URL = "/revenue/search";
 
-interface State {
-  board: Board;
-  q: string;
-  cat: string;
-  tier: string;
-  models: string;
-  pay: string;
-  visits: string;
-}
+type Board = FilterBoard;
+type State = FilterState;
 
-/** 与 lib/revenue-query.ts 的 readQuery 保持同名参数，分享出去的链接不会失效 */
-const FILTER_KEYS = ["q", "cat", "tier", "models", "pay", "visits", "board"] as const;
-
-function readState(p: URLSearchParams): State {
-  return {
-    board: p.get("board") === "growth" ? "growth" : "scale",
-    q: (p.get("q") || "").trim(),
-    cat: p.get("cat") || "",
-    tier: p.get("tier") || "",
-    models: p.get("models") || "",
-    pay: p.get("pay") || "",
-    visits: p.get("visits") || "",
-  };
-}
-
-function matchVisits(v: number | null, sel: string): boolean {
-  if (!sel) return true;
-  if (v === null) return false;
-  const min = Number(sel);
-  return Number.isFinite(min) ? v >= min : true;
-}
-
-function matchRow(r: RevenueRow, s: State): boolean {
-  if (s.q) {
-    const hay = `${r.name} ${r.domain} ${r.desc}`.toLowerCase();
-    if (!hay.includes(s.q.toLowerCase())) return false;
-  }
-
-  /* category 是多值（逗号拼接后已拆成数组），命中其一即算 */
-  if (s.cat && !r.cats.includes(s.cat)) return false;
-
-  if (s.tier && r.tier !== s.tier) return false;
-
-  if (s.models) {
-    if (s.models === "none") {
-      if (r.modelKeys.length > 0) return false;
-    } else if (!r.modelKeys.includes(s.models)) {
-      return false;
-    }
-  }
-
-  if (s.pay) {
-    if (s.pay === "self-serve" || s.pay === "contact") {
-      const want = s.pay === "self-serve" ? "self-serve" : "sales-led";
-      if (r.checkout !== want) return false;
-    } else if (!r.pay.includes(s.pay)) {
-      return false;
-    }
-  }
-
-  return matchVisits(r.visits, s.visits);
-}
+/** 参数名与共享模块同源，分享链接不会失效 */
+const readState = readFilterState;
+const matchRow = matchRevenueRow;
 
 const btnCls = (active: boolean) =>
   active
@@ -96,6 +53,36 @@ function pagerHtml(page: number, total: number): string {
     html += `<a href="#" data-page="${p}" class="${btnCls(p === page)}">${p}</a>`;
   });
   if (page < total) html += `<a href="#" data-page="${page + 1}" class="${btnCls(false)}">下一页</a>`;
+  html += `</nav>`;
+  return html;
+}
+
+function pageHref(basePath: string, page: number, qs: string): string {
+  return `${page <= 1 ? basePath : `${basePath}/page/${page}`}${qs ? `?${qs}` : ""}`;
+}
+
+/**
+ * 静态页的分页器：翻页是另一张构建好的页面（`/revenue/page/N`），所以链接必须是
+ * 真地址，不能像上面那样 `href="#"` + 客户端重渲染 —— 静态页上没有第二页的数据，
+ * 拦下点击只会原地重排这 20 行。
+ *
+ * 样式与 Pagination.astro 保持一致，脚本接管前后视觉不变。
+ */
+function pagerLinks(page: number, pages: number, basePath: string, qs: string): string {
+  if (pages <= 1) return "";
+  const href = (p: number) => pageHref(basePath, p, qs);
+  const visible = Array.from({ length: pages }, (_, i) => i + 1).filter(
+    (p) => p === 1 || p === pages || Math.abs(p - page) <= 1,
+  );
+
+  let html = `<nav class="flex items-center justify-center gap-1.5">`;
+  if (page > 1) html += `<a href="${href(page - 1)}" class="${btnCls(false)}">上一页</a>`;
+  visible.forEach((p, i) => {
+    const prev = visible[i - 1];
+    if (prev && p - prev > 1) html += `<span class="text-ink-muted">…</span>`;
+    html += `<a href="${href(p)}" class="${btnCls(p === page)}">${p}</a>`;
+  });
+  if (page < pages) html += `<a href="${href(page + 1)}" class="${btnCls(false)}">下一页</a>`;
   html += `</nav>`;
   return html;
 }
@@ -123,10 +110,24 @@ export function initRevenueFilter(): void {
   const growthBox = document.getElementById("list-rows-growth");
   const staticMode = rowsBox.hasAttribute("data-static-rows");
 
+  /* 首屏快照：清空搜索条件后直接还原，不必再跑一趟接口，也没有闪烁 */
+  const snapshot = {
+    scale: rowsBox.innerHTML,
+    growth: growthBox?.innerHTML ?? "",
+  };
+  /** 当前 DOM 是否被服务端检索结果替换过 —— 只有这时才需要还原快照 */
+  let remoteActive = false;
+  /** 这一页属于哪个批次：接口返回别的批次时整页刷新，避免半新半旧 */
+  const batchId = rowsBox.dataset.batch || "";
+  /** 远程翻页用：静态页的 pageNow 是构建期页码，检索结果的页码由接口给 */
+  let inflight: AbortController | null = null;
+
   const pageSize = Number(pager.dataset.pageSize || 20);
   /* 分页页是 /revenue/page/N，一旦改条件就该回到不带页码的规范地址，
      否则会出现 /revenue/page/2?q=xx 这种「路径说第 2 页、内容却是第 1 页」 */
   const basePath = pager.dataset.basePath || location.pathname;
+  /* 静态页上「当前是第几页」由构建期的路径决定，脚本不能默认第 1 页 */
+  const pageNow = Math.max(1, Number(pager.dataset.page || 1) || 1);
 
   const search = document.querySelector<HTMLInputElement>("[data-q]");
   const catBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-cat]")];
@@ -186,12 +187,79 @@ export function initRevenueFilter(): void {
     }
   }
 
+  /**
+   * 服务端检索：数据在 R2（私有对象），这里只拿到当前页 20 行。
+   *
+   * 触发条件只有一个 —— 用户真的填了条件。无筛选时仍然走 renderStatic，
+   * 一个请求都不发，所以「打开页面 / 翻静态页 / 切榜」与改造前完全一致。
+   */
+  async function renderRemote(s: State): Promise<void> {
+    paintHeads(s.board);
+    paintControls(s);
+
+    /* 结果统一放进 #list-rows：growthBox 是构建期那两份快照的容器，检索态隐藏 */
+    rowsBox.hidden = false;
+    if (growthBox) growthBox.hidden = true;
+
+    const params = new URLSearchParams(location.search);
+    params.delete("page");
+    if (s.page > 1) params.set("page", String(s.page));
+    if (batchId) params.set("batch", batchId);
+
+    inflight?.abort();
+    const ac = new AbortController();
+    inflight = ac;
+
+    meta.textContent = "正在检索…";
+
+    let res: Response;
+    try {
+      res = await fetch(`${SEARCH_URL}?${params}`, {
+        signal: ac.signal,
+        headers: { accept: "application/json" },
+      });
+    } catch (err) {
+      /* 被下一次输入打断：静默退出，不要覆盖新结果 */
+      if ((err as Error)?.name === "AbortError") return;
+      meta.textContent = "检索暂时不可用，请稍后重试";
+      return;
+    }
+    if (ac.signal.aborted) return;
+
+    if (res.status === 409) {
+      location.reload();
+      return;
+    }
+    if (!res.ok) {
+      meta.textContent =
+        res.status === 403 ? "搜索仅对会员开放" : `检索失败（${res.status}），请稍后重试`;
+      return;
+    }
+
+    const data = (await res.json()) as {
+      batchId: string;
+      page: number;
+      pages: number;
+      total: number;
+      rows: string;
+    };
+    if (ac.signal.aborted) return;
+
+    rowsBox.innerHTML = data.rows;
+    remoteActive = true;
+    if (empty) empty.classList.toggle("hidden", data.total > 0);
+    meta.textContent = `共 ${data.total} 项 · 第 ${data.page}/${data.pages} 页`;
+    pager.innerHTML = pagerHtml(data.page, data.pages);
+  }
+
   async function render(): Promise<void> {
     const p = new URLSearchParams(location.search);
     const s = readState(p);
 
     if (staticMode) {
-      renderStatic(s);
+      /* 有筛选才走接口；否则完全是原来的「本地显隐 + 静态分页」 */
+      if (hasFilter(s)) await renderRemote(s);
+      else renderStatic(s);
       return;
     }
 
@@ -255,7 +323,24 @@ export function initRevenueFilter(): void {
     return seen.size;
   }
 
+  /** 静态页只有当前页这 20 行，总数只能从构建期挂上的 data-total 读 */
+  function staticTotal(board: Board): number {
+    const box = board === "growth" ? growthBox : rowsBox;
+    const n = Number(box?.dataset.total || "");
+    return Number.isFinite(n) ? n : 0;
+  }
+
   function renderStatic(s: State): void {
+    /*
+     * 从检索态退回静态态：把构建期的 20 行原样贴回去。
+     * 不重新请求、不重新渲染，连滚动位置都还在 —— 清空搜索的手感是「瞬间」。
+     */
+    if (remoteActive) {
+      if (rowsBox.innerHTML !== snapshot.scale) rowsBox.innerHTML = snapshot.scale;
+      if (growthBox && growthBox.innerHTML !== snapshot.growth) growthBox.innerHTML = snapshot.growth;
+      remoteActive = false;
+    }
+
     paintHeads(s.board);
     paintControls(s);
 
@@ -270,9 +355,47 @@ export function initRevenueFilter(): void {
 
     const shown = countVisible(box);
     if (empty) empty.classList.toggle("hidden", shown > 0);
-    /* 只有当前页这一批行，翻页是另一张静态页；这里的分页器留着只会误导 */
-    meta.textContent = `共 ${shown} 项`;
-    pager.innerHTML = "";
+
+    const total = staticTotal(s.board);
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+
+    /*
+     * 走到这里的唯一前提是「没有任何筛选条件」（有筛选已在 render() 里分流到
+     * renderRemote，由接口按全量数据分页）。所以分页器永远可以给真链接，
+     * 不再有「筛选只在当前页生效」这种半残状态。
+     */
+    const p = new URLSearchParams(location.search);
+    p.delete("page");
+    const qs = p.toString();
+
+    /*
+     * 两榜条数不同（规模 1026 / 增长 682），页数也不同：从规模榜末页切到增长榜
+     * 会落在一个不存在的页码上。空表不能读成「没有符合条件的站」。
+     */
+    if (pageNow > pages) {
+      if (empty) empty.classList.add("hidden");
+      meta.textContent = `本页超出${s.board === "growth" ? "增长榜" : "规模榜"}范围（共 ${total} 项 · ${pages} 页）`;
+      pager.innerHTML = `<nav class="flex items-center justify-center gap-1.5"><a href="${pageHref(basePath, 1, qs)}" class="${btnCls(false)}">回到第 1 页</a></nav>`;
+      return;
+    }
+
+    meta.textContent = `共 ${total} 项 · 第 ${pageNow}/${pages} 页`;
+    pager.innerHTML = pagerLinks(pageNow, pages, basePath, qs);
+  }
+
+  /**
+   * 静态页的地址就是当前路径（`/revenue/page/3`），不能再拼 basePath：
+   * 那样 URL 说第 1 页、内容却还是第 3 页那 20 行。
+   */
+  function writeUrl(p: URLSearchParams): void {
+    /*
+     * 有筛选时一律落在 /revenue：/revenue/page/N 是构建期静态页，
+     * 它不认识 q/cat/tier 这些参数，带着筛选条件留在 /page/3 会变成一个
+     * 「地址说第 3 页、内容是检索第 1 页」的假链接。
+     */
+    const filtered = staticMode && hasFilter(readState(p));
+    const base = filtered ? basePath : staticMode ? location.pathname : basePath;
+    history.replaceState(null, "", p.toString() ? `${base}?${p}` : base);
   }
 
   /** 改条件时回第一页；改页码时保留条件 */
@@ -282,7 +405,7 @@ export function initRevenueFilter(): void {
     if (isDefault) p.delete(key);
     else p.set(key, value);
     if (resetPage) p.delete("page");
-    history.replaceState(null, "", p.toString() ? `${basePath}?${p}` : basePath);
+    writeUrl(p);
     void render();
   }
 
@@ -310,7 +433,7 @@ export function initRevenueFilter(): void {
       const p = new URLSearchParams(location.search);
       for (const k of FILTER_KEYS) p.delete(k);
       p.delete("page");
-      history.replaceState(null, "", p.toString() ? `${basePath}?${p}` : basePath);
+      writeUrl(p);
       void render();
     }),
   );
@@ -318,10 +441,14 @@ export function initRevenueFilter(): void {
   pager.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("a[data-page]");
     if (!a) return;
+
+    /* 无筛选时静态分页器是真链接（换一张 /revenue/page/N），交给浏览器跳 */
+    if (staticMode && !hasFilter(readState(new URLSearchParams(location.search)))) return;
+
     e.preventDefault();
     const p = new URLSearchParams(location.search);
     p.set("page", (a as HTMLElement).dataset.page || "1");
-    history.replaceState(null, "", `${basePath}?${p}`);
+    writeUrl(p);
     void render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -334,11 +461,13 @@ export function initRevenueFilter(): void {
     (Number(params.get("page") || 1) > 1);
 
   /*
-   * 静态页无论带不带参数都跑一次：分页器要按本页样本收掉，
-   * `?board=growth` 这类分享链接也要在首屏就生效。
+   * 静态页：无筛选时按本页样本跑一次（分页器收敛、`?board=growth` 生效）；
+   * 带筛选的分享链接/刷新则直接走接口，把首屏那 20 行换成检索结果。
    */
   if (staticMode) {
-    renderStatic(readState(params));
+    const s = readState(params);
+    if (hasFilter(s)) void renderRemote(s);
+    else renderStatic(s);
     return;
   }
 

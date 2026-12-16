@@ -96,6 +96,29 @@ jobs:
       - name: 机会榜判据契约（阻塞）
         run: pnpm run check:opp
 
+      # 收入榜检索口径：无筛选=全量、关键词只打 name/domain/desc、分页边界、
+      # 行模板条数。改筛选逻辑的人如果只改了一边（前端/服务端），这里会失败。
+      - name: 收入榜检索自检（阻塞）
+        run: pnpm run check:revenue
+
+      # 收入榜检索数据推 R2（私有对象，没有公网 URL）。
+      #
+      # 必须在 deploy 之前推：先上线 Worker 再补数据会出现一段「搜索 503」的窗口；
+      # 反过来的窗口是「搜索读到新批次、页面还是旧批次」，由接口的 batchId 校验
+      # 让前端整页刷新兜住。两害相权，先上数据。
+      #
+      # 忘记这一步的后果不是报错，而是搜索一直读上一期 —— 所以缺文件必须阻塞。
+      - name: 上传收入榜检索数据到 R2（阻塞）
+        run: |
+          test -f content/dist/revenue/slim.json || {
+            echo "缺少 content/dist/revenue/slim.json —— 收入榜搜索会回 503"
+            exit 1
+          }
+          pnpm --filter @horizons/site exec wrangler r2 object put \
+            "horizons-archive/data/revenue/current.json" \
+            --file content/dist/revenue/slim.json \
+            --remote
+
       # Cloudflare 的 versions 接口会偶发返回 code 10013（未分类瞬时错误）：
       # assets 已经全部上传成功，只卡在最后创建 Worker version 这一步，重试即过。
       # 不重试的话，一次抖动就要人工重跑整条 20 分钟的流水线。

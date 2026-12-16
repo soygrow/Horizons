@@ -80,6 +80,7 @@ import type {
   ToolRow,
   TrendRow,
 } from "../../apps/site/src/lib/types";
+import type { RevenueSlim } from "../../apps/site/src/lib/revenue-search";
 import { formatCount, formatDateShort } from "../../apps/site/src/lib/format";
 // 列表的周均/日均增速与详情页同一口径，避免两处各算一套
 import { starsPerDay, starsPerWeek } from "../../apps/site/src/lib/repo";
@@ -823,6 +824,20 @@ async function main() {
   if (revenueIndex) {
     await write("revenue/index.json", revenueIndex);
     await write("revenue/filters.json", revenueIndex.filters);
+    /*
+     * R2 检索用的精简版：去掉 `h`（构建期预渲染的行 HTML，占收入榜产物的 87%）。
+     * Worker 读到它之后现场用 revenueRowHtml 渲染，每次只回 20 行 ——
+     * 浏览器永远拿不到全量，但首屏静态页和搜索结果仍然出自同一套模板。
+     */
+    const stripH = (rows: RevenueRow[]): Omit<RevenueRow, "h">[] =>
+      rows.map(({ h: _h, ...rest }) => rest);
+    await write("revenue/slim.json", {
+      batchId: revenueIndex.batchId,
+      publishedAt: revenueIndex.publishedAt,
+      filters: revenueIndex.filters,
+      scale: stripH(revenueIndex.scale),
+      growth: stripH(revenueIndex.growth),
+    } satisfies RevenueSlim);
     await writeMany(revenueDetail);
   } else {
     /* 没有批次也要落一份空产物：站点是静态导入 index.json 的，
@@ -980,9 +995,15 @@ async function main() {
   await copyFile(path.join(OUT, "github/index.json"), path.join(PUB, "github.json"));
   await copyFile(path.join(OUT, "trends/index.json"), path.join(PUB, "trends.json"));
   await copyFile(path.join(OUT, "models/index.json"), path.join(PUB, "models.json"));
-  if (revenueIndex) {
-    await copyFile(path.join(OUT, "revenue/index.json"), path.join(PUB, "revenue.json"));
-  }
+  /*
+   * 收入榜不再发布全量 JSON。
+   *
+   * 它曾经是「一次下载 8.6MB，浏览器本地筛选」的最后一个出口：产品侧早就
+   * 不读这个文件（RevenueListStatic 只做 DOM 显隐），但会员 curl 一次仍能
+   * 拿到完整批次。现在检索走 Worker + R2（/revenue/search，每次 20 行），
+   * 这里顺手把历史残留清掉 —— public/data 已被 gitignore，不清就会一直躺着。
+   */
+  await rm(path.join(PUB, "revenue.json"), { force: true });
 
   // ---------- 报告 ----------
   const ms = Date.now() - t0;
