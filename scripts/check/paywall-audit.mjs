@@ -173,21 +173,54 @@ function main() {
     const pubKeys = extractKeys(pubHtml, cfg.prefix);
     const fullKeys = extractKeys(fullHtml, cfg.prefix);
 
-    const items = featured.boards?.[board]?.items ?? [];
+    const rule = featured.boards?.[board];
+    const items = rule?.items ?? [];
+    // 与 normalizeFeaturedConfig 同一口径：缺 on 视为开
+    const featuredOn = rule?.on !== false;
+    const source = sourceKeys(board);
+
+    /*
+     * 精选里可能有已经下榜的条目（后台选完、榜单重算后掉出）。
+     *
+     * 渲染层 resolveFeatured 的处理是「跳过 + 打 warning」，页面照发；审计却按
+     * items.length 数行，于是一次榜单重算就让整站构建卡在「17 ≠ 18」上，
+     * 而人要做的只是去后台把那条清掉 —— 用错的闸门挡住了对的事。
+     * 所以期望值按「精选 ∩ 当前数据源」算，与渲染口径保持一致。
+     */
+    const liveItems = source ? items.filter((k) => source.has(k)) : items;
+    const goneItems = source ? items.filter((k) => !source.has(k)) : [];
+    if (goneItems.length) {
+      console.warn(
+        `[paywall] ${board} 有 ${goneItems.length} 条精选已不在当前榜单，公开版会跳过：` +
+          `${goneItems.slice(0, 10).join(", ")}${goneItems.length > 10 ? " …" : ""}` +
+          `（后台首页精选里清掉即可，不阻塞发布）`,
+      );
+    }
+    if (featuredOn && items.length > 0 && liveItems.length === 0) {
+      fail(
+        `pub/${board} 精选 ${items.length} 条全部不在当前榜单：` +
+          `榜单数据源与精选主键对不上，页面会退化成「精选更新中」`,
+      );
+    }
+
     // 回落条数取自构建数据源；数据源缺失时退回 HTML 计数（此时第 3 项会单独报错）
-    const fallbackHead = items.length > 0 ? null : headKeys(board, FALLBACK_ROWS);
-    const expected =
-      items.length > 0
-        ? items.length
+    const fallbackHead = featuredOn && items.length === 0 ? headKeys(board, FALLBACK_ROWS) : null;
+    const expected = !featuredOn
+      ? 0
+      : items.length > 0
+        ? liveItems.length
         : (fallbackHead?.length ?? Math.min(FALLBACK_ROWS, fullKeys.length));
 
     // 2. 公开版行数必须等于精选数（未配置时是回落的前 FALLBACK_ROWS 名）
     if (pubKeys.length !== expected) {
-      fail(`pub/${board} 行数 ${pubKeys.length}，期望 ${expected}（精选 ${items.length} 条）`);
+      fail(
+        `pub/${board} 行数 ${pubKeys.length}，期望 ${expected}（精选 ${items.length} 条` +
+          `${goneItems.length ? `，已下榜 ${goneItems.length} 条` : ""}）`,
+      );
     }
 
     // 3. 配置了精选时：公开版只能出现配置内的 key，且顺序一致
-    if (items.length > 0) {
+    if (featuredOn && items.length > 0) {
       const idx = pubKeys.map((k) => items.indexOf(k));
       if (idx.some((i) => i < 0)) {
         const extra = pubKeys.filter((k) => !items.includes(k));
@@ -197,7 +230,7 @@ function main() {
       if (idx.join(",") !== sorted.join(",")) {
         fail(`pub/${board} 顺序与配置不一致`);
       }
-    } else {
+    } else if (featuredOn) {
       // 未配置：公开版应是「按页面口径」的前 N 名
       const head = fallbackHead;
       if (!head) {
@@ -216,7 +249,6 @@ function main() {
     //    首屏只按名次取前 22 条，两者本来就不是子集关系 —— 拿首屏当基准等于
     //    禁止把 22 名以外的条目配进精选，这不是付费墙要防的事。
     //    真正要防的是「凭空造行」和「公开版比会员版还全」。
-    const source = sourceKeys(board);
     if (source) {
       const bogus = pubKeys.filter((k) => !source.has(k));
       if (bogus.length) fail(`pub/${board} 含数据源里不存在的 key：${bogus.join(", ")}`);
