@@ -29,10 +29,10 @@ const total = repoRows.length;
   <div class="wrap-wide px-4 py-10 sm:px-6">
     <header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
       <div class="min-w-0 lg:flex-1">
-        <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">GitHub 榜</h1>
-        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-          按「商业化可行性」排序：不看 star 数量堆叠，只看它解决的问题是否已被市场验证。共 {total}
-          个开源项目，公开版展示编辑精选的 {picks.rows.length} 条。
+        <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">GitHub 榜</h1>
+        {/* 描述与会员版逐字相同：门只该关在「逐条词条」上，不该关在介绍上 */}
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
+          给想做产品却没想法的人：这些开源项目能被做成什么、怎么做、能带来什么效果。
         </p>
       </div>
       {/*

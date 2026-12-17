@@ -48,8 +48,26 @@ export const trendFilters = trendFiltersRaw as unknown as TrendFilters;
  * 构建期由 artifacts 算好写进 filters.json —— 页面不重算、不额外请求。
  */
 export const trendToday = trendFilters.today;
-/** GitHub 榜「今日速览」：同样构建期算好，页面不重算、不额外请求 */
-export const githubToday = repoFilters.today;
+/**
+ * GitHub 榜「今日速览」：同样构建期算好，页面不重算、不额外请求。
+ *
+ * `profile.avgScore` 是后加的字段（列表顶部那排 pill 删掉后，平均综合得分
+ * 要搬进这张卡）。旧的 content/dist 产物里没有它，缺了就用同一口径现算一次：
+ * 卡片不能因为一个缺失字段整个构建失败（`toFixed` on undefined）。
+ */
+export const githubToday = (() => {
+  const today = repoFilters.today;
+  if (!today) return today;
+
+  const profile = today.profile as typeof today.profile & { avgScore?: number };
+  if (typeof profile.avgScore === "number") return today;
+
+  const avgScore =
+    repoRows.length > 0
+      ? Math.round((repoRows.reduce((sum, r) => sum + r.score, 0) / repoRows.length) * 10) / 10
+      : 0;
+  return { ...today, profile: { ...profile, avgScore } };
+})();
 export const modelFilters = modelFiltersRaw as unknown as ModelFilters;
 export const homeData = homeRaw as unknown as HomeData;
 

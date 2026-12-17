@@ -25,17 +25,23 @@ const weekday = (() => {
   const d = new Date(`${today.date}T00:00:00Z`);
   return Number.isNaN(d.getTime()) ? "" : WEEK[d.getUTCDay()];
 })();
-const dateLabel = weekday ? `${today.date.slice(5)} ${weekday}` : today.date;
+/* 带年份：页头原来有「快照」那类日期，现在只剩这一处 */
+const dateLabel = weekday ? `${today.date} ${weekday}` : today.date;
 
 const maxCount = Math.max(...today.daily.map((d) => d.count), 1);
 const showLastHint = today.hasLog && today.today === 0 && today.lastAt !== null;
 /** 只展示最近新进的第一个：卡片宽度放不下四个，多了就变成列表 */
 const latest = today.recent[0] ?? null;
 
+/*
+ * 列表顶部那排 pill（共 1500 个可开发项目 / S/A 级 196 个 / 可商用 / 低难度 /
+ * 平均综合得分）整排删掉，四个数搬到这里：口径不变，会员与非会员同源。
+ */
 const cells = [
-  { label: "S/A 级", count: today.profile.sa, dot: "bg-emerald-500" },
-  { label: "可商用", count: today.profile.permissive, dot: "bg-primary" },
-  { label: "低难度", count: today.profile.easy, dot: "bg-sky-400" },
+  { label: "S/A 级", count: String(today.profile.sa), dot: "bg-emerald-500" },
+  { label: "可商用", count: String(today.profile.permissive), dot: "bg-primary" },
+  { label: "低难度", count: String(today.profile.easy), dot: "bg-sky-400" },
+  { label: "平均综合得分", count: today.profile.avgScore.toFixed(1), dot: "bg-ink-muted" },
 ] as const;
 ---
 
@@ -111,7 +117,8 @@ const cells = [
     )
   }
 
-  <div class="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3">
+  {/* 四格两行：一句标签最多 6 个字，三列会挤成两行字 */}
+  <div class="mt-3 grid grid-cols-2 gap-x-2 gap-y-2.5 border-t border-border pt-3">
     {
       cells.map((cell) => (
         <div class="flex flex-col gap-0.5">

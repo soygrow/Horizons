@@ -52,8 +52,20 @@ export interface GithubToday {
   hasLog: boolean;
   /** 最近新进的仓库（倒序、去重，最多 4 个） */
   recent: { fullName: string; stars: number }[];
-  /** 榜单画像：三个数就是列表顶部那排 pill 的口径 */
-  profile: { total: number; sa: number; permissive: number; easy: number };
+  /**
+   * 榜单画像：S/A 级、可商用、低难度、平均综合得分。
+   *
+   * 列表顶部那排 pill 已删（「共 1500 个可开发项目 / S/A 级 196 个 …」），
+   * 四个数现在只在这张卡里出现，会员与非会员同口径。
+   */
+  profile: {
+    total: number;
+    sa: number;
+    permissive: number;
+    easy: number;
+    /** 平均综合得分，保留一位小数（0.0 也是合法值，不做 null） */
+    avgScore: number;
+  };
   /** 周均星标增长最多的仓库（生涯均值，不是「近 7 天」） */
   fastest: { fullName: string; perWeek: number } | null;
 }
@@ -130,12 +142,17 @@ export function computeGithubToday(
 
   /*
    * 榜单画像与左侧 pill 同口径，不另算一套 —— 两处数字对不上比不显示更糟。
+   * 平均分按全量行算，空榜时给 0（卡片显示 0.0，而不是 NaN）。
    */
+  const avgScore =
+    rows.length > 0 ? Math.round((rows.reduce((sum, r) => sum + r.score, 0) / rows.length) * 10) / 10 : 0;
+
   const profile = {
     total: rows.length,
     sa: rows.filter((r) => r.grade === "S" || r.grade === "A").length,
     permissive: rows.filter((r) => r.permissive).length,
     easy: rows.filter((r) => r.diff === "低").length,
+    avgScore,
   };
 
   /*
