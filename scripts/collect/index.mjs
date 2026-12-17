@@ -17,6 +17,7 @@
  *   pnpm models:collect --list             # 列出已注册的源
  *   pnpm models:collect --models=a,b,c     # 定向刷新：只更新这几个 slug，其余原样保留
  *   pnpm models:collect --refresh-all      # 全量刷新：更新所有条目，并把源里的新模型补进榜单
+ *   pnpm models:collect --discover-only    # 每日发现：只把新模型补进榜单，存量字段一个都不动
  *
  * 定向刷新是后台「线上榜单 → 更新选中」用的：基线取 content/models.json
  * （= 当前线上榜单的 hydrate 产物），源接口本来就只返回全量，所以只是把拉回来的
@@ -33,7 +34,7 @@
  * 规则与批量逻辑见 desc-zh.ts；没有 LLM_API_KEY 时自动跳过，前台退回英文原文。
  */
 import { execSync } from "node:child_process";
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
   assignSlugs,
@@ -147,6 +148,11 @@ function writeAndSync(out, { patch }) {
       "collect",
       `D1 写入失败（models）：这次采集结果没进库，线上与站点仍是上一版。${e.message}`,
     );
+    /*
+     * CI 里必须硬失败：否则 workflow 会照常触发部署，任务显示成功、页面还是旧数据，
+     * 是最难查的一类「静默失败」。本地跑只告警，方便继续看采集报告。
+     */
+    if (process.env.GITHUB_ACTIONS) throw e;
   }
 }
 
@@ -179,6 +185,51 @@ async function translateZh(models) {
  *   3. 人工产物不覆盖 —— descZh / strengths / useCases 是翻译与人工补的，
  *      只覆盖采集得到的客观字段。
  */
+/*
+ * 发布流水：只记「真正上榜」的变动，前端「今日速览」与「上新」筛选都只认它。
+ *
+ * 为什么不把时间戳写到模型行上：模型行会被整版重写（patch 只写变化行），
+ * 行上的时间戳会随「最后一次刷新」漂移，而「上新」问的是「什么时候上的榜」。
+ * 流水是 append-only 的，存量刷新改不掉历史。
+ *
+ * 保留 60 条：够覆盖近 7 天窗口再往前翻好几周，文件也不会被撑大。
+ */
+const BOARD_LOG_LIMIT = 60;
+
+function boardLogEntry(row) {
+  return { slug: row.slug, name: row.name, provider: row.provider };
+}
+
+function appendBoardLog(prev, { entered, exited, priceChanged }) {
+  const log = Array.isArray(prev?.boardLog) ? prev.boardLog : [];
+  /* 三项全空 = 这次发布只是存量字段刷新，不占一条流水 */
+  if (!entered.length && !exited.length && !priceChanged.length) return log;
+  return [...log, { at: new Date().toISOString(), entered, exited, priceChanged }].slice(-BOARD_LOG_LIMIT);
+}
+
+/** 分配一个不与现有 slug 冲突的名字；定向刷新不重排 slug，只有这里会造新 slug */
+function allocateSlug(rec, used) {
+  const base = slugify(rec._idTail || "") || slugify(rec.name) || slugify(rec.provider) || "model";
+  const slug = used.has(base) ? slugify(`${rec.provider}-${rec._idTail || rec.name}`) || base : base;
+  let i = 2;
+  let unique = slug;
+  while (used.has(unique)) unique = `${base}-${i++}`;
+  return unique;
+}
+
+/** 输入价（USD / 1M tokens）；源里缺价时返回 null，便于区分「调价」和「没数据」 */
+function inputPriceOf(model) {
+  const v = model?.price?.input;
+  return typeof v === "number" ? v : null;
+}
+
+/** 把本次是否有可发布变更告诉 GitHub Actions，供 workflow 决定要不要部署 */
+function reportChanged(changed) {
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed ? "true" : "false"}\n`);
+  }
+}
+
 const OVERRIDE_KEYS = [
   "name",
   "provider",
@@ -284,6 +335,7 @@ if (flag("refresh-all")) {
 
     let updated = 0;
     const staleRows = [];
+    const priceChanged = [];
     const models = baseline.map((m) => {
       const rec = fresh.get(keyOf(m.provider, m.name));
       if (!rec) {
@@ -295,6 +347,11 @@ if (flag("refresh-all")) {
         if (rec[key] !== undefined) next[key] = rec[key];
       }
       if (JSON.stringify(next) !== JSON.stringify(m)) updated++;
+
+      /* 调价单列：它是「今日速览」里每天唯一高频变动的指标 */
+      const before = inputPriceOf(m);
+      const after = inputPriceOf(next);
+      if (before !== after) priceChanged.push({ slug: next.slug, from: before, to: after });
       return next;
     });
 
@@ -303,18 +360,12 @@ if (flag("refresh-all")) {
     for (const rec of merged) {
       if (known.has(keyOf(rec.provider, rec.name))) continue;
 
-      /* 与 assignSlugs 同一套规则，只是把已占用的 slug 也算进来 */
-      const base = slugify(rec._idTail || "") || slugify(rec.name) || slugify(rec.provider) || "model";
-      let slug = used.has(base)
-        ? slugify(`${rec.provider}-${rec._idTail || rec.name}`) || base
-        : base;
-      let i = 2;
-      while (used.has(slug)) slug = `${base}-${i++}`;
+      const slug = allocateSlug(rec, used);
       used.add(slug);
 
       const row = toOutputRecords([{ ...rec, slug }])[0];
       models.push(row);
-      added.push(`${row.provider}/${row.name}`);
+      added.push(row);
     }
 
     /*
@@ -332,12 +383,28 @@ if (flag("refresh-all")) {
 
     /* 文件头（来源统计 / 文案说明）用这次的采集结果，条目用上面合并后的整榜 */
     const { models: _ignored, ...header } = buildOutput({ records: [], metas, stats });
-    const outAll = { ...prev, ...header, mode: "live", models: kept };
+    const outAll = {
+      ...prev,
+      ...header,
+      mode: "live",
+      /* 流水随 meta 一起进库，hydrate 再整体还原：D1 里始终有一份完整历史 */
+      boardLog: appendBoardLog(prev, {
+        entered: added.map(boardLogEntry),
+        exited: canDrop ? staleRows.map((m) => m.slug) : [],
+        priceChanged,
+      }),
+      models: kept,
+    };
 
     log(
       "collect",
-      `全量刷新：基线 ${baseline.length} 条，更新 ${updated} 条，新增 ${added.length} 条` +
-        (added.length ? `（${added.slice(0, 8).join(", ")}${added.length > 8 ? " …" : ""}）` : ""),
+      `全量刷新：基线 ${baseline.length} 条，更新 ${updated} 条，新增 ${added.length} 条，调价 ${priceChanged.length} 条` +
+        (added.length
+          ? `（${added
+              .slice(0, 8)
+              .map((m) => `${m.provider}/${m.name}`)
+              .join(", ")}${added.length > 8 ? " …" : ""}）`
+          : ""),
     );
     if (staleRows.length) {
       if (canDrop) log("collect", `源里已下架 ${staleRows.length} 条，本次一并下榜`);
@@ -351,10 +418,93 @@ if (flag("refresh-all")) {
 
     await translateZh(kept);
     if (DRY) log("collect", "（dry，未写盘）");
-    else writeAndSync(outAll, { patch: true });
+    else {
+      reportChanged(true);
+      writeAndSync(outAll, { patch: true });
+    }
 
     process.exit(0);
   }
+}
+
+/*
+ * ---------- 3c. 每日发现：只补新模型，存量字段一个都不动 ----------
+ *
+ * 与全量刷新的分工：存量客观字段（价格 / 上下文 / 能力）一周刷三次就够，
+ * 每日任务只负责「新模型当天能被搜到」。所以这里只做两件事：新增入榜、记流水。
+ * 不下架 —— 下架留给全量刷新，那里才有 90% 的源波动安全阀。
+ *
+ * 一个新增都没有时直接退出，不写盘也不发布：跨天发布必然新建版本
+ * （366 条 × 3 张表），而这一天的榜单其实一个字都没变，白烧写入额度。
+ */
+if (flag("discover-only")) {
+  let prev = null;
+  try {
+    prev = JSON.parse(readFileSync(OUT_PATH, "utf-8"));
+  } catch {
+    prev = null;
+  }
+
+  const baseline = Array.isArray(prev?.models) ? prev.models : [];
+  if (baseline.length === 0) {
+    warn("collect", "没有可用的线上基线，「只发现」无从比对；先跑一次全量采集");
+    process.exit(1);
+  }
+
+  const known = new Set(baseline.map((m) => keyOf(m.provider, m.name)));
+  const used = new Set(baseline.map((m) => m.slug));
+  const added = [];
+  const models = [...baseline];
+
+  for (const rec of merged) {
+    if (known.has(keyOf(rec.provider, rec.name))) continue;
+    const slug = allocateSlug(rec, used);
+    used.add(slug);
+    const row = toOutputRecords([{ ...rec, slug }])[0];
+    models.push(row);
+    added.push(row);
+  }
+
+  if (added.length === 0) {
+    log("collect", "发现 0 个新模型，本次不写库（存量刷新交给周一/三/五的全量任务）");
+    reportChanged(false);
+    process.exit(0);
+  }
+
+  models.sort(
+    (a, b) => b.capability - a.capability || (b.releasedAt ?? "").localeCompare(a.releasedAt ?? ""),
+  );
+
+  const { models: _ignored, ...header } = buildOutput({ records: [], metas, stats });
+  const out = {
+    ...prev,
+    ...header,
+    mode: "live",
+    boardLog: appendBoardLog(prev, {
+      entered: added.map(boardLogEntry),
+      exited: [],
+      priceChanged: [],
+    }),
+    models,
+  };
+
+  log(
+    "collect",
+    `每日发现：新增 ${added.length} 个模型（${added
+      .slice(0, 8)
+      .map((m) => `${m.provider}/${m.name}`)
+      .join(", ")}${added.length > 8 ? " …" : ""}）`,
+  );
+
+  if (DRY) log("collect", "（dry，未写盘、不翻译）");
+  else {
+    /* 只翻新增的：存量简介早就有中文，重译一遍纯粹烧 token */
+    await translateZh(added);
+    reportChanged(true);
+    writeAndSync(out, { patch: true });
+  }
+
+  process.exit(0);
 }
 
 // ---------- 3. 排序、抽样、slug ----------

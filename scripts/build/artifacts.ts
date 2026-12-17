@@ -67,6 +67,10 @@ import { matchFresh, TREND_FRESH_WINDOWS } from "../../apps/site/src/lib/trend-f
 import { computeGithubToday } from "../../apps/site/src/lib/github-today";
 import type { RepoLogEntry } from "../../apps/site/src/lib/github-today";
 import type { TrendBoardLogEntry } from "@horizons/shared";
+// 模型榜「今日速览」与「上新」筛选：口径与趋势榜一致，只读发布流水
+import { computeModelToday } from "../../apps/site/src/lib/models-today";
+import type { ModelBoardLogEntry } from "../../apps/site/src/lib/models-today";
+import { freshCounts } from "../../apps/site/src/lib/fresh";
 
 // 行 HTML 唯一模板源（同一样式在构建期与浏览器筛选时共用）
 import { modelRowHtml, repoRowHtml, toolRowHtml, trendRowHtml } from "../../apps/site/src/lib/row-html";
@@ -348,6 +352,7 @@ function toModelRow(
   rank: number,
   valueMap: Map<string, number>,
   updatedAt: string,
+  boardedAt: string,
 ): ModelRow {
   const priceIn = m.price?.input ?? null;
   const priceOut = m.price?.output ?? null;
@@ -388,6 +393,8 @@ function toModelRow(
     knowledgeCutoff: m.knowledgeCutoff ?? null,
     releasedAt: m.releasedAt ?? null,
     updatedShort: formatDateShort(updatedAt),
+    /* 空串 = 发布流水建立之前就在榜，不算新模型（同趋势榜口径） */
+    boardedAt,
     hay: [
       m.name,
       m.provider,
@@ -604,9 +611,28 @@ async function main() {
     source?: string;
     note?: string;
     capabilityNote?: string;
+    boardLog?: ModelBoardLogEntry[];
     models: ModelSource[];
   };
   const modelUpdatedAt = modelsRaw.updatedAt;
+
+  /*
+   * 「上新」口径：每个模型最近一次出现在发布流水 entered 里的日历日。
+   * 流水建立之前就在榜的模型没有记录，boardedAt 留空串 —— 它们不算新模型，
+   * 这样筛选条数、NEW 角标、今日速览三处数字才能对上。
+   */
+  const boardedAtBySlug = new Map<string, string>();
+  for (const entry of modelsRaw.boardLog ?? []) {
+    if (!entry || typeof entry.at !== "string") continue;
+    const day = dayOf(entry.at);
+    if (!day) continue;
+    for (const item of entry.entered ?? []) {
+      if (!item?.slug) continue;
+      const prev = boardedAtBySlug.get(item.slug);
+      if (!prev || day > prev) boardedAtBySlug.set(item.slug, day);
+    }
+  }
+  const modelToday = computeModelToday(modelsRaw.boardLog, GENERATED_AT, modelUpdatedAt);
 
   // 性价比：能力 ÷ 平均单价，在全库样本内归一（口径见 lib/model-score.ts）
   const valueMap = valueScores(
@@ -625,14 +651,18 @@ async function main() {
     if (sb !== sa) return sb - sa;
     return a.name.localeCompare(b.name);
   });
-  const modelRows = orderedModels.map((m, i) => toModelRow(m, i + 1, valueMap, modelUpdatedAt));
+  const modelRows = orderedModels.map((m, i) =>
+    toModelRow(m, i + 1, valueMap, modelUpdatedAt, boardedAtBySlug.get(m.slug) ?? ""),
+  );
   const modelRowBySlug = new Map(modelRows.map((r) => [r.slug, r]));
 
   const modelDetail = modelsRaw.models.map((m) => ({
     rel: `models/detail/${m.slug}.json`,
     data: {
-      data: { ...m, updatedAt: modelUpdatedAt },
-      derived: modelRowBySlug.get(m.slug) ?? toModelRow(m, 0, valueMap, modelUpdatedAt),
+      data: { ...m, updatedAt: modelUpdatedAt, boardedAt: boardedAtBySlug.get(m.slug) ?? "" },
+      derived:
+        modelRowBySlug.get(m.slug) ??
+        toModelRow(m, 0, valueMap, modelUpdatedAt, boardedAtBySlug.get(m.slug) ?? ""),
     },
   }));
 
@@ -644,6 +674,9 @@ async function main() {
     capabilityNote: modelsRaw.capabilityNote,
     source: modelsRaw.source,
     total: modelRows.length,
+    /* 今日速览 + 上新筛选：构建期算好，页面直接渲染，不在浏览器里重算 */
+    today: modelToday,
+    freshness: freshCounts(modelRows, modelToday.date),
     providers: tally(modelsRaw.models.map((m) => m.provider)),
     modalities: tally(modelsRaw.models.map((m) => m.modality)),
     licenses: [

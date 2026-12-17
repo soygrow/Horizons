@@ -1,0 +1,165 @@
+name: Sync Models
+
+# AI 模型榜的定时同步：每天一条任务，两种口径按「北京星期几」自动分支。
+#
+#   - 周一 / 三 / 五：全量刷新（--refresh-all）—— 已有条目的价格、上下文、能力
+#     重新覆盖，源里的新模型入榜，源里下架的条目下榜（跌超 10% 视为源波动，保留）；
+#   - 其余四天：每日发现（--discover-only）—— 只把新模型补进榜单，存量字段一个都
+#     不动。没有新增就不写库、不部署：跨天发布必然新建版本（366 条 × 3 张表），
+#     而这一天的榜单其实一个字都没变，白烧 D1 写入额度。
+#
+# 为什么不拆成两条 workflow：deploy-site 是 cancel-in-progress，两条同时 dispatch
+# 会互相取消，页面停在旧数据上。一条任务、一个部署，最省心。
+#
+# 时段为什么是 UTC 20:20（北京 04:20）：GitHub 采集 03:20、趋势 05:30，
+# 中间只有这一个空窗；其它时段 dispatch 会把别的榜的构建挤掉。
+#
+# 判断「北京星期几」必须 date -u -d '+8 hours'：runner 是 UTC，UTC 20:20 落在
+# 北京**次日** 04:20，用 date -u +%u 会把整个排程错一天。
+
+on:
+  schedule:
+    - cron: "20 20 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "同步模式：auto = 按北京星期自动选；refresh = 强制全量；discover = 强制只发现"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - refresh
+          - discover
+
+concurrency:
+  # 与后台手动的 Fetch Models 共用一把锁：两边都会写 models 榜，不能并行
+  group: models-write
+  queue: max
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 判定本次模式
+        id: mode
+        env:
+          INPUT_MODE: ${{ inputs.mode || 'auto' }}
+        run: |
+          # 北京星期几：UTC 20:20 = 北京次日 04:20
+          DOW=$(date -u -d '+8 hours' '+%u')
+          if [ "$INPUT_MODE" = "refresh" ] || [ "$INPUT_MODE" = "discover" ]; then
+            MODE="$INPUT_MODE"
+          elif [ "$DOW" = "1" ] || [ "$DOW" = "3" ] || [ "$DOW" = "5" ]; then
+            MODE="refresh"
+          else
+            MODE="discover"
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "北京星期 $DOW → 本次模式：$MODE"
+
+      - name: 从库还原当前榜单（采集基线）
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm tsx scripts/admin/hydrate-models.ts
+
+      - name: 全量刷新（周一/三/五）
+        id: collect
+        if: steps.mode.outputs.mode == 'refresh'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+        run: pnpm tsx scripts/collect/index.mjs --refresh-all
+
+      - name: 每日发现（其余四天）
+        id: discover
+        if: steps.mode.outputs.mode == 'discover'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          LLM_API_KEY: ${{ secrets.DASHSCOPE_API_KEY || secrets.LLM_API_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
+        run: pnpm tsx scripts/collect/index.mjs --discover-only
+
+      # 采集只写 D1，仓库里不该有任何改动（pending 文件在已被忽略的 content/cache 下）。
+      # 有别的文件变了说明绕过了「只写库」的口径，直接失败让人看见。
+      - name: 确认没有改到仓库文件
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::采集过程改动了仓库文件，模型榜应当只写 D1"
+            exit 1
+          fi
+          echo "工作区干净，数据只写进了 D1"
+
+      # 发现日没有新模型时 collect 会输出 changed=false，后面全部跳过：
+      # 不导快照、不重建站点，这一天零写入。
+      - name: 导出榜单快照
+        if: steps.collect.outputs.changed != 'false' && steps.discover.outputs.changed != 'false'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm tsx scripts/admin/hydrate-models.ts --upload-snapshot
+
+      - name: 触发站点重建
+        if: steps.collect.outputs.changed != 'false' && steps.discover.outputs.changed != 'false'
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN || secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          if [ "$MODE" = "refresh" ]; then
+            reason="模型榜全量刷新（存量字段 + 新模型）"
+          else
+            reason="模型榜每日发现（新模型入榜）"
+          fi
+          gh workflow run deploy-site.yml --ref main -f reason="$reason"
+
+      - name: 汇总
+        if: always()
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          {
+            echo "### 模型榜同步（$MODE）"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "|---|---|"
+            echo "| 模式 | $MODE |"
+            echo "| 全量刷新有变更 | ${{ steps.collect.outputs.changed || '—' }} |"
+            echo "| 每日发现有新增 | ${{ steps.discover.outputs.changed || '—' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"

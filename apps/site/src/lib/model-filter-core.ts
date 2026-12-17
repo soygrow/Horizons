@@ -6,6 +6,8 @@
  * 与工具榜/GitHub 榜的差异：搜索串是构建期预拼好的 `hay`（含中文别名、
  * provider 等），不在这里重拼 —— 重拼一定漏字段，而且两边会慢慢跑偏。
  */
+import { dayOf } from "./day";
+import { FRESH_ALL, matchFresh, normalizeFresh } from "./fresh";
 import type { ModelRow } from "./types";
 
 export const MODEL_FILTER_KEYS = [
@@ -15,6 +17,7 @@ export const MODEL_FILTER_KEYS = [
   "prov",
   "price",
   "free",
+  "fresh",
   "sort",
 ] as const;
 
@@ -22,6 +25,8 @@ export const MODEL_PAGE_SIZE = 20;
 
 /** 默认排序：综合分 */
 export const MODEL_DEFAULT_SORT = "score";
+
+export const MODEL_DEFAULT_FRESH = FRESH_ALL;
 
 export interface ModelQuery {
   /** 已 trim + 转小写，直接与 hay 比较 */
@@ -31,11 +36,15 @@ export interface ModelQuery {
   prov: string;
   price: string;
   free: string;
+  /** all | today | 3d | 7d，打的是上榜日（boardedAt），不是采集日 */
+  fresh: string;
   sort: string;
   page: number;
+  /** 判定「上新」窗口用的今天（北京时间 YYYY-MM-DD），每次请求现算 */
+  today: string;
 }
 
-export function readModelQuery(p: URLSearchParams): ModelQuery {
+export function readModelQuery(p: URLSearchParams, now: Date = new Date()): ModelQuery {
   const raw = Number(p.get("page") || 1);
   return {
     q: (p.get("q") || "").trim().toLowerCase(),
@@ -44,8 +53,10 @@ export function readModelQuery(p: URLSearchParams): ModelQuery {
     prov: p.get("prov") || "All",
     price: p.get("price") || "all",
     free: p.get("free") || "all",
+    fresh: normalizeFresh(p.get("fresh")),
     sort: p.get("sort") || MODEL_DEFAULT_SORT,
     page: Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1,
+    today: dayOf(now.toISOString()),
   };
 }
 
@@ -57,6 +68,7 @@ export function hasModelFilter(s: ModelQuery): boolean {
       s.prov !== "All" ||
       s.price !== "all" ||
       s.free !== "all" ||
+      s.fresh !== MODEL_DEFAULT_FRESH ||
       s.sort !== MODEL_DEFAULT_SORT,
   );
 }
@@ -80,6 +92,7 @@ export function matchModelRow(r: Omit<ModelRow, "h">, s: ModelQuery): boolean {
   if (s.type === "closed" && r.open) return false;
   if (s.prov !== "All" && r.provider !== s.prov) return false;
   if (s.free === "free" && !r.hasFree) return false;
+  if (!matchFresh(r.boardedAt, s.today, s.fresh)) return false;
 
   if (s.price !== "all") {
     const v = avgPrice(r.priceIn, r.priceOut);

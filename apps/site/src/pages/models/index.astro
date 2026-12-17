@@ -55,6 +55,22 @@ const freeOptions = [
   { value: "all", label: "全部" },
   { value: "free", label: "有免费变体" },
 ];
+/**
+ * 「上新」= 最近上榜时间，口径是发布流水（boardedAt），不是采集发现日。
+ * 档位顺序由 filters.json 的 freshness 决定，这里只负责把 value 翻成人话。
+ */
+const FRESH_LABELS: Record<string, string> = { today: "今日", "3d": "3 天内", "7d": "7 天内" };
+const freshOptions = [
+  { value: "all", label: "全部" },
+  ...(modelFilters.freshness ?? []).map((f) => ({
+    value: f.value,
+    label: FRESH_LABELS[f.value] ?? f.value,
+  })),
+];
+
+/** 今日速览：全部由发布流水在构建期算好，页面不做二次计算 */
+const today = modelFilters.today;
+const maxSeries = Math.max(1, ...(today?.series ?? []).map((d) => d.count));
 
 // 工具栏下拉：与脚本的 [data-filter-select] 一一对应，可用 URL 参数预选
 const query = Astro.url.searchParams;
@@ -64,20 +80,12 @@ const filterSelects = [
   { key: "price", label: "价格", all: "全部价格", options: priceOptions, current: query.get("price") || "all" },
   { key: "free", label: "免费", all: "不限免费", options: freeOptions, current: query.get("free") || "all" },
   { key: "prov", label: "厂商", all: "全部厂商", options: providerOptions, current: query.get("prov") || "All" },
+  { key: "fresh", label: "上新", all: "不限上新", options: freshOptions, current: query.get("fresh") || "all" },
 ];
 
 const firstPage = [...modelRows]
   .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
   .slice(0, PAGE_SIZE);
-
-// 页头速览卡：四个「看榜先看头」的落点，与左侧纯计数胶囊不重复
-const topScore = firstPage[0];
-const topCapability = [...modelRows].sort((a, b) => b.capability - a.capability)[0];
-const topValue = [...modelRows].sort((a, b) => b.value - a.value)[0];
-const cheapest = modelRows
-  .filter((r) => r.priceIn !== null)
-  .sort((a, b) => (a.priceIn ?? 0) - (b.priceIn ?? 0))[0];
-const openPct = Math.round((openCount / modelRows.length) * 100);
 
 const title = "AI 模型榜 · Horizons";
 const description =
@@ -129,73 +137,82 @@ const description =
 
       </div>
 
-      <!-- 本期速览：给页头一个落点，避免右半屏空着 -->
+      <!-- 今日速览：只吃发布流水，整块都是「今天真的发生了什么」 -->
       <aside class="rounded-2xl border border-border bg-surface p-4">
         <div class="flex items-baseline justify-between">
-          <h2 class="text-xs font-semibold tracking-wide text-ink">本期速览</h2>
-          <a href="#method" class="text-[11px] text-ink-muted transition hover:text-primary">口径 ↓</a>
+          <h2 class="text-xs font-semibold tracking-wide text-ink">今日速览</h2>
+          <span class="font-mono text-[11px] text-ink-muted">{formatDateShort(today.date)}</span>
         </div>
+
         <dl class="mt-3 space-y-2.5 text-xs">
           <div class="flex items-baseline justify-between gap-3">
-            <dt class="shrink-0 text-ink-muted">综合榜首</dt>
-            <dd class="flex min-w-0 items-baseline gap-2">
-              <a
-                href={`/models/${topScore.slug}`}
-                class="truncate text-ink transition hover:text-primary">{topScore.name}</a
-              >
-              <span class="shrink-0 font-mono tabular-nums text-ink-secondary"
-                >{topScore.score.toFixed(1)}</span
-              >
+            <dt class="shrink-0 text-ink-muted">今日入榜</dt>
+            <dd class="font-mono tabular-nums text-ink">
+              {today.addedToday === null ? "统计中" : `${today.addedToday} 个`}
             </dd>
           </div>
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="shrink-0 text-ink-muted">能力最强</dt>
-            <dd class="flex min-w-0 items-baseline gap-2">
-              <a
-                href={`/models/${topCapability.slug}`}
-                class="truncate text-ink transition hover:text-primary">{topCapability.name}</a
-              >
-              <span class="shrink-0 font-mono tabular-nums text-ink-secondary"
-                >{topCapability.capability.toFixed(1)}</span
-              >
-            </dd>
-          </div>
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="shrink-0 text-ink-muted">性价比</dt>
-            <dd class="flex min-w-0 items-baseline gap-2">
-              <a
-                href={`/models/${topValue.slug}`}
-                class="truncate text-ink transition hover:text-primary">{topValue.name}</a
-              >
-              <span class="shrink-0 font-mono tabular-nums text-ink-secondary"
-                >{topValue.value.toFixed(1)}</span
-              >
-            </dd>
-          </div>
-          {cheapest && (
-            <div class="flex items-baseline justify-between gap-3">
-              <dt class="shrink-0 text-ink-muted">最低输入价</dt>
-              <dd class="flex min-w-0 items-baseline gap-2">
+          {today.added.length > 0 && (
+            <div class="space-y-1 rounded-lg border border-border bg-surface-2/60 p-2">
+              {today.added.map((m) => (
                 <a
-                  href={`/models/${cheapest.slug}`}
-                  class="truncate text-ink transition hover:text-primary">{cheapest.name}</a
+                  href={`/models/${m.slug}`}
+                  class="flex items-baseline justify-between gap-2 text-ink-secondary transition hover:text-primary"
                 >
-                <span class="shrink-0 font-mono tabular-nums text-ink-secondary"
-                  >{cheapest.priceInText} /1M</span
-                >
-              </dd>
+                  <span class="truncate">{m.name}</span>
+                  <span class="shrink-0 text-[11px] text-ink-muted">{m.provider}</span>
+                </a>
+              ))}
             </div>
           )}
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="shrink-0 text-ink-muted">今日下榜</dt>
+            <dd class="font-mono tabular-nums text-ink">
+              {today.exitedToday === null ? "统计中" : `${today.exitedToday} 个`}
+            </dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-3">
+            <dt class="shrink-0 text-ink-muted">今日调价</dt>
+            <dd class="flex items-baseline gap-1.5 font-mono tabular-nums text-ink">
+              <span>
+                {today.priceChangedToday === null
+                  ? "统计中"
+                  : today.priceChangedToday === 0
+                    ? "无"
+                    : `${today.priceChangedToday} 个`}
+              </span>
+              {today.priceChangedToday ? (
+                <span class="text-[11px] font-normal">
+                  {today.priceDown > 0 && <span class="text-emerald-500">↓{today.priceDown}</span>}
+                  {today.priceUp > 0 && <span class="ml-1 text-rose-500">↑{today.priceUp}</span>}
+                </span>
+              ) : null}
+            </dd>
+          </div>
         </dl>
+
         <div class="mt-3 border-t border-border pt-2.5">
           <div class="flex items-center justify-between text-[11px] text-ink-muted">
-            <span>开源占比</span>
-            <span class="font-mono tabular-nums">{openPct}%</span>
+            <span>近 7 天新增</span>
+            <span class="font-mono tabular-nums text-ink">{today.added7d ?? "—"}</span>
           </div>
-          <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2">
-            <div class="h-full rounded-full bg-emerald-500/70" style={`width:${openPct}%`}></div>
+          <div class="mt-2 flex h-8 items-end gap-1">
+            {today.series.map((d) => (
+              <div
+                class="flex-1 rounded-sm bg-primary/70"
+                style={`height:${Math.max(8, Math.round((d.count / maxSeries) * 100))}%`}
+                title={`${d.date}：${d.count} 个`}
+              />
+            ))}
           </div>
         </div>
+
+        <p class="mt-3 text-[11px] leading-relaxed text-ink-muted">
+          {!today.hasLog
+            ? "发布流水从这一版开始记录，明天的「今日入榜」就会有数。"
+            : today.addedToday === 0 && today.lastEnteredAt
+              ? `今日暂无新模型，最近上新 ${formatDateShort(today.lastEnteredAt)}（${today.lastEnteredCount} 个）。`
+              : `数据更新于 ${formatDateShort(today.updatedAt)}，每天 04:20 自动采集。`}
+        </p>
       </aside>
     </header>
 

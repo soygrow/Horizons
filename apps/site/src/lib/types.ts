@@ -2,6 +2,7 @@
 
 import type { TrendToday } from "./trends-today";
 import type { GithubToday } from "./github-today";
+import type { ModelToday } from "./models-today";
 
 export type PricingModel = "free" | "freemium" | "paid";
 
@@ -209,6 +210,13 @@ export interface ModelRow {
   knowledgeCutoff: string | null;
   releasedAt: string | null;
   updatedShort: string;
+  /**
+   * 最近一次上榜的日历日（北京时间 YYYY-MM-DD）：「上新」筛选与 NEW 角标都看它。
+   *
+   * 口径是发布流水（boardLog.entered），不是采集发现日。发布流水建立之前就在榜的
+   * 老模型为空串 —— 它们本就不该被算作「新模型」。
+   */
+  boardedAt: string;
   /** 搜索用的小写文本 */
   hay: string;
   /** 预渲染行 HTML（名次已内联） */
@@ -224,9 +232,13 @@ export interface ModelFilters {
   note?: string;
   capabilityNote?: string;
   source?: string;
+  /** 今日速览：由发布流水（board_stats.meta.boardLog）在构建期算好，页面直接渲染 */
+  today: ModelToday;
   providers: FilterOption[];
   modalities: FilterOption[];
   licenses: FilterOption[];
+  /** 「上新」筛选各档的条数（today / 3d / 7d），口径见 lib/fresh.ts */
+  freshness: FilterOption[];
   sorts: { value: string; label: string }[];
 }
 

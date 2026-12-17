@@ -9,7 +9,8 @@
  *  - `status` 默认是 `all`，首屏静态页就是全部阶段；
  *  - `fresh` 打的是**上榜日**（boardedAt），不是采集发现日（firstSeenAt）。
  */
-import { dayDiff, dayOf } from "./day";
+import { dayOf } from "./day";
+import { FRESH_ALL, FRESH_WINDOWS, matchFresh, normalizeFresh } from "./fresh";
 import type { TrendRow } from "./types";
 
 export const TREND_FILTER_KEYS = ["q", "cat", "status", "conf", "fresh", "sort"] as const;
@@ -20,19 +21,15 @@ export const TREND_DEFAULT_SORT = "overall";
 export const TREND_DEFAULT_STATUS = "all";
 export const TREND_DEFAULT_CAT = "All";
 export const TREND_DEFAULT_CONF = "all";
-export const TREND_DEFAULT_FRESH = "all";
+export const TREND_DEFAULT_FRESH = FRESH_ALL;
 
 /**
  * 「上新」档位 → 最多几天前上榜（含今天）。
  *
- * `today` 是 0 而不是 1：差值按日历日算，今天上榜 = 差 0 天。
- * 「3 天内」= 今天与前两天，共 3 个日历日，所以是 2。
+ * 窗口本身已抽到 `lib/fresh.ts`（AI 模型榜共用），这里保留旧名字，
+ * 因为构建脚本（scripts/build/artifacts.ts）按它生成 freshness 各档条数。
  */
-export const TREND_FRESH_WINDOWS: Record<string, number> = {
-  today: 0,
-  "3d": 2,
-  "7d": 6,
-};
+export const TREND_FRESH_WINDOWS = FRESH_WINDOWS;
 
 export interface TrendQuery {
   /** 已 trim + 转小写，直接与 hay 比较 */
@@ -61,8 +58,7 @@ export function readTrendQuery(p: URLSearchParams, now: Date = new Date()): Tren
     cat: p.get("cat") || TREND_DEFAULT_CAT,
     status: p.get("status") || TREND_DEFAULT_STATUS,
     conf: p.get("conf") || TREND_DEFAULT_CONF,
-    /* 未知档位一律当「全部」：分享链接里带个手改的 fresh=30d 不该让页面空掉 */
-    fresh: fresh in TREND_FRESH_WINDOWS ? fresh : TREND_DEFAULT_FRESH,
+    fresh: normalizeFresh(fresh),
     sort: p.get("sort") || TREND_DEFAULT_SORT,
     page: Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1,
     today: dayOf(now.toISOString()),
@@ -81,21 +77,8 @@ export function hasTrendFilter(s: TrendQuery): boolean {
   );
 }
 
-/**
- * 某个词是否落在「上新」窗口内。
- *
- * 空 boardedAt（发布流水建立之前就在榜的老词）一律不算新词 —— 这是筛选
- * 与「今日速览」卡片数字能对上的前提：卡片也只数流水里的 entered。
- * 差值算出负数时（浏览器时钟比发布机快）当今天处理，不让刚发的词凭空消失。
- */
-export function matchFresh(boardedAt: string, today: string, fresh: string): boolean {
-  if (fresh === TREND_DEFAULT_FRESH) return true;
-  const max = TREND_FRESH_WINDOWS[fresh];
-  if (max === undefined) return true;
-  const d = dayDiff(boardedAt, today);
-  if (d === null) return false;
-  return Math.max(0, d) <= max;
-}
+/* matchFresh 的实现在 lib/fresh.ts（模型榜共用），这里转出保持既有引用可用 */
+export { matchFresh };
 
 export function matchTrendRow(r: Omit<TrendRow, "h">, s: TrendQuery): boolean {
   if (s.cat !== TREND_DEFAULT_CAT && r.category !== s.cat) return false;

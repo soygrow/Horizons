@@ -38,7 +38,8 @@ on:
         type: string
 
 concurrency:
-  group: fetch-models
+  # 与定时的 Sync Models 共用一把锁：两边都写 models 榜，不能并行
+  group: models-write
   queue: max
 
 jobs:

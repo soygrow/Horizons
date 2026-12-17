@@ -506,7 +506,18 @@ export function trendRowHtml(
 
 /* ------------------------------ AI 模型榜行 ------------------------------ */
 
-export function modelRowHtml(m: Omit<ModelRow, "h">): string {
+/**
+ * @param today 判定 NEW 角标的「今天」（北京时间 YYYY-MM-DD）。
+ *              构建期传构建时刻、Worker 每次请求传当天；不传则按当前时间现算，
+ *              静态首屏因此会停在构建那天，等下一次构建刷新（每日发布会重建）。
+ */
+export function modelRowHtml(
+  m: Omit<ModelRow, "h">,
+  today: string = dayOf(new Date().toISOString()),
+): string {
+  /* 近 3 天上榜打 NEW：与「上新 → 3 天内」筛选同一套窗口，翻榜时也能一眼看到 */
+  const boardedDays = dayDiff(m.boardedAt, today);
+  const isNew = boardedDays !== null && boardedDays >= 0 && boardedDays <= 2;
   const openCls = m.open
     ? "border-success/30 bg-success/10 text-success"
     : "border-border bg-surface-2 text-ink-muted";
@@ -522,6 +533,9 @@ export function modelRowHtml(m: Omit<ModelRow, "h">): string {
     `<div class="min-w-0">` +
     `<div class="flex items-center gap-1.5">` +
     `<h3 class="min-w-0 truncate text-sm font-semibold text-ink group-hover:text-primary"${m.desc ? ` title="${esc(m.desc)}"` : ""}>${esc(m.name)}</h3>` +
+    (isNew
+      ? `<span class="shrink-0 rounded border border-primary/30 bg-primary/10 px-1 py-px text-[10px] font-medium leading-4 text-primary" title="近 3 天上榜">NEW</span>`
+      : "") +
     (m.hasFree
       ? `<span title="${esc(m.freeTier ?? "提供免费变体")}" class="shrink-0 rounded border border-success/30 bg-success/10 px-1 py-px text-[10px] leading-4 text-success">免费层</span>`
       : "") +
