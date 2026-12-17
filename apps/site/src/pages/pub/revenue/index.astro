@@ -1,18 +1,24 @@
 ---
 /**
- * 公开版收入信号榜。约束同 __pub/tools：只出精选、无筛选、无分页、不引 filter 脚本。
+ * 公开版收入信号榜。约束同 __pub/tools：只出精选、无分页、不引 filter 脚本。
  *
  * 收入榜的每一行都是「从公开可见信号反推出来的商业化判断」，逐条枚举本身就是
  * 付费内容，所以公开版只放编辑选中的几条。
+ *
+ * 检索栏要画出来但不能用：用 LockedFilterBar（纯展示，不生成 input/select）。
+ * 这一条是补的 —— 之前公开版连检索栏都没有，读者看不到「这张榜支持条件检索」，
+ * 与会员版首页头部也对不上；工具榜一直是这么做的，收入榜改造时漏了。
  */
 import Base from "../../../layouts/Base.astro";
 import BoardHead from "../../../components/BoardHead.astro";
+import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import RevenueRowCompact from "../../../components/RevenueRowCompact.astro";
+import { categoryLabel } from "../../../lib/labels";
 import { resolveFeatured } from "../../../lib/featured";
 import { REVENUE_HOME_COLUMNS } from "../../../lib/home-columns";
 import { REVENUE_HOME_GRID } from "../../../lib/row-html";
-import { revenueScale } from "../../../lib/dataset";
+import { revenueIndex, revenueScale } from "../../../lib/dataset";
 
 const picks = resolveFeatured("revenue", revenueScale, (r) => r.domain);
 const total = revenueScale.length;
@@ -31,6 +37,16 @@ const total = revenueScale.length;
         {total} 个站点，公开版展示编辑精选的 {picks.rows.length} 条。
       </p>
     </header>
+
+    <LockedFilterBar
+      placeholder="搜索站名或域名"
+      groups={[
+        {
+          options: ["全部", ...revenueIndex.filters.categories.map((c) => categoryLabel(c.value))],
+        },
+      ]}
+      selects={["信号档位", "付费方式", "收款方式", "月访问量"]}
+    />
 
     {
       picks.rows.length > 0 ? (

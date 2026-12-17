@@ -129,10 +129,21 @@ export function initRevenueFilter(): void {
   /* 静态页上「当前是第几页」由构建期的路径决定，脚本不能默认第 1 页 */
   const pageNow = Math.max(1, Number(pager.dataset.page || 1) || 1);
 
-  const search = document.querySelector<HTMLInputElement>("[data-q]");
-  const catBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-cat]")];
+  /*
+   * 控件必须限定在筛选条里。
+   *
+   * 行模板把判定值挂在行元素上（`data-q` / `data-cat`），跟检索控件的选择器
+   * 同名。不限定作用域时，点表格里任意一行都会同时命中 `[data-cat]` 的
+   * click 处理器：它把行的分类写进 URL（`replaceState` 改的就是历史里这一页），
+   * 于是列表先闪成「没有符合条件的站」，跳到详情页再返回，那个空结果还在，
+   * 右上角还多出一个「重置筛选」。
+   */
+  const filtersBox = document.querySelector<HTMLElement>("[data-revenue-filters]");
+  const scope: ParentNode = filtersBox ?? document;
+  const search = scope.querySelector<HTMLInputElement>("[data-q]");
+  const catBtns = [...scope.querySelectorAll<HTMLButtonElement>("[data-cat]")];
+  const selects = [...scope.querySelectorAll<HTMLSelectElement>("[data-f]")];
   const boardBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-board]")];
-  const selects = [...document.querySelectorAll<HTMLSelectElement>("[data-f]")];
   const resets = [...document.querySelectorAll<HTMLButtonElement>("[data-reset]")];
   const heads = [...document.querySelectorAll<HTMLElement>("[data-head]")];
 
@@ -179,12 +190,16 @@ export function initRevenueFilter(): void {
     }
   }
 
+  /**
+   * 表头用 `hidden` 属性切换，不能用 class。
+   *
+   * `TABLE_HEAD_DESKTOP` 自带 `hidden`（收入榜表头在移动端不出，改走卡片行），
+   * 所以 class 里永远有一个 hidden，加/减它分不清「哪一榜」。而站内的
+   * `[hidden]{display:none!important}` 只认属性 —— 增长榜那份表头一开始就是
+   * 属性 hidden，脚本用 class 去切，永远切不回来，切到增长榜就成了没表头。
+   */
   function paintHeads(board: Board): void {
-    for (const h of heads) {
-      const on = h.dataset.head === board;
-      h.classList.toggle("hidden", !on);
-      h.classList.toggle("md:grid", on);
-    }
+    for (const h of heads) h.hidden = h.dataset.head !== board;
   }
 
   /**
