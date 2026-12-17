@@ -1849,7 +1849,24 @@ async function main(): Promise<void> {
     );
   }
 
-  for (let i = 0; i < args.count; i++) {
+  /*
+   * 保底：跑满一整轮仍 0 条通过时追加 1 条，只放宽 F 档。
+   * 用 while 而不是 for —— 循环体里有大量 continue（判断层/成稿层没过），
+   * 检查点放在体末尾会被 continue 跳过，第 count 条自己失败时永远触发不到保底。
+   */
+  let target = args.count;
+  let relaxF = false;
+  let round = 0;
+
+  while (round < target) {
+    if (round === args.count && args.floor && !relaxF && accepted.length === 0) {
+      relaxF = true;
+      target += 1;
+      console.log("[opps] 本轮 0 条通过，追加 1 条保底（F 档放宽到 C）");
+    }
+    const i = round;
+    round += 1;
+
     const judgeInput = {
       batch: args.batch,
       material: materialText,
@@ -1998,13 +2015,6 @@ async function main(): Promise<void> {
     usedTitles.add(titleKey(picked.title));
     accepted.push(picked);
     console.log(`[opps] ✓ ${picked.slug} · ${picked.title}`);
-
-    /* 一整轮跑完仍 0 条通过 → 追加一条保底，只放宽 F 档 */
-    if (i === target - 1 && args.floor && !relaxF && accepted.length === 0) {
-      relaxF = true;
-      target += 1;
-      console.log("[opps] 本轮 0 条通过，追加 1 条保底（F 档放宽到 C）");
-    }
   }
 
   // 补位 = 「拒绝某条后换一条」，把这次被拒的理由沉淀下来，跨批次喂回
