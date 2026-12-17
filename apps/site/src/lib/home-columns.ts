@@ -70,7 +70,6 @@ export const TREND_HOME_COLUMNS: BoardColumn[] = [
   { label: "趋势词 / 为什么值得关注", align: HEAD_LEFT },
   { label: "类别", align: HEAD_LEFT },
   { label: "增长（近 7 天）", hint: "近 7 天搜索量变化", align: HEAD_RIGHT },
-  { label: "可能的机会", hint: "这个词背后已经被验证的需求方向", align: HEAD_CENTER },
   { label: "综合得分", hint: "增长 60% + 机会 40%", align: HEAD_RIGHT },
 ];
 

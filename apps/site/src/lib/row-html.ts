@@ -81,9 +81,14 @@ export const REPO_HOME_GRID =
 export const TOOL_HOME_GRID =
   "lg:grid-cols-[1.75rem_9.5rem_minmax(0,2.2fr)_4.25rem_7.5rem_4.25rem_4rem_4.25rem_4.25rem]";
 
-/** 首页趋势词榜：名次 · 关键词与理由 · 类别 · 增长（近 7 天）· 可能的机会 · 综合得分 */
+/**
+ * 首页趋势词榜：名次 · 关键词与理由 · 类别 · 增长（近 7 天）· 综合得分
+ *
+ * 「可能的机会」列与列表页同步下线（方向标签同质化，详见 TREND_GRID 注释），
+ * 空出的 9rem 全给描述列 —— 首页这块是窄栏，理由占的那一格本来就是最挤的。
+ */
 export const TREND_HOME_GRID =
-  "lg:grid-cols-[2rem_minmax(0,1fr)_8.5rem_8.5rem_9rem_5rem]";
+  "lg:grid-cols-[2rem_minmax(0,1fr)_8.5rem_8.5rem_5rem]";
 
 /**
  * 首页收入榜：名次 · 图标 · 工具 · 描述 · 收入信号 · 月访问 · 近 3 个月收入信号 · 收款
@@ -110,9 +115,20 @@ export const REVENUE_HOME_GRID =
 export const MODEL_HOME_GRID =
   "lg:grid-cols-[2rem_2.5rem_10rem_minmax(0,2.6fr)_3.5rem_3.25rem_3.25rem_3.25rem_3rem_3.5rem]";
 
-/** 名次 · 关键词 · 类别 · 状态 · 增长 · 可信度 · 为什么 · 机会 · 得分 · 更新 */
+/**
+ * 名次 · 关键词 · 类别 · 状态 · 增长 · 可信度 · 为什么 · 得分 · 更新
+ *
+ * 「可能的机会」列已删除：方向标签是按机会类型聚合出来的，同一批词翻下来
+ * 反复就是那两三个词（信息差 / 工具站 / 内容站），900px 的表宽换来的信息量
+ * 接近于零。方向仍留在详情页，那里有完整的机会、证据与切入建议。
+ *
+ * 腾出的 8.5rem 全部给了「为什么值得关注」：它是这张表里唯一长度不定、
+ * 又真正影响判断的列。关键词列从 1.9fr 收到 1.8fr，让出的一点宽度也给了它
+ * （截断时 hover 有 title 兜底），两列从 1.9 : 1.7 变成 1.8 : 3.4，
+ * 1220px 容器下描述从约 180px 涨到约 350px，两行足够放下完整一句结论。
+ */
 export const TREND_GRID =
-  "grid-cols-[2.5rem_minmax(0,1.9fr)_6.5rem_6.5rem_6.5rem_4.25rem_minmax(0,1.7fr)_8.5rem_4.75rem_4.25rem]";
+  "grid-cols-[2.5rem_minmax(0,1.8fr)_6rem_6.25rem_6.5rem_4.25rem_minmax(0,3.4fr)_4.75rem_4.25rem]";
 
 /**
  * 名次 · 模型 · 简介 · 模态/类型 · 上下文 · 最大输出 · 输入 · 输出 · 缓存 · 性价比 · 得分
@@ -443,8 +459,6 @@ export function trendRowHtml(
   t: Omit<TrendRow, "h">,
   today: string = dayOf(new Date().toISOString()),
 ): string {
-  /* 机会列：最多两个方向标签 + 一个「N 个方向」尾格，宽度随文字，整组在列内居中 */
-  const oppShown = t.oppTypes.slice(0, 2);
   /* 近 3 天上榜打 NEW：与「上新 → 3 天内」筛选同一套窗口，翻榜时也能一眼看到 */
   const boardedDays = dayDiff(t.boardedAt, today);
   const isNew = boardedDays !== null && boardedDays >= 0 && boardedDays <= 2;
@@ -455,7 +469,7 @@ export function trendRowHtml(
     `<span class="${RANK}">${t.rank > 0 ? t.rank : "—"}</span>` +
     `<div class="min-w-0">` +
     `<div class="flex items-center gap-1.5">` +
-    `<h3 class="min-w-0 truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(t.normalizedName)}</h3>` +
+    `<h3 class="min-w-0 truncate text-sm font-semibold text-ink group-hover:text-primary" title="${esc(t.normalizedName)}">${esc(t.normalizedName)}</h3>` +
     (isNew
       ? `<span class="shrink-0 rounded border border-primary/30 bg-primary/10 px-1 py-px text-[10px] font-medium leading-4 text-primary" title="近 3 天上榜">NEW</span>`
       : "") +
@@ -476,17 +490,9 @@ export function trendRowHtml(
     `<span class="ml-1 text-ink-muted">基线 ${esc(t.baselineText)}</span></span>` +
     `</div>` +
     `<span title="${esc(t.confHint)}" class="inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${t.confCls}">${esc(t.confLabel)}</span>` +
-    `<p class="${CELL_TEXT_2}" title="${esc(t.why)}">${esc(t.why)}</p>` +
-    `<div class="${CHIP_TRAY}" title="${esc(t.oppTypes.map((o) => o.label).join(" · ") || "暂无方向")}">` +
-    oppShown
-      .map(
-        (o) =>
-          `<span class="inline-flex h-5 max-w-full items-center rounded-md border px-1.5 text-[10px] leading-none ${o.cls}"><span class="truncate">${esc(o.label)}</span></span>`,
-      )
-      .join("") +
-    // 尾格是方向总数
-    `<span class="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-border bg-surface-2 px-1.5 text-[10px] leading-none tabular-nums text-ink-muted">${t.oppCount} 个方向</span>` +
-    `</div>` +
+    // min-h 锁两行：描述原先是靠机会列那个 2.75rem 高的标签托盘撑住行高，
+    // 现在托盘走了，一行描述与两行描述的行就会一高一矮，纵向读起来像错位。
+    `<p class="${CELL_TEXT_2} min-h-[2.25rem]" title="${esc(t.why)}">${esc(t.why)}</p>` +
     `<div class="flex flex-col items-end gap-0.5 text-[11px] tabular-nums">` +
     (t.scored
       ? `<span class="text-sm font-semibold text-ink">${t.overall.toFixed(1)}</span>` +

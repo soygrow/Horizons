@@ -1,5 +1,10 @@
 ---
-/** 趋势词榜表头：10 列，列宽与 lib/row-html.ts 的 TREND_GRID 同源 */
+/**
+ * 趋势词榜表头：9 列，列宽与 lib/row-html.ts 的 TREND_GRID 同源。
+ *
+ * 「可能的机会」列已移除 —— 方向标签翻来覆去就那两三个，占着最宽的一列
+ * （8.5rem）却不携带区分度。完整机会方向在详情页，那里的证据链才讲得清。
+ */
 import { TREND_GRID } from "../lib/row-html";
 import { HEAD_CENTER, HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
 
@@ -11,7 +16,6 @@ const cols = [
   { label: "增长（近 7 天）", align: HEAD_CENTER },
   { label: "可信度", align: HEAD_LEFT },
   { label: "为什么值得关注", align: HEAD_LEFT },
-  { label: "可能的机会", align: HEAD_LEFT },
   { label: "综合得分", align: HEAD_RIGHT },
   { label: "更新", align: HEAD_RIGHT },
 ];
