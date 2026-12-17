@@ -212,3 +212,13 @@ jobs:
             [ "${code:-000}" = "200" ] || fail=1
           done
           exit "$fail"
+      # 构建挂了同样要叫：站点红叉意味着线上还是上一版，而搜索引擎在看
+      - name: 失败通知
+        if: failure()
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+        run: |
+          pnpm exec tsx scripts/admin/alerts.ts \
+            --send="站点构建失败" \
+            --line="日志：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"

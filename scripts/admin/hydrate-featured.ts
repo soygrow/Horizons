@@ -29,6 +29,7 @@ import {
   type FeaturedConfig,
 } from "@horizons/shared";
 import { createD1Client, d1Configured, d1Transport } from "./d1-client";
+import { raiseAlerts, type AlertInput } from "../lib/alerts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const FEATURED_PATH = path.join(ROOT, "content/featured.json");
@@ -147,6 +148,7 @@ async function main() {
   }
 
   // 下榜提醒：只提示，不删配置
+  const featuredAlerts: AlertInput[] = [];
   const keys = await currentKeys();
   if (keys) {
     for (const board of FEATURED_BOARDS) {
@@ -159,8 +161,28 @@ async function main() {
           `::warning::[featured] ${board} 有 ${missing.length} 条精选已不在当前榜单（会被首页跳过）：` +
             `${missing.slice(0, 10).join(", ")}${missing.length > 10 ? " …" : ""}`,
         );
+        /*
+         * 只打 warning 等于没人知道：CI 日志没人翻，首页少一张卡也不会有人发现。
+         * 逐条进待办，后台可以「保留」（等它回榜）或「下榜」（从精选里摘掉）。
+         */
+        featuredAlerts.push(
+          ...missing.map((key) => ({
+            board: "featured",
+            itemKey: key,
+            kind: "featured_gone" as const,
+            level: "warn" as const,
+            title: `${board} 的精选条目已不在当前榜单，首页会跳过它`,
+            detail: { reason: `精选 ${board}` },
+          })),
+        );
       }
     }
+  }
+
+  // dry-run 不写告警：它只是「看看会改成什么」，不该在待办里留痕
+  if (!args.dry && featuredAlerts.length) {
+    const res = await raiseAlerts(featuredAlerts);
+    console.log(`[featured] 告警写入 ${res.written} 条，推送 ${res.notified} 条`);
   }
 
   const next = serialize(cfg);

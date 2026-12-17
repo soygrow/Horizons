@@ -80,6 +80,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          # 站主告警（钉钉加签机器人）。没配也只 warn，绝不阻断发布
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
         run: |
           ARGS="--kind ${{ inputs.kind }} --report content/tools-publish.json"
           if [ -n "${{ inputs.domains }}" ]; then ARGS="$ARGS --domains ${{ inputs.domains }}"; fi
@@ -168,3 +171,14 @@ jobs:
             -d '{"ref":"main"}' | head -c 400
           echo
           echo "::notice::已请求 Deploy Site（若未自动开始，请检查 ADMIN_BOT_TOKEN 权限）"
+      # 任何一步红叉都推一条钉钉。发布的失败总发生在没人盯屏幕的时候，
+      # 而 GitHub 的邮件通知默认淹没在订阅里。
+      - name: 失败通知
+        if: failure()
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+        run: |
+          pnpm exec tsx scripts/admin/alerts.ts \
+            --send="发布失败：工具榜" \
+            --line="日志：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"

@@ -1,9 +1,11 @@
 /**
- * 群机器人：文本消息的发送与失败告警。
+ * 群机器人：文本消息的发送与失败告警（每日情报专用入口）。
  *
- * 推送通道与 heads.ts 共用一套：飞书 / 企微 / 钉钉的文本消息体完全一致
- * （`{"msgtype":"text","text":{"content":"…"}}`），差异只在长度上限与鉴权
- * （钉钉「加签」要带 timestamp + sign）。所以发送实现放这里，两边都调它。
+ * 发送实现已抽到 `scripts/lib/notify.ts`，因为站点告警走的是**另一个机器人**
+ * （加签模式），不能跟这里的关键词模式混在一起。这里只保留三件事：
+ *   1. 转发那几个函数，保持 heads.ts 的 import 路径不变；
+ *   2. 每日情报的失败告警文案（步骤日志里挑错误行）；
+ *   3. CLI 入口。
  *
  * 告警的用法（CI 里由「失败告警」步骤调用）：
  *   pnpm exec tsx scripts/fetch/daily/notify.ts \
@@ -19,71 +21,11 @@
  * 注意钉钉若用「自定义关键词」安全设置，告警文本里必须含那个词：
  * 这里固定以「每日情报」开头，与正常速览同一个关键词。
  */
-import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { chunkText, postText, signDingTalk } from "../../lib/notify";
 
-/** 按字节切分：企微单条 2048 字节，留出头部与余量 */
-export function chunkText(text: string, limit: number): string[] {
-  if (Buffer.byteLength(text, "utf-8") <= limit) return [text];
-  const out: string[] = [];
-  let cur: string[] = [];
-  const size = (ls: string[]) => Buffer.byteLength(ls.join("\n"), "utf-8");
-  for (const line of text.split("\n")) {
-    if (cur.length && size([...cur, line]) > limit) {
-      out.push(cur.join("\n"));
-      cur = [];
-    }
-    cur.push(line);
-  }
-  if (cur.length) out.push(cur.join("\n"));
-  return out;
-}
-
-/**
- * 钉钉加签：`timestamp + "\n" + secret` 做 HMAC-SHA256，base64 后拼到 URL。
- * 只对钉钉生效；飞书与企微的 webhook 本身带密钥，不需要这一步。
- */
-export function signDingTalk(url: string, secret: string): string {
-  const timestamp = Date.now();
-  const sign = createHmac("sha256", secret)
-    .update(`${timestamp}\n${secret}`)
-    .digest("base64");
-  const u = new URL(url);
-  u.searchParams.set("timestamp", String(timestamp));
-  u.searchParams.set("sign", sign);
-  return u.toString();
-}
-
-export async function postText(url: string, text: string, secret?: string): Promise<void> {
-  const dingtalk = /oapi\.dingtalk\.com/.test(url);
-  const wecom = /qyapi\.weixin\.qq\.com/.test(url);
-  // 企微 2048、钉钉 20000、飞书 30000 字节；都留点余量
-  const parts = chunkText(text, wecom ? 1900 : dingtalk ? 18000 : 20000);
-  const target = dingtalk && secret ? signDingTalk(url, secret) : url;
-  for (const [i, part] of parts.entries()) {
-    const body = JSON.stringify({ msgtype: "text", text: { content: part } });
-    const res = await fetch(target, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
-    });
-    const raw = await res.text();
-    let errcode: number | undefined;
-    try {
-      const json = JSON.parse(raw) as { code?: number; errcode?: number };
-      errcode = json.errcode ?? json.code;
-    } catch {
-      // 非 JSON 响应：交给下面的状态码判断
-    }
-    if (!res.ok || (errcode !== undefined && errcode !== 0)) {
-      throw new Error(
-        `webhook 返回失败（第 ${i + 1}/${parts.length} 段）：${res.status} ${raw.slice(0, 200)}`,
-      );
-    }
-  }
-  console.log(`已推送 ${parts.length} 条消息`);
-}
+export { chunkText, postText, signDingTalk };
 
 /* ------------------------------- 失败告警 ------------------------------- */
 

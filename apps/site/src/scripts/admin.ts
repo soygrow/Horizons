@@ -3,6 +3,7 @@
  * 渲染一律走 esc() 转义，避免把用户邮箱/昵称直接当 HTML 插进表格。
  */
 import { mountAdminBoards } from "./admin-boards";
+import { mountAdminAlerts, refreshAlertBadge } from "./admin-alerts";
 import { mountAdminFeatured } from "./admin-featured";
 import { mountAdminDaily } from "./admin-daily";
 import { mountNewCollect } from "./admin-field-collect";
@@ -250,6 +251,8 @@ function badge(text: string, tone: "pro" | "free" | "warn" | "danger" | "ok"): s
 /** 标签页清单：隐藏面板、和 URL hash 对齐都以此为准，新增 tab 只改这里 */
 const TAB_IDS = [
   "overview",
+  // 待确认：链接失效 / 采集缺失 / 条目消失，处理顺序排在运营动作之前
+  "alerts",
   "users",
   "payments",
   "tools",
@@ -480,6 +483,9 @@ $("refresh").addEventListener("click", () => {
     void loadSubscriptions();
   }
 });
+
+/* 顶栏红点：不进「待确认」页也要一眼看到有东西在等你处理 */
+void refreshAlertBadge();
 
 /* -------------------------------- 概览渲染 ------------------------------- */
 
@@ -982,6 +988,7 @@ function activateTab(tab: TabId, syncUrl = true): void {
     history.replaceState(null, "", `${location.pathname}${location.search}#${tab}`);
   }
 
+  if (tab === "alerts") mountAdminAlerts();
   if (tab === "users") void loadUsers();
   if (tab === "payments") {
     void loadPayments();

@@ -133,6 +133,11 @@ const meta = {
 
         <nav class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
           <button type="button" data-tab="overview" data-active="true" class="admin-tab">概览</button>
+          <button type="button" data-tab="alerts" class="admin-tab">
+            待确认
+            <span id="alerts-badge" hidden
+              class="ml-1 inline-flex min-w-4 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">0</span>
+          </button>
           <button type="button" data-tab="users" class="admin-tab">注册用户</button>
           <button type="button" data-tab="payments" class="admin-tab">付费记录</button>
           <button type="button" data-tab="tools" class="admin-tab">工具榜</button>
@@ -200,6 +205,37 @@ const meta = {
               <dl id="side-facts" class="mt-4 space-y-3 text-sm"></dl>
             </article>
           </div>
+        </section>
+
+        <!--
+          待确认：链接失效 / 采集缺失 / 条目消失。
+          自动化只负责写证据和推钉钉，摘条目的动作在这里点 —— 这是
+          「不允许静默下榜」的最后一环，也是唯一能让条目真正消失的入口。
+        -->
+        <section id="tab-alerts" hidden class="space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold">待确认</h2>
+              <p class="mt-1 text-xs text-ink-muted">
+                发布脚本和每日巡检只负责标记，是否下榜由你决定。保留后 30 天内同类不再提醒。
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="alerts-status"
+                class="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink">
+                <option value="pending">待办</option>
+                <option value="kept">已保留</option>
+                <option value="ignored">已忽略</option>
+                <option value="delisted">已下榜</option>
+              </select>
+              <button type="button" id="alerts-refresh"
+                class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-primary hover:text-ink">
+                刷新
+              </button>
+            </div>
+          </div>
+          <p id="alerts-summary" class="text-xs text-ink-muted"></p>
+          <div id="alerts-list" class="space-y-2"></div>
         </section>
 
         <!-- 注册用户 -->

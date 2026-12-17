@@ -1,0 +1,96 @@
+name: Link Health
+
+# 每日体检「在榜链接是否还活着」。
+#
+# 查两类东西：
+#   1. 工具站首页 —— 404/410 = 站点关停，域名解析失败 = 过期，超时 = 可疑
+#   2. GitHub 仓库 —— 404 = 删库或改名（榜单里那条链接会打不开）
+#
+# 只写 admin_alerts 并推钉钉，**不删任何条目**：下榜必须由人在后台点，
+# 这是「不允许静默下榜」的一半（另一半是 scripts/admin/publish-tools.ts 的对账）。
+#
+# 07:00 北京时间跑，正好在每日情报之后，早上一次看完。
+
+on:
+  schedule:
+    # UTC 23:00 = 北京 07:00。GitHub 的 cron 常有几分钟延迟，不影响
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "每类最多检查多少个（留空=全部；调试时填 20）"
+        required: false
+        default: ""
+
+concurrency:
+  group: link-health
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    # 1180 个站点 × 8s 超时 ÷ 12 并发 ≈ 13 分钟；40 分钟是安全余量
+    timeout-minutes: 40
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # 巡检读的是构建产物（content/aitools.json、content/github.json），
+      # 它们不入库，必须现场从 D1/R2 还原一遍 —— 这也保证查的是「现在线上是什么」，
+      # 而不是某次发布遗留在磁盘上的旧清单。
+      - name: 生成榜单产物
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm --filter @horizons/site run data
+
+      - name: 巡检链接
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          # D1 写入告警；GitHub 仓库检查用同一个 token（认证后限额 5000/h）
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          GITHUB_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          ARGS="--board=all --concurrency=12"
+          if [ -n "${{ inputs.limit }}" ]; then ARGS="$ARGS --limit=${{ inputs.limit }}"; fi
+          pnpm exec tsx scripts/check/link-health.ts $ARGS
+
+      # 巡检里的 warn（超时、5xx）不即时推送，攒到这里一条汇总。
+      # 加 if: always()：即使巡检中途挂了，昨天攒下的待办也得推出去。
+      - name: 推送待办汇总
+        if: always()
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: pnpm exec tsx scripts/admin/alerts.ts --flush
+
+      - name: 失败通知
+        if: failure()
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+        run: |
+          pnpm exec tsx scripts/admin/alerts.ts \
+            --send="链接巡检失败" \
+            --line="日志：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"

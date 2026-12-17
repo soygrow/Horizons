@@ -36,6 +36,7 @@ import {
 import { isPlaceholderDesc, trafficDecryptProblem } from "../fetch/card-rules";
 import { createD1Client, d1Configured } from "./d1-client";
 import { readListedTools } from "./hydrate-tools";
+import { raiseAlerts } from "../lib/alerts";
 import type { PublishRow } from "./publish-board";
 import { statsLine, writeToolStats } from "./tool-stats";
 import type { StagingFile, StagingItem } from "./verdict";
@@ -152,14 +153,10 @@ function toCard(tool: AITool): Record<string, unknown> {
 }
 
 /**
- * 构造名次表。
+ * 榜单行。
  *
  * tools 榜是「增量追加 + 存量下榜」，JSON 里的顺序是追加顺序，
  * 真正的名次必须按 compareByToolScore 重排 —— 与站点页面用的是同一个比较器。
- * 只写 tierOf 非 null 的条目，未过收录门槛的不进榜（与页面展示口径一致）。
- */
-/**
- * 榜单行。
  *
  * `onList` 是**当前版本已经在榜**的域名集合。它把两件事拆开了：
  *   - 新条目：必须过 tierOf 门槛才收录（没流量又不热的不许进榜）
@@ -667,10 +664,93 @@ async function main(): Promise<void> {
     await syncCandidates("tools", desired);
   }
 
+  /*
+   * 发布前对账：**任何在榜条目都不许静默消失**。
+   *
+   * 这是最后一道闸门。上面 toRows 的「在榜豁免」只保证「本期数据不足」不被剔除；
+   * 万一哪次改动把豁免改坏、或者上游把某个字段改名导致 tierOf 整体失效，
+   * 条目会直接从 rows 里蒸发，而页面上只是少了一条 —— 肉眼永远发现不了
+   * （1180 → 1179 那次就是这样，日志里「下榜 0」照旧）。
+   *
+   * 只把「既没出现在新版本、也没人点过下榜」的算作异常：人工下榜是合法消失。
+   * 发现异常不阻断发布（榜单本体是好的，阻断只会让页面停在上一次），
+   * 但退出码置 1 让 CI 变红，同时推一条 critical 告警。
+   */
+  const rows = toRows(nextTools, listedKeys);
+  const prevRows = toRows(tools, listedKeys);
+  const presentKeys = new Set(rows.map((r) => r.key.toLowerCase()));
+  const declaredDrops = new Set([...drops.domains].map((d) => d.toLowerCase()));
+  const vanished = [...listedKeys].filter((k) => !presentKeys.has(k) && !declaredDrops.has(k));
+  const alerts: Parameters<typeof raiseAlerts>[0] = [];
+
+  if (vanished.length) {
+    console.error(
+      `[publish] 严重：${vanished.length} 条在榜条目从本期消失且未申报下榜：` +
+        `${vanished.slice(0, 12).join(", ")}${vanished.length > 12 ? " …" : ""}`,
+    );
+    alerts.push({
+      board: "tools",
+      itemKey: vanished[0]!,
+      kind: "drop_request",
+      level: "critical",
+      title:
+        `${vanished.length} 条在榜条目从本期消失（无需人工下榜记录）：` +
+        `${vanished.slice(0, 6).join("、")}${vanished.length > 6 ? " 等" : ""}`,
+      detail: { count: vanished.length, reason: "发布侧对账发现，已保留在上一版本" },
+    });
+    process.exitCode = 1;
+  }
+
+  /*
+   * 条数环比骤降：阈值放在 2%，正常波动（新增/人工下榜）远低于它。
+   * 只在下榜之外还剩明显缺口时告警，避免把「大扫除」误报成事故。
+   */
+  const expected = prevRows.length - declaredDrops.size;
+  if (expected > 0 && rows.length < Math.floor(expected * 0.98)) {
+    const drop = expected - rows.length;
+    console.error(`[publish] 严重：榜单条数 ${prevRows.length} → ${rows.length}（比预期少 ${drop} 条）`);
+    alerts.push({
+      board: "tools",
+      itemKey: String(new Date().toISOString().slice(0, 10)),
+      kind: "board_shrink",
+      level: "critical",
+      title: `榜单条数从 ${expected} 降到 ${rows.length}，比预期少 ${drop} 条`,
+      detail: { count: drop, reason: `上一版 ${prevRows.length} 条，人工下榜 ${declaredDrops.size} 条` },
+    });
+    process.exitCode = 1;
+  }
+
+  /* 本期没采到数据、靠豁免保住的条目：逐条记 warn，不打扰当下（每日汇总里出现） */
+  const rankOf = new Map(prevRows.map((r) => [r.key.toLowerCase(), r.rank]));
+  const staleRows = [...listedKeys]
+    .filter((k) => !declaredDrops.has(k))
+    .map((k) => nextTools.find((t) => t.domain.toLowerCase() === k))
+    .filter((t): t is AITool => Boolean(t) && tierOf(t) === null);
+  for (const t of staleRows) {
+    const tm = t.trafficMetrics as { monthlyVisits?: number; snapshotMonth?: string } | undefined;
+    alerts.push({
+      board: "tools",
+      itemKey: t.domain,
+      kind: "data_missing",
+      level: "warn",
+      title: "本期未采集到流量，已沿用上期数据保留在榜（不是下榜）",
+      detail: {
+        lastVisits: tm?.monthlyVisits,
+        lastDataAt: tm?.snapshotMonth,
+        lastRank: rankOf.get(t.domain.toLowerCase()),
+      },
+    });
+  }
+
+  if (alerts.length) {
+    const res = await raiseAlerts(alerts);
+    console.log(`[publish] 告警写入 ${res.written} 条，推送 ${res.notified} 条`);
+  }
+
   /* 同步 D1：灰度期是冷备，失败不影响 JSON 发布 */
   await syncBoardToD1({
     board: "tools",
-    rows: toRows(nextTools, listedKeys),
+    rows,
     actor: process.env.GITHUB_ACTOR ?? "manual",
   });
 
