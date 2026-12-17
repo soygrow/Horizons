@@ -119,10 +119,65 @@ function readCookie(header: string | null, name: string): string | null {
   return null;
 }
 
-/** 与 API 的 readSession 保持同一口径：库里只存 sha256(token) */
+/**
+ * 签名 Cookie 的前缀。格式由 API 的 signAdminToken 定义：
+ * `hzn1.<过期时间 base36>.<HMAC-SHA256 签名>`，签名覆盖前两段。
+ *
+ * 为什么站点这边也要认它：API 在 D1 写额度耗尽时会把会话降级成这种不落库的 Cookie，
+ * 预览页的鉴权要是只查库，人刚登进后台就会被 /preview/* 弹回登录页。
+ * 两边逻辑必须逐字一致，改动请同步 apps/api/src/routes/admin.ts 的 verifyAdminToken。
+ */
+const SIGNED_TOKEN_PREFIX = "hzn1";
+
+function base64UrlToBytes(input: string): Uint8Array {
+  const b64 = input.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** 验签成功返回过期时间，否则 null（格式不对 / 签名不匹配 / 已过期） */
+async function signedAdminExpiresAt(
+  secret: string | undefined,
+  token: string,
+): Promise<number | null> {
+  if (!secret || !token.startsWith(`${SIGNED_TOKEN_PREFIX}.`)) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [prefix, expRaw, sig] = parts as [string, string, string];
+  const expiresAt = Number.parseInt(expRaw, 36);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
+  try {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    const ok = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      base64UrlToBytes(sig),
+      encoder.encode(`${prefix}.${expRaw}`),
+    );
+    return ok ? expiresAt : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 与 API 的 readSession 保持同一口径：先认签名 Cookie，再查库里存 sha256(token) 的会话 */
 async function isAdminSession(request: Request, env: Env): Promise<boolean> {
   const token = readCookie(request.headers.get("cookie"), ADMIN_COOKIE);
   if (!token || token.length < 20 || token.length > 128) return false;
+
+  // 签名 Cookie：不依赖 D1，验签通过即可
+  if (await signedAdminExpiresAt(env.SESSION_SECRET, token)) return true;
+
   // 没绑 D1 时宁可拦下，也不放行未发布内容
   if (!env.DB) return false;
 

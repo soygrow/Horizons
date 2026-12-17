@@ -9,6 +9,9 @@
  *   Path 是 `/` 而不是 `/api/admin`：站点 Worker 要用同一个会话给 /preview/* 放行，
  *   限定在 /api/admin 的话浏览器根本不会把 Cookie 发到预览页。代价只是每个静态请求
  *   多带一个几十字节的头，换来的是不用为预览再维护一套凭证。
+ * - 唯一的例外是「D1 写额度耗尽」：那时会话插不进库，若仍硬写就永远登不进来。
+ *   所以落库失败时降级签发 HMAC 签名 Cookie（不写库、TTL 更短、不可单独撤销），
+ *   让只读后台仍然可用。见 signAdminToken 的注释。
  * - 登录失败按 IP 哈希计数，15 分钟窗口内 5 次即封锁；封锁只写在 D1，Worker 无状态也不绕不过。
  * - 所有写操作要求 JSON + 自定义请求头：跨站表单发不出 application/json，
  *   跨站 fetch 会先触发 CORS 预检（本服务不返回 CORS 头），因此 CSRF 打不进来。
@@ -18,7 +21,7 @@
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Env } from "../env";
-import { base64UrlDecode, randomBytesBase64 } from "../lib/crypto";
+import { base64UrlDecode, hmacSign, hmacVerify, randomBytesBase64 } from "../lib/crypto";
 import { PAYWALL_BUTTONS, paywallButtonLabel } from "../lib/paywall";
 import { adminBoards } from "./admin-boards";
 import { adminFeatured } from "./admin-featured";
@@ -39,6 +42,18 @@ const ADMIN_COOKIE_PATH = "/";
 /** 改成 `/` 之前发出的旧 Cookie，登录时顺手清掉，免得同名两份各带一个 */
 const LEGACY_COOKIE_PATH = "/api/admin";
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+/**
+ * 降级会话的有效期。签名 Cookie 不落库、无法单个撤销（换 SESSION_SECRET 才能全部作废），
+ * 所以比落库会话短：写额度耗尽只是应急进后台看数据，不该留一把 8 小时的万能钥匙。
+ */
+const SIGNED_TTL_MS = 4 * 60 * 60 * 1000;
+/** 签名 Cookie 的前缀，用来和「库里存的随机 token」区分开 */
+const SIGNED_TOKEN_PREFIX = "hzn1";
+/**
+ * 每次登录顺手清理过期会话的概率。删掉几行就算几次写入（D1 按 rows written 计费），
+ * 全表扫一遍在会话积压时能一次吃掉几千行额度 —— 按概率摊开就够用了。
+ */
+const SESSION_CLEANUP_CHANCE = 0.05;
 const MAX_FAILS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 const CSRF_HEADER = "x-requested-with";
@@ -159,18 +174,78 @@ interface SessionRow {
   expires_at: number;
 }
 
+function isSignedToken(token: string): boolean {
+  return token.startsWith(`${SIGNED_TOKEN_PREFIX}.`);
+}
+
+/**
+ * 降级会话：不落库的 HMAC Cookie，格式 `hzn1.<过期时间 base36>.<签名>`。
+ *
+ * 为什么需要它：正常会话要往 `admin_sessions` 插一行，D1 的**写**额度耗尽后这一步
+ * 必然失败 —— 连密码输对了也只会回 500，后台彻底进不去；而这时后台的只读接口
+ * （大盘、用户、榜单版本）其实还能正常工作。所以落库失败时改发这个不需要写库的
+ * Cookie，让人还能进去看数据、导出，业务写操作该失败还是失败。
+ *
+ * 取舍写在明处：签名 Cookie 服务端无法单独撤销，只能靠轮换 SESSION_SECRET 全部作废，
+ * 因此 TTL 比落库会话短（4h），并且只在落库失败时才签发。站点 Worker 的预览鉴权
+ * 也认这种 Cookie（apps/site/src/worker.ts 的 signedAdminExpiresAt 保持同一格式）。
+ */
+async function signAdminToken(
+  secret: string | undefined,
+  expiresAt: number,
+): Promise<string | null> {
+  if (!secret) return null;
+  const payload = `${SIGNED_TOKEN_PREFIX}.${expiresAt.toString(36)}`;
+  const sig = await hmacSign(secret, payload);
+  return `${payload}.${sig}`;
+}
+
+/** 验签并返回过期时间；格式不对、签名不匹配、已过期都返回 null */
+async function verifyAdminToken(
+  secret: string | undefined,
+  token: string,
+): Promise<number | null> {
+  if (!secret || !isSignedToken(token)) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [prefix, expRaw, sig] = parts as [string, string, string];
+  const expiresAt = Number.parseInt(expRaw, 36);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
+  try {
+    const ok = await hmacVerify(secret, `${prefix}.${expRaw}`, sig);
+    return ok ? expiresAt : null;
+  } catch {
+    // 签名段不是合法 base64url 时 hmacVerify 会抛，按无效处理
+    return null;
+  }
+}
+
 async function readSession(c: Ctx): Promise<SessionRow | null> {
   const token = getCookie(c, ADMIN_COOKIE);
   if (!token || token.length < 20 || token.length > 128) return null;
 
-  const row = await c.env.DB.prepare(
-    "SELECT token_hash, expires_at FROM admin_sessions WHERE token_hash = ?",
-  )
-    .bind(await sha256Hex(token))
-    .first<SessionRow>();
+  // 1) 签名 Cookie：不查库，验签即可（D1 写不了的时候走的就是这条）
+  const signedExpiresAt = await verifyAdminToken(c.env.SESSION_SECRET, token);
+  if (signedExpiresAt) return { token_hash: "", expires_at: signedExpiresAt };
 
-  if (!row || row.expires_at <= Date.now()) return null;
-  return row;
+  // 2) 落库会话：库里只存 sha256(token)。查库失败按未登录处理（fail closed），
+  //    否则一次 D1 抖动就会把鉴权中间件变成 500。
+  try {
+    const row = await c.env.DB.prepare(
+      "SELECT token_hash, expires_at FROM admin_sessions WHERE token_hash = ?",
+    )
+      .bind(await sha256Hex(token))
+      .first<SessionRow>();
+
+    if (!row || row.expires_at <= Date.now()) return null;
+    return row;
+  } catch (err) {
+    console.error(
+      "[admin] 会话查询失败，按未登录处理：",
+      err instanceof Error ? err.message : String(err),
+    );
+    return null;
+  }
 }
 
 /* ------------------------------ 登录限流 ------------------------------- */
@@ -263,11 +338,21 @@ admin.post("/login", async (c) => {
   const now = Date.now();
   const ipHash = await sha256Hex(clientIp(c));
 
-  const limit = await c.env.DB.prepare(
-    "SELECT fails, window_start, blocked_until FROM admin_login_limits WHERE ip_hash = ?",
-  )
-    .bind(ipHash)
-    .first<LimitRow>();
+  // 限流状态读不到时不能把登录打成 500（D1 抖动/写额度耗尽期间都可能），按「无记录」继续：
+  // 最坏情况是这段时间限流失效，密码本身仍是 PBKDF2 哈希在挡。
+  let limit: LimitRow | null = null;
+  try {
+    limit = await c.env.DB.prepare(
+      "SELECT fails, window_start, blocked_until FROM admin_login_limits WHERE ip_hash = ?",
+    )
+      .bind(ipHash)
+      .first<LimitRow>();
+  } catch (err) {
+    console.error(
+      "[admin] 读取登录限流失败，本次跳过限流：",
+      err instanceof Error ? err.message : String(err),
+    );
+  }
 
   if (limit?.blocked_until && limit.blocked_until > now) {
     const retryAfter = Math.ceil((limit.blocked_until - now) / 1000);
@@ -288,41 +373,76 @@ admin.post("/login", async (c) => {
   const passOk = equalBytes(derived, parsed.hash);
 
   if (!userOk || !passOk) {
-    await recordFailure(c.env, ipHash, now);
+    try {
+      await recordFailure(c.env, ipHash, now);
+    } catch (err) {
+      // 写额度耗尽时这里也会失败。不能让「记不上失败次数」把登录打成 500：
+      // 退化成本次不计数，代价是这期间限流形同虚设（密码本身仍有 PBKDF2 的 CPU 成本在挡）。
+      console.error(
+        "[admin] 失败次数未能写入，本次限流跳过：",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
     return c.json({ error: "invalid_credentials" }, 401);
   }
 
   const token = randomBytesBase64(32);
   const tokenHash = await sha256Hex(token);
+  const expiresAt = now + SESSION_TTL_MS;
+  const userAgent = (c.req.header("user-agent") ?? "").slice(0, 200);
 
-  await c.env.DB.batch([
-    c.env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(now),
-    c.env.DB.prepare(
-      `INSERT INTO admin_sessions (token_hash, created_at, expires_at, ip_hash, user_agent)
-       VALUES (?, ?, ?, ?, ?)`,
-    ).bind(
-      tokenHash,
-      now,
-      now + SESSION_TTL_MS,
-      ipHash,
-      (c.req.header("user-agent") ?? "").slice(0, 200),
-    ),
-    c.env.DB.prepare("DELETE FROM admin_login_limits WHERE ip_hash = ?").bind(ipHash),
-  ]);
+  // 落库优先：可撤销的会话是默认形态。写失败（典型是 D1 写额度耗尽）时降级为签名 Cookie，
+  // 否则这里一抛，密码输对也只会得到 500 internal_error —— 后台彻底进不去。
+  let stored = false;
+  try {
+    const statements = [
+      c.env.DB.prepare(
+        `INSERT INTO admin_sessions (token_hash, created_at, expires_at, ip_hash, user_agent)
+         VALUES (?, ?, ?, ?, ?)`,
+      ).bind(tokenHash, now, expiresAt, ipHash, userAgent),
+      // 登录成功顺手清掉本 IP 的失败计数
+      c.env.DB.prepare("DELETE FROM admin_login_limits WHERE ip_hash = ?").bind(ipHash),
+    ];
+    // 过期会话清理只在少数登录里做：删掉的行都算写入，每次都扫全表太费额度
+    if (Math.random() < SESSION_CLEANUP_CHANCE) {
+      statements.unshift(
+        c.env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(now),
+      );
+    }
+    await c.env.DB.batch(statements);
+    stored = true;
+  } catch (err) {
+    console.error(
+      "[admin] 会话落库失败，改用签名 Cookie：",
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+
+  let cookieToken = token;
+  let cookieMaxAge = Math.floor(SESSION_TTL_MS / 1000);
+
+  if (!stored) {
+    const signed = await signAdminToken(c.env.SESSION_SECRET, now + SIGNED_TTL_MS);
+    if (!signed) {
+      return c.json({ error: "session_store_failed" }, 503);
+    }
+    cookieToken = signed;
+    cookieMaxAge = Math.floor(SIGNED_TTL_MS / 1000);
+  }
 
   // 老版本 cookie 的作用域是 /api/admin，与新的 `/` 同名共存会让服务端读到哪一份取决于
   // 浏览器发送顺序。登录时先把它删掉，之后只存在一份。
   deleteCookie(c, ADMIN_COOKIE, { path: LEGACY_COOKIE_PATH });
 
-  setCookie(c, ADMIN_COOKIE, token, {
+  setCookie(c, ADMIN_COOKIE, cookieToken, {
     path: ADMIN_COOKIE_PATH,
     httpOnly: true,
     sameSite: "Strict",
     secure: isHttps(c),
-    maxAge: Math.floor(SESSION_TTL_MS / 1000),
+    maxAge: cookieMaxAge,
   });
 
-  return c.json({ ok: true, username: ADMIN_USERNAME });
+  return c.json({ ok: true, username: ADMIN_USERNAME, stored });
 });
 
 /** 从这里开始都要登录态：/login 已在上方提前返回，不会再往下走 */
@@ -392,10 +512,19 @@ admin.route("/notices", adminNotices);
 
 admin.post("/logout", async (c) => {
   const token = getCookie(c, ADMIN_COOKIE);
-  if (token) {
-    await c.env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash = ?")
-      .bind(await sha256Hex(token))
-      .run();
+  // 签名 Cookie 不落库，清掉浏览器那一份就结束；落库会话才需要删行。
+  // 删行失败（写额度耗尽）也要照常清 Cookie，不能把退出登录也变成 500。
+  if (token && !isSignedToken(token)) {
+    try {
+      await c.env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash = ?")
+        .bind(await sha256Hex(token))
+        .run();
+    } catch (err) {
+      console.error(
+        "[admin] 退出登录时删会话失败（Cookie 仍会被清除）：",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
   }
   deleteCookie(c, ADMIN_COOKIE, { path: ADMIN_COOKIE_PATH });
   deleteCookie(c, ADMIN_COOKIE, { path: LEGACY_COOKIE_PATH });
