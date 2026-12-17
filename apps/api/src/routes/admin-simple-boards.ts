@@ -641,12 +641,44 @@ opps.post("/reject", async (c) => {
     return c.json({ error: "bad_request", detail: "需要 batch 与 slug" }, 400);
   }
 
-  const hit = await setItemStatus(c.env.DB, "opps", slug, "rejected");
-  if (!hit) return c.json({ error: "not_found", detail: `候选池里没有 ${slug}` }, 404);
+  /*
+   * 单独兜这个路由的异常：父级 onError 只吐 `internal_error`，
+   * 后台点一下拒绝看到的就是这四个字，既不知道是 D1 写锁、表结构还是别的。
+   * 管理端点，回 detail 不涉及越权；日志仍会另外打一份给 wrangler tail。
+   */
+  try {
+    /* 先查后用：slug 不在库里时能说清是「本批还没落库」还是「slug 对不上」，
+       顺便把这一行的真实批次带回去，单条 404 不用再翻整个池子 */
+    const row = await c.env.DB.prepare(
+      "SELECT item_key, status, batch FROM board_items WHERE board='opps' AND item_key=?",
+    )
+      .bind(slug)
+      .first<{ item_key: string; status: string; batch: string | null }>();
+    if (!row) {
+      return c.json({ error: "not_found", detail: `候选池里没有 ${slug}` }, 404);
+    }
 
-  const counts = await batchCounts(c.env.DB, batch);
-  const missing = Math.max(0, OPP_BATCH_SIZE - counts.kept);
-  return c.json({ ok: true, kept: counts.kept, rejected: counts.rejected, missing, run: null });
+    /* 已拒绝过就别再 UPDATE 一次：D1 的 changes 为 0 会被误判成「不存在」 */
+    const hit = row.status === "rejected" ? true : await setItemStatus(c.env.DB, "opps", slug, "rejected");
+    if (!hit) return c.json({ error: "not_found", detail: `候选池里没有 ${slug}` }, 404);
+
+    const counts = await batchCounts(c.env.DB, batch);
+    const missing = Math.max(0, OPP_BATCH_SIZE - counts.kept);
+    return c.json({
+      ok: true,
+      kept: counts.kept,
+      rejected: counts.rejected,
+      missing,
+      run: null,
+      /* 排查用：这条原本是什么状态、属于哪个批次（slug 跨批次复用时会看出来） */
+      from: row.status,
+      rowBatch: row.batch,
+    });
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : String(e);
+    console.error(`[opps] reject 失败 batch=${batch} slug=${slug} →`, detail);
+    return c.json({ error: "reject_failed", detail }, 500);
+  }
 });
 
 /**
