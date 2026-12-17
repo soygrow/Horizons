@@ -73,6 +73,10 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      # tsx 只剥类型不检查，未声明的变量要跑到那行才炸（一条机会十几分钟）
+      - name: 类型自检
+        run: pnpm check:types
+
       - name: 记录后台任务号
         if: inputs.job_id != ''
         run: echo "::notice::后台任务 job_id=${{ inputs.job_id }}"

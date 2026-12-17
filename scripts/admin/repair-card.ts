@@ -15,7 +15,7 @@
  */
 import "../fetch/config";
 import { DESC_RULES, descProblem } from "../fetch/desc-rules";
-import { isPlaceholderDesc, trafficDecryptProblem } from "../fetch/card-rules";
+import { aiInsightProblem, isPlaceholderDesc, trafficDecryptProblem } from "../fetch/card-rules";
 import { chatJSON } from "../fetch/sources/llm";
 import { createD1Client } from "./d1-client";
 

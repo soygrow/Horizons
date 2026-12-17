@@ -10,14 +10,8 @@ import { mergeEvents } from "./events";
 import { buildPick } from "./pick";
 import { allocate, isBusiness, scoreEvent, type Allocation, type Scored } from "./score";
 import { fetchBodies } from "./sources/body";
-import {
-  loadRawDigest,
-  loadStarState,
-  saveDigest,
-  starBoardInfo,
-  type StarState,
-} from "./store";
-import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem } from "./types";
+import { loadRawDigest, loadStarState, saveDigest, starBoardInfo } from "./store";
+import type { Digest, DigestItem, ItemTier, ModuleKey, RawItem, StarState } from "./types";
 
 /**
  * 成稿入口：读 raw/<date>.json → 事件合并 → 评分 → 模块分配 → LLM 深度分析 → 写 <date>.json

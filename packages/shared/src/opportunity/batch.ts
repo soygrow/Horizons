@@ -65,7 +65,8 @@ export function describeBatch(batch: string): { label: string; range: string } {
   const date = DATE_BATCH_RE.exec(batch);
   if (date) {
     const [, y, m, d] = date;
-    return { label: `${y} 年 ${Number(m)} 月 ${Number(d)} 日`, range: batch };
+    /* label 已是完整日期，range 留空，否则页面会出现「2026 年 12 月 14 日 · 2026-12-14」 */
+    return { label: `${y} 年 ${Number(m)} 月 ${Number(d)} 日`, range: "" };
   }
   const week = WEEK_BATCH_RE.exec(batch);
   if (!week) return { label: batch, range: "" };

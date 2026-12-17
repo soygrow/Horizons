@@ -56,6 +56,11 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      # tsx 只剥类型不检查，未声明的变量要跑到那行才炸（一条机会十几分钟）。
+      # 这步只挡「名字不存在」，秒级完成，放在最前面。
+      - name: 类型自检
+        run: pnpm check:types
+
       - name: 计算批次号（北京日期）
         id: batch
         run: echo "value=$(TZ='Asia/Shanghai' date +%F)" >> "$GITHUB_OUTPUT"

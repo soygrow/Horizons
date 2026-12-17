@@ -707,7 +707,7 @@ function validate(
   if (opp.slug && usedSlugs.has(opp.slug)) {
     problems.push(`slug 与已有机会重复：${opp.slug}`);
   }
-  if (opp.batch && !BATCH_RE.test(opp.batch)) {
+  if (opp.batch && !isBatchId(opp.batch)) {
     problems.push(`batch 格式不对：${opp.batch}`);
   }
   const titleLen = [...(opp.title ?? "")].length;
