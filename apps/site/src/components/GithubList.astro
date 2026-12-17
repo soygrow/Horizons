@@ -61,36 +61,41 @@ const sorts = [
 ];
 ---
 
-<header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
-  <div class="min-w-0 lg:flex-1">
+{/*
+  左列一列到底，速览卡绝对定位挂在右上角。
+  卡片（约 230px）比「标题 + 描述」（约 60px）高得多，只要它参与这一行的
+  高度计算，搜索框无论放在上方还是下方都会和相邻内容之间空出一块。
+  所以让它脱离文档流：容器高度只由左列内容决定，标题 → 描述 → 搜索框 →
+  筛选组连续排下来。lg:pr-[352px] 是卡片的 320px + 间距 32px。
+  分页页不传 today，不留这块宽度。
+*/}
+<div class:list={["relative", today ? "lg:pr-[352px]" : ""]}>
+  <header class="min-w-0">
     <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">GitHub 榜</h1>
     <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
       给想做产品却没想法的人：这些开源项目能被做成什么、怎么做、能带来什么效果。
     </p>
-  </div>
+  </header>
 
   {
     today && (
-      <div class="mt-5 lg:mt-0 lg:shrink-0">
+      <div class="mt-5 lg:absolute lg:right-0 lg:top-0 lg:mt-0 lg:w-[320px]">
         <GithubTodayPanel today={today} />
       </div>
     )
   }
-</header>
 
-{/*
-  搜索框放在 header 之外、筛选组之前：公开版的锁定检索条（LockedFilterBar）
-  也在同一个位置，两版头部因此对得上。搜索本身是会员功能，公开版只画外观。
-*/}
-<div class="mt-5">
-  <SearchInput action="/github" local placeholder="搜索项目 / 描述 / owner" />
-</div>
+  {/* 搜索是会员功能，公开版在同一位置只画外观（LockedFilterBar 不生成 input） */}
+  <div class="mt-5">
+    <SearchInput action="/github" local placeholder="搜索项目 / 描述 / owner" />
+  </div>
 
-<div class="mt-6 space-y-3">
-  <FilterGroup title="标签" param="cat" options={catOptions} current="All" />
-  <FilterGroup title="语言" param="lang" options={langOptions} current="All" />
-  <FilterGroup title="上手难度" param="diff" options={diffOptions} current="All" />
-  <FilterGroup title="可商用" param="license" options={licenseOptions} current="All" />
+  <div class="mt-6 space-y-3">
+    <FilterGroup title="标签" param="cat" options={catOptions} current="All" />
+    <FilterGroup title="语言" param="lang" options={langOptions} current="All" />
+    <FilterGroup title="上手难度" param="diff" options={diffOptions} current="All" />
+    <FilterGroup title="可商用" param="license" options={licenseOptions} current="All" />
+  </div>
 </div>
 
 <div class="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

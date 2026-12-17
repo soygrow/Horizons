@@ -49,21 +49,21 @@ const statusLabelOf = (value: string) =>
   canonicalPath="/trends"
 >
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
-      <div class="min-w-0 lg:flex-1">
+    {/*
+      与会员版同一套头部骨架：左列「标题 → 描述 → 锁定搜索框 → 锁定筛选组」
+      一列到底，速览卡绝对定位在右上角。卡片一旦参与这一行的高度计算，
+      搜索框在上在下都会空出一块（见 pages/trends/index.astro 的注释）。
+    */}
+    <div class="relative lg:pr-[352px]">
+      <header class="min-w-0">
         <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
         {/* 描述与会员版逐字相同：门只该关在「逐条词条」上，不该关在介绍上 */}
         <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
           不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。
         </p>
+      </header>
 
-        {/*
-          锁定搜索框跟会员版一样放在左列：速览卡比「标题 + 描述」高，
-          搜索框要是留在页头外面，两者之间会空出一大块。
-        */}
-        <LockedSearchField placeholder="搜索关键词 / 意图 / 关联词" />
-      </div>
-      <div class="mt-5 lg:mt-0 lg:shrink-0">
+      <div class="mt-5 lg:absolute lg:right-0 lg:top-0 lg:mt-0 lg:w-[320px]">
         <TrendTodayPanel
           today={trendToday}
           counts={todayCounts}
@@ -71,23 +71,25 @@ const statusLabelOf = (value: string) =>
           featured={featuredSlugs}
         />
       </div>
-    </header>
 
-    <LockedFilterBar
-      showSearch={false}
-      groups={[
-        {
-          title: "类别",
-          options: ["全部", ...trendFilters.categories.map((c) => catLabelOf(c.value))],
-        },
-        {
-          title: "阶段",
-          options: ["全部", ...trendFilters.statuses.map((s) => statusLabelOf(s.value))],
-        },
-        { title: "可信度", options: ["全部", "高", "中", "低"] },
-      ]}
-      selects={[]}
-    />
+      <LockedSearchField placeholder="搜索关键词 / 意图 / 关联词" />
+
+      <LockedFilterBar
+        showSearch={false}
+        groups={[
+          {
+            title: "类别",
+            options: ["全部", ...trendFilters.categories.map((c) => catLabelOf(c.value))],
+          },
+          {
+            title: "阶段",
+            options: ["全部", ...trendFilters.statuses.map((s) => statusLabelOf(s.value))],
+          },
+          { title: "可信度", options: ["全部", "高", "中", "低"] },
+        ]}
+        selects={[]}
+      />
+    </div>
 
     {
       picks.rows.length > 0 ? (

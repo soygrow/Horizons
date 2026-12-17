@@ -70,31 +70,35 @@ const description =
 
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
-      {/*
-        搜索框放在 header 左列、描述下面：右列速览卡比「标题 + 描述」高得多，
-        搜索框要是被挤到 header 之外，它和描述之间就会空出一大块。
-      */}
-      <div class="min-w-0 lg:flex-1">
-      <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
-      <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
-        不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。
-      </p>
+    {/*
+      左列一列到底，速览卡绝对定位挂在右上角。
+      卡片（约 230px）比「标题 + 描述」（约 60px）高得多，只要它参与这一行的
+      高度计算，搜索框无论放在上方还是下方都会和相邻内容之间空出一块：
+      放上面 = 搜索框上面空，放下面 = 搜索框下面空。所以让它脱离文档流，
+      容器高度只由左列内容决定，标题 → 描述 → 搜索框 → 筛选组连续排下来。
+      lg:pr-[352px] 是卡片的 320px + 间距 32px，左列内容不会钻到卡片下面。
+    */}
+    <div class="relative lg:pr-[352px]">
+      <header class="min-w-0">
+        <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
+          不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。
+        </p>
+      </header>
+
+      <div class="mt-5 lg:absolute lg:right-0 lg:top-0 lg:mt-0 lg:w-[320px]">
+        <TrendTodayPanel today={trendToday} counts={todayCounts} fastest={fastest} member />
+      </div>
 
       <div class="mt-5">
         <SearchInput value="" action="/trends" local placeholder="搜索关键词 / 意图 / 关联词" />
       </div>
-      </div>
 
-      <div class="mt-5 lg:mt-0 lg:shrink-0">
-        <TrendTodayPanel today={trendToday} counts={todayCounts} fastest={fastest} member />
+      <div class="mt-6 space-y-3">
+        <FilterGroup title="类别" param="cat" options={catOptions} current="All" />
+        <FilterGroup title="阶段" param="status" options={statusOptions} current="all" />
+        <FilterGroup title="可信度" param="conf" options={confOptions} current="all" />
       </div>
-    </header>
-
-    <div class="mt-6 space-y-3">
-      <FilterGroup title="类别" param="cat" options={catOptions} current="All" />
-      <FilterGroup title="阶段" param="status" options={statusOptions} current="all" />
-      <FilterGroup title="可信度" param="conf" options={confOptions} current="all" />
     </div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
