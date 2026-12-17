@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-17T16:42:49.898Z",
-  "total": 47,
-  "itemsWithIssues": 3,
+  "generatedAt": "2026-12-17T17:04:53.405Z",
+  "total": 71,
+  "itemsWithIssues": 6,
   "dimensions": [
     {
       "key": "description",
@@ -96,15 +96,20 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 13,
-      "missingRatio": 28,
+      "missing": 18,
+      "missingRatio": 25,
       "missingDomains": [
-        "skills.com",
-        "progress.com",
-        "priorlabs.ai",
-        "jentic.com",
-        "fuzzyai.io",
+        "soundgate.ai",
+        "planeatai.com",
+        "openswarm.com",
+        "gauth.com",
+        "checklistfox.com",
         "ada.com",
+        "fuzzyai.io",
+        "jentic.com",
+        "priorlabs.ai",
+        "progress.com",
+        "skills.com",
         "sanalabs.com",
         "quizwhiz.ai",
         "pilio.ai",
@@ -121,13 +126,17 @@
       "key": "pageStructure",
       "label": "页面结构",
       "missing": 1,
-      "missingRatio": 2,
+      "missingRatio": 1,
       "missingDomains": [
         "quizwhiz.ai"
       ],
-      "invalid": 1,
-      "invalidRatio": 2,
+      "invalid": 2,
+      "invalidRatio": 3,
       "invalidSamples": [
+        {
+          "domain": "openswarm.com",
+          "reason": "页面结构缺 H1"
+        },
         {
           "domain": "fuzzyai.io",
           "reason": "页面结构缺 H1"
@@ -148,7 +157,7 @@
       "key": "siteAudit",
       "label": "站点体检",
       "missing": 1,
-      "missingRatio": 2,
+      "missingRatio": 1,
       "missingDomains": [
         "quizwhiz.ai"
       ],
@@ -172,15 +181,23 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 3,
-      "invalidRatio": 6,
+      "invalid": 5,
+      "invalidRatio": 7,
       "invalidSamples": [
         {
-          "domain": "respan.ai",
+          "domain": "maket.ai",
+          "reason": "四要素缺 1 项"
+        },
+        {
+          "domain": "aeosome.com",
           "reason": "四要素缺 1 项"
         },
         {
           "domain": "fuzzyai.io",
+          "reason": "四要素缺 1 项"
+        },
+        {
+          "domain": "respan.ai",
           "reason": "四要素缺 1 项"
         },
         {
@@ -193,55 +210,33 @@
   "entryIssues": [],
   "items": [
     {
-      "domain": "youmind.com",
-      "name": "YouMind",
+      "domain": "whisperstream.io",
+      "name": "Whisperstream",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 1085722,
+      "monthlyVisits": 11016,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "viggle.ai",
-      "name": "Viggle JST-2",
+      "domain": "together.ai",
+      "name": "Together Link",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 2172204,
+      "monthlyVisits": 1207633,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "vellum.ai",
-      "name": "Vellum",
+      "domain": "soundgate.ai",
+      "name": "SoundGate Guitar",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 223863,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "supademo.com",
-      "name": "Supademo",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 189806,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "skills.com",
-      "name": "Databox",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 13040,
+      "monthlyVisits": 2856,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -250,22 +245,44 @@
       "issues": []
     },
     {
-      "domain": "usecutai.com",
-      "name": "CutAI",
+      "domain": "schole.ai",
+      "name": "Scholé",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 57416,
+      "monthlyVisits": 23076,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "progress.com",
-      "name": "Progress",
+      "domain": "riverside.fm",
+      "name": "Riverside",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 266780,
+      "monthlyVisits": 36654,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "reduck.ai",
+      "name": "Reduck",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 18915,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "planeatai.com",
+      "name": "PlanEat AI",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 8687,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -274,22 +291,52 @@
       "issues": []
     },
     {
-      "domain": "simular.ai",
-      "name": "Sai",
+      "domain": "openswarm.com",
+      "name": "OpenSwarm",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 227359,
+      "monthlyVisits": 2988,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "opencode.ai",
+      "name": "OpenCode 2.0",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 14853334,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "respan.ai",
-      "name": "Respan Gateway",
+      "domain": "flockbay.com",
+      "name": "Flockbay",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 171973,
+      "monthlyVisits": 7548,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "maket.ai",
+      "name": "Maket",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 228890,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 1,
@@ -302,22 +349,44 @@
       ]
     },
     {
-      "domain": "kirkify.org",
-      "name": "kirkify",
+      "domain": "hocha.ai",
+      "name": "Hocha",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 30642,
+      "monthlyVisits": 8539,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "priorlabs.ai",
-      "name": "Prior Labs",
+      "domain": "lalal.ai",
+      "name": "Lalal",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 126784,
+      "monthlyVisits": 1666154,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "getgenie.ai",
+      "name": "Getgenie",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 41716,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gauth.com",
+      "name": "Gauth",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 607679,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -326,55 +395,66 @@
       "issues": []
     },
     {
-      "domain": "prelulu.ai",
-      "name": "Prelulu",
+      "domain": "facia.ai",
+      "name": "Facia",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 41768,
+      "monthlyVisits": 63463,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "openobserve.ai",
-      "name": "OpenObserve",
+      "domain": "fish.audio",
+      "name": "Fish Audio Drama 3",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 89046,
+      "monthlyVisits": 8430127,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "okara.ai",
-      "name": "Okara",
+      "domain": "cekura.ai",
+      "name": "Cekura Bench",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 447381,
+      "monthlyVisits": 67131,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "landbase.com",
-      "name": "Landbase",
+      "domain": "computer.com",
+      "name": "Computer.com",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 76178,
+      "monthlyVisits": 14856,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "jentic.com",
-      "name": "Jentic Mini",
+      "domain": "context.dev",
+      "name": "Context",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 30561,
+      "monthlyVisits": 184190,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "checklistfox.com",
+      "name": "ChecklistFox",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 49,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -383,72 +463,43 @@
       "issues": []
     },
     {
-      "domain": "jenni.ai",
-      "name": "Jenni",
+      "domain": "aeosome.com",
+      "name": "AEOsome",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 1228905,
+      "monthlyVisits": 877,
       "gapCount": 0,
       "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "gptzero.me",
-      "name": "AI Detector",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 23246989,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "folk.com",
-      "name": "folk",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 1698930,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "groq.com",
-      "name": "Groq",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 4244342,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "fuzzyai.io",
-      "name": "Fuzzy AI",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 1951,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 2,
+      "issueCount": 1,
       "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        },
         {
           "key": "performanceInsight",
           "label": "AI 判断",
           "reason": "四要素缺 1 项"
         }
       ]
+    },
+    {
+      "domain": "conversaflex.com",
+      "name": "Conversaflex",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 12029,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "aivideocut.com",
+      "name": "Aivideocut",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 80328,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
     },
     {
       "domain": "ada.com",
@@ -480,6 +531,264 @@
       "tier": "?",
       "stage": "enriched",
       "monthlyVisits": 144183,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "folk.com",
+      "name": "folk",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1698930,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "fuzzyai.io",
+      "name": "Fuzzy AI",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1951,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 2,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "gptzero.me",
+      "name": "AI Detector",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 23246989,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "groq.com",
+      "name": "Groq",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 4244342,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "jenni.ai",
+      "name": "Jenni",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1228905,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "jentic.com",
+      "name": "Jentic Mini",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 30561,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kirkify.org",
+      "name": "kirkify",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 30642,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "landbase.com",
+      "name": "Landbase",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 76178,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "okara.ai",
+      "name": "Okara",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 447381,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "openobserve.ai",
+      "name": "OpenObserve",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 89046,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "prelulu.ai",
+      "name": "Prelulu",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 41768,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "priorlabs.ai",
+      "name": "Prior Labs",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 126784,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "progress.com",
+      "name": "Progress",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 266780,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "respan.ai",
+      "name": "Respan Gateway",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 171973,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "simular.ai",
+      "name": "Sai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 227359,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "skills.com",
+      "name": "Databox",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 13040,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "supademo.com",
+      "name": "Supademo",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 189806,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "usecutai.com",
+      "name": "CutAI",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 57416,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "vellum.ai",
+      "name": "Vellum",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 223863,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "viggle.ai",
+      "name": "Viggle JST-2",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 2172204,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "youmind.com",
+      "name": "YouMind",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1085722,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
