@@ -11,7 +11,6 @@ import TrendListHead from "../../components/TrendListHead.astro";
 import TrendTodayPanel from "../../components/TrendTodayPanel.astro";
 import { trendRows, trendFilters, trendToday, buildStamp, PAGE_SIZE } from "../../lib/dataset";
 import { pagerHtml } from "../../lib/pager";
-import { formatDateShort } from "../../lib/format";
 import {
   TABLE_EMPTY,
   TABLE_EMPTY_HINT,
@@ -50,11 +49,12 @@ const firstPage = [...trendRows]
   .sort((a, b) => b.sortOverall - a.sortOverall || b.sortTrend - a.sortTrend || a.slug.localeCompare(b.slug))
   .slice(0, PAGE_SIZE);
 
-/** 今日速览三格：与左侧 pill 同一批计数，不另算一套 */
+/** 今日速览五格：页头那排胶囊删掉后，阶段计数只在这里出，公开版同口径 */
 const todayCounts = {
   breaking: countOf("status", "breaking"),
   gaining: countOf("status", "gaining"),
   newWatch: countOf("status", "new"),
+  cooling: countOf("status", "cooling"),
   highConf: countOf("confidence", "high"),
 };
 
@@ -78,55 +78,20 @@ const description =
         不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。
       </p>
 
-      <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-          共 {trendRows.length} 个关键词
-        </span>
-        <a
-          href="#"
-          data-link-status="breaking"
-          class="rounded-full border border-rose-400/25 bg-rose-400/10 px-2.5 py-1 text-rose-400 transition hover:border-rose-400/50"
-        >
-          正在爆发 {countOf("status", "breaking")}
-        </a>
-        <a
-          href="#"
-          data-link-status="gaining"
-          class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-500 transition hover:border-emerald-500/50"
-        >
-          持续增长 {countOf("status", "gaining")}
-        </a>
-        <a
-          href="#"
-          data-link-status="new"
-          class="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-primary transition hover:border-primary/60"
-        >
-          新词观察 {countOf("status", "new")}
-        </a>
-        <a
-          href="#"
-          data-link-status="cooling"
-          class="rounded-full border border-border bg-surface-2 px-2.5 py-1 text-ink-muted transition hover:text-ink"
-        >
-          热度回落 {countOf("status", "cooling")}
-        </a>
-        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-          高可信度 {countOf("confidence", "high")}
-        </span>
-        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-muted">
-          快照 {formatDateShort(trendFilters.updatedAt)}
-        </span>
-      </div>
-
-      <div class="mt-5">
-        <SearchInput value="" action="/trends" local placeholder="搜索关键词 / 意图 / 关联词" />
-      </div>
       </div>
 
       <div class="mt-5 lg:mt-0 lg:shrink-0">
         <TrendTodayPanel today={trendToday} counts={todayCounts} fastest={fastest} member />
       </div>
     </header>
+
+    {/*
+      搜索框放在 header 之外、筛选组之前：公开版的锁定检索条（LockedFilterBar）
+      也在同一个位置，两版头部因此对得上。搜索本身是会员功能，公开版只有外观。
+    */}
+    <div class="mt-5">
+      <SearchInput value="" action="/trends" local placeholder="搜索关键词 / 意图 / 关联词" />
+    </div>
 
     <div class="mt-6 space-y-3">
       <FilterGroup title="类别" param="cat" options={catOptions} current="All" />

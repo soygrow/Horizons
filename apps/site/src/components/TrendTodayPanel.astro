@@ -11,9 +11,16 @@ import { barHeight } from "../lib/trends-today";
 
 interface Props {
   today: TrendToday;
-  counts: { breaking: number; gaining: number; newWatch: number; highConf: number };
+  /** 五个阶段的计数：页头那排胶囊删掉后，数字只在这里出现，两版同一份口径 */
+  counts: {
+    breaking: number;
+    gaining: number;
+    newWatch: number;
+    cooling: number;
+    highConf: number;
+  };
   fastest?: { slug: string; keyword: string; growthText: string } | null;
-  /** true = 会员版，三格可以直接触发筛选 */
+  /** true = 会员版，阶段四格可以直接触发筛选 */
   member?: boolean;
   /** 公开版可链接的 slug（精选词） */
   featured?: string[];
@@ -26,17 +33,26 @@ const weekday = (() => {
   const d = new Date(`${today.date}T00:00:00Z`);
   return Number.isNaN(d.getTime()) ? "" : WEEK[d.getUTCDay()];
 })();
-const dateLabel = weekday ? `${today.date.slice(5)} ${weekday}` : today.date;
+/* 带年份：面板旁边不再有「快照 2026-12-11」那条，年月日只能靠这一处说清 */
+const dateLabel = weekday ? `${today.date} ${weekday}` : today.date;
 
 const maxCount = Math.max(...today.daily.map((d) => d.count), 1);
 const canLink = (slug: string) => member || featured.includes(slug);
 const fastestHref = fastest && canLink(fastest.slug) ? `/trends/${fastest.slug}` : null;
 const showLastHint = today.hasLog && today.today === 0 && today.lastAt !== null;
 
+/*
+ * 页头原来那排胶囊（共 N 个关键词 / 正在爆发 / 持续增长 / 新词观察 /
+ * 热度回落 / 高可信度 / 快照）整排删掉了，五个阶段的数字搬到这五格：
+ * 计数口径不变，会员和非会员看到的是同一份数。
+ * 「高可信度」是置信度而不是阶段，点了没法落到 status 上，所以不做链接。
+ */
 const cells = [
-  { key: "breaking", label: "正在爆发", count: counts.breaking, dot: "bg-rose-400" },
-  { key: "new", label: "新词观察", count: counts.newWatch, dot: "bg-primary" },
-  { key: "high", label: "高可信度", count: counts.highConf, dot: "bg-emerald-500" },
+  { key: "breaking", label: "正在爆发", status: "breaking", count: counts.breaking, dot: "bg-rose-400" },
+  { key: "gaining", label: "持续增长", status: "gaining", count: counts.gaining, dot: "bg-emerald-500" },
+  { key: "new", label: "新词观察", status: "new", count: counts.newWatch, dot: "bg-primary" },
+  { key: "cooling", label: "热度回落", status: "cooling", count: counts.cooling, dot: "bg-ink-muted" },
+  { key: "high", label: "高可信度", status: "", count: counts.highConf, dot: "bg-sky-400" },
 ] as const;
 ---
 
@@ -103,13 +119,13 @@ const cells = [
     }
   </div>
 
-  <div class="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3">
+  <div class="mt-3 grid grid-cols-3 gap-x-2 gap-y-2.5 border-t border-border pt-3">
     {
       cells.map((cell) =>
-        member && cell.key !== "high" ? (
+        member && cell.status ? (
           <a
             href="#"
-            data-link-status={cell.key === "new" ? "new" : "breaking"}
+            data-link-status={cell.status}
             class="group flex flex-col gap-0.5 transition hover:opacity-80"
           >
             <span class="flex items-center gap-1 text-sm font-medium tabular-nums text-ink">
