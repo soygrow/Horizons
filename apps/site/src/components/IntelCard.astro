@@ -36,9 +36,10 @@ const actionMode = moduleKey === "action";
 /** 今日推荐：不是新闻，是一份「别人怎么做成的」样本，用蓝色区分开 */
 const pickMode = moduleKey === "pick";
 /**
- * 今日推荐折叠态的那一行数字：`2021 年 2 月上线，目前月访问 1.6 万，环比 +152.2%`。
+ * 今日推荐标题后面紧跟的那串数字：`2021 年 2 月上线，目前月访问 1.6 万，环比 +152.2%`。
  *
- * 这一栏不报事件、只报样本，读者第一眼要判断的是「这生意多大、还长不长」。
+ * 这一栏不报事件、只报样本，读者第一眼要判断的是「这生意多大、还长不长」——
+ * 所以它属于标题的一部分，跟着标题走，而不是另起一行当摘要。
  * 以前拆成「环比」徽标 + 指标条的「月访问」，两个位置来回对数字；现在合成一句，
  * 徽标与指标条里的同类数字一并撤掉，同一组数在卡片上只出现一次。
  */
@@ -131,14 +132,17 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
             {/* 「立即行动」的标题就是那句动作；why.action 为空时退回 headline（说清做什么），
                 不再退回 opportunity —— 那是「机会洞察」，读者看不出要行动什么 */}
             <span>{actionMode ? (why.action || (item.headline ?? item.title)) : (item.headline ?? item.title)}</span>
+            {/* 今日推荐的规模数字挂在标题尾巴上：字号降一档、字重回常规、颜色退到次要，
+                读者顺着标题读下来就能看见「多大、还长不长」，不用另起一行找 */}
+            {pickMode && pickSample && (
+              <span class="ml-2 text-[12.5px] font-normal tracking-normal tabular-nums text-ink-muted">
+                {pickSample}
+              </span>
+            )}
             <svg class="ml-1.5 inline-block h-4 w-4 shrink-0 -translate-y-px align-middle text-ink-muted/50 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
             </svg>
           </h3>
-
-          {pickMode && pickSample && (
-            <p class="mt-1.5 text-[13px] leading-relaxed tabular-nums text-ink-secondary">{pickSample}</p>
-          )}
 
           {teaser && (
             <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-secondary">{teaser}</p>
