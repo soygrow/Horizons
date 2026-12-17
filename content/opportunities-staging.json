@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T13:43:50.065Z",
+  "updatedAt": "2026-12-17T07:11:52.965Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -12469,6 +12469,327 @@
         "ms": 17254,
         "accepted": 1
       }
+    },
+    "2026-12-17": {
+      "generatedAt": "2026-12-17T07:11:52.965Z",
+      "model": "deepseek-v4.1-flash-1017",
+      "items": [
+        {
+          "slug": "excel-error-explainer",
+          "title": "给天天做报表的财务把 Excel 报错翻成人话，顺带给出改对的公式",
+          "oneLiner": "财务和运营做月报时最怕整列 #REF! / #VALUE! / #N/A，却不知道是哪一步引用断了。这个网页工具上传工作簿后定位出错单元格，画出公式依赖链，用中文说明成因并给出可直接粘贴的修正公式，先只覆盖这三类高频错误。按年订阅，卖给个人和小财务团队，靠 Excel 报错关键词的搜索流量获客。",
+          "audience": [
+            "中小企业财务与出纳",
+            "做月度报表的运营",
+            "接私活的兼职会计"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "Excel 报错",
+            "公式依赖",
+            "修正公式"
+          ],
+          "cheap_test": "两周内花 0 元，用现成开源公式解析库做一个只支持 #REF! 的单页工具，投到 Excel 相关中文社群与知乎问题下，看是否有人主动留邮箱或问能不能付费解锁整本工作簿。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "ai-excel-error-explain",
+              "origin_id": "ai-excel-error-explain",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-17",
+              "note": "搜索词本身指向「报错成因 + 修正公式」而非通用聊天，说明需求已从泛问答收窄到具体错误类型。"
+            },
+            {
+              "board": "tools",
+              "ref": "thebricks.com",
+              "origin_id": "thebricks.com",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-17",
+              "note": "表格类工具已有 $25/$100 两档付费与约 25.9 万美元月收入信号，证明个人与小团队愿为表格工作流掏钱。"
+            },
+            {
+              "board": "tools",
+              "ref": "rows.com",
+              "origin_id": "rows.com",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-17",
+              "note": "AI 表格赛道被巨头夹击，正面做通用表格没有位置，只能切到具体报错场景这类窄闭环。"
+            },
+            {
+              "board": "models",
+              "ref": "gpt-5-2",
+              "origin_id": "gpt-5-2",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-17",
+              "note": "官方定价页显示强推理模型按 1.75/14 美元每百万计价，单次解释一个公式的成本可压到几厘钱，支撑低价年费模型。"
+            },
+            {
+              "board": "github",
+              "ref": "TanStack/ai",
+              "origin_id": "TanStack/ai",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-17",
+              "note": "仓库元数据显示多模型接入有成熟 TypeScript 封装，可直接复用做公式解释的模型路由，不必自建。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要把整家公司几十本工作簿接入数据仓库、要求权限审计与私有化部署的集团财务共享中心",
+            "task": "帮做月报的财务定位出错单元格并生成可直接粘贴的修正公式",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年主流表格工具已内置 AI 助手，但只回答通用问题、不解析公式依赖链，报错解释仍要人工逐格追溯"
+            },
+            "falsifier": "如果两周内中文 Excel 社群与知乎相关问题下无人对「上传工作簿自动定位并给修正公式」作出询问或留资，说明报错解释的痛感不足以支撑付费",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "没有工程师支持、自己维护几十张表的中小企业财务与兼职会计"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "通用 AI 聊天看不到公式依赖关系，只能凭描述猜，用户还得自己逐格找断点"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "现有表格工具按席位卖给团队，个人财务被 $25 起的月费挡住，缺一次性或低价年费的单点工具"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "把报错截图丢给免费大模型聊天"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "Excel 相关中文社群与知乎「#REF! 怎么解决」类问题",
+                  "scale": "知乎该类问题单条浏览量常在数千到数万",
+                  "reason": "搜这类问题的人已经卡住并且正在找解法，不是泛泛了解"
+                },
+                "how": {
+                  "ref": "搜索长尾词 + 社群答疑帖",
+                  "scale": "#REF!/#VALUE! 类词在中文搜索有稳定长尾量",
+                  "reason": "报错信息本身就是精确关键词，竞争页面多是零散问答而非成品工具"
+                },
+                "affordable": {
+                  "ref": "自然搜索与社群发帖",
+                  "scale": "单条内容成本接近 0",
+                  "reason": "不投广告，靠问题页长期吃长尾流量"
+                }
+              }
+            },
+            "facet": {
+              "category": "表格报错诊断工具",
+              "audience": "中小企业财务与兼职会计",
+              "entryPoint": "上传工作簿网页工具",
+              "pricing": "年费订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "卡在报错上的人会直接搜报错代码，落到能当场给出修正公式的页面就会试用",
+                "cheapTest": "两周内花 0 元做单错误类型页面，投 3 个 Excel 社群与 5 条知乎回答，统计留邮箱人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做公式依赖解析这一件机器能确定的事，把模型用在措辞解释上；一旦扩成通用表格助手就会被官方 AI 助手直接吃掉"
+            }
+          },
+          "batch": "2026-12-17",
+          "scoringVersion": "v2.3",
+          "V": 56,
+          "e": 10.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：thebricks.com 估算月收入约 $25.9 万、定价 $25/$100 两档，说明表格类工具已有付费规模，而 #REF!/#VALUE! 是财务做月报时每天都会撞上的高频报错。",
+            "gap": "依据：素材指出 2026 年主流表格工具内置 AI 只回答通用问题、不解析公式依赖链，Rows 这类 AI 表格被 Google Sheets/Excel Copilot 夹击，没人做「定位出错单元格 + 给修正公式」这个单点。",
+            "monetize": "依据：thebricks.com 已跑通 $25/$100 两档订阅，但按席位卖给团队，个人财务被 $25 起月费挡住，低价年费单点工具是空档。",
+            "timing": "依据：2026 年主流表格工具已内置 AI 助手但只答通用问题，模型侧 gpt-5-2 价格 1.75/14 美元每百万，解释措辞的成本已低到可以按次调用。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（用免费额度做解析与模型调用）· 稳定期 ≤ 40 美元/月（模型调用 + 域名与托管）",
+            "channels": [
+              "Google 搜索长尾词（#REF! 怎么解决、#VALUE! 原因 等报错原文）",
+              "知乎「#REF! 怎么解决」类问题下的回答与留资",
+              "Excel 相关中文社群答疑帖"
+            ],
+            "firstWeek": [
+              "用现成开源公式解析库做出只支持 #REF! 的单页工具，上传工作簿即定位出错单元格并给出修正公式",
+              "在 3 个 Excel 中文社群与 5 条知乎报错问题下发布工具链接，统计留邮箱与「能不能付费解锁整本工作簿」的询问数",
+              "把 #REF! / #VALUE! / #N/A 三类报错各写一条问题页，观察一周内自然搜索是否带来访问"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元/年（个人版，单工作簿解析与修正公式不限次）",
+            "payer": "没有工程师支持、自己维护几十张表的中小企业财务、出纳与接私活的兼职会计，自己掏钱不走向公司报销",
+            "first10": "从知乎报错问题下留邮箱的人里逐个回信，附上他们自己那张表的诊断结果，先给一次免费解析再收年费；社群答疑帖里主动问「能不能付费解锁整本工作簿」的人直接转付费"
+          },
+          "thesis": {
+            "where": "缺口在公式依赖解析这一层：通用 AI 聊天看不到单元格之间的引用关系，只能凭用户描述猜，用户还得自己逐格找断点；官方表格 AI 助手也不解析依赖链。",
+            "whyNow": "2026 年主流表格工具已内置 AI 助手但只答通用问题，而模型调用价格已到 1.75/14 美元每百万，把模型只用在措辞解释、把确定性的依赖解析交给代码，成本结构第一次成立。",
+            "dont": "不要扩成通用表格助手或聊天式 Excel 问答，那会正面撞上官方 AI 助手；不要做多工作簿接入、权限审计与私有化部署；不要覆盖三类高频报错之外的错误类型。"
+          },
+          "build": {
+            "form": "网页工具：上传工作簿 → 定位出错单元格 → 画公式依赖链 → 中文说明成因并给出可直接粘贴的修正公式",
+            "mvpScope": [
+              "只支持 #REF! / #VALUE! / #N/A 三类错误",
+              "单文件工作簿上传，解析公式依赖图并高亮断点单元格",
+              "每个出错单元格输出一段中文成因说明与一条可粘贴的修正公式",
+              "年费解锁整本工作簿解析，未付费只能看第一个出错单元格"
+            ],
+            "stack": [
+              "TypeScript + TanStack/ai 接模型做措辞解释",
+              "开源公式解析库（如 formula 解析器）构建依赖图",
+              "浏览器端解析工作簿，服务端只跑模型调用",
+              "静态页面 + 搜索长尾词落地页"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "TanStack/ai",
+                "how": "用一套 TypeScript 代码接任意大模型，把出错单元格的依赖链上下文喂给模型生成中文成因说明与修正公式措辞"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "单错误类型验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "用开源公式解析库做出只支持 #REF! 的单页工具",
+                "在 3 个 Excel 中文社群与 5 条知乎报错问题下发布并统计留邮箱",
+                "记录有多少人主动问「能不能付费解锁整本工作簿」"
+              ],
+              "deliverable": "一个能上传工作簿、定位 #REF! 单元格并给出修正公式的单页工具 + 留资名单",
+              "gate": "两周内有人留邮箱或主动询问付费解锁，才继续做另外两类错误"
+            },
+            {
+              "phase": "1",
+              "name": "三类错误与付费墙",
+              "weeks": "3–5 周",
+              "actions": [
+                "补齐 #VALUE! / #N/A 两类错误的定位与修正公式生成",
+                "画出公式依赖链并高亮断点单元格",
+                "加上年费付费墙：免费看第一个出错单元格，付费解锁整本工作簿"
+              ],
+              "deliverable": "覆盖三类报错、带付费墙的可用产品",
+              "gate": "前 10 个付费用户里至少 3 个是自然搜索来的，才继续投内容"
+            },
+            {
+              "phase": "2",
+              "name": "长尾内容与留存",
+              "weeks": "6–10 周",
+              "actions": [
+                "为 #REF! / #VALUE! / #N/A 各写一批报错原文问题页",
+                "在知乎报错问题下持续回答并挂工具链接",
+                "统计年费续费意愿与单用户解析次数"
+              ],
+              "deliverable": "稳定的搜索长尾流量与可复算的获客成本",
+              "gate": "自然搜索带来的付费转化能覆盖模型调用成本，才考虑扩错误类型"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首月付费用户数",
+                "value": "10 人"
+              },
+              {
+                "metric": "自然搜索带来的访问占比",
+                "value": "≥ 50%"
+              },
+              {
+                "metric": "单用户月均解析工作簿数",
+                "value": "≥ 4 本"
+              }
+            ],
+            "ceiling": "129 美元/年 × 可触达的中小企业财务与兼职会计人数：中文搜索里 #REF!/#VALUE! 类长尾词每年能触达的做报表个人按万级估算，取 1 万人付费即约 129 万美元/年；但个人年费单价低、决策人就是使用者本人，实际可触达并愿意付年费的人远小于这个数，量级在几十万美元/年。",
+            "reality": "如果官方表格工具在一年内把公式依赖解析直接做进内置 AI 助手，或者用户把报错截图丢给免费大模型聊天就够用、不愿为「定位到具体单元格」付年费，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "官方表格工具把公式依赖解析做进内置 AI 助手，直接吃掉这个单点场景",
+              "mitigation": "只做依赖解析这一件机器能确定的事、把模型用在措辞上，保持轻量；同时把中文报错解释与修正公式做成搜索可落地的页面，靠长尾流量而非功能深度守位置"
+            },
+            {
+              "risk": "免费替代（把报错截图丢给免费大模型聊天）足够好用，用户不愿为年费掏钱",
+              "mitigation": "免费版只给第一个出错单元格，付费价值放在整本工作簿的依赖链定位与批量修正公式上；首周验证就以「是否主动问付费解锁」为门，不成立就不继续投入"
+            },
+            {
+              "risk": "工作簿上传涉及财务数据，用户不敢把表传到网页上",
+              "mitigation": "解析在浏览器端完成、服务端只跑模型措辞且不留存文件，页面上明确写清数据处理方式；先以单文件、无账号的方式降低上传心理门槛"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 67,
+            "monetize": 62,
+            "timing": 64
+          }
+        }
+      ],
+      "cost": {
+        "calls": 16,
+        "judgeCalls": 15,
+        "composeCalls": 1,
+        "ms": 275769,
+        "accepted": 1
+      }
     }
   },
   "rejections": [],
@@ -12536,7 +12857,8 @@
       "ai-agent-monitoring",
       "claude-code-tokens-cost",
       "search-api-for-ai-agents",
-      "llm-observability"
+      "llm-observability",
+      "ai-excel-error-explain"
     ],
     "tools": [
       "tavily.com",
@@ -12590,7 +12912,9 @@
       "brandfetch.com",
       "openshorts.app",
       "easyslice.ai",
-      "castmagic.io"
+      "castmagic.io",
+      "thebricks.com",
+      "rows.com"
     ],
     "github": [
       "qdrant/fastembed",
@@ -12674,7 +12998,8 @@
       "nemotron-3-nano-30b-a3b",
       "minimax-m3-1-flash",
       "glm-4-7-flashx",
-      "qwen3-5-9b"
+      "qwen3-5-9b",
+      "gpt-5-2"
     ]
   }
 }
