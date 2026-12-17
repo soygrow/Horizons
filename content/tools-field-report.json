@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-17T06:43:37.918Z",
+  "generatedAt": "2026-12-17T06:59:36.226Z",
   "total": 50,
-  "itemsWithIssues": 0,
+  "itemsWithIssues": 1,
   "dimensions": [
     {
       "key": "description",
@@ -103,9 +103,9 @@
       "missing": 9,
       "missingRatio": 18,
       "missingDomains": [
-        "elevenmusic.com",
-        "irisgo.ai",
         "wizr.ai",
+        "irisgo.ai",
+        "elevenmusic.com",
         "artrealmai.com",
         "boolv.video",
         "kling.ai",
@@ -120,9 +120,10 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 2,
-      "missingRatio": 4,
+      "missing": 3,
+      "missingRatio": 6,
       "missingDomains": [
+        "stitch.ai",
         "gamma.app",
         "memories.ai"
       ],
@@ -168,146 +169,155 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 2,
+      "invalidSamples": [
+        {
+          "domain": "wizr.ai",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "parthjadhav.com",
-      "name": "App Store Screenshots",
+      "domain": "usecutai.com",
+      "name": "CutAI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 5432,
+      "monthlyVisits": 57416,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "bonscape.com",
-      "name": "Bonscape",
+      "domain": "wizr.ai",
+      "name": "Wizr",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 223,
-      "gapCount": 1,
-      "gaps": [
-        "geoDistribution"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "adant.ai",
-      "name": "AdAnt 2.0",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 28953,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "audo.ai",
-      "name": "Audo",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 178228,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "composio.dev",
-      "name": "Composio Instant",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 3410290,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "cue.im",
-      "name": "Cue by Manus",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 90567,
-      "gapCount": 1,
-      "gaps": [
-        "metrics.registeredAt"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "elevenmusic.com",
-      "name": "Eleven Music",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 3592,
+      "monthlyVisits": 7645,
       "gapCount": 1,
       "gaps": [
         "pricing"
       ],
-      "issueCount": 0,
-      "issues": []
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     },
     {
-      "domain": "flick.social",
-      "name": "Flick",
+      "domain": "translucent.ai",
+      "name": "Translucent AI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 144183,
+      "monthlyVisits": 9167,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "genfuseai.com",
-      "name": "GenFuse AI",
+      "domain": "truefoundry.com",
+      "name": "TrueFoundry",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 3838,
+      "monthlyVisits": 178051,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "getoffgridai.co",
-      "name": "Off Grid AI",
+      "domain": "musevideo.ai",
+      "name": "Musevideo",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 60086,
+      "monthlyVisits": 30346,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "helply.com",
-      "name": "Helply",
+      "domain": "stitch.ai",
+      "name": "Stitch Loop",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 28866,
+      "monthlyVisits": 43931,
+      "gapCount": 1,
+      "gaps": [
+        "pageStructure"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "sobot.io",
+      "name": "Sobot",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 105551,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "inferless.com",
-      "name": "Inferless",
+      "domain": "simular.ai",
+      "name": "Sai",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 9716,
+      "monthlyVisits": 227359,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "prelulu.ai",
+      "name": "Prelulu",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 41768,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "picvo.ai",
+      "name": "Picvo AI",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 3844,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "prelint.com",
+      "name": "Prelint",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 3056,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "pexo.ai",
+      "name": "Pexo",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 334909,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
@@ -338,136 +348,140 @@
       "issues": []
     },
     {
-      "domain": "musevideo.ai",
-      "name": "Musevideo",
+      "domain": "inferless.com",
+      "name": "Inferless",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 30346,
+      "monthlyVisits": 9716,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "pexo.ai",
-      "name": "Pexo",
+      "domain": "helply.com",
+      "name": "Helply",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 334909,
+      "monthlyVisits": 28866,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "picvo.ai",
-      "name": "Picvo AI",
+      "domain": "adant.ai",
+      "name": "AdAnt 2.0",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 3844,
+      "monthlyVisits": 28953,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "prelint.com",
-      "name": "Prelint",
+      "domain": "getoffgridai.co",
+      "name": "Off Grid AI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 3056,
+      "monthlyVisits": 60086,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "prelulu.ai",
-      "name": "Prelulu",
+      "domain": "flick.social",
+      "name": "Flick",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 41768,
+      "monthlyVisits": 144183,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "simular.ai",
-      "name": "Sai",
+      "domain": "genfuseai.com",
+      "name": "GenFuse AI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 227359,
+      "monthlyVisits": 3838,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "sobot.io",
-      "name": "Sobot",
+      "domain": "elevenmusic.com",
+      "name": "Eleven Music",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 105551,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "stitch.ai",
-      "name": "Stitch Loop",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 43931,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "translucent.ai",
-      "name": "Translucent AI",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 9167,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "truefoundry.com",
-      "name": "TrueFoundry",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 178051,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "usecutai.com",
-      "name": "CutAI",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 57416,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "wizr.ai",
-      "name": "Wizr",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 7645,
+      "monthlyVisits": 3592,
       "gapCount": 1,
       "gaps": [
         "pricing"
       ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "cue.im",
+      "name": "Cue by Manus",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 90567,
+      "gapCount": 1,
+      "gaps": [
+        "metrics.registeredAt"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "composio.dev",
+      "name": "Composio Instant",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 3410290,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "audo.ai",
+      "name": "Audo",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 178228,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "bonscape.com",
+      "name": "Bonscape",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 223,
+      "gapCount": 1,
+      "gaps": [
+        "geoDistribution"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "parthjadhav.com",
+      "name": "App Store Screenshots",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 5432,
+      "gapCount": 0,
+      "gaps": [],
       "issueCount": 0,
       "issues": []
     },
