@@ -158,8 +158,67 @@ function toCard(tool: AITool): Record<string, unknown> {
  * 真正的名次必须按 compareByToolScore 重排 —— 与站点页面用的是同一个比较器。
  * 只写 tierOf 非 null 的条目，未过收录门槛的不进榜（与页面展示口径一致）。
  */
-function toRows(next: readonly AITool[]): PublishRow[] {
-  const ordered = [...next].sort(compareByToolScore).filter((t) => tierOf(t) !== null);
+/**
+ * 榜单行。
+ *
+ * `onList` 是**当前版本已经在榜**的域名集合。它把两件事拆开了：
+ *   - 新条目：必须过 tierOf 门槛才收录（没流量又不热的不许进榜）
+ *   - 在榜条目：本期数据缺失只是「数据陈旧」，不是下榜理由
+ *
+ * 原来只有一条 `.filter(t => tierOf(t) !== null)`，两个语义混在一起，
+ * 于是「这期 apify 没出数」被静默翻译成「下榜」—— bonscape.com 就这么消失的，
+ * 而日志里「下榜 0」照旧（那是人工 drops 的计数）。
+ * 下榜只能在后台人工点，自动化不许替人做这个决定。
+ */
+/**
+ * 采集类字段：本期没采到时不许覆盖上期值。
+ *
+ * 刷新链路会给在榜条目重新富化一遍，采不到流量的站点交回来的是空对象或
+ * `monthlyVisits: null`。直接 `{ ...old, ...fresh }` 就把上月那 5746 的访问量抹了，
+ * 接着 toRows 的 tierOf 判定看到「无流量」，条目被当成不达标 —— 数据丢失
+ * 一层层传导成了下榜。这里的合并只覆盖「真的有值」的字段。
+ */
+const COLLECTED_FIELDS = ["trafficMetrics", "metrics", "channelShares", "geoDistribution"] as const;
+
+function hasData(v: unknown): boolean {
+  if (v == null) return false;
+  if (typeof v !== "object") return true;
+  const obj = v as Record<string, unknown>;
+  const keys = Object.keys(obj);
+  if (keys.length === 0) return false;
+  return keys.some((k) => obj[k] != null);
+}
+
+function mergeCollected(
+  prev: Record<string, unknown> | undefined,
+  next: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  // 本期一个字段都没采到 → 原封不动保留上期
+  if (!hasData(next)) return prev ?? next;
+  if (!prev) return next;
+
+  const out: Record<string, unknown> = { ...prev };
+  for (const [k, v] of Object.entries(next)) {
+    // 逐个字段兜底：新值是 null 而旧值有货，就留旧值
+    if (v == null && out[k] != null) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+function toRows(next: readonly AITool[], onList: ReadonlySet<string> = new Set()): PublishRow[] {
+  const low = (t: AITool) => (t.domain ?? "").toLowerCase();
+  const kept = next.filter((t) => onList.has(low(t)) || tierOf(t) !== null);
+
+  const stale = next.filter((t) => onList.has(low(t)) && tierOf(t) === null);
+  if (stale.length) {
+    console.warn(
+      `[publish] ${stale.length} 条在榜条目本期数据不足，保留在榜（不下榜）：` +
+        `${stale.slice(0, 10).map(low).join(", ")}${stale.length > 10 ? " …" : ""}`,
+    );
+  }
+
+  const ordered = [...kept].sort(compareByToolScore);
 
   return ordered.map((tool, i) => {
     const rank = i + 1;
@@ -303,7 +362,11 @@ async function main(): Promise<void> {
    * 明确不碰 JSON 与队列，避免为了修库反而改了源数据。
    */
   if (resync) {
-    const rows = toRows(tools);
+    // resync 是「把现有榜单原样重灌」，源里的每一条都算在榜，不重新做收录判定
+    const rows = toRows(
+      tools,
+      new Set(tools.map((t) => t.domain.toLowerCase())),
+    );
     console.log(`[publish] resync：按现有 ${rows.length} 条重灌 D1（不改 JSON / 队列）`);
     // dry 必须真的不写：resync 是新版本全量重灌，误发一次就是整榜换版本
     if (dryRun) {
@@ -489,12 +552,30 @@ async function main(): Promise<void> {
 
   // 更新条目按域名覆盖线上同一条；新条目追加到末尾（排名由 score 统一重排）
   const refreshMap = new Map(refreshItems.map((i) => [i.domain.toLowerCase(), toCleanTool(i)]));
+  /*
+   * 基线的域名集合 = 「当前在榜」。发布时用它给在榜条目开豁免，
+   * 必须取合并之前的基线，不能取 nextTools（那里面已经有新条目了）。
+   */
+  const listedKeys = new Set(tools.map((t) => t.domain.toLowerCase()));
   const kept = tools
     .filter((t) => !drops.domains.has(t.domain))
     .map((t) => {
       const fresh = refreshMap.get(t.domain.toLowerCase());
       // 旧对象兜底：本次没重采的字段（pageStructure 等）保持线上现值，不会被抹掉
-      return fresh ? { ...t, ...fresh, firstSeenAt: fresh.firstSeenAt ?? t.firstSeenAt } : t;
+      if (!fresh) return t;
+
+      const merged = { ...t, ...fresh, firstSeenAt: fresh.firstSeenAt ?? t.firstSeenAt };
+      // 采集字段单独合并：本期空值不覆盖上期，见 mergeCollected
+      for (const field of COLLECTED_FIELDS) {
+        const prev = (t as unknown as Record<string, unknown>)[field] as
+          | Record<string, unknown>
+          | undefined;
+        const next = (fresh as unknown as Record<string, unknown>)[field] as
+          | Record<string, unknown>
+          | undefined;
+        (merged as unknown as Record<string, unknown>)[field] = mergeCollected(prev, next);
+      }
+      return merged;
     });
   const nextTools = [...kept, ...newItems.map(toCleanTool)];
   /*
@@ -589,7 +670,7 @@ async function main(): Promise<void> {
   /* 同步 D1：灰度期是冷备，失败不影响 JSON 发布 */
   await syncBoardToD1({
     board: "tools",
-    rows: toRows(nextTools),
+    rows: toRows(nextTools, listedKeys),
     actor: process.env.GITHUB_ACTOR ?? "manual",
   });
 
@@ -600,7 +681,7 @@ async function main(): Promise<void> {
    * 页面大段留白，而发布日志里一个字都没提。这里只做告警统计（拦下来会让页面 404，
    * 更糟），真正的修在 scripts/admin/repair-card.ts。
    */
-  const contentIssues = toRows(nextTools)
+  const contentIssues = toRows(nextTools, listedKeys)
     .map((r) => {
       const card = r.card as Record<string, unknown>;
       const tdIssue = trafficDecryptProblem(

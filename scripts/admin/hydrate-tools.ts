@@ -208,6 +208,14 @@ async function main(): Promise<void> {
   if (snapshotEnabled() && d1Configured()) {
     const ver = arg("from") ?? (await currentBoardVersion());
     const buf = ver ? await readSnapshot(BOARD, ver) : null;
+    if (!buf) {
+      /*
+       * 退回 D1 是允许的（快照是加速层），但必须留下痕迹：
+       * 发布后手动改过快照、忘了删 D1 或反过来时，页面和库会静默分叉，
+       * 而这行日志是唯一能对上账的东西。
+       */
+      console.log(`[hydrate] 快照未命中 boards/${BOARD}/${ver ?? "?"}.json，退回 D1 读取`);
+    }
     if (buf) {
       const tools = JSON.parse(buf.toString("utf8")) as AITool[];
       if (!Array.isArray(tools) || tools.length === 0) {

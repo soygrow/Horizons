@@ -95,7 +95,11 @@ export async function readSnapshot(board: string, version: string): Promise<Buff
     if (!fs.existsSync(out)) return null;
     const buf = fs.readFileSync(out);
     return buf.length > 0 ? buf : null;
-  } catch {
+  } catch (e) {
+    /* 静默降级是设计，但排查「为什么每次都在读 D1」需要一个开关 */
+    if (process.env.HZ_DEBUG_SNAP) {
+      console.warn(`[snapshot] 读 ${BUCKET}/${key} 失败：${String(e).slice(0, 300)}`);
+    }
     return null;
   } finally {
     fs.rmSync(path.dirname(out), { recursive: true, force: true });

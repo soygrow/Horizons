@@ -3,6 +3,7 @@ import {
   compareByToolScore,
   computeProductScore,
   heatOf,
+  isBlockedDomain,
   isListed,
   tierOf,
 } from "@horizons/shared";
@@ -19,10 +20,19 @@ export const tools = toolsData as AITool[];
 export { heatOf, isListed, tierOf };
 export type { ToolTier } from "@horizons/shared";
 
-/** 达到收录门槛、可展示的工具。收录即主榜，全部参与排名 */
-export const listedTools = tools.filter(isListed);
+/**
+ * 可展示的工具。
+ *
+ * 这里**不再**复算 `isListed` —— `content/aitools.json` 是 `board_listed` 的还原，
+ * 数组里每一条都已经过了发布侧的收录判定。复算的后果是：某期采集缺失导致流量为
+ * 空，发布侧刚用「在榜豁免」把它保住，构建端又按 tierOf 剔一次，等于白保
+ * （bonscape.com 那次两条链路各丢一遍）。
+ *
+ * 下榜只能在后台人工点；黑名单是硬规则，仍然在这里兜一层。
+ */
+export const listedTools = tools.filter((t) => !isBlockedDomain(t.domain ?? ""));
 /** 主榜：参与综合得分排名、显示 #名次（观察区已取消，与 listedTools 等价） */
-export const coreTools = listedTools.filter((t) => tierOf(t) === "core");
+export const coreTools = listedTools;
 const gh = githubData as unknown as { updatedAt: string; repos: GitHubRepo[] };
 export const githubRepos = gh.repos ?? [];
 /** GitHub 榜数据快照时间（页面上如实展示） */
