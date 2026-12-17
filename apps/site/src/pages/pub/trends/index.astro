@@ -8,6 +8,7 @@
 import Base from "../../../layouts/Base.astro";
 import BoardHead from "../../../components/BoardHead.astro";
 import LockedFilterBar from "../../../components/LockedFilterBar.astro";
+import LockedSearchField from "../../../components/LockedSearchField.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import TrendRowCompact from "../../../components/TrendRowCompact.astro";
 import TrendTodayPanel from "../../../components/TrendTodayPanel.astro";
@@ -24,7 +25,6 @@ const todayCounts = {
   breaking: trendRows.filter((r) => r.status === "breaking").length,
   gaining: trendRows.filter((r) => r.status === "gaining").length,
   newWatch: trendRows.filter((r) => r.status === "new").length,
-  cooling: trendRows.filter((r) => r.status === "cooling").length,
   highConf: trendRows.filter((r) => r.confidence === "high").length,
 };
 
@@ -56,6 +56,12 @@ const statusLabelOf = (value: string) =>
         <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
           不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。
         </p>
+
+        {/*
+          锁定搜索框跟会员版一样放在左列：速览卡比「标题 + 描述」高，
+          搜索框要是留在页头外面，两者之间会空出一大块。
+        */}
+        <LockedSearchField placeholder="搜索关键词 / 意图 / 关联词" />
       </div>
       <div class="mt-5 lg:mt-0 lg:shrink-0">
         <TrendTodayPanel
@@ -68,7 +74,7 @@ const statusLabelOf = (value: string) =>
     </header>
 
     <LockedFilterBar
-      placeholder="搜索关键词 / 意图 / 关联词"
+      showSearch={false}
       groups={[
         {
           title: "类别",

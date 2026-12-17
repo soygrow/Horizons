@@ -49,12 +49,11 @@ const firstPage = [...trendRows]
   .sort((a, b) => b.sortOverall - a.sortOverall || b.sortTrend - a.sortTrend || a.slug.localeCompare(b.slug))
   .slice(0, PAGE_SIZE);
 
-/** 今日速览五格：页头那排胶囊删掉后，阶段计数只在这里出，公开版同口径 */
+/** 今日速览四格：页头那排胶囊删掉后，计数只在这里出，公开版同口径 */
 const todayCounts = {
   breaking: countOf("status", "breaking"),
   gaining: countOf("status", "gaining"),
   newWatch: countOf("status", "new"),
-  cooling: countOf("status", "cooling"),
   highConf: countOf("confidence", "high"),
 };
 
@@ -72,26 +71,25 @@ const description =
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
     <header class="lg:flex lg:items-start lg:justify-between lg:gap-8">
+      {/*
+        搜索框放在 header 左列、描述下面：右列速览卡比「标题 + 描述」高得多，
+        搜索框要是被挤到 header 之外，它和描述之间就会空出一大块。
+      */}
       <div class="min-w-0 lg:flex-1">
       <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
         不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。
       </p>
 
+      <div class="mt-5">
+        <SearchInput value="" action="/trends" local placeholder="搜索关键词 / 意图 / 关联词" />
+      </div>
       </div>
 
       <div class="mt-5 lg:mt-0 lg:shrink-0">
         <TrendTodayPanel today={trendToday} counts={todayCounts} fastest={fastest} member />
       </div>
     </header>
-
-    {/*
-      搜索框放在 header 之外、筛选组之前：公开版的锁定检索条（LockedFilterBar）
-      也在同一个位置，两版头部因此对得上。搜索本身是会员功能，公开版只有外观。
-    */}
-    <div class="mt-5">
-      <SearchInput value="" action="/trends" local placeholder="搜索关键词 / 意图 / 关联词" />
-    </div>
 
     <div class="mt-6 space-y-3">
       <FilterGroup title="类别" param="cat" options={catOptions} current="All" />
