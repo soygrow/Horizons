@@ -86,6 +86,9 @@ jobs:
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # 出口代理：写库前的简介翻译走 scripts/fetch/proxy.ts 的 CONNECT 隧道
+          # （与 enrich-tools / daily 共用同一个 secret）；不配则回退直连。
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: |
           # 默认增量；只有显式传 patch=0 才做完整发布
           ARGS=""
@@ -134,6 +137,7 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: |
           if [ ! -f .gh-entered.txt ]; then
             echo "::notice::没有新进榜条目，跳过"

@@ -12,6 +12,7 @@ name: 机会榜每日更新
 #
 # 需要的仓库 Secrets：
 #   LLM_API_KEY / CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / D1_DATABASE_ID
+#   TRENDS_PROXY（选填；LLM 出口，境外 runner 直连国内网关会 ETIMEDOUT）
 on:
   schedule:
     # 北京 07:30（UTC 23:30）。GitHub 的 cron 是最小 5 分钟粒度的 UTC 表达式
@@ -77,18 +78,36 @@ jobs:
           pnpm exec tsx scripts/admin/hydrate-github.ts
           pnpm exec tsx scripts/admin/hydrate-models.ts
 
+      # 自检走和生成脚本同一个出口（proxy.ts 的 CONNECT 隧道 / TRENDS_PROXY）：
+      # 直连不通、代理能通是常态，配了代理还按直连探测只会给出误导性的红字。
       - name: 端点连通性自检
         continue-on-error: true
         env:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: |
           url="${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}"
           url="${url%/}/models"
-          echo "自检地址：$url"
+          # 取出口列表里第一个非 direct 项；兼容 host:port、host:port:user:pass、带协议三种写法
+          px=""
+          for part in $(echo "$TRENDS_PROXY" | tr ',;' '  '); do
+            case "$part" in ''|direct|直连|直链|none|off) continue ;; esac
+            px="$part"
+            break
+          done
+          if [ -n "$px" ]; then
+            px=$(printf '%s' "$px" | sed -E 's#^([A-Za-z0-9._-]+):([0-9]+):([^:@]+):(.+)$#http://\3:\4@\1:\2#')
+            case "$px" in *://*) ;; *) px="http://$px" ;; esac
+            echo "自检地址：$url（经代理 $px）"
+            CURL_PROXY=(-x "$px")
+          else
+            echo "自检地址：$url（直连，未配置 TRENDS_PROXY）"
+            CURL_PROXY=()
+          fi
           for i in 1 2 3; do
             curl -4 -sS -o /dev/null \
               -w "第 $i 次：dns=%{time_namelookup}s conn=%{time_connect}s tls=%{time_appconnect}s http=%{http_code}\n" \
-              --max-time 20 "$url" || echo "第 $i 次：连不上"
+              --max-time 20 "${CURL_PROXY[@]}" "$url" || echo "第 $i 次：连不上"
           done
 
       # --floor：一轮跑完一条都没过时，放宽 F 档到 C 再保 1 条
@@ -105,6 +124,10 @@ jobs:
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           LLM_THINKING: ${{ vars.LLM_THINKING }}
           LLM_TIMEOUT_MS: "300000"
+          # 出口代理：百炼 token-plan 端点从境外 runner 直连会 ETIMEDOUT，
+          # 预检与正文生成全靠 scripts/fetch/proxy.ts 这条 CONNECT 隧道
+          # （与 enrich-tools / daily / import-tools 共用同一个 secret）；不配则回退直连。
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}

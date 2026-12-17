@@ -56,6 +56,9 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
+          # 出口代理：富化阶段的判定与成稿都过 LLM，走 scripts/fetch/proxy.ts
+          # 的 CONNECT 隧道（与 enrich-tools / daily 共用同一个 secret）；不配则回退直连。
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
           SLUGS: ${{ inputs.slugs }}
           JOB_ID: ${{ inputs.job_id }}
           # 富化结果写库（后台只读库）

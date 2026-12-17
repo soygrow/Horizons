@@ -64,6 +64,8 @@ jobs:
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # 出口代理：整榜翻译要过 LLM，走 scripts/fetch/proxy.ts 的 CONNECT 隧道
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
           LIMIT: ${{ inputs.limit }}
         run: |
           # limit 是可选的分批参数，空值不能拼成 "--limit ''"

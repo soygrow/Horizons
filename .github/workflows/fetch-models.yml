@@ -19,6 +19,7 @@ name: Fetch Models
 #   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / D1_DATABASE_ID
 #   DEPLOY_TOKEN / ADMIN_BOT_TOKEN（PAT，用于 dispatch deploy-site；都没有时退回 GITHUB_TOKEN）
 #   LLM_API_KEY（简介中文化；没配也能跑，前台退回英文原文）
+#   TRENDS_PROXY（选填；LLM 出口，境外 runner 直连国内网关会 ETIMEDOUT）
 
 on:
   workflow_dispatch:
@@ -105,6 +106,9 @@ jobs:
           # 百炼/其他网关的 key 到那里只会拿到 401，简介中文化就静默失败。
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # 出口代理：简介中文化走 scripts/fetch/proxy.ts 的 CONNECT 隧道
+          # （与 enrich-tools / daily 共用同一个 secret）；不配则回退直连。
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: pnpm tsx scripts/collect/index.mjs --refresh-all
 
       - name: 定向刷新并写 D1
@@ -121,6 +125,7 @@ jobs:
           # 百炼/其他网关的 key 到那里只会拿到 401，简介中文化就静默失败。
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         # 不用模板直接拼进命令行：slug 来自后台输入，让它走环境变量而不是 shell 拼接
         run: pnpm tsx scripts/collect/index.mjs --models="$MODELS"
 

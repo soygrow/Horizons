@@ -8,6 +8,7 @@ name: 机会榜生成
 #
 # 需要的仓库 Secrets：
 #   LLM_API_KEY        生成正文与证据引用
+#   TRENDS_PROXY       选填。LLM 出口（百炼 token-plan 端点从境外 runner 直连会 ETIMEDOUT）
 #   CLOUDFLARE_API_TOKEN    还原四个榜单基线 + 写候选池
 #   CLOUDFLARE_ACCOUNT_ID
 #   D1_DATABASE_ID
@@ -96,18 +97,36 @@ jobs:
 
       # runner 在境外，到国内网关（阿里云 token-plan 等）的 TCP 建连偶发超时。
       # 先单独测三次，失败也只是打个警告：日志里能一眼分清「网络不通」和「模型不行」。
+      # 自检必须走和生成脚本同一个出口（proxy.ts 的 CONNECT 隧道 / TRENDS_PROXY）：
+      # 直连不通、代理能通是常态，配了代理还按直连探测只会给出误导性的红字。
       - name: 端点连通性自检
         continue-on-error: true
         env:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
         run: |
           url="${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}"
           url="${url%/}/models"
-          echo "自检地址：$url"
+          # 取出口列表里第一个非 direct 项；兼容 host:port、host:port:user:pass、带协议三种写法
+          px=""
+          for part in $(echo "$TRENDS_PROXY" | tr ',;' '  '); do
+            case "$part" in ''|direct|直连|直链|none|off) continue ;; esac
+            px="$part"
+            break
+          done
+          if [ -n "$px" ]; then
+            px=$(printf '%s' "$px" | sed -E 's#^([A-Za-z0-9._-]+):([0-9]+):([^:@]+):(.+)$#http://\3:\4@\1:\2#')
+            case "$px" in *://*) ;; *) px="http://$px" ;; esac
+            echo "自检地址：$url（经代理 $px）"
+            CURL_PROXY=(-x "$px")
+          else
+            echo "自检地址：$url（直连，未配置 TRENDS_PROXY）"
+            CURL_PROXY=()
+          fi
           for i in 1 2 3; do
             curl -4 -sS -o /dev/null \
               -w "第 $i 次：dns=%{time_namelookup}s conn=%{time_connect}s tls=%{time_appconnect}s http=%{http_code}\n" \
-              --max-time 20 "$url" || echo "第 $i 次：连不上"
+              --max-time 20 "${CURL_PROXY[@]}" "$url" || echo "第 $i 次：连不上"
           done
 
       - name: 生成机会
@@ -125,6 +144,11 @@ jobs:
           LLM_MAX_OUTPUT: ${{ vars.LLM_MAX_OUTPUT }}
           LLM_THINKING: ${{ vars.LLM_THINKING }}
           LLM_TIMEOUT_MS: "300000"
+          # 出口代理：百炼 token-plan 端点（token-plan.cn-beijing.maas.aliyuncs.com）从境外
+          # runner 直连会 ETIMEDOUT（IPv4 SYN 被丢、IPv6 无出口），预检与正文生成全靠
+          # scripts/fetch/proxy.ts 这条 CONNECT 隧道；与 enrich-tools / daily 共用同一个 secret。
+          # 不配则回退直连，表现就是「预检 4 个地址全失败」。
+          TRENDS_PROXY: ${{ secrets.TRENDS_PROXY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
