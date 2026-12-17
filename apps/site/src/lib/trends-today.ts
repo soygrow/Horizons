@@ -12,10 +12,7 @@
  * 而 imports 一旦落到 `lib/trends.ts` 就会把整份榜单 JSON 带进构建脚本的模块图。
  */
 import type { TrendBoardLogEntry } from "@horizons/shared";
-
-const DAY_MS = 86_400_000;
-/** 东八区偏移：站点的「今天」按北京时间切日，否则凌晨发布会被算到前一天 */
-const TZ_OFFSET = 8 * 3_600_000;
+import { addDays, dayOf } from "./day";
 
 export interface TrendTodayDaily {
   /** YYYY-MM-DD */
@@ -39,18 +36,6 @@ export interface TrendToday {
   recent: { slug: string; keyword: string }[];
   /** 流水是否已开始积累；false 时整块只显示占位，不显示 0 */
   hasLog: boolean;
-}
-
-function dayOf(iso: string): string {
-  const t = Date.parse(iso);
-  if (Number.isNaN(t)) return "";
-  return new Date(t + TZ_OFFSET).toISOString().slice(0, 10);
-}
-
-function addDays(day: string, delta: number): string {
-  const t = Date.parse(`${day}T00:00:00Z`);
-  if (Number.isNaN(t)) return day;
-  return new Date(t + delta * DAY_MS).toISOString().slice(0, 10);
 }
 
 /**

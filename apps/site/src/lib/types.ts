@@ -130,6 +130,14 @@ export interface TrendRow {
   sortOverall: number;
   sortGrowth: number;
   firstSeenAt: string;
+  /**
+   * 最近一次上榜的日历日（北京时间 YYYY-MM-DD）：「上新」筛选与 NEW 角标都看它。
+   *
+   * 与 `firstSeenAt` 的区别是整件事的重点：firstSeenAt 是采集发现日，一个词可能
+   * 采进来十天才等到富化、审核、发布；用户问「今天有什么新词」，问的是它哪天
+   * 出现在这张榜上。取不到流水记录的老词为空串（它们本就不该被算作新词）。
+   */
+  boardedAt: string;
   /** 搜索用的小写文本（keyword + 名称 + why + 意图 + 关联词） */
   hay: string;
   /** 预渲染行 HTML（趋势榜名次已内联，无需 fillRank） */
@@ -146,6 +154,8 @@ export interface TrendFilters {
   categories: FilterOption[];
   statuses: FilterOption[];
   confidences: FilterOption[];
+  /** 「上新」筛选各档的条数（today / 3d / 7d），口径见 lib/trend-filter-core.ts */
+  freshness: FilterOption[];
 }
 
 export interface FilterOption {

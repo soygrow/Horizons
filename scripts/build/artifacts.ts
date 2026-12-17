@@ -60,8 +60,10 @@ import {
   overallScore,
   daysSince,
 } from "../../apps/site/src/lib/trends";
-// 「今日速览」口径：只读发布流水，独立于 5MB 榜单文件
+// 「今日速览」与「上新」筛选口径：只读发布流水，独立于 5MB 榜单文件
 import { computeTrendToday } from "../../apps/site/src/lib/trends-today";
+import { dayOf } from "../../apps/site/src/lib/day";
+import { matchFresh, TREND_FRESH_WINDOWS } from "../../apps/site/src/lib/trend-filter-core";
 import { computeGithubToday } from "../../apps/site/src/lib/github-today";
 import type { RepoLogEntry } from "../../apps/site/src/lib/github-today";
 import type { TrendBoardLogEntry } from "@horizons/shared";
@@ -237,8 +239,18 @@ function toRepoRow(r: (typeof githubRepos)[number], rank: number): RepoRow {
   return { ...row, h: repoRowHtml(row as RepoRow) };
 }
 
-/** AI 趋势词行 */
-function toTrendRow(t: (typeof trendKeywords)[number], rank: number): TrendRow {
+/**
+ * AI 趋势词行
+ *
+ * @param boardedAt 最近一次上榜日（来自发布流水），没有记录为空串
+ * @param today     构建当天的北京日历日，只用于决定 NEW 角标
+ */
+function toTrendRow(
+  t: (typeof trendKeywords)[number],
+  rank: number,
+  boardedAt = "",
+  today = "",
+): TrendRow {
   const m = trendMetrics(t);
   const scored = hasEnoughData(t);
   const st = trendStatusMeta[t.status];
@@ -295,11 +307,12 @@ function toTrendRow(t: (typeof trendKeywords)[number], rank: number): TrendRow {
     // JSON 不支持 Infinity：无可比增长时排最后
     sortGrowth: growth ?? -1e9,
     firstSeenAt: t.firstSeenAt,
+    boardedAt,
     hay: [t.keyword, t.normalizedName, t.why, t.intentSummary ?? "", ...(t.relatedQueries ?? [])]
       .join(" ")
       .toLowerCase(),
   };
-  return { ...row, h: trendRowHtml(row as TrendRow) };
+  return { ...row, h: trendRowHtml(row as TrendRow, today) };
 }
 
 /* ------------------------------- AI 模型榜 ------------------------------- */
@@ -497,21 +510,11 @@ async function main() {
     return a.slug.localeCompare(b.slug);
   });
 
-  let rankSeq = 0;
-  const trendRows = orderedTrends.map((t) =>
-    toTrendRow(t, hasEnoughData(t) ? ++rankSeq : 0),
-  );
-  const trendRowBySlug = new Map(trendRows.map((r) => [r.slug, r]));
-
-  const trendDetail = trendKeywords.map((t) => ({
-    rel: `trends/detail/${t.slug}.json`,
-    data: { data: t, derived: trendRowBySlug.get(t.slug) ?? toTrendRow(t, 0) },
-  }));
-
   /*
-   * 今日速览的数据来自发布流水，不在榜单文件里：
+   * 「今日速览」与「上新」筛选的数据都来自发布流水，不在榜单文件里：
    * publish-trends 每跑一次往 content/trends-staging.json 追加一条
-   * {at, entered, exited}，这里按日期分组算今日 / 近 7 天新增。
+   * {at, entered, exited}，这里既按日期分组算今日 / 近 7 天新增，
+   * 也把每个词最近一次上榜日挂到行上（boardedAt）。
    *
    * 文件缺失（首次构建、老仓库、只跑了一部分流水线）时降级成「统计中」，
    * 不拿 firstSeenAt 编数字 —— 那个字段全站挤在批量导入那三天。
@@ -526,6 +529,45 @@ async function main() {
     console.warn("[artifacts] 缺少 content/trends-staging.json，榜单页「今日新增」显示为统计中");
   }
   const trendToday = computeTrendToday(trendBoardLog, GENERATED_AT);
+
+  /*
+   * slug → 最近一次上榜日。按时间倒序遍历、首次命中即止，等价于「取最近那次」：
+   * 一个词可能下架后又重新上榜，用户问「这是新词吗」，问的是它这次什么时候回来的。
+   *
+   * 没有流水记录的词保持空串 —— 它们在流水建立之前就在榜上，本来就不是新词，
+   * 这也是「上新」筛选的数字能和今日速览卡片严丝合缝对上的原因。
+   */
+  const trendBoardedAt = new Map<string, string>();
+  for (const entry of [...trendBoardLog].sort((a, b) => b.at.localeCompare(a.at))) {
+    const day = dayOf(entry.at);
+    if (!day) continue;
+    const entered = Array.isArray(entry.entered) ? entry.entered : [];
+    for (const item of entered) {
+      if (item?.slug && !trendBoardedAt.has(item.slug)) trendBoardedAt.set(item.slug, day);
+    }
+  }
+  const trendBuildDay = dayOf(GENERATED_AT);
+
+  let rankSeq = 0;
+  const trendRows = orderedTrends.map((t) =>
+    toTrendRow(
+      t,
+      hasEnoughData(t) ? ++rankSeq : 0,
+      trendBoardedAt.get(t.slug) ?? "",
+      trendBuildDay,
+    ),
+  );
+  const trendRowBySlug = new Map(trendRows.map((r) => [r.slug, r]));
+
+  const trendDetail = trendKeywords.map((t) => ({
+    rel: `trends/detail/${t.slug}.json`,
+    data: {
+      data: t,
+      derived:
+        trendRowBySlug.get(t.slug) ??
+        toTrendRow(t, 0, trendBoardedAt.get(t.slug) ?? "", trendBuildDay),
+    },
+  }));
 
   const trendFilters = {
     generatedAt: GENERATED_AT,
@@ -542,6 +584,15 @@ async function main() {
     confidences: (["high", "medium", "low"] as const)
       .map((value) => ({ value, count: trendRows.filter((r) => r.confidence === value).length }))
       .filter((c) => c.count > 0),
+    /*
+     * 「上新」三档的条数。这里不滤掉 0：档位是固定的时间窗口，
+     * 「今日(0)」本身就是信息（今天确实没上新），藏起来反而像功能坏了。
+     */
+    freshness: Object.keys(TREND_FRESH_WINDOWS)
+      .map((value) => ({
+        value,
+        count: trendRows.filter((r) => matchFresh(r.boardedAt, trendToday.date, value)).length,
+      })),
   };
 
   // ---------- AI 模型榜 ----------

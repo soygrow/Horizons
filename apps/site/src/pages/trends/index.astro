@@ -44,6 +44,19 @@ const confOptions = [
   { value: "low", label: "低" },
 ];
 
+/**
+ * 「上新」= 最近上榜时间，口径是发布流水（boardedAt），不是采集发现日。
+ * 档位顺序由 TREND_FRESH_WINDOWS 决定，这里只负责把 value 翻成人话。
+ */
+const FRESH_LABELS: Record<string, string> = { today: "今日", "3d": "3 天内", "7d": "7 天内" };
+const freshOptions = [
+  { value: "all", label: "全部" },
+  ...trendFilters.freshness.map((f) => ({
+    value: f.value,
+    label: FRESH_LABELS[f.value] ?? f.value,
+  })),
+];
+
 /** 与 scripts/trend-filter.ts 的默认排序保持一致：综合得分 */
 const firstPage = [...trendRows]
   .sort((a, b) => b.sortOverall - a.sortOverall || b.sortTrend - a.sortTrend || a.slug.localeCompare(b.slug))
@@ -98,6 +111,8 @@ const description =
         <FilterGroup title="类别" param="cat" options={catOptions} current="All" />
         <FilterGroup title="阶段" param="status" options={statusOptions} current="all" />
         <FilterGroup title="可信度" param="conf" options={confOptions} current="all" />
+        {/* 第四组：找「最近上了什么」比按类别翻更常用，放在最后不打断前三个基础维度 */}
+        <FilterGroup title="上新" param="fresh" options={freshOptions} current="all" />
       </div>
     </div>
 
@@ -135,7 +150,7 @@ const description =
           data-sort="newest"
           class="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
         >
-          最新发现
+          最新上榜
         </a>
       </div>
     </div>
@@ -186,6 +201,9 @@ const description =
       </div>
       <p class="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-ink-muted">
         阶段（正在爆发 / 持续增长 / 新词观察 / 热度回落）是筛选条件：切换它只缩小结果集，不改变名次。 采样点少于 14 个的关键词显示「数据不足」，不强行评分、不参与排名。
+      </p>
+      <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+        「上新」看的是最近上榜时间，与「新词观察」不是一回事：后者说的是趋势阶段（新颖度高、样本还少），一个上榜三个月的词也可能处于新词观察；「上新」只回答「这个榜最近多了哪些词」。
       </p>
     </section>
   </div>

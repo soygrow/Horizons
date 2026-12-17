@@ -40,7 +40,8 @@ export function searchTrends(
     page,
     pages,
     total: sorted.length,
-    rows: slice.map((r) => trendRowHtml(r)).join(""),
+    // NEW 角标按请求当天判定：slim.json 只存上榜日，不预存「几天前」
+    rows: slice.map((r) => trendRowHtml(r, s.today)).join(""),
   };
 }
 

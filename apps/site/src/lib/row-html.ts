@@ -6,6 +6,7 @@
  *  - 客户端筛选/搜索只做「过滤 + 拼接 h」，不存在第二套模板，杜绝新旧不一致；
  *  - 类名位于 apps/site 内，Tailwind 可正常扫描。
  */
+import { dayDiff, dayOf } from "./day";
 import { categoryLabel } from "./labels";
 import {
   formatCount,
@@ -432,16 +433,33 @@ export function repoRowHtml(r: Omit<RepoRow, "h">): string {
 
 /* ------------------------------ AI 趋势词行 ------------------------------ */
 
-export function trendRowHtml(t: Omit<TrendRow, "h">): string {
+/**
+ * @param t     趋势行
+ * @param today 判定 NEW 角标的「今天」（北京时间 YYYY-MM-DD）。
+ *              构建期传构建时刻、Worker 每次请求传当天 —— 不传则按当前时间现算，
+ *              静态首屏因此会停在构建那天，等下一次构建刷新（每日自动发布会重建）。
+ */
+export function trendRowHtml(
+  t: Omit<TrendRow, "h">,
+  today: string = dayOf(new Date().toISOString()),
+): string {
   /* 机会列：最多两个方向标签 + 一个「N 个方向」尾格，宽度随文字，整组在列内居中 */
   const oppShown = t.oppTypes.slice(0, 2);
+  /* 近 3 天上榜打 NEW：与「上新 → 3 天内」筛选同一套窗口，翻榜时也能一眼看到 */
+  const boardedDays = dayDiff(t.boardedAt, today);
+  const isNew = boardedDays !== null && boardedDays >= 0 && boardedDays <= 2;
 
   return (
     `<a href="/trends/${esc(t.slug)}" ` +
     `class="${TABLE_ROW} ${TREND_GRID}">` +
     `<span class="${RANK}">${t.rank > 0 ? t.rank : "—"}</span>` +
     `<div class="min-w-0">` +
-    `<h3 class="truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(t.normalizedName)}</h3>` +
+    `<div class="flex items-center gap-1.5">` +
+    `<h3 class="min-w-0 truncate text-sm font-semibold text-ink group-hover:text-primary">${esc(t.normalizedName)}</h3>` +
+    (isNew
+      ? `<span class="shrink-0 rounded border border-primary/30 bg-primary/10 px-1 py-px text-[10px] font-medium leading-4 text-primary" title="近 3 天上榜">NEW</span>`
+      : "") +
+    `</div>` +
     `<p class="mt-0.5 truncate text-xs text-ink-muted"><span class="font-mono">${esc(t.keyword)}</span>` +
     (t.seenDays !== null
       ? `<span class="ml-2">首次发现 ${t.seenDays} 天</span>`
