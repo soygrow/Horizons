@@ -337,6 +337,9 @@ function showLogin(): void {
   setLoginError(null);
   loginSubmit.disabled = false;
   loginSubmit.textContent = "登录";
+  // 红点是登录态才有的信息，退回登录框时必须收起来
+  const badge = document.getElementById("alerts-badge");
+  if (badge) badge.hidden = true;
   ($("login-username") as HTMLInputElement).focus();
 }
 
@@ -382,6 +385,10 @@ async function enterApp(username: string): Promise<void> {
   loginView.hidden = true;
   appView.hidden = false;
   $("who").textContent = username;
+
+  // 顶栏红点：不进「待确认」页也要一眼看到有东西在等你处理。
+  // 放在登录之后才有意义 —— 未登录时这个请求只会拿到 401。
+  void refreshAlertBadge();
 
   // 刷新后停留在原标签页：hash 优先，hash 丢了再退回上次记住的标签页。
   // 必须在 await 之前恢复 —— 放到 loadStats 之后就属于「等数据回来才切面板」，
@@ -484,8 +491,11 @@ $("refresh").addEventListener("click", () => {
   }
 });
 
-/* 顶栏红点：不进「待确认」页也要一眼看到有东西在等你处理 */
-void refreshAlertBadge();
+/*
+ * 顶栏红点挪到登录成功后拉（见 enterApp）。
+ * 它以前写在这里，未登录打开 /admin 就先打一次 /alerts/count 拿到 401，
+ * 再由 apiGet 的 401 处理触发 reload —— 页面于是无限刷新，登录框都露不出来。
+ */
 
 /* -------------------------------- 概览渲染 ------------------------------- */
 

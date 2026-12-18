@@ -284,10 +284,32 @@ const CSRF_HEADERS = {
   "x-requested-with": "horizons-admin",
 };
 
+/**
+ * 401 的统一处置。
+ *
+ * 这里曾经就是一句 location.reload()，结果未登录打开 /admin 会无限刷新：
+ * 页面的登录框还没显示，顶栏红点（/alerts/count）等其他接口先拿到 401，
+ * 一句 reload 把页面打回原形，重新加载后再 401、再 reload…… 人连密码框都点不着。
+ *
+ * 现在按「登录框是否已经可见」分流：
+ *   - 可见 = 本来就没登录，什么都不做，让调用方走自己的失败分支停在这儿；
+ *   - 不可见 = 登录过但会话过期了，刷新一次回登录页。
+ * 再加一个一次性开关：同一页面只刷新一次，并发请求剩下的各自抛错即可。
+ */
+let unauthorizedHandled = false;
+
+function handleUnauthorized(): void {
+  if (unauthorizedHandled) return;
+  unauthorizedHandled = true;
+  const loginView = document.getElementById("login-view");
+  if (loginView && !loginView.hidden) return;
+  location.reload();
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
   const res = await fetch(`/api/admin${path}`, { credentials: "same-origin", cache: "no-store" });
   if (res.status === 401) {
-    location.reload();
+    handleUnauthorized();
     throw new Error("unauthorized");
   }
   if (!res.ok) {
@@ -305,7 +327,7 @@ async function apiSend<T>(method: "POST" | "PUT" | "DELETE", path: string, body?
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 401) {
-    location.reload();
+    handleUnauthorized();
     throw new Error("unauthorized");
   }
   if (!res.ok) {
