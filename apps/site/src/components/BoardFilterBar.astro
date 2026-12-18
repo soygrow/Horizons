@@ -1,0 +1,75 @@
+---
+/**
+ * 五个榜单共用的检索栏骨架：搜索行 → chips 组 → 条件下拉行。
+ *
+ * 顺序固定，不按页面重排：搜索在上、互斥分类在中、档位/区间在下。
+ * 读者在五个榜之间切换时手感一致 —— 这是本次统一的重点。
+ *
+ * 「重置筛选」构建期不知道 URL 是否带条件，所以默认 hidden，
+ * 由各榜的 *-filter.ts 在条件非空时移除。
+ */
+import SearchInput from "./SearchInput.astro";
+import FilterGroup from "./FilterGroup.astro";
+import FilterSelect from "./FilterSelect.astro";
+import { FILTER_BAR, RESET_BTN, SEARCH_BOX, SEARCH_ROW, SELECTS_ROW } from "../lib/filter-styles";
+
+export interface BarChips {
+  title: string;
+  param: string;
+  options: { value: string; label: string }[];
+  current?: string;
+  /** 组尾下拉（GitHub 榜「更多语言」）：chips 是常用快捷入口，下拉是全集 */
+  more?: { options: { value: string; label: string }[]; current: string };
+}
+
+export interface BarSelect {
+  title: string;
+  param: string;
+  options: { value: string; label: string }[];
+  current: string;
+}
+
+interface Props {
+  action: string;
+  placeholder: string;
+  value?: string;
+  chips?: BarChips[];
+  selects?: BarSelect[];
+  /** 是否出「重置筛选」按钮 */
+  reset?: boolean;
+}
+
+const { action, placeholder, value = "", chips = [], selects = [], reset = true } = Astro.props;
+---
+<div class={FILTER_BAR}>
+  <div class={SEARCH_ROW}>
+    <div class={SEARCH_BOX}>
+      <SearchInput value={value} action={action} local fluid placeholder={placeholder} />
+    </div>
+    {
+      reset && (
+        <a href={action} data-reset-button class:list={["hidden", RESET_BTN]}>
+          重置筛选
+        </a>
+      )
+    }
+  </div>
+
+  {
+    chips.map((g) => (
+      <FilterGroup title={g.title} param={g.param} options={g.options} current={g.current}>
+        {g.more && <FilterSelect param={g.param} options={g.more.options} current={g.more.current} />}
+      </FilterGroup>
+    ))
+  }
+
+  {
+    selects.length > 0 && (
+      <div class={SELECTS_ROW}>
+        {selects.map((s) => (
+          <FilterSelect title={s.title} param={s.param} options={s.options} current={s.current} />
+        ))}
+      </div>
+    )
+  }
+</div>

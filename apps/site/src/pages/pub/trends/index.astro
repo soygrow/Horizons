@@ -41,6 +41,9 @@ const catLabelOf = (value: string) =>
   trendRows.find((r) => r.category === value)?.catLabel ?? value;
 const statusLabelOf = (value: string) =>
   trendRows.find((r) => r.status === value)?.statusLabel ?? value;
+
+/** 「上新」档位文案，与会员版 pages/trends 里的 FRESH_LABELS 保持一致 */
+const FRESH_LABELS: Record<string, string> = { today: "今日", "3d": "3 天内", "7d": "7 天内" };
 ---
 
 <Base
@@ -86,6 +89,10 @@ const statusLabelOf = (value: string) =>
             options: ["全部", ...trendFilters.statuses.map((s) => statusLabelOf(s.value))],
           },
           { title: "可信度", options: ["全部", "高", "中", "低"] },
+          {
+            title: "上新",
+            options: ["全部", ...trendFilters.freshness.map((f) => FRESH_LABELS[f.value] ?? f.value)],
+          },
         ]}
         selects={[]}
       />

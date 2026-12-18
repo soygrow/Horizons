@@ -1,4 +1,15 @@
 ---
+/**
+ * 一组筛选 chips（单行可横滚）。
+ *
+ * 尺寸 / 激活色统一走 lib/filter-styles.ts：脚本重绘用的是同一份常量，
+ * 否则点一下就把样式打回旧版。
+ *
+ * <slot> 用来在组尾挂一个下拉（GitHub 榜「更多语言」）：窄屏跟着这一行横滚，
+ * 桌面随 sm:contents 参与换行，不用另起一行。
+ */
+import { CHIP_GROUP_LABEL, CHIP_ROW, chipClass } from "../lib/filter-styles";
+
 interface Props {
   title: string;
   param: string;
@@ -8,33 +19,21 @@ interface Props {
 
 const { title, param, options, current = "All" } = Astro.props;
 ---
-
-{/*
-  窄屏：整组压成一条横向滚动的单行，标题吸附在左侧。
-  原来四组（用途/语言/难度/许可）全展开时首屏要滑 700px 才见到列表。
-  桌面（sm 以上）：还原成换行排列。
-*/}
-<div
-  class="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
->
-  <span class="sticky left-0 shrink-0 bg-canvas pr-1 text-xs font-medium text-ink-muted sm:mr-1 sm:bg-transparent">
-    {title}
-  </span>
+<div class={CHIP_ROW}>
+  <span class={CHIP_GROUP_LABEL}>{title}</span>
   <div class="flex shrink-0 items-center gap-2 sm:contents">
-    {options.map((o) => (
-      <a
-        href="#"
-        data-filter-btn={param}
-        data-value={o.value}
-        class:list={[
-          "shrink-0 rounded-full px-3 py-1 text-xs font-medium transition",
-          current === o.value
-            ? "bg-primary text-white"
-            : "border border-border bg-surface text-ink-secondary hover:text-ink",
-        ]}
-      >
-        {o.label}
-      </a>
-    ))}
+    {
+      options.map((o) => (
+        <a
+          href="#"
+          data-filter-btn={param}
+          data-value={o.value}
+          class={chipClass(current === o.value)}
+        >
+          {o.label}
+        </a>
+      ))
+    }
+    <slot />
   </div>
 </div>

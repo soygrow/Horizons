@@ -42,6 +42,7 @@ const total = revenueScale.length;
       placeholder="搜索站名或域名"
       groups={[
         {
+          title: "分类",
           options: ["全部", ...revenueIndex.filters.categories.map((c) => categoryLabel(c.value))],
         },
       ]}

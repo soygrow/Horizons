@@ -1,6 +1,11 @@
 ---
-import SearchInput from "./SearchInput.astro";
-import FilterSelect from "./FilterSelect.astro";
+/**
+ * AI 工具榜的检索栏：分类 chips + 四个条件下拉。
+ *
+ * 版式与其余四榜共用 BoardFilterBar，这里只负责把数据翻成选项，
+ * 不再自己拼 max-w / spacing —— 那些统一在 lib/filter-styles.ts。
+ */
+import BoardFilterBar from "./BoardFilterBar.astro";
 import { categoryLabel } from "../lib/labels";
 import type { ToolFilters } from "../lib/types";
 
@@ -17,7 +22,11 @@ interface Props {
 }
 
 const { filters, current = {} } = Astro.props;
-const cat = current.cat ?? "All";
+
+const catOptions = [
+  { value: "All", label: "全部" },
+  ...filters.categories.map((c) => ({ value: c.value, label: categoryLabel(c.value) })),
+];
 
 const visitOptions = [
   { value: "all", label: "全部" },
@@ -50,50 +59,20 @@ const regOptions = [
 ];
 ---
 
-<div class="mt-6 space-y-4">
-  {/* max-w-md 太窄，在 1280 的内容区里像个小标签；定格在 xl（576px）与筛选行视觉等重 */}
-  <div class="max-w-xl">
-    <SearchInput value={current.q ?? ""} action="/tools" local fluid />
-  </div>
-
-  {/* 窄屏压成单行横滚，桌面换行：和 GitHub 榜的筛选条同一套交互 */}
-  <div class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-    <button
-      type="button"
-      data-cat="All"
-      class:list={[
-        "shrink-0 rounded-full px-3 py-1.5 text-sm transition",
-        cat === "All"
-          ? "bg-primary text-white"
-          : "border border-border bg-surface text-ink-secondary hover:text-ink",
-      ]}
-    >
-      全部
-    </button>
-    {filters.categories.map((c) => (
-      <button
-        type="button"
-        data-cat={c.value}
-        class:list={[
-          "shrink-0 rounded-full px-3 py-1.5 text-sm transition",
-          cat === c.value
-            ? "bg-primary text-white"
-            : "border border-border bg-surface text-ink-secondary hover:text-ink",
-        ]}
-      >
-        {categoryLabel(c.value)}
-      </button>
-    ))}
-  </div>
-
-  {/*
-    四个筛选排一行：按内容自然宽度排列，不再 grid 均分 ——
-    均分会把「月访问量」和「上线时间」推到两头，中间空出一大片，下拉本身又缩得只剩「全部」两个字。
-  */}
-  <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-    <FilterSelect title="月访问量" param="visits" options={visitOptions} current={current.visits ?? "all"} />
-    <FilterSelect title="环比增长" param="growth" options={growthOptions} current={current.growth ?? "all"} />
-    <FilterSelect title="自然搜索占比" param="org" options={orgOptions} current={current.org ?? "all"} />
-    <FilterSelect title="上线时间" param="reg" options={regOptions} current={current.reg ?? "all"} />
-  </div>
-</div>
+<BoardFilterBar
+  action="/tools"
+  placeholder="搜索名称 / 关键词"
+  value={current.q ?? ""}
+  chips={[{ title: "分类", param: "cat", options: catOptions, current: current.cat ?? "All" }]}
+  selects={[
+    { title: "月访问量", param: "visits", options: visitOptions, current: current.visits ?? "all" },
+    { title: "环比增长", param: "growth", options: growthOptions, current: current.growth ?? "all" },
+    {
+      title: "自然搜索占比",
+      param: "org",
+      options: orgOptions,
+      current: current.org ?? "all",
+    },
+    { title: "上线时间", param: "reg", options: regOptions, current: current.reg ?? "all" },
+  ]}
+/>

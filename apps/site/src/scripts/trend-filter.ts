@@ -20,14 +20,11 @@ import {
   type TrendQuery,
 } from "../lib/trend-filter-core";
 import { pagerHtml } from "../lib/pager";
+/* chip 的尺寸/激活色与 Astro 组件共用一份常量，否则点击后重绘会把样式打回旧版 */
+import { chipClass } from "../lib/filter-styles";
 
 const SEARCH_URL = "/trends/search";
 const BASE_PATH = "/trends";
-
-const chipCls = (active: boolean) =>
-  active
-    ? "rounded-full bg-primary px-3 py-1 text-xs font-medium text-white"
-    : "rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink";
 
 export function initTrendsFilter(): void {
   const rowsBox = document.getElementById("trends-rows");
@@ -47,6 +44,7 @@ export function initTrendsFilter(): void {
   const search = document.querySelector<HTMLInputElement>("[data-search]");
   const chips = [...document.querySelectorAll<HTMLAnchorElement>("[data-filter-btn]")];
   const sortBtns = [...document.querySelectorAll<HTMLAnchorElement>("[data-sort]")];
+  const resetBtn = document.querySelector<HTMLElement>("[data-reset-button]");
   /** 页头四个阶段胶囊：等价于「阶段」筛选，配色是它们自己的，不重绘 */
   const statusLinks = [...document.querySelectorAll<HTMLAnchorElement>("[data-link-status]")];
 
@@ -54,11 +52,12 @@ export function initTrendsFilter(): void {
     if (search && document.activeElement !== search) search.value = s.q;
 
     chips.forEach((c) => {
-      c.className = chipCls((s as unknown as Record<string, string>)[c.dataset.filterBtn || ""] === c.dataset.value);
+      c.className = chipClass((s as unknown as Record<string, string>)[c.dataset.filterBtn || ""] === c.dataset.value);
     });
     sortBtns.forEach((b) => {
-      b.className = chipCls(s.sort === b.dataset.sort);
+      b.className = chipClass(s.sort === b.dataset.sort);
     });
+    resetBtn?.classList.toggle("hidden", !hasTrendFilter(s));
   }
 
   /** 退回静态态：把构建期那 20 行、计数文案、分页器原样贴回 */
@@ -186,11 +185,16 @@ export function initTrendsFilter(): void {
     }),
   );
 
-  document.querySelector<HTMLAnchorElement>("[data-reset]")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    history.replaceState(null, "", BASE_PATH);
-    void render();
-  });
+  /* 检索栏的「重置筛选」与空状态里的复位链接走同一条路径 */
+  document
+    .querySelectorAll<HTMLAnchorElement>("[data-reset], [data-reset-button]")
+    .forEach((a) =>
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        history.replaceState(null, "", BASE_PATH);
+        void render();
+      }),
+    );
 
   pager.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("a[data-page]");

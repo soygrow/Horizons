@@ -5,11 +5,11 @@
  * 首屏由服务端渲染第 1 页，筛选 / 排序 / 分页由浏览器接管（口径与服务端产物一致）。
  */
 import Base from "../../layouts/Base.astro";
-import SearchInput from "../../components/SearchInput.astro";
-import FilterGroup from "../../components/FilterGroup.astro";
+import BoardFilterBar from "../../components/BoardFilterBar.astro";
 import TrendListHead from "../../components/TrendListHead.astro";
 import TrendTodayPanel from "../../components/TrendTodayPanel.astro";
 import { trendRows, trendFilters, trendToday, buildStamp, PAGE_SIZE } from "../../lib/dataset";
+import { chipClass, SORT_ROW } from "../../lib/filter-styles";
 import { pagerHtml } from "../../lib/pager";
 import {
   TABLE_EMPTY,
@@ -55,6 +55,15 @@ const freshOptions = [
     value: f.value,
     label: FRESH_LABELS[f.value] ?? f.value,
   })),
+];
+
+/** 排序 chip：取值与 scripts/trend-filter.ts 的 data-sort 一一对应 */
+const sorts = [
+  { value: "overall", label: "综合得分" },
+  { value: "trend", label: "趋势强度" },
+  { value: "opp", label: "机会潜力" },
+  { value: "growth", label: "近 7 天增长" },
+  { value: "newest", label: "最新上榜" },
 ];
 
 /** 与 scripts/trend-filter.ts 的默认排序保持一致：综合得分 */
@@ -103,55 +112,29 @@ const description =
         <TrendTodayPanel today={trendToday} counts={todayCounts} fastest={fastest} member />
       </div>
 
-      <div class="mt-5">
-        <SearchInput value="" action="/trends" local placeholder="搜索关键词 / 意图 / 关联词" />
-      </div>
-
-      <div class="mt-6 space-y-3">
-        <FilterGroup title="类别" param="cat" options={catOptions} current="All" />
-        <FilterGroup title="阶段" param="status" options={statusOptions} current="all" />
-        <FilterGroup title="可信度" param="conf" options={confOptions} current="all" />
-        {/* 第四组：找「最近上了什么」比按类别翻更常用，放在最后不打断前三个基础维度 */}
-        <FilterGroup title="上新" param="fresh" options={freshOptions} current="all" />
-      </div>
+      <BoardFilterBar
+        action="/trends"
+        placeholder="搜索关键词 / 意图 / 关联词"
+        chips={[
+          { title: "类别", param: "cat", options: catOptions },
+          { title: "阶段", param: "status", options: statusOptions, current: "all" },
+          { title: "可信度", param: "conf", options: confOptions, current: "all" },
+          /* 第四组：找「最近上了什么」比按类别翻更常用，放最后不打断前三个基础维度 */
+          { title: "上新", param: "fresh", options: freshOptions, current: "all" },
+        ]}
+      />
     </div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
       <span id="trends-meta" class={TABLE_META}>
         共 {trendRows.length} 项 · 第 1/{Math.max(1, Math.ceil(trendRows.length / PAGE_SIZE))} 页
       </span>
-      <div class="flex items-center gap-1">
-        <a href="#" data-sort="overall" class="rounded-full bg-primary px-3 py-1 text-xs font-medium text-white">
-          综合得分
-        </a>
-        <a
-          href="#"
-          data-sort="trend"
-          class="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
-        >
-          趋势强度
-        </a>
-        <a
-          href="#"
-          data-sort="opp"
-          class="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
-        >
-          机会潜力
-        </a>
-        <a
-          href="#"
-          data-sort="growth"
-          class="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
-        >
-          近 7 天增长
-        </a>
-        <a
-          href="#"
-          data-sort="newest"
-          class="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
-        >
-          最新上榜
-        </a>
+      <div class={SORT_ROW}>
+        {sorts.map((s) => (
+          <a href="#" data-sort={s.value} class={chipClass(s.value === "overall")}>
+            {s.label}
+          </a>
+        ))}
       </div>
     </div>
 

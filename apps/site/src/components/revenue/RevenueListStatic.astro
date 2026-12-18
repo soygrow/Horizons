@@ -14,7 +14,17 @@
  * `RevenueListView`（数据来自 D1，不能用线上那份 JSON）。
  */
 import Pagination from "../Pagination.astro";
+import SearchInput from "../SearchInput.astro";
+import FilterGroup from "../FilterGroup.astro";
+import FilterSelect from "../FilterSelect.astro";
 import { categoryLabel } from "../../lib/labels";
+import {
+  FILTER_BAR,
+  RESET_BTN,
+  SEARCH_BOX,
+  SEARCH_ROW,
+  SELECTS_ROW,
+} from "../../lib/filter-styles";
 import { GRID_GROWTH, GRID_SCALE } from "../../lib/revenue-labels";
 import { PAGE_SIZE } from "../../lib/dataset";
 import {
@@ -47,35 +57,38 @@ const totalPages = Math.max(1, Math.ceil(scale.length / PAGE_SIZE));
 
 const CAT_ALL = "";
 
-const tierOpts = [["", "全部档位"], ...filters.tiers.map((t) => [t.value, `${t.value} 档`] as const)];
-const modelOpts = [
-  ["", "全部付费方式"],
-  ["subscription", "订阅"],
-  ["credit", "按次 / 点数"],
-  ["one-time", "买断"],
-  ["none", "无付费入口"],
-] as const;
-const payOpts = [
-  ["", "全部收款方式"],
-  ...filters.providers.map((p) => [p.value, p.value] as const),
-  ["self-serve", "自助结账"],
-  ["contact", "销售成单"],
-] as const;
-const visitOpts = [
-  ["", "全部流量"],
-  ["10000", "1 万+"],
-  ["100000", "10 万+"],
-  ["500000", "50 万+"],
-  ["1000000", "100 万+"],
-] as const;
+/** 分类 chips：走 FilterGroup，与其余四榜同一套尺寸 */
+const catOptions = [
+  { value: CAT_ALL, label: "全部" },
+  ...filters.categories.map((c) => ({ value: c.value, label: categoryLabel(c.value) })),
+];
 
-const pill = "rounded-full px-3 py-1.5 text-sm transition";
-const pillOn = "bg-primary text-white";
-const pillOff = "border border-border bg-surface text-ink-secondary hover:text-ink";
-const field = "flex items-center gap-2 text-xs text-ink-muted";
-const fieldLabel = "shrink-0 whitespace-nowrap font-medium";
-const sel =
-  "h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 text-sm text-ink-secondary transition focus:border-primary focus:outline-none";
+/* 首项统一叫「全部」（原来是「全部档位 / 不限免费」这类自造词），
+   五个榜的下拉首项必须是同一句话 */
+const tierOptions = [
+  { value: "", label: "全部" },
+  ...filters.tiers.map((t) => ({ value: String(t.value), label: `${t.value} 档` })),
+];
+const modelOptions = [
+  { value: "", label: "全部" },
+  { value: "subscription", label: "订阅" },
+  { value: "credit", label: "按次 / 点数" },
+  { value: "one-time", label: "买断" },
+  { value: "none", label: "无付费入口" },
+];
+const payOptions = [
+  { value: "", label: "全部" },
+  ...filters.providers.map((p) => ({ value: String(p.value), label: String(p.value) })),
+  { value: "self-serve", label: "自助结账" },
+  { value: "contact", label: "销售成单" },
+];
+const visitOptions = [
+  { value: "", label: "全部" },
+  { value: "10000", label: "1 万+" },
+  { value: "100000", label: "10 万+" },
+  { value: "500000", label: "50 万+" },
+  { value: "1000000", label: "100 万+" },
+];
 ---
 
 {scale.length === 0 && growth.length === 0 ? (
@@ -88,79 +101,25 @@ const sel =
   </div>
 ) : (
   <>
-    {/* 筛选条：结构对齐 AI 工具榜，全部是客户端控件（不发请求、不改 URL 参数名） */}
-    <div class="mt-6 space-y-4" data-revenue-filters>
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="group relative w-full max-w-md">
-          <svg
-            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted transition group-focus-within:text-primary"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
-              clip-rule="evenodd"></path>
-          </svg>
-          <input
-            type="search"
-            data-q
-            placeholder="搜索站名或域名"
-            aria-label="搜索站点"
-            autocomplete="off"
-            class="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-4 text-sm text-ink transition placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+    {/*
+      检索栏：与其余四榜同一套骨架（搜索 → chips → 下拉 + 重置）。
+      全部是客户端控件，不发请求、不改 URL 参数名。
+    */}
+    <div class={FILTER_BAR} data-revenue-filters>
+      <div class={SEARCH_ROW}>
+        <div class={SEARCH_BOX}>
+          <SearchInput action="/revenue" local fluid placeholder="搜索站名或域名" />
         </div>
-
-        <button
-          type="button"
-          data-reset
-          class="ml-auto hidden text-xs text-ink-muted transition hover:text-ink"
-        >
-          重置筛选
-        </button>
+        <button type="button" data-reset class:list={["hidden", RESET_BTN]}>重置筛选</button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5" data-cats>
-        <button type="button" data-cat={CAT_ALL} class:list={[pill, pillOn]}>全部</button>
-        {
-          filters.categories.map((c) => (
-            <button type="button" data-cat={c.value} class:list={[pill, pillOff]}>
-              {categoryLabel(c.value)}
-            </button>
-          ))
-        }
-      </div>
+      <FilterGroup title="分类" param="cat" options={catOptions} current={CAT_ALL} />
 
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <label class={field}>
-          <span class={fieldLabel}>信号档位</span>
-          <select data-f="tier" class={sel}>
-            {tierOpts.map(([v, label]) => <option value={v}>{label}</option>)}
-          </select>
-        </label>
-
-        <label class={field}>
-          <span class={fieldLabel}>付费方式</span>
-          <select data-f="models" class={sel}>
-            {modelOpts.map(([v, label]) => <option value={v}>{label}</option>)}
-          </select>
-        </label>
-
-        <label class={field}>
-          <span class={fieldLabel}>收款方式</span>
-          <select data-f="pay" class={sel}>
-            {payOpts.map(([v, label]) => <option value={v}>{label}</option>)}
-          </select>
-        </label>
-
-        <label class={field}>
-          <span class={fieldLabel}>月访问量</span>
-          <select data-f="visits" class={sel}>
-            {visitOpts.map(([v, label]) => <option value={v}>{label}</option>)}
-          </select>
-        </label>
+      <div class={SELECTS_ROW}>
+        <FilterSelect title="信号档位" param="tier" options={tierOptions} current="" />
+        <FilterSelect title="付费方式" param="models" options={modelOptions} current="" />
+        <FilterSelect title="收款方式" param="pay" options={payOptions} current="" />
+        <FilterSelect title="月访问量" param="visits" options={visitOptions} current="" />
       </div>
     </div>
 

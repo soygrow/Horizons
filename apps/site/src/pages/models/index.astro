@@ -5,9 +5,10 @@
  * 筛选 / 搜索 / 排序 / 分页由浏览器接管（口径同 tools / trends）。
  */
 import Base from "../../layouts/Base.astro";
-import SearchInput from "../../components/SearchInput.astro";
+import BoardFilterBar from "../../components/BoardFilterBar.astro";
 import ModelListHead from "../../components/ModelListHead.astro";
 import { modelRows, modelFilters, buildStamp, PAGE_SIZE } from "../../lib/dataset";
+import { chipClass, SORT_ROW } from "../../lib/filter-styles";
 import { pagerHtml } from "../../lib/pager";
 import { formatDateShort } from "../../lib/format";
 import { priceText } from "../../lib/model-score";
@@ -72,15 +73,18 @@ const freshOptions = [
 const today = modelFilters.today;
 const maxSeries = Math.max(1, ...(today?.series ?? []).map((d) => d.count));
 
-// 工具栏下拉：与脚本的 [data-filter-select] 一一对应，可用 URL 参数预选
+/**
+ * 条件下拉：与脚本的 [data-filter] 一一对应，可用 URL 参数预选。
+ * 首项统一叫「全部」（原来叫「全部模态 / 不限免费」），与其他四榜同一句。
+ */
 const query = Astro.url.searchParams;
 const filterSelects = [
-  { key: "mod", label: "模态", all: "全部模态", options: modalityOptions, current: query.get("mod") || "All" },
-  { key: "type", label: "类型", all: "全部类型", options: typeOptions, current: query.get("type") || "all" },
-  { key: "price", label: "价格", all: "全部价格", options: priceOptions, current: query.get("price") || "all" },
-  { key: "free", label: "免费", all: "不限免费", options: freeOptions, current: query.get("free") || "all" },
-  { key: "prov", label: "厂商", all: "全部厂商", options: providerOptions, current: query.get("prov") || "All" },
-  { key: "fresh", label: "上新", all: "不限上新", options: freshOptions, current: query.get("fresh") || "all" },
+  { title: "模态", param: "mod", options: modalityOptions, current: query.get("mod") || "All" },
+  { title: "类型", param: "type", options: typeOptions, current: query.get("type") || "all" },
+  { title: "价格", param: "price", options: priceOptions, current: query.get("price") || "all" },
+  { title: "免费", param: "free", options: freeOptions, current: query.get("free") || "all" },
+  { title: "厂商", param: "prov", options: providerOptions, current: query.get("prov") || "All" },
+  { title: "上新", param: "fresh", options: freshOptions, current: query.get("fresh") || "all" },
 ];
 
 const firstPage = [...modelRows]
@@ -94,8 +98,14 @@ const description =
 
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-14">
-      <div class="min-w-0">
+    {/*
+      与 GitHub / 趋势榜同一套头部骨架：左列「标题 → 描述 → 统计 pill → 检索栏」
+      一列到底，速览卡绝对定位在右上角。卡片一旦参与这一行的高度计算，
+      检索栏上面就会空出「卡片高 − 左列高」那一块（这里曾空出 100px 以上）。
+      lg:pr-[352px] 是卡片的 320px + 间距 32px。
+    */}
+    <div class="relative lg:pr-[352px]">
+      <header class="min-w-0">
       <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 模型榜</h1>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
         不是又一个模型参数表，而是把<strong class="font-medium text-ink">能力、价格与性价比</strong>放在一起看：
@@ -135,10 +145,10 @@ const description =
         </span>
       </div>
 
-      </div>
+      </header>
 
       <!-- 今日速览：只吃发布流水，整块都是「今天真的发生了什么」 -->
-      <aside class="rounded-2xl border border-border bg-surface p-4">
+      <aside class="mt-5 rounded-2xl border border-border bg-surface p-4 lg:absolute lg:right-0 lg:top-0 lg:mt-0 lg:w-[320px]">
         <div class="flex items-baseline justify-between">
           <h2 class="text-xs font-semibold tracking-wide text-ink">今日速览</h2>
           <span class="font-mono text-[11px] text-ink-muted">{formatDateShort(today.date)}</span>
@@ -214,48 +224,20 @@ const description =
               : `数据更新于 ${formatDateShort(today.updatedAt)}，每天 04:20 自动采集。`}
         </p>
       </aside>
-    </header>
 
-    <div class="mt-8 flex flex-col gap-3 xl:flex-row xl:items-center xl:gap-3">
-      <div class="min-w-0 xl:flex-1">
-        <SearchInput fluid value="" action="/models" local placeholder="搜索模型 / 厂商 / 简介" />
-      </div>
-      <div class="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 lg:grid-cols-5 xl:flex xl:flex-nowrap xl:items-center xl:gap-x-3">
-        {filterSelects.map((s) => (
-          <label class="flex min-w-0 items-center gap-1.5">
-            <span class="shrink-0 text-[11px] text-ink-muted">{s.label}</span>
-            <select
-              data-filter-select={s.key}
-              aria-label={`按${s.label}筛选`}
-              class="h-[42px] min-w-0 flex-1 rounded-full border border-border bg-surface px-2.5 text-xs font-medium text-ink-secondary transition hover:text-ink focus:border-primary/50 focus:outline-none xl:w-[102px] xl:flex-none"
-            >
-              {s.options.map((o) => (
-                <option value={o.value} selected={o.value === s.current}>
-                  {o.value === "all" || o.value === "All" ? s.all : o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
+      <BoardFilterBar action="/models" placeholder="搜索模型 / 厂商 / 简介" selects={filterSelects} />
     </div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
       <span id="models-meta" class={TABLE_META}>
         共 {modelRows.length} 项 · 第 1/{Math.max(1, Math.ceil(modelRows.length / PAGE_SIZE))} 页
       </span>
-      <div class="flex flex-wrap items-center gap-1">
-        <a href="#" data-sort="score" class="rounded-full bg-primary px-3 py-1 text-xs font-medium text-white">
-          综合得分
-        </a>
+      <div class={SORT_ROW}>
+        <a href="#" data-sort="score" class={chipClass(true)}>综合得分</a>
         {modelFilters.sorts
           .filter((s) => s.value !== "score")
           .map((s) => (
-            <a
-              href="#"
-              data-sort={s.value}
-              class="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
-            >
+            <a href="#" data-sort={s.value} class={chipClass(false)}>
               {s.label}
             </a>
           ))}

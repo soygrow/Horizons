@@ -1,6 +1,5 @@
 ---
-import SearchInput from "./SearchInput.astro";
-import FilterGroup from "./FilterGroup.astro";
+import BoardFilterBar from "./BoardFilterBar.astro";
 import RepoListHead from "./RepoListHead.astro";
 import Pagination from "./Pagination.astro";
 import GithubTodayPanel from "./GithubTodayPanel.astro";
@@ -14,6 +13,7 @@ import {
   TABLE_META,
 } from "../lib/table-styles";
 import { repoFilters } from "../lib/dataset";
+import { chipClass, SORT_ROW } from "../lib/filter-styles";
 import type { RepoRow } from "../lib/types";
 import type { GithubToday } from "../lib/github-today";
 
@@ -36,10 +36,16 @@ const catOptions = [
   { value: "All", label: "全部" },
   ...repoFilters.categories.map((c) => ({ value: c.value, label: categoryLabel(c.value) })),
 ];
+/**
+ * 语言：常用 8 个做 chips，其余 22 个（多数只有 1-3 个仓库）收进「更多语言」下拉。
+ * 全 30 个平铺时要折 4 行、吃掉首屏 200px，且尾部全是「点了几乎没结果」的入口。
+ */
+const COMMON_LANGUAGE_LIMIT = 8;
 const langOptions = [
   { value: "All", label: "全部" },
   ...repoFilters.languages.map((l) => ({ value: l.value, label: l.value })),
 ];
+const commonLangOptions = langOptions.slice(0, COMMON_LANGUAGE_LIMIT + 1);
 const diffOptions = [
   { value: "All", label: "全部" },
   { value: "低", label: "低" },
@@ -85,35 +91,29 @@ const sorts = [
     )
   }
 
-  {/* 搜索是会员功能，公开版在同一位置只画外观（LockedFilterBar 不生成 input） */}
-  <div class="mt-5">
-    <SearchInput action="/github" local placeholder="搜索项目 / 描述 / owner" />
-  </div>
-
-  <div class="mt-6 space-y-3">
-    <FilterGroup title="标签" param="cat" options={catOptions} current="All" />
-    <FilterGroup title="语言" param="lang" options={langOptions} current="All" />
-    <FilterGroup title="上手难度" param="diff" options={diffOptions} current="All" />
-    <FilterGroup title="可商用" param="license" options={licenseOptions} current="All" />
-  </div>
+  {/*
+    检索栏：搜索是会员功能，公开版在同一位置只画外观（LockedFilterBar 不生成 input）。
+    「更多语言」下拉挂在语言那一行末尾，与 chips 同一行，不另起一行。
+  */}
+  <BoardFilterBar
+    action="/github"
+    placeholder="搜索项目 / 描述 / owner"
+    chips={[
+      { title: "标签", param: "cat", options: catOptions },
+      { title: "语言", param: "lang", options: commonLangOptions, more: { options: langOptions, current: "All" } },
+      { title: "上手难度", param: "diff", options: diffOptions },
+      { title: "可商用", param: "license", options: licenseOptions },
+    ]}
+  />
 </div>
 
 <div class="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
   <span class={TABLE_META} id="list-meta">
     共 {totalItems} 项 · 第 {page}/{totalPages} 页
   </span>
-  <div class="flex items-center gap-1" id="list-sorts">
+  <div class={SORT_ROW} id="list-sorts">
     {sorts.map((s) => (
-      <a
-        href="#"
-        data-sort={s.value}
-        class:list={[
-          "shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition",
-          s.value === "score"
-            ? "bg-primary text-white"
-            : "border border-border bg-surface text-ink-secondary hover:text-ink",
-        ]}
-      >
+      <a href="#" data-sort={s.value} class={chipClass(s.value === "score")}>
         {s.label}
       </a>
     ))}

@@ -11,15 +11,31 @@
  * 说明文字放在控件上方而不是压在上面：读者要先看清「这里有搜索和筛选」，
  * 再知道「要升级才能用」。点控件区任意位置都去定价页，而不是点了没反应。
  *
- * 五榜共用同一个骨架，差异只有三处 props：搜索框占位文案、筛选项分组、下拉标题。
- * 默认值就是 AI 工具榜的口径（分类 chips + 四个条件下拉），所以工具榜页不用传参。
+ * 骨架与类名来自 lib/filter-styles.ts，与会员版 BoardFilterBar 同源：
+ * 改那边记得让这边跟着变，否则同一个榜在两个版本里会跳版。
  */
+import {
+  CHIP_BASE,
+  CHIP_GROUP_LABEL,
+  CHIP_OFF,
+  CHIP_ON,
+  CHIP_ROW,
+  FIELD,
+  FIELD_LABEL,
+  FILTER_BAR,
+  SEARCH_BOX,
+  SEARCH_ROW,
+  SELECT,
+  SELECTS_ROW,
+} from "../lib/filter-styles";
 
 export interface LockedGroup {
-  /** 组标题（「标签」「语言」…）；不传则渲染成一整行无标题 chips（工具榜的写法） */
+  /** 组标题（「标签」「语言」…）；不传则渲染成一整行无标题 chips */
   title?: string;
   /** 选项文案，第一项应当是「全部」 */
   options: string[];
+  /** 组尾的下拉外观（GitHub 榜「更多语言」）：chips 是常用入口，下拉是全集 */
+  more?: string;
 }
 
 interface Props {
@@ -38,20 +54,18 @@ interface Props {
 
 const {
   placeholder = "搜索名称 / 关键词",
-  groups = [{ options: ["全部"] }],
+  groups = [{ title: "分类", options: ["全部"] }],
   selects = ["月访问量", "环比增长", "自然搜索占比", "上线时间"],
   showSearch = true,
 } = Astro.props;
 ---
 
-<div class="mt-6">
+<div class:list={[showSearch ? FILTER_BAR : "mt-4 space-y-4"]}>
   {
     showSearch && (
-      <p class="mb-2.5 flex items-center gap-1.5 text-[12px] text-ink-muted">
+      <p class="flex items-center gap-1.5 text-[12px] text-ink-muted">
         <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path
-            d="M8 1a3.5 3.5 0 00-3.5 3.5V6H4a1.5 1.5 0 00-1.5 1.5v5A1.5 1.5 0 004 14h8a1.5 1.5 0 001.5-1.5v-5A1.5 1.5 0 0012 6h-.5V4.5A3.5 3.5 0 008 1zm2 5H6V4.5a2 2 0 114 0V6z"
-          ></path>
+          <path d="M8 1a3.5 3.5 0 00-3.5 3.5V6H4a1.5 1.5 0 00-1.5 1.5v5A1.5 1.5 0 004 14h8a1.5 1.5 0 001.5-1.5v-5A1.5 1.5 0 0012 6h-.5V4.5A3.5 3.5 0 008 1zm2 5H6V4.5a2 2 0 114 0V6z" />
         </svg>
         搜索与筛选为会员功能，
         <a href="/pricing" class="font-medium text-primary hover:underline">查看订阅方案</a>
@@ -61,11 +75,13 @@ const {
 
   <div class="relative">
     {/* 控件外观：真实筛选栏的骨架，整块不可交互 */}
-    <div class="pointer-events-none select-none opacity-60" aria-hidden="true">
+    <div class="pointer-events-none select-none space-y-4 opacity-60" aria-hidden="true">
       {
         showSearch && (
-          <div class="max-w-md">
-            <div class="flex items-center gap-2 rounded-xl border border-border bg-surface py-2.5 pl-3 pr-4">
+          <div class={SEARCH_ROW}>
+            <div
+              class={`${SEARCH_BOX} flex items-center gap-2 rounded-xl border border-border bg-surface py-2.5 pl-3 pr-4`}
+            >
               <svg class="h-4 w-4 shrink-0 text-ink-muted" viewBox="0 0 20 20" fill="currentColor">
                 <path
                   fill-rule="evenodd"
@@ -79,38 +95,49 @@ const {
         )
       }
 
-      {/* 筛选组：有 title 的按「标题 + chips」整行排，与会员版 FilterGroup 同一种排布 */}
+      {/* 筛选组：与会员版 FilterGroup 同一行排布 */}
       {
         groups.map((g) => (
-          <div class="no-scrollbar mt-3 -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-            {g.title && (
-              <span class="shrink-0 pr-1 text-xs font-medium text-ink-muted sm:mr-1">{g.title}</span>
-            )}
-            {g.options.map((label, i) => (
-              <span
-                class:list={[
-                  "shrink-0 rounded-full px-3 py-1 text-xs font-medium",
-                  i === 0
-                    ? "bg-primary text-white"
-                    : "border border-border bg-surface text-ink-secondary",
-                ]}
-              >
-                {label}
-              </span>
-            ))}
+          <div class={CHIP_ROW}>
+            {g.title && <span class={CHIP_GROUP_LABEL}>{g.title}</span>}
+            <div class="flex shrink-0 items-center gap-2 sm:contents">
+              {g.options.map((label, i) => (
+                <span class={`${CHIP_BASE} ${i === 0 ? CHIP_ON : CHIP_OFF}`}>{label}</span>
+              ))}
+              {g.more && (
+                <span class={`${SELECT} inline-flex items-center justify-between gap-1.5`}>
+                  {g.more}
+                  <svg
+                    class="h-3 w-3 opacity-60"
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
+                    <path d="M3 4.5L6 7.5L9 4.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              )}
+            </div>
           </div>
         ))
       }
 
       {
         selects.length > 0 && (
-          <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div class={SELECTS_ROW}>
             {selects.map((title) => (
-              <div class="flex flex-col gap-1 text-xs text-ink-muted md:flex-row md:items-center md:gap-2">
-                <span class="whitespace-nowrap font-medium">{title}</span>
-                <span class="inline-flex min-w-[5.5rem] items-center justify-between gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-ink-secondary">
+              <div class={FIELD}>
+                <span class={FIELD_LABEL}>{title}</span>
+                <span class={`${SELECT} inline-flex items-center justify-between gap-1.5`}>
                   全部
-                  <svg class="h-3 w-3 opacity-60" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <svg
+                    class="h-3 w-3 opacity-60"
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  >
                     <path d="M3 4.5L6 7.5L9 4.5" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
                 </span>

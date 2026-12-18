@@ -40,7 +40,7 @@ const shown = picks.rows.length;
 
     <LockedFilterBar
       groups={[
-        { options: ["全部", ...toolFilters.categories.map((c) => categoryLabel(c.value))] },
+        { title: "分类", options: ["全部", ...toolFilters.categories.map((c) => categoryLabel(c.value))] },
       ]}
     />
 

@@ -1,21 +1,24 @@
 ---
+/**
+ * 条件下拉。
+ *
+ * 标题可空：挂在 chips 行尾时不要标题（GitHub 榜「更多语言」）。
+ * 类名与脚本的激活态切换成对，见 lib/filter-styles.ts。
+ */
+import { FIELD, FIELD_LABEL, SELECT } from "../lib/filter-styles";
+
 interface Props {
-  title: string;
+  title?: string;
   param: string;
   options: { value: string; label: string }[];
   current: string;
 }
 
-const { title, param, options, current } = Astro.props;
+const { title = "", param, options, current } = Astro.props;
 ---
-
-{/* 手机上宽度不够，标签压到下拉上面；md 起标题与下拉同行，四个筛选并成一行 */}
-<label class="flex flex-col gap-1 text-xs text-ink-muted md:flex-row md:items-center md:gap-2">
-  <span class="font-medium whitespace-nowrap">{title}</span>
-  <select
-    data-filter={param}
-    class="min-w-[5.5rem] rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-ink-secondary focus:border-primary focus:outline-none"
-  >
+<label class={FIELD}>
+  {title && <span class={FIELD_LABEL}>{title}</span>}
+  <select data-filter={param} aria-label={title ? `按${title}筛选` : undefined} class={SELECT}>
     {options.map((o) => <option value={o.value} selected={o.value === current}>{o.label}</option>)}
   </select>
 </label>

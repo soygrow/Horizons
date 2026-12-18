@@ -12,14 +12,11 @@
  */
 import { hasRepoFilter, readRepoQuery, type RepoQuery } from "../lib/repo-filter-core";
 import { pagerHtml } from "../lib/pager";
+/* chip 的尺寸/激活色与 Astro 组件共用一份常量，否则点击后重绘会把样式打回旧版 */
+import { chipClass } from "../lib/filter-styles";
 
 const SEARCH_URL = "/github/search";
 const BASE_PATH = "/github";
-
-const chipCls = (active: boolean) =>
-  active
-    ? "rounded-full bg-primary px-3 py-1 text-xs font-medium text-white"
-    : "rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink";
 
 export function initReposFilter(): void {
   const rowsBox = document.getElementById("list-rows");
@@ -44,17 +41,26 @@ export function initReposFilter(): void {
 
   const search = document.querySelector<HTMLInputElement>("[data-search]");
   const chips = [...document.querySelectorAll<HTMLAnchorElement>("[data-filter-btn]")];
+  /* 「更多语言」下拉：与 chips 是同一个 lang 维度，chips 是常用快捷入口，它是全集 */
+  const selects = [...document.querySelectorAll<HTMLSelectElement>("[data-filter]")];
   const sortBtns = [...document.querySelectorAll<HTMLAnchorElement>("[data-sort]")];
+  const resetBtn = document.querySelector<HTMLElement>("[data-reset-button]");
 
   function paintControls(s: RepoQuery): void {
     if (search && document.activeElement !== search) search.value = s.q;
 
+    const state = s as unknown as Record<string, string>;
     chips.forEach((c) => {
-      c.className = chipCls((s as unknown as Record<string, string>)[c.dataset.filterBtn || ""] === c.dataset.value);
+      c.className = chipClass(state[c.dataset.filterBtn || ""] === c.dataset.value);
+    });
+    selects.forEach((el) => {
+      const v = state[el.dataset.filter || ""] || "All";
+      if (el.value !== v) el.value = v;
     });
     sortBtns.forEach((b) => {
-      b.className = chipCls(s.sort === b.dataset.sort);
+      b.className = chipClass(s.sort === b.dataset.sort);
     });
+    resetBtn?.classList.toggle("hidden", !hasRepoFilter(s));
   }
 
   /** 退回静态态：把构建期那 20 行、计数文案、真链接分页器原样贴回 */
@@ -177,12 +183,22 @@ export function initReposFilter(): void {
     }),
   );
 
+  selects.forEach((el) =>
+    el.addEventListener("change", () => setParam(el.dataset.filter || "", el.value)),
+  );
+
   sortBtns.forEach((b) =>
     b.addEventListener("click", (e) => {
       e.preventDefault();
       setParam("sort", b.dataset.sort || "score");
     }),
   );
+
+  resetBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    history.replaceState(null, "", BASE_PATH);
+    void render();
+  });
 
   pager.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("a[data-page]");

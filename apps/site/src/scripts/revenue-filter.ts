@@ -18,6 +18,8 @@ import {
   type FilterState,
 } from "../lib/revenue-filter-core";
 import type { RevenueIndex } from "../lib/types";
+/* chip 的尺寸/激活色与 Astro 组件共用一份常量，否则点击后重绘会把样式打回旧版 */
+import { chipClass } from "../lib/filter-styles";
 
 /**
  * 全量 JSON 已下线（Worker 对 /data/revenue.json 回 410）。
@@ -87,10 +89,9 @@ function pagerLinks(page: number, pages: number, basePath: string, qs: string): 
   return html;
 }
 
-const TAB_ON = "rounded-md bg-ink px-3 py-1.5 text-sm text-surface transition";
+/* 规模榜/增长榜的切换：选中态与全站其它「已选中」同为 bg-primary */
+const TAB_ON = "rounded-md bg-primary px-3 py-1.5 text-sm text-white transition";
 const TAB_OFF = "rounded-md px-3 py-1.5 text-sm text-ink-secondary transition hover:text-ink";
-const PILL_ON = ["bg-primary", "text-white"];
-const PILL_OFF = ["border", "border-border", "bg-surface"];
 
 export function initRevenueFilter(): void {
   const rowsBox = document.getElementById("list-rows");
@@ -140,9 +141,10 @@ export function initRevenueFilter(): void {
    */
   const filtersBox = document.querySelector<HTMLElement>("[data-revenue-filters]");
   const scope: ParentNode = filtersBox ?? document;
-  const search = scope.querySelector<HTMLInputElement>("[data-q]");
-  const catBtns = [...scope.querySelectorAll<HTMLButtonElement>("[data-cat]")];
-  const selects = [...scope.querySelectorAll<HTMLSelectElement>("[data-f]")];
+  const search = scope.querySelector<HTMLInputElement>("[data-search]");
+  /* 分类 chips 走 FilterGroup：data-filter-btn + data-value，与其余四榜同名 */
+  const catBtns = [...scope.querySelectorAll<HTMLAnchorElement>("[data-filter-btn]")];
+  const selects = [...scope.querySelectorAll<HTMLSelectElement>("[data-filter]")];
   const boardBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-board]")];
   const resets = [...document.querySelectorAll<HTMLButtonElement>("[data-reset]")];
   const heads = [...document.querySelectorAll<HTMLElement>("[data-head]")];
@@ -162,9 +164,9 @@ export function initRevenueFilter(): void {
   function syncControls(p: URLSearchParams): void {
     const s = readState(p);
     if (search) search.value = s.q;
-    for (const b of catBtns) b.setAttribute("aria-current", b.dataset.cat === s.cat ? "true" : "false");
+    for (const b of catBtns) b.setAttribute("aria-current", b.dataset.value === s.cat ? "true" : "false");
     for (const sel of selects) {
-      const key = sel.dataset.f as keyof State;
+      const key = sel.dataset.filter as keyof State;
       sel.value = (s[key] as string) || "";
     }
     for (const b of boardBtns) b.setAttribute("aria-selected", b.dataset.board === s.board ? "true" : "false");
@@ -177,11 +179,8 @@ export function initRevenueFilter(): void {
       b.setAttribute("aria-selected", on ? "true" : "false");
     }
     for (const b of catBtns) {
-      const on = (b.dataset.cat || "") === s.cat;
-      b.classList.remove(...PILL_ON, ...PILL_OFF);
-      b.classList.add(...(on ? PILL_ON : PILL_OFF));
-      if (on) b.classList.add("text-white");
-      else b.classList.remove("text-white");
+      const on = (b.dataset.value || "") === s.cat;
+      b.className = chipClass(on);
       b.setAttribute("aria-current", on ? "true" : "false");
     }
     for (const b of resets) {
@@ -432,7 +431,10 @@ export function initRevenueFilter(): void {
   });
 
   catBtns.forEach((b) =>
-    b.addEventListener("click", () => setParam("cat", b.dataset.cat || "")),
+    b.addEventListener("click", (e) => {
+      e.preventDefault();
+      setParam("cat", b.dataset.value || "");
+    }),
   );
 
   boardBtns.forEach((b) =>
@@ -440,7 +442,7 @@ export function initRevenueFilter(): void {
   );
 
   selects.forEach((s) =>
-    s.addEventListener("change", () => setParam(s.dataset.f || "", s.value)),
+    s.addEventListener("change", () => setParam(s.dataset.filter || "", s.value)),
   );
 
   resets.forEach((b) =>

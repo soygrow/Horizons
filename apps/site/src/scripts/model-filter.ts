@@ -20,14 +20,11 @@ import {
   type ModelQuery,
 } from "../lib/model-filter-core";
 import { pagerHtml } from "../lib/pager";
+/* chip / 下拉的样式与 Astro 组件共用一份常量，否则点击后重绘会把样式打回旧版 */
+import { chipClass, SELECT_ON_BORDER, SELECT_ON_TEXT } from "../lib/filter-styles";
 
 const SEARCH_URL = "/models/search";
 const BASE_PATH = "/models";
-
-const chipCls = (active: boolean) =>
-  active
-    ? "rounded-full bg-primary px-3 py-1 text-xs font-medium text-white"
-    : "rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink-secondary transition hover:text-ink";
 
 export function initModelsFilter(): void {
   const rowsBox = document.getElementById("models-rows");
@@ -46,32 +43,35 @@ export function initModelsFilter(): void {
 
   const search = document.querySelector<HTMLInputElement>("[data-search]");
   const chips = [...document.querySelectorAll<HTMLAnchorElement>("[data-filter-btn]")];
-  const selects = [...document.querySelectorAll<HTMLSelectElement>("[data-filter-select]")];
+  const selects = [...document.querySelectorAll<HTMLSelectElement>("[data-filter]")];
   const sortBtns = [...document.querySelectorAll<HTMLAnchorElement>("[data-sort]")];
+  const resetBtn = document.querySelector<HTMLElement>("[data-reset-button]");
 
   function paintControls(s: ModelQuery): void {
     if (search && document.activeElement !== search) search.value = s.q;
 
     chips.forEach((c) => {
-      c.className = chipCls((s as unknown as Record<string, string>)[c.dataset.filterBtn || ""] === c.dataset.value);
+      c.className = chipClass((s as unknown as Record<string, string>)[c.dataset.filterBtn || ""] === c.dataset.value);
     });
     sortBtns.forEach((b) => {
-      b.className = chipCls(s.sort === b.dataset.sort);
+      b.className = chipClass(s.sort === b.dataset.sort);
     });
 
     selects.forEach((el) => {
       /* 缺省值取第一个 option（"All" 或 "all"），不能硬编码，否则小写档的 select 会渲染空白 */
       const fallback = el.options[0]?.value || "";
-      const desired = (s as unknown as Record<string, string>)[el.dataset.filterSelect || ""] || fallback;
+      const desired = (s as unknown as Record<string, string>)[el.dataset.filter || ""] || fallback;
       if (el.value !== desired) el.value = desired;
 
       /* 已生效的筛选项用主色描边，一眼看出哪几项在起作用 */
       const active = el.value !== fallback;
       el.classList.toggle("border-border", !active);
-      el.classList.toggle("border-primary/50", active);
+      el.classList.toggle(SELECT_ON_BORDER, active);
       el.classList.toggle("text-ink-secondary", !active);
-      el.classList.toggle("text-ink", active);
+      el.classList.toggle(SELECT_ON_TEXT, active);
     });
+
+    resetBtn?.classList.toggle("hidden", !hasModelFilter(s));
   }
 
   /** 退回静态态：把构建期那 20 行、计数文案、分页器原样贴回 */
@@ -192,14 +192,19 @@ export function initModelsFilter(): void {
   );
 
   selects.forEach((el) =>
-    el.addEventListener("change", () => setParam(el.dataset.filterSelect || "", el.value)),
+    el.addEventListener("change", () => setParam(el.dataset.filter || "", el.value)),
   );
 
-  document.querySelector<HTMLAnchorElement>("[data-reset]")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    history.replaceState(null, "", BASE_PATH);
-    void render();
-  });
+  /* 检索栏的「重置筛选」与空状态里的复位链接走同一条路径 */
+  document
+    .querySelectorAll<HTMLAnchorElement>("[data-reset], [data-reset-button]")
+    .forEach((a) =>
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        history.replaceState(null, "", BASE_PATH);
+        void render();
+      }),
+    );
 
   pager.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("a[data-page]");

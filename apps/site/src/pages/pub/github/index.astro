@@ -59,7 +59,12 @@ const total = repoRows.length;
             title: "标签",
             options: ["全部", ...repoFilters.categories.map((c) => categoryLabel(c.value))],
           },
-          { title: "语言", options: ["全部", ...repoFilters.languages.map((l) => l.value)] },
+          /* 与会员版同一口径：常用 8 个做 chips，其余收进组尾的「更多语言」下拉 */
+          {
+            title: "语言",
+            options: ["全部", ...repoFilters.languages.slice(0, 8).map((l) => l.value)],
+            more: "全部语言",
+          },
           { title: "上手难度", options: ["全部", "低", "中", "高"] },
           { title: "可商用", options: ["全部", "可商用", "需确认"] },
         ]}

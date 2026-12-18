@@ -12,6 +12,8 @@
  */
 import { hasToolFilter, readToolQuery, type ToolQuery } from "../lib/tool-filter-core";
 import { pagerHtml } from "../lib/pager";
+/* chip 的尺寸/激活色与 Astro 组件共用一份常量，否则点击后重绘会把样式打回旧版 */
+import { chipClass } from "../lib/filter-styles";
 
 const SEARCH_URL = "/tools/search";
 const BASE_PATH = "/tools";
@@ -38,17 +40,16 @@ export function initToolsFilter(): void {
   const pagedPath = location.pathname.replace(/\/+$/, "") !== BASE_PATH;
 
   const search = document.querySelector<HTMLInputElement>("[data-search]");
-  const catBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-cat]")];
+  /* 分类 chips 走 FilterGroup：data-filter-btn + data-value，与其余四榜同名 */
+  const catBtns = [...document.querySelectorAll<HTMLAnchorElement>("[data-filter-btn]")];
   const selects = [...document.querySelectorAll<HTMLSelectElement>("[data-filter]")];
+  const resetBtn = document.querySelector<HTMLElement>("[data-reset-button]");
 
   function paintControls(s: ToolQuery): void {
     if (search && document.activeElement !== search) search.value = s.q;
 
     catBtns.forEach((b) => {
-      const active = (b.dataset.cat || "All") === s.cat;
-      b.className = active
-        ? "rounded-full bg-primary px-3 py-1.5 text-sm text-white"
-        : "rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-ink-secondary transition hover:text-ink";
+      b.className = chipClass((b.dataset.value || "All") === s.cat);
     });
 
     const values: Record<string, string> = {
@@ -62,6 +63,8 @@ export function initToolsFilter(): void {
       const v = values[el.dataset.filter || ""] || "all";
       if (el.value !== v) el.value = v;
     });
+
+    resetBtn?.classList.toggle("hidden", !hasToolFilter(s));
   }
 
   /**
@@ -183,9 +186,20 @@ export function initToolsFilter(): void {
     timer = window.setTimeout(() => setParam("q", search.value.trim()), 200);
   });
 
-  catBtns.forEach((b) => b.addEventListener("click", () => setParam("cat", b.dataset.cat || "All")));
+  catBtns.forEach((b) =>
+    b.addEventListener("click", (e) => {
+      e.preventDefault();
+      setParam("cat", b.dataset.value || "All");
+    }),
+  );
 
   selects.forEach((s) => s.addEventListener("change", () => setParam(s.dataset.filter || "", s.value)));
+
+  resetBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    history.replaceState(null, "", BASE_PATH);
+    void render();
+  });
 
   pager.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("a[data-page]");
