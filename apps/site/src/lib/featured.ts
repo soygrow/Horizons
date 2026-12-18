@@ -60,8 +60,9 @@ export interface FeaturedResolution<T> {
 /**
  * 把配置里的 key 顺序映射成行。
  *
- * 顺序语义：数组顺序 = 首页顺序，**不是**名次顺序。精选可以刻意把第 87 名排在第 1 位。
- * 名次只影响行内显示的数字，不参与排序。
+ * 这里只保证「配置里的 key 都映射到了行」，返回顺序沿用配置顺序。
+ * 首页渲染前会再套一层 sortByRank：精选决定「展示哪几条」，名次决定「按什么顺序」。
+ * 其它调用方（公开版详情页的 getStaticPaths、模型详情页的精选标记）只关心集合，不关心顺序。
  */
 export function resolveFeatured<T extends { rank: number }>(
   board: FeaturedBoard,
@@ -86,6 +87,20 @@ export function resolveFeatured<T extends { rank: number }>(
     else missing.push(key);
   }
   return { rows: out, missing, fallback: false };
+}
+
+/**
+ * 首页展示顺序：名次小的在前，没有名次（rank<=0 或缺失，如已下榜的趋势词）排最后。
+ *
+ * 精选只回答「展示哪几条」，顺序一律交还给名次。存量数据一刷新名次就会变，
+ * 若还按配置里存的旧顺序渲染，首页会出现第一行 #273、第二行 #29 这种读不通的排列
+ * —— 榜单的说服力全靠名次递增，顺序一乱，读者第一眼看到的就是「这榜不可信」。
+ *
+ * 排序必须发生在取完精选之后：早排会让「按名次前 N」的回落和精选走成两套语义。
+ */
+export function sortByRank<T extends { rank: number }>(rows: T[]): T[] {
+  const key = (row: T): number => (row.rank > 0 ? row.rank : Number.POSITIVE_INFINITY);
+  return [...rows].sort((a, b) => key(a) - key(b));
 }
 
 /** 首页板块是否启用（后台可以单榜关闭，但保留已选条目） */
