@@ -246,7 +246,8 @@ const description =
 
     <!-- 列表：首屏静态渲染第 1 页，浏览器接管后按筛选条件重绘 -->
     <div class="mt-4 overflow-x-auto rounded-2xl border border-border bg-surface">
-      <div class="min-w-[1200px]">
+      {/* 表宽 = 十一列定宽（44rem→49rem）+ 简介列；加「发布日期」后从 1200 提到 1280 */}
+      <div class="min-w-[1280px]">
         <ModelListHead />
         <div id="models-rows" data-static-rows data-batch={buildStamp}>
           {firstPage.map((r) => <Fragment set:html={r.h} />)}

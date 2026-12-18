@@ -131,7 +131,7 @@ export const TREND_GRID =
   "grid-cols-[2.5rem_minmax(0,1.8fr)_6rem_6.25rem_6.5rem_4.25rem_minmax(0,3.4fr)_4.75rem_4.25rem]";
 
 /**
- * 名次 · 模型 · 简介 · 模态/类型 · 上下文 · 最大输出 · 输入 · 输出 · 缓存 · 性价比 · 得分
+ * 名次 · 模型 · 简介 · 模态/类型 · 发布日期 · 上下文 · 最大输出 · 输入 · 输出 · 缓存 · 性价比 · 得分
  *
  * 四条定宽规则，和首页模型榜同一套逻辑：
  * 1. 模型列固定 13.5rem —— 副行只剩厂商名（授权和日期已去掉），字号又是 12px，
@@ -140,11 +140,12 @@ export const TREND_GRID =
  * 3. 数值列按「该列最长的值」定宽（上下文 1.1M、输出价 $10.00、得分 93.2 加徽章），
  *    按整档给宽度只会把余量摊成列与列之间的空白。
  * 4. 模态/类型改成上下两行，宽度从 6.5rem 收到 5rem —— 两行比并排窄了 24px。
+ * 5. 发布日期给 5rem：YYYY-MM-DD 是 10 位等宽字符（约 65px），80px 正好放下。
  *
- * 列间距另走 TABLE_ROW_TIGHT（8px），十处间距再省 40px，一并给简介。
+ * 列间距另走 TABLE_ROW_TIGHT（8px），十一处间距再省 48px，一并给简介。
  */
 export const MODEL_GRID =
-  "grid-cols-[2.5rem_13.5rem_minmax(0,1fr)_5rem_3.25rem_3.25rem_3.25rem_3.25rem_3.25rem_3.25rem_3.5rem]";
+  "grid-cols-[2.5rem_13.5rem_minmax(0,1fr)_5rem_5rem_3.25rem_3.25rem_3.25rem_3.25rem_3.25rem_3.25rem_3.5rem]";
 
 const ICON_PALETTE = [
   "bg-indigo-500/20 text-indigo-300",
@@ -524,6 +525,13 @@ export function modelRowHtml(
   const openText = m.open ? "开源" : "闭源";
   const scoreBar = Math.min(100, Math.max(4, m.score));
   const valueBar = Math.min(100, Math.max(4, m.value));
+  /*
+   * 发布日期：只展示源标注的发布日期，缺失就显示 —。
+   * 不拿「首次上榜日」或「采集日」兜底 —— 那是发布流水的口径，
+   * 混进来会让读者以为模型是那天发布的。
+   */
+  const releasedText = formatDateShort(m.releasedAt);
+  const releasedTitle = m.releasedAt ? "厂商公布的模型发布日期" : "采集源未标注发布日期";
   return (
     `<a href="/models/${esc(m.slug)}" ` +
     `class="${TABLE_ROW_TIGHT} ${MODEL_GRID}">` +
@@ -547,6 +555,7 @@ export function modelRowHtml(
     `<span class="w-full truncate text-[13px] text-ink-secondary">${esc(m.modalityLabel)}</span>` +
     `<span class="inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${openCls}">${openText}</span>` +
     `</div>` +
+    `<span class="${CELL_DATE}" title="${esc(releasedTitle)}">${releasedText}</span>` +
     `<span class="${CELL_NUM}">${esc(m.contextText)}</span>` +
     `<span class="${CELL_NUM}">${esc(m.maxOutputText)}</span>` +
     `<span class="${CELL_NUM} ${priceTone(m.priceIn)}">${esc(m.priceInText)}</span>` +
