@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T07:11:52.965Z",
+  "updatedAt": "2026-12-18T02:36:22.310Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -12790,6 +12790,337 @@
         "ms": 275769,
         "accepted": 1
       }
+    },
+    "2026-12-18": {
+      "generatedAt": "2026-12-18T02:36:22.310Z",
+      "model": "deepseek-v4.1-flash-1017",
+      "items": [
+        {
+          "slug": "ai-saas-pricing-workbench",
+          "title": "给 AI SaaS 独立创始人的定价工作台，上新功能前先算清该打包还是单独收费",
+          "oneLiner": "AI 产品每加一个功能都要重算一遍毛利：模型成本、调用次数、流失率一变，原来的分层价格就失效。这个工作台输入模型单价、每用户调用量和流失率，输出分层价格、毛利警戒线与竞品价格对比，让一个人定价时不用再靠拍脑袋。",
+          "audience": [
+            "AI SaaS 独立创始人",
+            "一人公司技术创始人",
+            "刚加 AI 功能的传统 SaaS 小团队"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "定价分层",
+            "毛利警戒线",
+            "模型成本"
+          ],
+          "cheap_test": "两周内用 Notion + 一个 Excel 计算模板，在即刻、V2EX、Indie Hackers 中文圈和 3 个 AI SaaS 微信群里发「免费帮你算一次 AI 功能毛利」，看有多少人主动追问报价。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "ai-saas-pricing",
+              "origin_id": "ai-saas-pricing",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-18",
+              "note": "搜索词本身指向 AI SaaS 定价决策，搜的人就是付费方，说明需求不是被教育出来的。"
+            },
+            {
+              "board": "trends",
+              "ref": "pricing-ai-features",
+              "origin_id": "pricing-ai-features",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-18",
+              "note": "同一批人在问「AI 功能该打包、加价还是独立计费」，说明痛点落在具体决策而不是概念。"
+            },
+            {
+              "board": "tools",
+              "ref": "contentradar.ai",
+              "origin_id": "contentradar.ai",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-18",
+              "note": "$14/$39/$140 三档分层定价的 SaaS 已跑通付费，说明小团队愿意为分层订阅掏钱，分层结构本身是收入杠杆。"
+            },
+            {
+              "board": "models",
+              "ref": "deepseek-v4-1-flash-1214",
+              "origin_id": "deepseek-v4-1-flash-1214",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-18",
+              "note": "模型单价低到 0.034/0.46 美元每百万，成本结构差异巨大，定价工作台必须按真实单价算而不是按经验值。"
+            },
+            {
+              "board": "models",
+              "ref": "claude-opus-4-6",
+              "origin_id": "claude-opus-4-6",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-18",
+              "note": "同一时期高端模型是 5/25 美元每百万，跨模型价差超过百倍，选型一换毛利模型就崩，这正是需要工具的地方。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有专职财务或定价顾问、按席位卖给企业走采购流程的 AI 公司",
+            "task": "帮 AI SaaS 独立创始人按模型成本与调用量生成分层价格和毛利警戒线",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 同期在售模型单价从 0.034 美元/百万到 5 美元/百万，跨模型价差超过一百倍，AI 功能成本随选型剧烈波动，定价需要重算的频率从季度变成每次上新功能"
+            },
+            "falsifier": "如果三个月内主流 AI SaaS 创始人在社区里讨论定价时，绝大多数人引用的仍是竞品价格而不是成本模型，说明毛利计算不是真实决策入口。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "没有财务背景、自己拍定价的一人 AI SaaS 创始人"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "现有做法是在 Excel 里手算一次，模型单价或调用量一变就作废，没有可复算的模型"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "通用财务建模工具按席位卖给企业，个人创始人不愿为此付 $200/月，中间价位空缺"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Excel 模板",
+                "公开的 SaaS 定价博客"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "Indie Hackers、V2EX 创业节点、即刻 AI 创业圈",
+                  "scale": "Indie Hackers 月活十万级，V2EX 创业节点日均新帖数百",
+                  "reason": "这些地方的人正在讨论自己的定价，不是被广告推来的"
+                },
+                "how": {
+                  "ref": "免费算一次毛利 → 邮件回报告 → 引导订阅",
+                  "scale": "单次对话可产出 1 份报告，转化目标 5%",
+                  "reason": "先给结果再收钱，比直接卖工具更符合一人公司的信任路径"
+                },
+                "affordable": {
+                  "ref": "社区发帖与内容",
+                  "scale": "0 美元现金成本，只花时间",
+                  "reason": "目标人群集中在少数几个公开社区，不需要投放"
+                }
+              }
+            },
+            "facet": {
+              "category": "定价决策工具",
+              "audience": "AI SaaS 独立创始人",
+              "entryPoint": "成本与调用量输入 → 分层价格建议",
+              "pricing": "年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "对模型单价与调用成本的持续跟踪数据",
+                "channel": "社区内容 + 免费毛利报告",
+                "audienceSource": "Indie Hackers、V2EX、即刻 AI 创业圈",
+                "hypothesis": "正在给 AI 功能定价的人会主动点进「帮你算一次毛利」，因为这是他们当下就要做的决定",
+                "cheapTest": "两周内花 0 美元，在 3 个社区发免费毛利测算，统计主动追问报价的人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「按真实模型单价算毛利」这一件事，把模型价格变动做成持续更新的数据资产，而不是扩成通用财务工具"
+            }
+          },
+          "batch": "2026-12-18",
+          "scoringVersion": "v2.3",
+          "V": 57.9,
+          "e": 8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "AI SaaS 创始人搜定价时搜的是自己的经营问题，Indie Hackers 月活十万级、V2EX 创业节点日均新帖数百，讨论里直接出现「该打包还是单独收费」。",
+            "gap": "通用财务建模工具按席位卖给企业，个人创始人不愿为此付 $200/月；现有做法是 Excel 手算一次，模型单价一变就作废，没有可复算的模型。",
+            "monetize": "同类工具 contentradar.ai 已跑出 $14/$39/$140 三档定价、AOV $39、转化 2.5%，说明独立创始人对这个价位带的小工具愿意掏钱。",
+            "timing": "2026-12 同期在售模型单价从 DeepSeek 的 0.034/0.46 美元每百万到 Claude Opus 的 5/25 美元每百万，价差超过一百倍，每加一个功能都要重算毛利。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（Notion + Excel 模板 + 社区发帖）· 稳定期 ≤ 30 美元/月（域名、邮件服务、模型价格抓取的定时任务）",
+            "channels": [
+              "Indie Hackers 发「免费帮你算一次 AI 功能毛利」",
+              "V2EX 创业节点与即刻 AI 创业圈发同样的免费测算",
+              "3 个 AI SaaS 微信群里一对一给创始人算一次"
+            ],
+            "firstWeek": [
+              "用 Excel 模板手工算 10 家公开报价的 AI 产品毛利，验证输入项是否够用、结论是否和创始人直觉冲突",
+              "在 Indie Hackers 和 V2EX 各发一条免费测算帖，统计主动追问报价的人数",
+              "整理 DeepSeek、Claude 等 6 个在售模型的单价表，确认价格跟踪是可持续的数据动作"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "129 美元/年",
+            "payer": "自己拍定价、没有财务背景的一人 AI SaaS 创始人，以及刚给传统 SaaS 加 AI 功能的小团队负责人",
+            "first10": "从免费毛利测算的回复里筛：报告发出后主动追问「能不能按月更新」「能不能算我下一个功能」的人，逐个发年订阅付款链接"
+          },
+          "thesis": {
+            "where": "缺口在「按真实模型单价算毛利」这一层：企业级财务工具太贵且按席位卖，Excel 模板算一次就过期，中间没有可复算、跟得上模型价格变动的定价工作台。",
+            "whyNow": "2026-12 同期模型单价跨一百倍，选型一变成本结构就变，定价重算频率从季度变成每次上新功能，手工 Excel 跟不上了。",
+            "dont": "不要扩成通用财务工具或竞品价格数据库，不要做企业采购流程里的报价审批，不要碰需要专职财务介入的复杂场景。"
+          },
+          "build": {
+            "form": "网页版定价工作台：输入模型单价、每用户调用量、流失率，输出分层价格建议、毛利警戒线和竞品价格对比，可保存方案并随模型价格更新重算。",
+            "mvpScope": [
+              "模型单价表：内置 DeepSeek、Claude 等在售模型单价，支持手动改",
+              "成本模型：每用户调用量 × 单价 + 固定成本，算出单用户毛利",
+              "分层价格生成：按毛利警戒线反推三档价格与打包/单独收费建议",
+              "方案保存与重算：模型单价变动后一键重算并标出受影响的分层",
+              "导出：一份可发给合伙人或投资人的毛利报告"
+            ],
+            "stack": [
+              "Next.js + TypeScript",
+              "Postgres（Supabase）存方案与模型单价表",
+              "定时任务抓公开模型定价页，人工核对后入库",
+              "Resend 发免费毛利报告邮件"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "deepseek-v4-1-flash-1214",
+                "how": "作为低价档模型的单价基准，内置进模型单价表，展示「换用低价模型后毛利如何变化」"
+              },
+              {
+                "kind": "open-source",
+                "ref": "claude-opus-4-6",
+                "how": "作为高价档模型的单价基准，内置进模型单价表，标出高价模型下必须单独收费的功能线"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "用 Notion + Excel 模板给 10 位创始人免费算一次 AI 功能毛利",
+                "记录每个人卡在哪一步、追问了什么、是否主动问价",
+                "整理 6 个在售模型的单价表作为输入基础"
+              ],
+              "deliverable": "10 份手工毛利报告 + 一份输入项与追问清单",
+              "gate": "至少 3 人主动追问价格或要求「下次上新功能再算一次」，才继续做产品"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把 Excel 逻辑搬成网页：模型单价表、成本模型、三档价格生成",
+                "加方案保存与模型单价变动后的一键重算",
+                "接邮件发送免费毛利报告，报告尾部放年订阅入口"
+              ],
+              "deliverable": "可自助完成一次毛利测算并保存方案的工作台",
+              "gate": "首月有 5 个年订阅付费用户，且其中至少 2 人来自免费报告转化"
+            },
+            {
+              "phase": "2",
+              "name": "数据资产",
+              "weeks": "5–8 周",
+              "actions": [
+                "把模型单价更新做成每周定时任务并人工核对",
+                "给已保存方案加「模型涨价/降价影响提醒」",
+                "在社区持续发基于真实模型单价的毛利拆解内容"
+              ],
+              "deliverable": "持续更新的模型单价数据与方案影响提醒",
+              "gate": "续费率与周活重算次数证明用户把它当季度动作而非一次性工具"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "年订阅付费用户数（首季度）",
+                "value": "15 人"
+              },
+              {
+                "metric": "免费毛利报告到付费转化率",
+                "value": "≥ 5%"
+              },
+              {
+                "metric": "付费用户月内至少重算一次的比例",
+                "value": "≥ 60%"
+              }
+            ],
+            "ceiling": "129 美元/年 × 可触达的 AI SaaS 独立创始人数。按 Indie Hackers 月活十万级、V2EX 与即刻相关圈子合计能触达数千人、其中愿为定价工具付费的比例保守取 1%，约几百人量级，年收入上限在几万美元。",
+            "reality": "如果三个月内社区讨论定价时绝大多数人引用的是竞品价格而不是成本模型，说明毛利计算不是真实决策入口，这条机会不成立；若模型单价趋于稳定、价差收窄，重算频率回落，需求也会随之减弱。"
+          },
+          "risks": [
+            {
+              "risk": "创始人讨论定价时其实看竞品价格，不真算成本，免费报告看完就走，付费转化接近零。",
+              "mitigation": "第一周就用免费测算统计主动追问报价的人数，两周内不到 3 人问价就停，不进入开发。"
+            },
+            {
+              "risk": "模型单价表需要持续跟踪，一旦更新不及时或出错，毛利结论就不可信，工具失去存在理由。",
+              "mitigation": "只内置 6–8 个主流模型，每周定时抓取加人工核对，页面标注单价更新时间，出错时按旧价重算并提示。"
+            },
+            {
+              "risk": "Excel 模板和公开定价博客是免费替代，用户觉得「自己算算就行」，不愿为年订阅掏钱。",
+              "mitigation": "把价值放在「模型单价变动后一键重算并标出受影响分层」，这是 Excel 做不到的持续动作，免费版只给单次报告。"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 68,
+            "monetize": 72,
+            "timing": 70
+          }
+        }
+      ],
+      "cost": {
+        "calls": 16,
+        "judgeCalls": 15,
+        "composeCalls": 1,
+        "ms": 158410,
+        "accepted": 1
+      }
     }
   },
   "rejections": [],
@@ -12858,7 +13189,9 @@
       "claude-code-tokens-cost",
       "search-api-for-ai-agents",
       "llm-observability",
-      "ai-excel-error-explain"
+      "ai-excel-error-explain",
+      "ai-saas-pricing",
+      "pricing-ai-features"
     ],
     "tools": [
       "tavily.com",
@@ -12914,7 +13247,8 @@
       "easyslice.ai",
       "castmagic.io",
       "thebricks.com",
-      "rows.com"
+      "rows.com",
+      "contentradar.ai"
     ],
     "github": [
       "qdrant/fastembed",
@@ -12999,7 +13333,9 @@
       "minimax-m3-1-flash",
       "glm-4-7-flashx",
       "qwen3-5-9b",
-      "gpt-5-2"
+      "gpt-5-2",
+      "deepseek-v4-1-flash-1214",
+      "claude-opus-4-6"
     ]
   }
 }
