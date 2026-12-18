@@ -79,7 +79,7 @@ export const REPO_HOME_GRID =
  * 描述从 2 行放到 3 行、字号收到 13px，一眼能读完一整句简介。
  */
 export const TOOL_HOME_GRID =
-  "lg:grid-cols-[1.75rem_9.5rem_minmax(0,2.2fr)_4.25rem_7.5rem_4.25rem_4rem_4.25rem_4.25rem]";
+  "lg:grid-cols-[2.5rem_9.5rem_minmax(0,2.2fr)_4.25rem_7.5rem_4.25rem_4rem_4.25rem_4.25rem]";
 
 /**
  * 首页趋势词榜：名次 · 关键词与理由 · 类别 · 增长（近 7 天）· 综合得分

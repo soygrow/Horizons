@@ -91,17 +91,16 @@ export const CHIP =
   "inline-flex h-5 max-w-full items-center rounded-md border border-border bg-surface-2 px-1.5 text-[11px] leading-none text-ink-secondary";
 
 /**
- * 标签托盘：最多两行、随内容换行，整组在列内水平居中（表头「分类」也是居中的）。
+ * 标签托盘：随内容换行，整组在列内水平居中（表头「分类」也是居中的）。
  *
- * 高度锁在 2.75rem，所以「只有 1 个标签」和「有 3 个标签」的行一样高，
- * 表格的行高不会被标签数量拉成锯齿。
+ * 高度只给下限 2.75rem，不写死、不 overflow-hidden：1–2 行时行高和以前一致
+ * （20+4+20 = 44px），3 个分类折成 3 行时托盘长到 68px。原来锁死 h-[2.75rem]
+ * 又加了溢出隐藏，第 3 个标签会被切掉下半截（「数据分析」只剩一条边）。
  *
- * 纵向用 content-center 而不是 content-start：托盘高度固定，只有一行标签时贴顶会
- * 顶在单元格上沿、下面空出一条，和左边垂直居中的描述文字不对齐；
- * 两行标签（20+4+20 = 44px）正好填满 2.75rem，居中与贴顶没有差别。
+ * 纵向用 content-center 而不是 content-start：1 行标签时贴顶会顶在单元格上沿，
+ * 和左边垂直居中的描述文字不对齐。
  */
-export const CHIP_TRAY =
-  "flex h-[2.75rem] flex-wrap content-center justify-center gap-1 overflow-hidden";
+export const CHIP_TRAY = "flex min-h-[2.75rem] flex-wrap content-center justify-center gap-1";
 
 /** 图表列：居中，两侧留白相等，和前后的数值列不会一边贴一边远 */
 export const CHART_CELL = "flex items-center justify-center";
