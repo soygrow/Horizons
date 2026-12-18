@@ -132,3 +132,19 @@ jobs:
             -d '{"ref":"main"}' | head -c 400
           echo
           echo "::notice::已请求 Deploy Site（若未开始，请检查 ADMIN_BOT_TOKEN 权限）"
+
+      # 运行简报：成败都发一条钉钉，带上本轮产出。continue-on-error 是双保险，
+      # 通知挂了不该把任务本身标成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="GitHub 补字段" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --metrics="有改动=${{ steps.after.outputs.changed == 'true' && '是' || '否' }}"

@@ -242,3 +242,19 @@ jobs:
             exit 1
           fi
           echo "::notice::已请求 Publish GitHub Board（候选 ${CANDIDATES} 个）"
+
+      # 运行简报：成败都发一条钉钉，带上本轮产出。continue-on-error 是双保险，
+      # 通知挂了不该把任务本身标成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="GitHub 榜采集" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --metrics="候选=${{ steps.cand.outputs.n }};预计进榜=${{ steps.gate.outputs.enter }};自动发布=${{ steps.gate.outputs.allow }}"

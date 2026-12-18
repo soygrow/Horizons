@@ -300,3 +300,22 @@ jobs:
         if: steps.fetch.outcome == 'failure'
         run: |
           echo "::warning::本轮采集未通过（多半是 Google 429 或出口被挡），今日只发布了池中积压的候选"
+
+      # 运行简报：成败都发一条钉钉，带上本轮产出。continue-on-error 是双保险，
+      # 通知挂了不该把任务本身标成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUMMARY: ${{ steps.publish.outputs.summary }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="趋势词全链路" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --json="$SUMMARY" \
+            --json-map="incoming=新增;boardAfter=在榜;removed=下架" \
+            --metrics="采集=${{ steps.fetch.outcome }};富化=${{ steps.enrich.outcome }}"

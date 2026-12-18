@@ -83,14 +83,26 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
-        run: pnpm exec tsx scripts/admin/alerts.ts --flush
+        run: |
+          # 顺手把待办条数留给运行简报，人一眼看到「今天多了几条要处理」
+          out=$(pnpm exec tsx scripts/admin/alerts.ts --flush 2>&1)
+          echo "$out"
+          pending=$(echo "$out" | sed -n 's/.*待办 \([0-9]*\) 条.*/\1/p' | tail -1)
+          echo "ALERTS_PENDING=${pending:-0}" >> "$GITHUB_ENV"
 
-      - name: 失败通知
-        if: failure()
+      # 运行简报：成败都发一条钉钉，带上本轮产出。continue-on-error 是双保险，
+      # 通知挂了不该把任务本身标成失败。
+      # 原「失败通知」已并入这里 —— 失败时同样带日志链接，不再发第二条。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
         env:
           ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
           ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          pnpm exec tsx scripts/admin/alerts.ts \
-            --send="链接巡检失败" \
-            --line="日志：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="链接巡检" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --metrics="待办告警=${{ env.ALERTS_PENDING }}"

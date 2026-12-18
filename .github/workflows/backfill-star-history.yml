@@ -184,3 +184,19 @@ jobs:
             -d '{"ref":"main"}' | head -c 400
           echo
           echo "::notice::已请求 Deploy Site"
+
+      # 运行简报：成败都发一条钉钉。产出数字（回填了多少条曲线）在脚本日志里，
+      # 这里只报链路是否走完 —— 免得把「本次没轮到」误读成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="星标曲线回填" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --note="回填近 90 天真实星标曲线，每次 600 条。"

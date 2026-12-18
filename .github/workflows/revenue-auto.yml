@@ -74,3 +74,19 @@ jobs:
             echo "被闸门拦下的草稿不会被发布，去后台「收入榜」看批次卡片上的"
             echo "\`auto.reasons\`，确认差异合理后手动发布。"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # 运行简报：成败都发一条钉钉。产出数字在脚本日志里，这里只报链路是否走完 ——
+      # 自动补录本来就是「没变化就不发」的闸门，报「新增 0」会误导读成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="收入榜自动同步" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --note="增量发现 → 全量重算 → 闸门发布，闸门拦下的草稿在后台收入榜查看。"

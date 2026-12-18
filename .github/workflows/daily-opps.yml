@@ -180,3 +180,19 @@ jobs:
             -d '{"ref":"main"}' | head -c 400
           echo
           echo "::notice::已请求 Deploy Site"
+
+      # 运行简报：成败都发一条钉钉，带上本轮产出。continue-on-error 是双保险，
+      # 通知挂了不该把任务本身标成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="机会榜每日更新" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --metrics="合格机会=${{ steps.cand.outputs.n }};批次=${{ steps.batch.outputs.value }}"

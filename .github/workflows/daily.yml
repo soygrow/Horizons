@@ -311,3 +311,19 @@ jobs:
             --steps="成稿=${{ steps.compose.outcome }} 落库=${{ steps.save.outcome }} 发榜=${{ steps.publish.outcome }} 重新生成=${{ steps.regen.outcome }} 推送标题速览=${{ steps.push.outcome }}" \
             --run-url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --log-dir=/tmp
+
+      # 运行简报：成败都发一条钉钉，带上本轮产出。continue-on-error 是双保险，
+      # 通知挂了不该把任务本身标成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="每日情报" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --metrics="日期=${{ steps.issue.outputs.date }};成稿=${{ steps.compose.outcome }};发榜=${{ steps.publish.outcome }}"

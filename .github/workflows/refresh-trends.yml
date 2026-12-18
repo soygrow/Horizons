@@ -205,3 +205,21 @@ jobs:
             -d '{"ref":"main"}' | head -c 400
           echo
           echo "::notice::已请求 Deploy Site（若未开始，请检查 ADMIN_BOT_TOKEN 权限）"
+
+      # 运行简报：成败都发一条钉钉，带上本轮产出。continue-on-error 是双保险，
+      # 通知挂了不该把任务本身标成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUMMARY: ${{ steps.publish.outputs.summary }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="趋势词曲线刷新" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --json="$SUMMARY" \
+            --json-map="up=上升;down=下降;boardAfter=在榜"

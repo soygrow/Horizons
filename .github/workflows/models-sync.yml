@@ -163,3 +163,19 @@ jobs:
             echo "| 全量刷新有变更 | ${{ steps.collect.outputs.changed || '—' }} |"
             echo "| 每日发现有新增 | ${{ steps.discover.outputs.changed || '—' }} |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # 运行简报：成败都发一条钉钉，带上本轮产出。continue-on-error 是双保险，
+      # 通知挂了不该把任务本身标成失败。
+      - name: 运行简报
+        if: always()
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm exec tsx scripts/ops/report-run.ts \
+            --task="模型榜同步" \
+            --status="${{ job.status }}" \
+            --run-id="${{ github.run_id }}" \
+            --metrics="模式=${{ steps.mode.outputs.mode }};全量变更=${{ steps.collect.outputs.changed }};发现变更=${{ steps.discover.outputs.changed }}"
