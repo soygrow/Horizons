@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-18T11:42:48.938Z",
-  "total": 48,
-  "itemsWithIssues": 8,
+  "generatedAt": "2026-12-18T11:50:34.246Z",
+  "total": 50,
+  "itemsWithIssues": 9,
   "dimensions": [
     {
       "key": "description",
@@ -36,9 +36,10 @@
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
-      "missing": 3,
-      "missingRatio": 6,
+      "missing": 4,
+      "missingRatio": 8,
       "missingDomains": [
+        "julius.ai",
         "senja.io",
         "anyword.com",
         "picwish.com"
@@ -85,15 +86,19 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 4,
-      "invalidRatio": 8,
+      "invalid": 5,
+      "invalidRatio": 10,
       "invalidSamples": [
         {
-          "domain": "senja.io",
+          "domain": "julius.ai",
           "reason": "全部关键词缺搜索量（只有词）"
         },
         {
           "domain": "pixverse.video",
+          "reason": "全部关键词缺搜索量（只有词）"
+        },
+        {
+          "domain": "senja.io",
           "reason": "全部关键词缺搜索量（只有词）"
         },
         {
@@ -120,13 +125,13 @@
       "key": "pricing",
       "label": "定价",
       "missing": 9,
-      "missingRatio": 19,
+      "missingRatio": 18,
       "missingDomains": [
-        "quillbot.com",
-        "pixverse.video",
+        "artflow.ai",
         "deepseekharness.io",
         "dshdesktop.com",
-        "artflow.ai",
+        "pixverse.video",
+        "quillbot.com",
         "auditchess.com",
         "moltbook.com",
         "picwish.com",
@@ -139,13 +144,14 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 5,
-      "missingRatio": 10,
+      "missing": 6,
+      "missingRatio": 12,
       "missingDomains": [
-        "scispace.com",
+        "julius.ai",
+        "pixverse.video",
         "quillbot.com",
         "quizgecko.com",
-        "pixverse.video",
+        "scispace.com",
         "mymap.ai"
       ],
       "invalid": 3,
@@ -178,13 +184,14 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 5,
-      "missingRatio": 10,
+      "missing": 6,
+      "missingRatio": 12,
       "missingDomains": [
-        "scispace.com",
+        "julius.ai",
+        "pixverse.video",
         "quillbot.com",
         "quizgecko.com",
-        "pixverse.video",
+        "scispace.com",
         "mymap.ai"
       ],
       "invalid": 0,
@@ -224,59 +231,16 @@
   "entryIssues": [],
   "items": [
     {
-      "domain": "website-auditor.io",
-      "name": "Website Auditor",
+      "domain": "julius.ai",
+      "name": "Julius",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 6061,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "venice.ai",
-      "name": "Venice",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 28482993,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "volcano.dev",
-      "name": "Volcano",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 3380,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "sublify.io",
-      "name": "Sublify",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 327,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "senja.io",
-      "name": "Senja",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 71099,
-      "gapCount": 2,
+      "monthlyVisits": 665487,
+      "gapCount": 3,
       "gaps": [
         "trafficMetrics.monthlyVisitsGrowth",
-        "trafficMetrics.organicSearchVisits"
+        "pageStructure",
+        "siteAudit"
       ],
       "issueCount": 1,
       "issues": [
@@ -288,80 +252,126 @@
       ]
     },
     {
-      "domain": "scispace.com",
-      "name": "Scispace",
+      "domain": "adside.ai",
+      "name": "Adside",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 4464111,
-      "gapCount": 2,
-      "gaps": [
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "sitegpt.ai",
-      "name": "SiteGPT",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 164579,
+      "monthlyVisits": 68160,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "predis.ai",
-      "name": "Predis",
+      "domain": "artflow.ai",
+      "name": "Artflow AI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 243903,
+      "monthlyVisits": 193479,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "castmagic.io",
+      "name": "Castmagic",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 182879,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "quillbot.com",
-      "name": "Quillbot",
+      "domain": "deepseekharness.io",
+      "name": "DeepSeek Harness",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 36630337,
-      "gapCount": 3,
+      "monthlyVisits": 8758,
+      "gapCount": 1,
       "gaps": [
-        "pricing",
-        "pageStructure",
-        "siteAudit"
+        "pricing"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "quaso.ai",
-      "name": "Quaso",
+      "domain": "driven.ai",
+      "name": "Driven",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 2617,
+      "monthlyVisits": 4882,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "quizgecko.com",
-      "name": "Quizgecko",
+      "domain": "dshdesktop.com",
+      "name": "DSH Desktop",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 215520,
-      "gapCount": 2,
+      "monthlyVisits": 139178,
+      "gapCount": 1,
       "gaps": [
-        "pageStructure",
-        "siteAudit"
+        "pricing"
       ],
       "issueCount": 0,
       "issues": []
+    },
+    {
+      "domain": "dubverse.ai",
+      "name": "Dubverse",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 147182,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "hirekai.ai",
+      "name": "Kai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 28969,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "myclaw.ai",
+      "name": "MyClaw 3.0",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 751939,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "neuroflowacademy.com",
+      "name": "NeuroFlow Academy",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 28428,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
     },
     {
       "domain": "openclaw.ai",
@@ -418,111 +428,140 @@
       "issues": []
     },
     {
-      "domain": "hirekai.ai",
-      "name": "Kai",
+      "domain": "predis.ai",
+      "name": "Predis",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 28969,
+      "monthlyVisits": 243903,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "neuroflowacademy.com",
-      "name": "NeuroFlow Academy",
+      "domain": "quaso.ai",
+      "name": "Quaso",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 28428,
+      "monthlyVisits": 2617,
       "gapCount": 0,
       "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "quillbot.com",
+      "name": "Quillbot",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 36630337,
+      "gapCount": 3,
+      "gaps": [
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "quizgecko.com",
+      "name": "Quizgecko",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 215520,
+      "gapCount": 2,
+      "gaps": [
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "scispace.com",
+      "name": "Scispace",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 4464111,
+      "gapCount": 2,
+      "gaps": [
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "senja.io",
+      "name": "Senja",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 71099,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits"
+      ],
       "issueCount": 1,
       "issues": [
         {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
+          "key": "keywords",
+          "label": "关键词",
+          "reason": "全部关键词缺搜索量（只有词）"
         }
       ]
     },
     {
-      "domain": "myclaw.ai",
-      "name": "MyClaw 3.0",
+      "domain": "sitegpt.ai",
+      "name": "SiteGPT",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 751939,
+      "monthlyVisits": 164579,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "dubverse.ai",
-      "name": "Dubverse",
+      "domain": "sublify.io",
+      "name": "Sublify",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 147182,
+      "monthlyVisits": 327,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "deepseekharness.io",
-      "name": "DeepSeek Harness",
+      "domain": "venice.ai",
+      "name": "Venice",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 8758,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "dshdesktop.com",
-      "name": "DSH Desktop",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 139178,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "artflow.ai",
-      "name": "Artflow AI",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 193479,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "driven.ai",
-      "name": "Driven",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 4882,
+      "monthlyVisits": 28482993,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "castmagic.io",
-      "name": "Castmagic",
+      "domain": "volcano.dev",
+      "name": "Volcano",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 182879,
+      "monthlyVisits": 3380,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "website-auditor.io",
+      "name": "Website Auditor",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 6061,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
