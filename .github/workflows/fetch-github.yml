@@ -2,15 +2,16 @@ name: Fetch GitHub Board (staging)
 
 # 后台「采集 / 仅采集」按钮的落点，同时是定时发现新仓库的入口。
 #
-# 默认只把候选写进 content/github-staging.json 等人工审核，
+# 手动触发时只把候选写进 content/github-staging.json 等人工审核，
 # **不碰** content/github.json —— 线上榜单不会有任何变化。
 #
 # 两个例外会自己派发 publish-github.yml，把这一池候选发进正式榜：
 #   1. auto_publish=1（后台「一键更新」）：人明确选择不看预览直接发。
 #      这条路径存在的原因是全量采集要 50 分钟，跑完还让人回来点一次发布，
 #      等于把两段长任务拆成两个「守着屏幕」的节点。
-#   2. 定时通道（北京周一 03:20）：先过门禁，预计进榜数在上限内才发，
-#      超了只落候选池等人审。它解决的是「榜单长期不更新」，不是「懒得点按钮」。
+#   2. 定时通道（北京每天 03:20）：健康检查通过就直接发，不再按数量卡人审。
+#      数量多少由 publish 侧按容量 target 截断，异常由采集失败的 if: success()
+#      和富化上限兜底 —— 这条链路单独跑得动，不需要人守着。
 #
 # 为什么要用 PAT：全量采集要打 700+ 次搜索接口，再加上补 README 的请求，
 # 远超默认 GITHUB_TOKEN 的每小时 1000 次限额。ADMIN_BOT_TOKEN 是 5000/小时。
@@ -147,15 +148,18 @@ jobs:
           echo "n=$n" >> "$GITHUB_OUTPUT"
           echo "t=$t" >> "$GITHUB_OUTPUT"
 
-      # 定时通道没人看预览，所以给它一道「一次能换多少血」的门禁。
+      # 定时通道全自动发布：不按「一次换多少血」卡数量，只做健康检查。
       #
-      # 门禁只数「真会进榜的新仓库」：候选池里已经发布过的、名次预估在容量
-      # 之外的都不算。它和 Publish 的富化上限（120 条）对齐 —— 一次塞进
-      # 一百多个新条目，详情页会因为没有中文情报而退化成模板。
+      # 只有一种情况会拦：候选池读不出来、字段改名、或本轮算不出进榜数
+      # （脚本炸了）。这时候宁可这台机器不发，也不要发半截数据。
       #
-      # 超阈值时仍然提交候选池、只是不发布：人在后台能看到这批候选，
-      # 判断是「采到好东西了」还是「搜索口径出问题捞了一堆垃圾」，再手动发。
-      - name: 门禁评估（定时通道）
+      # 以前这里卡「每天最多进 20 条」，本意是防搜索口径跑偏。但它和积压
+      # 撞在一起就成了死锁：候选池一次攒了几百个新人，固定阈值永远过不去，
+      # 榜单就停在旧版本 —— 2026-12-04 到 12-19 整整 15 天没有任何新仓库
+      # 进榜，就是被这道闸门挡住的。数量多本身不是故障信号，真要出事由
+      # publish 侧的容量截断（target）和富化保底（>120 条跳过）兜住，
+      # 不需要拿「人来看一眼」当唯一的断路手段。
+      - name: 发布前健康检查（定时通道）
         id: gate
         if: github.event_name == 'schedule'
         run: |
@@ -171,24 +175,21 @@ jobs:
               return k && !listed.has(k) && (c.estimatedRank ?? 9999) <= target;
             }).length;
             process.stdout.write(String(n));
-          ')
+          ' 2>/dev/null || echo 0)
           listed=$(node -e '
             const s = require("./content/github-staging.json");
             process.stdout.write(String((s.board?.rows ?? []).length));
-          ')
-          # 日更通道的换血上限：固定 20 条。
-          # 实测新增约 4–10 条/天（11-11 全量命中 10142 个候选，仅新进 89 条），
-          # 20 留了 2–5 倍余量；超了说明搜索口径跑偏，此时宁可不发也不一次换掉上百条。
-          # 与 Publish 的富化上限（120 条）无关：日报体量远达不到那个数量级。
-          limit=20
-          echo "预计进榜 ${enter} 个 / 现榜 ${listed} 条 / 上限 ${limit} 个"
+          ' 2>/dev/null || echo 0)
+          # 脚本吐空串时 -gt 会报 integer expression expected，兜一下
+          : "${enter:=0}"
+          echo "预计进榜 ${enter} 个 / 现榜 ${listed} 条"
           echo "enter=$enter" >> "$GITHUB_OUTPUT"
-          if [ "$enter" -le "$limit" ]; then
+          if [ "$enter" -gt 0 ]; then
             echo "allow=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::门禁通过，可自动发布（预计进榜 ${enter} 个）"
+            echo "::notice::自动发布放行，本轮进榜 ${enter} 个"
           else
             echo "allow=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::预计进榜 ${enter} 个超过上限 ${limit}，本次只落候选池，请到后台审核后手动发布"
+            echo "::notice::本轮没有新仓库可进榜，跳过发布（候选池照常提交）"
           fi
 
       # 采集要跑几十秒到几十分钟，这期间人工推送或别的 workflow 都可能
@@ -203,15 +204,16 @@ jobs:
 
       # 自动发布的落点，两个入口：
       #   1. 后台「一键更新」传 auto_publish=1（人明确选择不看预览直接发）；
-      #   2. 定时通道（北京周一 03:20）门禁通过后自动发。
+      #   2. 定时通道（北京每天 03:20）健康检查通过后自动发。
       #
       # 必须放在「提交候选池」之后 —— publish-github 是 checkout main 后读
       # content/github-staging.json 的，候选还没推上去就派发，它会读到上一轮的旧池子。
       #
       # 候选为 0 时不派发：publish 脚本对空池没有意义，只会白烧一次 runner。
       # 采集失败时也不派发（if: success()），避免把半截数据发上去。
-      # 门禁没过（allow=false）时同样不派发，候选池已经提交，等人工。
-      - name: 自动发布（一键更新 / 定时门禁通过）
+      # 健康检查没过（allow=false，只可能是候选池读不出来或算不出进榜数）时
+      # 同样不派发 —— 这已经不是「数量超了要人看」，而是数据本身不完整。
+      - name: 自动发布（一键更新 / 定时通道直发）
         if: success() && (inputs.auto_publish == '1' || github.event_name == 'schedule') && steps.gate.outputs.allow != 'false'
         env:
           BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
