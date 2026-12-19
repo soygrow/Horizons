@@ -132,6 +132,21 @@ function headKeys(board, n) {
   return [...rows].sort(cfg.sort).slice(0, n).map(cfg.key);
 }
 
+/**
+ * 某榜按名次排好的全部 key。
+ *
+ * 与渲染层 `resolveFeatured` 的 `sortByRank` 同口径：公开版的展示顺序是名次，
+ * 不是 `featured.json` 里存的配置数组顺序 —— 配置顺序只是上次勾选的残留，
+ * 榜单重算后必然与名次脱钩。
+ */
+function rankOrderKeys(board) {
+  const cfg = DATASETS[board];
+  const file = path.join(ROOT, cfg.file);
+  if (!exists(file)) return null;
+  const rows = cfg.rows(JSON.parse(read(file)));
+  return [...rows].sort((a, b) => a.rank - b.rank).map(cfg.key);
+}
+
 /** 某榜数据源里的全部 key：公开版的条目必须真的存在于此 */
 function sourceKeys(board) {
   const cfg = DATASETS[board];
@@ -219,16 +234,27 @@ function main() {
       );
     }
 
-    // 3. 配置了精选时：公开版只能出现配置内的 key，且顺序一致
+    // 3. 配置了精选时：公开版只能出现配置内的 key，且顺序必须是名次顺序
     if (featuredOn && items.length > 0) {
       const idx = pubKeys.map((k) => items.indexOf(k));
       if (idx.some((i) => i < 0)) {
         const extra = pubKeys.filter((k) => !items.includes(k));
         fail(`pub/${board} 出现了不在精选里的条目：${extra.join(", ")}`);
       }
-      const sorted = [...idx].sort((a, b) => a - b);
-      if (idx.join(",") !== sorted.join(",")) {
-        fail(`pub/${board} 顺序与配置不一致`);
+      /*
+       * 顺序口径是名次，不是配置数组顺序。
+       *
+       * 这条断言原来要求「与配置顺序一致」，等于把「按配置里的旧顺序渲染」的
+       * bug 锁成了契约：榜单重算后名次变了，页面照配置顺序排，审计还判通过。
+       * 现在渲染层由 resolveFeatured 统一按名次排，这里校验同一个口径。
+       */
+      const byRank = rankOrderKeys(board);
+      if (byRank) {
+        const want = byRank.filter((k) => items.includes(k));
+        const got = pubKeys.filter((k) => items.includes(k));
+        if (got.join(",") !== want.join(",")) {
+          fail(`pub/${board} 顺序不是名次顺序（应按 rank 递增）`);
+        }
       }
     } else if (featuredOn) {
       // 未配置：公开版应是「按页面口径」的前 N 名

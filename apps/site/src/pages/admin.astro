@@ -958,26 +958,16 @@ const meta = {
             <div class="flex min-h-[30rem] flex-col rounded-2xl border border-border bg-surface">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
                 <div class="min-w-0">
-                  <h3 class="flex items-center gap-2 text-sm font-semibold text-ink">
-                    已选条目
-                    <span id="featured-custom-badge" class="hidden rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">已手动排序</span>
-                  </h3>
+                  <h3 class="flex items-center gap-2 text-sm font-semibold text-ink">已选条目</h3>
                   <p id="featured-selected-count" class="mt-0.5 text-[11px] text-ink-muted">—</p>
                 </div>
                 <div class="flex items-center gap-2">
                   <span id="featured-ratio" class="text-[11px] font-medium text-ink-muted"></span>
-                  <button
-                    id="featured-rank-sort"
-                    type="button"
-                    class="rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink disabled:opacity-40"
-                  >
-                    按排名重排
-                  </button>
                 </div>
               </div>
               <div id="featured-selected" class="flex max-h-[28rem] flex-1 flex-col overflow-y-auto"></div>
               <div class="border-t border-border px-4 py-2 text-[11px] text-ink-muted">
-                勾选决定哪些条目上首页；首页一律按当前名次排列，拖动 ≡ 只调整本面板的查看顺序。
+                这里只决定「哪些条目上榜」；展示顺序一律按当前名次排列（左侧数字即名次），不能手动调整。
               </div>
             </div>
           </div>

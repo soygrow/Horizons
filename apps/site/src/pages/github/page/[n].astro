@@ -1,18 +1,21 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import GithubList from "../../../components/GithubList.astro";
-import { repoRows, PAGE_SIZE, totalPages } from "../../../lib/dataset";
+import { repoRows, PAGE_SIZE, sortByScore, totalPages } from "../../../lib/dataset";
 
-const tp = totalPages(repoRows.length);
+/* 与首屏同一口径：显式按名次排，不依赖产物数组顺序 */
+const ranked = sortByScore(repoRows);
+const tp = totalPages(ranked.length);
 
 export function getStaticPaths() {
+  /* 排序不改条数，页数直接按原长度算，免得 getStaticPaths 里再排一次 */
   return Array.from({ length: Math.max(0, totalPages(repoRows.length) - 1) }, (_, i) => ({
     params: { n: String(i + 2) },
   }));
 }
 
 const page = Number(Astro.params.n);
-const pageRows = repoRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+const pageRows = ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
 const title = `GitHub 榜 第 ${page} 页 · Horizons`;
 const description = "给想做产品却没想法的人：这些开源项目能被做成什么、怎么做、能带来什么效果。";
@@ -20,7 +23,7 @@ const description = "给想做产品却没想法的人：这些开源项目能�
 
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <GithubList rows={pageRows} page={page} totalItems={repoRows.length} totalPages={tp} pageSize={PAGE_SIZE} />
+    <GithubList rows={pageRows} page={page} totalItems={ranked.length} totalPages={tp} pageSize={PAGE_SIZE} />
   </div>
 
   <script>

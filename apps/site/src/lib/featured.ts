@@ -58,11 +58,19 @@ export interface FeaturedResolution<T> {
 }
 
 /**
- * 把配置里的 key 顺序映射成行。
+ * 把配置里的 key 映射成行，并**在这里**定好展示顺序。
  *
- * 这里只保证「配置里的 key 都映射到了行」，返回顺序沿用配置顺序。
- * 首页渲染前会再套一层 sortByRank：精选决定「展示哪几条」，名次决定「按什么顺序」。
- * 其它调用方（公开版详情页的 getStaticPaths、模型详情页的精选标记）只关心集合，不关心顺序。
+ * 契约：返回值已经排好序，调用方不需要、也不允许再按配置数组顺序渲染。
+ *   - 精选路径：先取配置里的行，再交给 sortByRank —— 精选只回答「展示哪几条」，
+ *     顺序一律由名次决定；配置里存的是上一次拖拽/勾选的旧顺序，名次一刷新就会
+ *     出现「第一行 #273、第二行 #29」。
+ *   - 回落路径（该榜没配精选）：按各榜自己的口径取前 N，见 BOARD_ORDER。
+ *
+ * 排序放在这里而不是各页面：公开版有 5 个列表页 + 首页，任何一处漏掉就会重新
+ * 出现乱序；新增榜单时也不必记得「还要再包一层」。
+ *
+ * 排序只在构建期对内存里的几十行做一次，不读 D1/R2 —— 千万不要为了「按名次
+ * 分页」把这件事下推到查询层，那会变成每次 PV 的行读取。
  */
 export function resolveFeatured<T extends { rank: number }>(
   board: FeaturedBoard,
@@ -86,7 +94,7 @@ export function resolveFeatured<T extends { rank: number }>(
     if (row) out.push(row);
     else missing.push(key);
   }
-  return { rows: out, missing, fallback: false };
+  return { rows: sortByRank(out), missing, fallback: false };
 }
 
 /**

@@ -17,12 +17,7 @@ import {
   revenueScale,
   latestOpportunityRows,
 } from "../lib/dataset";
-import {
-  resolveFeatured,
-  reportFeaturedMisses,
-  sortByRank,
-  type FeaturedResolution,
-} from "../lib/featured";
+import { resolveFeatured, reportFeaturedMisses } from "../lib/featured";
 import {
   MODEL_HOME_COLUMNS,
   REPO_HOME_COLUMNS,
@@ -41,19 +36,15 @@ import {
  * 首页每张榜单展示哪些行，只有一个来源：后台「首页精选」。
  * 选哪几条 = 配置（未配置时回落该榜前 N 名）；按什么顺序 = 一律按名次。
  *
- * 顺序不能跟配置走：存量数据一刷新名次就变，配置里存的还是老顺序，
- * 首页就会出现「第一行 #273、第二行 #29」，等于告诉读者这榜是乱排的。
+ * 顺序已由 resolveFeatured 排好（精选只决定集合，名次决定顺序），这里不再包一层：
+ * 排序真源只有一个，否则又会有人只改一处、漏掉公开版五个列表页。
  */
-function byRank<T extends { rank: number }>(res: FeaturedResolution<T>): FeaturedResolution<T> {
-  return { ...res, rows: sortByRank(res.rows) };
-}
-
 const picks = {
-  tools: byRank(resolveFeatured("tools", toolRows, (t) => t.domain)),
-  revenue: byRank(resolveFeatured("revenue", revenueScale, (r) => r.domain)),
-  github: byRank(resolveFeatured("github", repoRows, (r) => r.fullName)),
-  trends: byRank(resolveFeatured("trends", trendRows, (t) => t.slug)),
-  models: byRank(resolveFeatured("models", modelRows, (m) => m.slug)),
+  tools: resolveFeatured("tools", toolRows, (t) => t.domain),
+  revenue: resolveFeatured("revenue", revenueScale, (r) => r.domain),
+  github: resolveFeatured("github", repoRows, (r) => r.fullName),
+  trends: resolveFeatured("trends", trendRows, (t) => t.slug),
+  models: resolveFeatured("models", modelRows, (m) => m.slug),
 };
 reportFeaturedMisses(picks);
 

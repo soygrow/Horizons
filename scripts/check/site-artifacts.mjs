@@ -93,6 +93,45 @@ if (!existsSync(MANIFEST)) {
   }
 }
 
+/*
+ * 3.5 榜单产物必须按名次递增。
+ *
+ * 展示顺序的真源是 rank：页面（会员版首屏、公开版精选、分页）都按它排。
+ * 落盘时若因为换排序口径/改写入方式把顺序弄乱，页面会静默乱序而不是报错，
+ * 所以在这里拦一次 —— 比等读者看到「第一行 #273、第二行 #29」早一轮。
+ *
+ * 遍历每个榜的 index.html 抓链接顺序做不到「早于渲染」，而且模型/趋势榜的
+ * 页面口径（得分、趋势强度）与 rank 是同一套规则固化的，直接验产物最稳。
+ */
+const ORDER_SOURCES = [
+  ["tools", "content/dist/tools/index.json", (d) => d],
+  ["github", "content/dist/github/index.json", (d) => d],
+  ["trends", "content/dist/trends/index.json", (d) => d],
+  ["models", "content/dist/models/index.json", (d) => d],
+  ["revenue.scale", "content/dist/revenue/index.json", (d) => d.scale],
+  ["revenue.growth", "content/dist/revenue/index.json", (d) => d.growth],
+];
+for (const [name, rel, pick] of ORDER_SOURCES) {
+  const file = path.join(ROOT, rel);
+  if (!existsSync(file)) continue;
+  let rows;
+  try {
+    rows = pick(JSON.parse(readFileSync(file, "utf8")));
+  } catch (e) {
+    fail(`读取 ${rel} 失败：${e.message}`);
+    continue;
+  }
+  if (!Array.isArray(rows) || rows.length < 2) continue;
+  for (let i = 1; i < rows.length; i++) {
+    const prev = Number(rows[i - 1].rank);
+    const cur = Number(rows[i].rank);
+    if (!(cur >= prev)) {
+      fail(`${name} 第 ${i + 1} 行名次逆序（#${prev} → #${cur}）：产物顺序必须按 rank 递增`);
+      break;
+    }
+  }
+}
+
 // 4. SEO 基础设施
 for (const f of ["robots.txt", "sitemap.xml"]) {
   if (!existsSync(path.join(DIST, f))) fail(`缺少 ${f}`);

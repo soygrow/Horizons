@@ -287,16 +287,6 @@ function renderCandidates(resetScroll = false): void {
   }
 }
 
-/** 顺序是否已经偏离名次（说明被手动调过） */
-function rankOrdered(): boolean {
-  const ranks = rule()
-    .items.map((k) => rankOf(k))
-    .filter((r): r is number => typeof r === "number");
-  if (ranks.length < 2) return true;
-  for (let i = 1; i < ranks.length; i += 1) if (ranks[i] < ranks[i - 1]) return false;
-  return true;
-}
-
 function renderSelected(): void {
   const host = $("featured-selected");
   const items = rule().items;
@@ -312,10 +302,11 @@ function renderSelected(): void {
   ratio.className =
     pct > 50 ? "text-[11px] font-medium text-warning" : "text-[11px] font-medium text-ink-muted";
 
-  // 手动调过顺序时给一个「自定义」标记和一个复位出口
-  const custom = items.length > 1 && !rankOrdered();
-  $("featured-custom-badge").classList.toggle("hidden", !custom);
-  $<HTMLButtonElement>("featured-rank-sort").disabled = items.length < 2;
+  /*
+   * 顺序没有「手动」这个概念了：展示顺序一律由名次决定（resolveFeatured 排序），
+   * 这里只负责勾选集合。所以既没有拖拽，也没有「已手动排序」标记与复位按钮 ——
+   * 留着它们等于给用户一个拖了不会生效的控件。
+   */
 
   if (items.length === 0) {
     host.innerHTML = `<div class="flex min-h-[18rem] flex-1 flex-col items-center justify-center gap-2 px-6 py-12 text-center">
@@ -329,19 +320,17 @@ function renderSelected(): void {
   }
 
   host.innerHTML = items
-    .map((key, i) => {
+    .map((key) => {
       const m = metaOf().get(key);
       const gone = isMissing(key);
       const rank = rankOf(key);
-      return `<div draggable="true" data-row="${esc(key)}" data-index="${i}" class="group flex items-center gap-2 border-b border-border px-3 py-2.5 transition last:border-b-0 hover:bg-surface-2/50 ${
+      return `<div data-row="${esc(key)}" class="group flex items-center gap-2 border-b border-border px-3 py-2.5 transition last:border-b-0 hover:bg-surface-2/50 ${
         gone ? "bg-danger-soft/40" : ""
       }">
-        <span class="cursor-grab select-none text-ink-muted opacity-40 transition group-hover:opacity-100" title="拖动排序" aria-hidden="true">≡</span>
-        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[11px] font-semibold tabular-nums text-ink-secondary">${i + 1}</span>
+        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[11px] font-semibold tabular-nums text-ink-secondary" title="当前榜名次">${rank !== null ? rank : "—"}</span>
         <span class="min-w-0 flex-1">
           <span class="flex items-center gap-1.5">
             <span class="truncate text-[13px] font-medium text-ink">${esc(m?.name ?? key)}</span>
-            ${rank !== null ? `<span class="shrink-0 rounded bg-surface-2 px-1 text-[10px] tabular-nums text-ink-muted" title="当前榜名次">#${rank}</span>` : ""}
             ${gone ? `<span class="shrink-0 rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-semibold text-white">已下榜</span>` : ""}
           </span>
           <span class="block truncate text-[11px] ${gone ? "text-danger" : "text-ink-muted"}">${esc(key)}</span>
@@ -354,12 +343,6 @@ function renderSelected(): void {
             title="新窗口打开详情页：看到的是当前身份对应的版本（会员看全量，非会员看公开版）"
             class="rounded px-1.5 py-1 text-[11px] text-ink-muted transition hover:bg-surface-2 hover:text-primary"
           >详情<span aria-hidden="true">↗</span></a>
-          <button type="button" data-move="up" class="rounded px-1.5 py-1 text-xs text-ink-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-30" title="上移" ${
-            i === 0 ? "disabled" : ""
-          }>↑</button>
-          <button type="button" data-move="down" class="rounded px-1.5 py-1 text-xs text-ink-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-30" title="下移" ${
-            i === items.length - 1 ? "disabled" : ""
-          }>↓</button>
           <button type="button" data-remove class="rounded px-1.5 py-1 text-xs text-ink-muted transition hover:bg-danger-soft hover:text-danger" title="移除">✕</button>
         </span>
       </div>`;
@@ -371,25 +354,6 @@ function renderSelected(): void {
     el.querySelector<HTMLButtonElement>("[data-remove]")!.onclick = (e) => {
       e.stopPropagation();
       remove(key);
-    };
-    el.querySelector<HTMLButtonElement>('[data-move="up"]')!.onclick = () => move(key, -1);
-    el.querySelector<HTMLButtonElement>('[data-move="down"]')!.onclick = () => move(key, 1);
-
-    el.ondragstart = (e) => {
-      e.dataTransfer?.setData("text/plain", key);
-      el.classList.add("opacity-40");
-    };
-    el.ondragend = () => el.classList.remove("opacity-40");
-    el.ondragover = (e) => {
-      e.preventDefault();
-      el.classList.add("border-t-2", "border-t-primary");
-    };
-    el.ondragleave = () => el.classList.remove("border-t-2", "border-t-primary");
-    el.ondrop = (e) => {
-      e.preventDefault();
-      el.classList.remove("border-t-2", "border-t-primary");
-      const from = e.dataTransfer?.getData("text/plain");
-      if (from) reorder(from, key);
     };
   }
 }
@@ -445,40 +409,11 @@ function remove(key: string): void {
   renderAll();
 }
 
-function move(key: string, delta: number): void {
-  const items = rule().items;
-  const i = items.indexOf(key);
-  const j = i + delta;
-  if (i < 0 || j < 0 || j >= items.length) return;
-  [items[i], items[j]] = [items[j], items[i]];
-  markDirty();
-  renderAll();
-}
-
-function reorder(from: string, to: string): void {
-  const items = rule().items;
-  const i = items.indexOf(from);
-  const j = items.indexOf(to);
-  if (i < 0 || j < 0 || i === j) return;
-  items.splice(i, 1);
-  items.splice(j, 0, from);
-  markDirty();
-  renderAll();
-}
-
-/** 手动调乱之后的复位键：按当前榜名次重排；已下榜的条目（没有名次）排最后，不丢 */
-function reorderByRank(): void {
-  rule().items.sort((a, b) => {
-    const ra = rankOf(a);
-    const rb = rankOf(b);
-    if (ra === null && rb === null) return 0;
-    if (ra === null) return 1;
-    if (rb === null) return -1;
-    return ra - rb;
-  });
-  markDirty();
-  renderAll();
-}
+/* 面板已没有局部排序：move / reorder / reorderByRank 全部删除。
+   展示顺序由构建期 resolveFeatured 按名次统一决定，后台拖拽改了也不会反映到
+   页面，留着只会让人误以为「拖一下就能调整首页顺序」。
+   保留 insertByRank：新加入的条目仍插到它名次该在的位置，落盘的 items 天然
+   按名次排列，后台列表与页面顺序一致，也便于人工核对。 */
 
 /** 空态里的快捷入口：把左侧当前列表的前 N 名直接填进去（覆盖已有选择） */
 function fillTop(n: number): void {
@@ -788,7 +723,6 @@ export function mountAdminFeatured(): void {
     renderTabs();
   };
 
-  $("featured-rank-sort").onclick = () => reorderByRank();
   $("featured-save").onclick = () => void save();
   $("featured-jobs-refresh").onclick = () => void loadJobs();
 

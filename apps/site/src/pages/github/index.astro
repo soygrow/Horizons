@@ -1,10 +1,14 @@
 ---
 import Base from "../../layouts/Base.astro";
 import GithubList from "../../components/GithubList.astro";
-import { repoRows, githubToday, PAGE_SIZE, totalPages } from "../../lib/dataset";
+import { repoRows, githubToday, PAGE_SIZE, sortByScore, totalPages } from "../../lib/dataset";
 
-const tp = totalPages(repoRows.length);
-const pageRows = repoRows.slice(0, PAGE_SIZE);
+/* 显式按名次排：不依赖构建产物数组恰好有序。
+   产物顺序一变（换排序口径、改落盘方式），首屏这里就会静默乱序。 */
+const ranked = sortByScore(repoRows);
+
+const tp = totalPages(ranked.length);
+const pageRows = ranked.slice(0, PAGE_SIZE);
 
 const title = "GitHub 榜 · Horizons";
 const description =

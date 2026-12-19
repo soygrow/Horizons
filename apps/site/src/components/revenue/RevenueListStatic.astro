@@ -26,7 +26,7 @@ import {
   SELECTS_ROW,
 } from "../../lib/filter-styles";
 import { GRID_GROWTH, GRID_SCALE } from "../../lib/revenue-labels";
-import { PAGE_SIZE } from "../../lib/dataset";
+import { PAGE_SIZE, sortByScore } from "../../lib/dataset";
 import {
   HEAD_LEFT,
   HEAD_RIGHT,
@@ -45,7 +45,12 @@ interface Props {
 }
 
 const { index, page = 1 } = Astro.props;
-const { scale, growth, filters } = index;
+const { filters } = index;
+
+/* 两个子榜都显式按名次排：产物顺序只是「上次落盘时的顺序」，
+   批次重发、落盘方式变化都会让它跟名次脱钩，首屏就静默乱序。 */
+const scale: RevenueRow[] = sortByScore(index.scale);
+const growth: RevenueRow[] = sortByScore(index.growth);
 
 /* 构建期按路由切页：URL 上的 ?page= 只在客户端接管后才生效，
    和工具榜一样——每一页必须是不执行 JS 也能看的那一页。 */
