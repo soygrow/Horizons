@@ -257,4 +257,5 @@ jobs:
             --task="GitHub 榜采集" \
             --status="${{ job.status }}" \
             --run-id="${{ github.run_id }}" \
-            --metrics="候选=${{ steps.cand.outputs.n }};预计进榜=${{ steps.gate.outputs.enter }};自动发布=${{ steps.gate.outputs.allow }}"
+            --metrics="候选=${{ steps.cand.outputs.n }};预计进榜=${{ steps.gate.outputs.enter }};自动发布=${{ steps.gate.outputs.allow }}" \
+            --online=${{ (github.event_name == 'schedule' || inputs.auto_publish == '1') && steps.gate.outputs.allow != 'false' ? 'yes' : 'no' }}

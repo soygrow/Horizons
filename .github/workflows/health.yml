@@ -105,4 +105,5 @@ jobs:
             --task="链接巡检" \
             --status="${{ job.status }}" \
             --run-id="${{ github.run_id }}" \
-            --metrics="待办告警=${{ env.ALERTS_PENDING }}"
+            --metrics="待办告警=${{ env.ALERTS_PENDING }}" \
+            --online=none

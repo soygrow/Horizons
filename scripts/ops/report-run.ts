@@ -24,6 +24,7 @@
  *   --metrics   "新增=8;在榜=383"，直接给的指标
  *   --json      可选，某步骤输出的 JSON（如 publish 的 summary）
  *   --json-map  "incoming=新增;boardAfter=在榜"，从 --json 里挑字段
+ *   --online    yes(默认) / no(未自动发布) / none(只读任务)，决定结论句
  *   --note      可选，一句话结论（覆盖自动结论）
  *   --dry       只打印，不发送
  */
@@ -122,11 +123,20 @@ async function runDurationMs(runId: string | undefined, token: string | undefine
   }
 }
 
-/** 自动结论：只说「该不该重跑」，产出数字由上面那行单独承担 */
-function verdict(status: string, hasMetrics: boolean): string {
+/**
+ * 自动结论：只说「该不该重跑」，产出数字由上面那行单独承担。
+ *
+ * online 必须显式区分，不然会把「闸门拦下、等人确认」说成「已上线」：
+ *   yes  → 正常发布上线
+ *   no   → 跑了但没发（fetch-github 门禁没过、revenue 闸门拦住）
+ *   none → 只读任务，本来就不改数据（链接巡检）
+ */
+function verdict(status: string, hasMetrics: boolean, online: string): string {
   if (status === "failure") return "执行失败，需要重跑；日志见下。";
   if (status === "cancelled") return "运行被取消，本轮没有产出。";
   if (status === "skipped") return "本次未执行（条件不满足）。";
+  if (online === "no") return "本轮已完成，但没自动发布，等人工确认。";
+  if (online === "none") return "本轮已完成，只做巡检，未改数据。";
   return hasMetrics ? "本轮已完成，数据已上线。" : "本轮已完成。";
 }
 
@@ -145,7 +155,7 @@ async function main(): Promise<void> {
 
   if (metrics.length) lines.push(metrics.map(([k, v]) => `${k} ${v}`).join(" · "));
 
-  lines.push(`结论：${arg("note") ?? verdict(status, metrics.length > 0)}`);
+  lines.push(`结论：${arg("note") ?? verdict(status, metrics.length > 0, arg("online") ?? "yes")}`);
 
   const repo = process.env.GITHUB_REPOSITORY;
   if (status !== "success" && repo && runId) {
