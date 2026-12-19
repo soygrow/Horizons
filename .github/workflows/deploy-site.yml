@@ -81,6 +81,12 @@ jobs:
       - name: 构建产物断言（阻塞）
         run: node scripts/check/site-artifacts.mjs
 
+      # 榜单渲染顺序：从 HTML 里读用户实际看到的链接顺序，对照数据源 rank。
+      # 覆盖首页五榜 / 各榜索引 / 全部分页 / 公开版索引页 —— 产物有序但某条渲染
+      # 路径照抄了 featured.json 的旧顺序时，只有这一条会红（2026-12 就是这么漏的）。
+      - name: 榜单顺序断言（阻塞）
+        run: pnpm run check:order
+
       # 门禁用例：大小写、重复斜杠、index.html、URL 编码等等价写法都必须落在同一判定里。
       # 少一条就等于留一条「换个写法拿全量」的后门，所以放在发布前阻塞。
       - name: 门禁路径判定用例（阻塞）

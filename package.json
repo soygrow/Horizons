@@ -58,6 +58,7 @@
     "opp:audit": "tsx scripts/opportunity/audit-legacy.ts",
     "opp:recompute": "tsx scripts/opportunity/recompute-legacy.ts",
     "check:paywall": "node scripts/check/paywall-audit.mjs",
+    "check:order": "node scripts/check/board-order.mjs",
     "check:types": "tsx scripts/check/types.ts",
     "eval:revenue": "pnpm --filter @horizons/site exec tsx --tsconfig ./tsconfig.json ../../scripts/eval/revenue-eval.ts"
   },
