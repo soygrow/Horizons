@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T02:28:13.607Z",
+  "updatedAt": "2026-12-20T02:06:04.859Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -14679,6 +14679,651 @@
         "ms": 181513,
         "accepted": 5
       }
+    },
+    "2026-12-20": {
+      "generatedAt": "2026-12-20T02:06:04.859Z",
+      "model": "deepseek-v4.1-flash-1017",
+      "items": [
+        {
+          "slug": "rag-eval-harness",
+          "title": "给给客户搭知识库的开发者用的 RAG 体检工具，上线前先证明没退化",
+          "oneLiner": "做企业知识库的开发者每次改 chunk 策略、换 embedding 或换模型，都要回答客户一句「你怎么证明没变差」。这个工具从客户自己的文档自动生成 200 条问题与标准答案，跑检索召回、上下文精确率、忠实度三项，输出改动前后的分数 diff，按项目或评测次数收年费。",
+          "audience": [
+            "给客户搭企业知识库的开发者",
+            "做 AI 客服与 SOP 问答的小团队"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "RAG 评测",
+            "检索召回",
+            "改动前后 diff"
+          ],
+          "cheap_test": "两周内花 0 元，在 3 个已有 RAG 项目的开发者群里发「免费帮你跑一次上线前体检报告」的帖子，看是否有 5 个以上的人愿意上传自己的文档并追问价格。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "rag-evaluation-metrics",
+              "origin_id": "rag-evaluation-metrics",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "搜索端已出现「RAG 上线前怎么证明没退化」这一具体问法，说明需求不是泛评测概念。"
+            },
+            {
+              "board": "github",
+              "ref": "SaiAkhil066/CORTEX-AI-SUPER-RAG",
+              "origin_id": "SaiAkhil066/CORTEX-AI-SUPER-RAG",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "开源侧已有带页码引用的混合检索实现，说明小团队自建 RAG 的供给基础存在，评测需求随之而来。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-eval-tools",
+              "origin_id": "ai-eval-tools",
+              "layer": "L1",
+              "claims": [
+                "C3",
+                "C5"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "做 Agent 与 RAG 的团队都在补回归测试，通用评测平台不饱和，具体场景评测几乎空白。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-5-397b-a17b",
+              "origin_id": "qwen3-5-397b-a17b",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "高能力模型价格压到 0.45/3 美元每百万，使「每条问题跑多次 judge」的评测成本降到个人可承担。"
+            },
+            {
+              "board": "models",
+              "ref": "gpt-5-nano",
+              "origin_id": "gpt-5-nano",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "0.05/0.4 美元每百万的推理档位让 200 条问题×3 指标的批量评测单次成本低于一杯咖啡。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要跨部门标注团队、要求 SOC2 与私有化交付的中大型企业 AI 平台团队",
+            "task": "给给客户搭知识库的开发者生成一套可复跑的 RAG 评测集，并对比改动前后的检索与忠实度分数",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 模型榜出现 0.05–0.45 美元每百万的推理档位，使 200 条问题×3 指标的批量评测单次成本从数美元降到 0.1 美元以下"
+            },
+            "falsifier": "如果连续两个月内，目标开发者群里没有人主动要求「出一份改动前后对比报告」，而是只关心能不能跑通，说明买家还没到愿意为证明付费的阶段。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "接私活给客户搭企业知识库、没有 QA 资源的独立开发者"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "改完 chunk 或换模型后只能靠人工抽几条问题目测，无法给出可复现的分数对比"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "通用评测平台按月 99 美元起且偏研究，个人项目用不上，按项目单次 129 美元/年有空间"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "RAGAS 开源库",
+                "LangSmith 免费额度"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "RAG 相关 GitHub issue 与开发者社群",
+                  "scale": "相关仓库 issue 每月数百条",
+                  "reason": "这些人在 issue 里已经在问怎么验证检索质量，说明问题在他们手里是活的"
+                },
+                "how": {
+                  "ref": "免费体检报告换邮箱",
+                  "scale": "单帖触达 3 个群约 2000 人",
+                  "reason": "开发者愿意为一份自己项目的真实分数付出上传文档的成本"
+                },
+                "affordable": {
+                  "ref": "社群发帖与内容",
+                  "scale": "单次 0 元",
+                  "reason": "不依赖投放，靠一份公开的评测方法论文章带来长尾"
+                }
+              }
+            },
+            "facet": {
+              "category": "RAG 评测工具",
+              "audience": "给客户搭企业知识库的独立开发者",
+              "entryPoint": "免费体检报告",
+              "pricing": "按项目年费 129 美元"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "人在给客户交付知识库时被追问「怎么证明没变差」，会在 GitHub issue 与开发者群里找现成方案",
+                "cheapTest": "两周内花 0 元在 3 个开发者群发免费体检报告，看是否有 5 人上传文档"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「客户文档自动出题 + 改动前后 diff 报告」这一件事，把自己定位成交付时附在合同里的验收材料，而不是通用评测平台。"
+            }
+          },
+          "batch": "2026-12-20",
+          "scoringVersion": "v2.3",
+          "V": 57.4,
+          "e": 8.2,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：RAG 评测方向已出现明确需求，目标开发者给客户交付知识库时每次改 chunk 或换模型都要回答「怎么证明没变差」，这类问题在相关 GitHub 仓库 issue 里每月数百条。",
+            "gap": "依据：通用评测平台按月 99 美元起且偏研究，个人项目用不上；开源 RAGAS 只给库不给可交付报告，缺少「客户文档自动出题 + 改动前后 diff」这一层。",
+            "monetize": "依据：按项目年费 129 美元，落在通用平台 99 美元/月之下、个人开发者可自付的区间，单次批量评测成本已降到 0.1 美元以下，毛利空间成立。",
+            "timing": "依据：2026-12 模型榜出现 0.05–0.45 美元每百万的推理档位（gpt-5-nano 0.05/0.4、qwen3-5-397b-a17b 0.45/3），使 200 条问题×3 指标的批量评测单次成本从数美元降到 0.1 美元以下。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 20 美元（模型调用与服务器）· 稳定期 ≤ 60 美元/月",
+            "channels": [
+              "RAG 相关 GitHub 仓库 issue 与讨论区",
+              "开发者社群（3 个已有 RAG 项目的群）",
+              "一篇公开的 RAG 评测方法论长文带来长尾"
+            ],
+            "firstWeek": [
+              "在 3 个已有 RAG 项目的开发者群发「免费跑一次上线前体检报告」，统计愿意上传文档的人数",
+              "手工给 2 个真实项目各生成 200 条问题与标准答案，跑三项指标，看生成质量是否够用",
+              "向追问的人直接报 129 美元/年，记录有多少人问价格而不是只问能不能跑通"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元/项目/年，含不限次数的改动前后 diff 报告",
+            "payer": "接私活给客户搭企业知识库的独立开发者与小团队负责人，他们要把验收材料附在交付合同里",
+            "first10": "从免费体检报告里筛出追问价格的人，逐个跟进转付费；再从 GitHub issue 里主动帮人跑一次对比报告，附上付费入口"
+          },
+          "thesis": {
+            "where": "缺口在「可交付的验收材料」这一层：开源库能给分数但不给客户看得懂的 diff 报告，通用平台给报告但按月 99 美元起且偏研究。",
+            "whyNow": "2026-12 推理价格降到 0.05–0.45 美元每百万，单次 200 条×3 指标评测成本压到 0.1 美元以下，按项目年费卖才有利可图。",
+            "dont": "不要做通用评测平台，不要接需要跨部门标注、SOC2 与私有化交付的中大型企业订单，不要扩到 Agent 全链路评测。"
+          },
+          "build": {
+            "form": "Web 工具：上传客户文档 → 自动生成 200 条问题与标准答案 → 跑检索召回、上下文精确率、忠实度 → 输出改动前后分数 diff 的 PDF 报告",
+            "mvpScope": [
+              "文档解析与切分（PDF/Markdown/网页）",
+              "从文档自动生成 200 条问题与标准答案",
+              "三项指标计算：检索召回率、上下文精确率、忠实度",
+              "两次运行的分数 diff 与可下载 PDF 报告",
+              "按项目计费的账号与报告归档"
+            ],
+            "stack": [
+              "Python + FastAPI",
+              "Postgres 存项目、问题集与历次运行分数",
+              "gpt-5-nano 做生成与判分，qwen3-5-397b-a17b 做长上下文兜底",
+              "前端 Next.js，报告用服务端渲染成 PDF"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "SaiAkhil066/CORTEX-AI-SUPER-RAG",
+                "how": "复用其混合检索与页码引用实现，作为被测检索管线的参考接入方式"
+              },
+              {
+                "kind": "open-source",
+                "ref": "RAGAS",
+                "how": "复用其忠实度与上下文精确率的指标定义与判分 prompt，不自己重造指标"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个开发者群发免费体检报告帖，手工接单",
+                "给 2 个真实项目手工出题并跑三项指标",
+                "向追问者报价 129 美元/年，记录转化意愿"
+              ],
+              "deliverable": "2 份手工生成的评测报告 + 一份意愿记录（多少人上传文档、多少人问价）",
+              "gate": "至少 5 人愿意上传自己的文档，且其中至少 2 人追问价格而非只问能不能跑通"
+            },
+            {
+              "phase": "1",
+              "name": "最小可用版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "把出题、三项指标、diff 报告做成自助流程",
+                "接支付与项目制账号",
+                "把首份报告做成可下载 PDF"
+              ],
+              "deliverable": "可自助上传文档并拿到 diff 报告的工具，支持付费开通",
+              "gate": "有 3 个付费项目，且至少 1 个客户把报告附进了对客户的交付材料"
+            },
+            {
+              "phase": "2",
+              "name": "复购与口碑",
+              "weeks": "6–10 周",
+              "actions": [
+                "加「同一项目多次改动的历史趋势」",
+                "写一篇公开的 RAG 评测方法论长文带长尾",
+                "在 GitHub issue 里主动帮人跑对比报告"
+              ],
+              "deliverable": "10 个付费项目与稳定的自然流量入口",
+              "gate": "付费项目续费率或二次评测率达到 50% 以上"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费项目数",
+                "value": "10 个"
+              },
+              {
+                "metric": "单项目年费",
+                "value": "129 美元"
+              },
+              {
+                "metric": "单次评测模型成本",
+                "value": "≤ 0.1 美元"
+              }
+            ],
+            "ceiling": "129 美元 × 可触达的独立开发者与小团队数量：从 RAG 相关 GitHub issue 每月数百条与 3 个群约 2000 人的触达面估算，一年做到 100–300 个付费项目即 1.3–3.9 万美元，属于个人可持续、但不构成公司的量级。",
+            "reality": "如果目标开发者只关心能不能跑通、不要求「改动前后对比报告」，或者开源 RAGAS 加免费 LangSmith 额度已够应付客户验收，这条机会就不成立。"
+          },
+          "risks": [
+            {
+              "risk": "买家只为「跑通」付费，不为「证明没变差」付费，免费体检报告换不来付费转化",
+              "mitigation": "第一周就用报价测试，把「追问价格的人数」作为硬门槛，不达标就停，不先写完整产品"
+            },
+            {
+              "risk": "自动生成的问题与标准答案质量不够，客户不认这份报告作为验收材料",
+              "mitigation": "先手工给 2 个真实项目出题并让客户确认题目合理，把人工可编辑问题集作为 MVP 必备功能"
+            },
+            {
+              "risk": "模型厂商或评测平台把 RAG 评测做成内置免费功能，直接吞掉这个场景",
+              "mitigation": "只做「客户文档自动出题 + 改动前后 diff 报告」这一件事，绑定交付合同里的验收材料定位，不做通用平台"
+            },
+            {
+              "risk": "客户文档涉及商业机密，不愿意上传到第三方工具",
+              "mitigation": "提供只跑指标不留原文的处理说明与可删除承诺，首版就支持跑完即删，不接需要私有化部署的客户"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 70,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "subtitle-timeline-qa-for-short-drama-export",
+          "title": "给短剧出海发行方用的字幕时间轴体检工具，上传前先找出对不齐的那几句",
+          "oneLiner": "短剧出海发行方把成片交给译制流水线后，最怕的是字幕时间轴整体偏移或某几句被拉长压短，平台审核打回或观众看到口型对不上。这个工具吃进视频与字幕文件，逐句比对语音段落与字幕起止点，输出偏移句清单、偏移毫秒数和可直接替换的修正字幕包，按剧集或包年收费。",
+          "audience": [
+            "短剧出海发行方",
+            "做多语字幕外包的小团队",
+            "网剧译制流水线负责人"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "字幕时间轴",
+            "偏移检测",
+            "出海发行"
+          ],
+          "cheap_test": "两周内在字幕译制相关的社群和短剧出海交流群里，拿 3 部已上线剧集的字幕包做免费体检，看是否有发行方主动问「能不能按剧集包月」。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "gnehs/subtitle-translator-electron",
+              "origin_id": "gnehs/subtitle-translator-electron",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "开源项目已把批量字幕翻译做成桌面流水线，说明「批量出多语字幕」这一段有现成供给，缺的是产出后的时间轴校验。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-youtube-download",
+              "origin_id": "ai-youtube-download",
+              "layer": "L1",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "转写与字幕相关的搜索需求持续存在，但采集端明确指出只能靠细分场景差异化，时间轴质检正是没被覆盖的那一段。"
+            },
+            {
+              "board": "tools",
+              "ref": "checksub.com",
+              "origin_id": "checksub.com",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "字幕生成与配音已是有定价、有收入信号的成熟品类，但其卖点是生成而非交付前的对齐校验。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-5-397b-a17b",
+              "origin_id": "qwen3-5-397b-a17b",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "开源多模态模型能力足够做语音段落切分与字幕边界比对，单人可承担推理成本。"
+            },
+            {
+              "board": "github",
+              "ref": "HITsz-TMG/VideoClaw",
+              "origin_id": "HITsz-TMG/VideoClaw",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "短剧成片生产链路已有开源方案，说明上游产出量在增长，下游交付前的质检环节会被放大。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要平台级 DRM 与母版管理的头部流媒体技术团队，以及只做单部片子、一年出不了三部的手工译者",
+            "task": "帮短剧出海发行方检出字幕文件里时间轴偏移的句子并导出可直接替换的修正包",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "短剧出海发行量在 2026 年下半年持续上升，批量译制流水线产出的字幕包数量增长，而平台对字幕对齐的审核要求未放松"
+            },
+            "falsifier": "如果抽样 10 部已上线短剧的字幕包，偏移超过 300 毫秒的句子平均不到 2 句，说明这个问题不构成交付前的真实阻塞，判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "做多语字幕外包的小团队与发行方的译制对接人，他们没有自建质检脚本的能力"
+                },
+                "flow": {
+                  "score": 74,
+                  "breakPoint": "字幕文件产出后到平台上传之间，没有任何一步会逐句核对时间轴，只能靠人工抽看"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "现有字幕工具按分钟或按条收费但不含质检，质检被当成免费附赠或人工工时"
+                }
+              },
+              "monetize": 68,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "ffmpeg 手写脚本对齐",
+                "字幕编辑器里人工逐句拖"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "短剧出海与字幕译制相关社群",
+                  "scale": "数千人规模的从业者群与垂直论坛",
+                  "reason": "这些人每天都在处理字幕包，痛点出现频率高到会在群里直接问工具"
+                },
+                "how": {
+                  "ref": "免费体检 3 部剧集后口碑转介绍",
+                  "scale": "首月目标 10 家发行方试用",
+                  "reason": "质检结果可量化（偏移句数），看得见的报告比功能列表更容易被转述"
+                },
+                "affordable": {
+                  "ref": "社群内直接发帖与私信",
+                  "scale": "单次成本接近零，仅时间投入",
+                  "reason": "目标人群集中在少数几个社群，不需要投放"
+                }
+              }
+            },
+            "facet": {
+              "category": "字幕时间轴质检工具",
+              "audience": "短剧出海发行方与字幕译制外包团队",
+              "entryPoint": "上传视频与字幕文件出偏移报告",
+              "pricing": "按剧集包或年费"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "短剧出海发行方在交付前被平台打回过一次后，会主动找能逐句核对时间轴的工具，并愿意为省下的返工时间付费",
+                "cheapTest": "两周内免费体检 3 部剧集，看是否有发行方主动问包年价格"
+              },
+              "frequency": "weekly",
+              "priceUsd": 480,
+              "onlyWayToSurvive": "只做交付前的时间轴质检这一件事，把偏移检测做到能给出毫秒级修正建议，并绑定短剧出海这一条发行链路，不做通用字幕编辑器"
+            }
+          },
+          "batch": "2026-12-20",
+          "scoringVersion": "v2.3",
+          "V": 58,
+          "e": 11,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "短剧出海发行量在 2026 年下半年持续上升，批量译制流水线产出的字幕包数量随之增长，交付前的时间轴核对需求是每周都在发生的事。",
+            "gap": "gnehs/subtitle-translator-electron 这类工具只做到批量翻译与输出字幕包，质检环节没有覆盖，字幕文件产出到平台上传之间没有任何一步逐句核对时间轴。",
+            "monetize": "checksub.com 已有 $18/$59/$299 的定价分层与约 $95,049/月收入信号，说明字幕相关工具按档位收费已被接受，但它的 64,440 月访问、环比 -37% 说明通用字幕生成不是可守的位置。",
+            "timing": "2026 年下半年短剧出海发行量上升与平台审核要求未放松同时发生，译制流水线产出的字幕包变多而审核标准没降，交付前质检的空档才成为阻塞。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 100 美元（模型调用与存储为主）· 稳定期 ≤ 150 美元/月",
+            "channels": [
+              "短剧出海与字幕译制相关的从业者社群，直接发帖与私信",
+              "免费体检 3 部剧集后由发行方在同行间转介绍",
+              "字幕外包小团队的对接人一对一沟通"
+            ],
+            "firstWeek": [
+              "拿 3 部已上线短剧的字幕包跑一遍偏移检测，确认偏移超过 300 毫秒的句子平均是否达到 2 句以上",
+              "把偏移报告发给 5 家发行方的译制对接人，看对方是否追问「能不能按剧集包月」",
+              "确认输入格式边界：常见字幕格式与视频封装能否稳定解析，语音段落切分是否需要人工兜底"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "480 美元/年，或按剧集包计价（单部剧集包按集数分档）",
+            "payer": "短剧出海发行方的译制对接人与多语字幕外包小团队的负责人，他们为返工工时和平台打回付费",
+            "first10": "从社群免费体检过的发行方里筛出被打回过或返工过的，逐个问包年价格；前 10 个来自社群内已跑过免费体检的 3 部剧集对应的发行方与外包团队"
+          },
+          "thesis": {
+            "where": "缺口在字幕文件产出后到平台上传之间的质检层：现有工具只管翻译和输出，没人逐句比对语音段落与字幕起止点，偏移只能靠人工抽看。",
+            "whyNow": "2026 年下半年短剧出海发行量上升，批量译制流水线产出的字幕包变多，而平台对字幕对齐的审核要求未放松，交付前返工成本被放大。",
+            "dont": "不要做通用字幕编辑器，不要做翻译本身，不要碰平台级 DRM 与母版管理，也不要把质检做成免费附赠功能。"
+          },
+          "build": {
+            "form": "网页工具：上传视频与字幕文件，输出偏移句清单、偏移毫秒数与可直接替换的修正字幕包",
+            "mvpScope": [
+              "解析常见字幕格式与视频封装，切分语音段落",
+              "逐句比对语音段落与字幕起止点，标出偏移句与毫秒数",
+              "导出可直接替换的修正字幕包",
+              "生成可转述的偏移报告（偏移句数、最大偏移毫秒数）"
+            ],
+            "stack": [
+              "ffmpeg 做音轨抽取与时间轴处理",
+              "语音活动检测切分语音段落",
+              "qwen3-5-397b-a17b 做段落与字幕文本的语义对齐兜底",
+              "轻量 Web 前端与任务队列"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "gnehs/subtitle-translator-electron",
+                "how": "复用其字幕文件解析与批量输出字幕包的处理链路，把质检插在输出之后"
+              },
+              {
+                "kind": "model",
+                "ref": "qwen3-5-397b-a17b",
+                "how": "用其长上下文与多模态能力处理语音段落与字幕文本的语义对齐，价格 0.45/3 美元每百万，控制单部剧集成本"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "拿 3 部已上线短剧的字幕包手工跑偏移检测",
+                "把偏移报告发给 5 家发行方的译制对接人",
+                "记录对方是否主动问包年或包月价格"
+              ],
+              "deliverable": "3 份偏移报告与 5 次对接记录",
+              "gate": "偏移超过 300 毫秒的句子平均达到 2 句以上，且有发行方主动问价格"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–5 周",
+              "actions": [
+                "实现视频与字幕上传、语音段落切分、逐句比对",
+                "输出偏移句清单、毫秒数与修正字幕包",
+                "接入 3 家发行方的真实剧集包做交付前试用"
+              ],
+              "deliverable": "可用的质检工具与修正字幕包导出",
+              "gate": "3 家发行方连续两周在交付前实际使用，且至少 1 家愿意按剧集包付费"
+            },
+            {
+              "phase": "2",
+              "name": "收费与扩量",
+              "weeks": "5–10 周",
+              "actions": [
+                "上线按剧集包与年费两种计价",
+                "把偏移报告做成可转述的分享页，供发行方在同行间转介绍",
+                "补齐常见字幕格式与封装格式的兼容"
+              ],
+              "deliverable": "首 10 个付费用户与稳定的包年续费",
+              "gate": "付费用户达到 10 家且月流失低于 1 家"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首月试用发行方数",
+                "value": "10 家"
+              },
+              {
+                "metric": "付费转化",
+                "value": "试用 10 家中至少 3 家转付费"
+              },
+              {
+                "metric": "单部剧集偏移检出",
+                "value": "偏移超过 300 毫秒的句子平均 2 句以上"
+              }
+            ],
+            "ceiling": "按 480 美元/年 × 可触达的短剧出海发行方与字幕外包团队数百家计，年收入量级在数十万美元；再往上受限于目标客户总数，不是靠提价能突破的。",
+            "reality": "如果抽样 10 部已上线短剧的字幕包，偏移超过 300 毫秒的句子平均不到 2 句，说明这个问题不构成交付前的真实阻塞，这条机会不成立；另外若平台审核改为自动对齐、发行方不再需要交付前质检，需求同样消失。"
+          },
+          "risks": [
+            {
+              "risk": "偏移问题实际频率低，发行方靠人工抽看就能过，工具变成可有可无的附赠功能",
+              "mitigation": "第一周就用 3 部已上线剧集的字幕包验证偏移句数，达不到平均 2 句就停手，不进入开发"
+            },
+            {
+              "risk": "免费替代（ffmpeg 手写脚本、字幕编辑器人工拖）足够用，付费意愿起不来",
+              "mitigation": "把价值落在毫秒级修正建议与可直接替换的修正包上，让发行方比较返工工时与 480 美元年费的差距，用免费体检 3 部剧集先证明省下的时间"
+            },
+            {
+              "risk": "字幕格式与视频封装种类多，解析不稳定导致漏检或误报，损伤口碑",
+              "mitigation": "MVP 只覆盖目标客户实际在用的少数格式，报告里明确标注未覆盖格式，用人工复核兜底"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 70,
+            "monetize": 68,
+            "timing": 70
+          }
+        }
+      ],
+      "cost": {
+        "calls": 16,
+        "judgeCalls": 14,
+        "composeCalls": 2,
+        "ms": 207872,
+        "accepted": 2
+      }
     }
   },
   "rejections": [],
@@ -14753,7 +15398,10 @@
       "mcp-server-github",
       "build-mcp-server",
       "rag-pipeline",
-      "mcp-server-list"
+      "mcp-server-list",
+      "rag-evaluation-metrics",
+      "ai-eval-tools",
+      "ai-youtube-download"
     ],
     "tools": [
       "tavily.com",
@@ -14813,7 +15461,8 @@
       "contentradar.ai",
       "openllm.sh",
       "bunni.ai",
-      "roocode.com"
+      "roocode.com",
+      "checksub.com"
     ],
     "github": [
       "qdrant/fastembed",
@@ -14871,7 +15520,10 @@
       "kepano/obsidian-skills",
       "opendataloader-project/opendataloader-pdf",
       "run-llama/llama_index",
-      "elder-plinius/L1B3RT4S"
+      "elder-plinius/L1B3RT4S",
+      "SaiAkhil066/CORTEX-AI-SUPER-RAG",
+      "gnehs/subtitle-translator-electron",
+      "HITsz-TMG/VideoClaw"
     ],
     "models": [
       "glm-5-3-flash",
@@ -14910,7 +15562,9 @@
       "claude-opus-4-6",
       "deepseek-v4-pro",
       "mistral-5-nano",
-      "kimi-k2-7-code"
+      "kimi-k2-7-code",
+      "qwen3-5-397b-a17b",
+      "gpt-5-nano"
     ]
   }
 }
