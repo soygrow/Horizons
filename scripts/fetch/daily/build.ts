@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import { resolve } from "node:path";
 import { loadRecentIssues, type RecentIssue } from "../../admin/digest-issues";
-import { analyzeEvent, digestSourceOf, type BoardInfo } from "./analyze";
+import { analyzeEvent, digestSourceOf, hasSubstance, isStubHeadline, type BoardInfo } from "./analyze";
 import { clusterEvents } from "./cluster";
 import { composeBrief } from "./compose";
 import { dedupeFinal } from "./dedupe-final";
@@ -270,6 +270,26 @@ async function main(): Promise<void> {
         ...(content ? { content: content.slice(0, 2000) } : {}),
       });
       console.log(`  ✓ ${m.key}/${s.ev.id}：${analysis.headline.slice(0, 48)}`);
+    }
+    /**
+     * 成稿体检（最后一道）：analyze 已经在生成时拦过一次，这里防的是「降级稿兜不住」
+     * 与其它路径写进来的残稿 —— 标题只有两三个字（「韩国」）、正文空壳的，一律不进栏目。
+     *
+     * 摆在终审之前：一条读不懂的稿子如果先过了查重，还会把它占的席位挤掉一条正常的，
+     * 白搭一次判断。
+     */
+    for (const item of [...items]) {
+      const why = typeof item.why === "string" ? null : (item.why ?? null);
+      const broken =
+        isStubHeadline(item.headline) ||
+        !why ||
+        !hasSubstance(item.detail, why);
+      if (broken) {
+        console.warn(
+          `  ✗ ${m.key}/${item.id}：成稿不完整（标题「${item.headline.slice(0, 20)}」），移出栏目`,
+        );
+        items.splice(items.indexOf(item), 1);
+      }
     }
     // 「模型与论文」的硬门槛：成稿必须读得到可核对的指标（参数量 / 跑分 /
     // 上下文 / 价格）。池子已按原文数字筛过一遍，但改写时仍可能把数字丢掉 ——

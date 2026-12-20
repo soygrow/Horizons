@@ -150,7 +150,7 @@ const SYSTEM_HEADLINE = `你是 AI 情报站「每日情报」的中文主编。
 1. 全部用简体中文；产品名 / 品牌名 / 模型名 / 技术名词保留原文（OpenAI、GitHub、LLM、API、Qwen 等）。
 2. 严格基于输入材料，不编造数字、不夸大、不写「最强」「颠覆」「革命性」这类营销词。
 3. 拿不出依据的字段写空字符串或空数组，不要凑、不要重复材料里没有的判断。
-4. 标题要「说清发生了什么 + 对谁有什么影响」，不要只写一句事实。
+4. 标题要「说清发生了什么 + 对谁有什么影响」，不要只写一句事实。标题不少于 12 个字，必须出现具体主体（公司 / 产品 / 模型 / 人名 / 机构）；只写「韩国」「AI 竞争」这种两三个字的词等于没写。
 5. keyData 只从输入材料里出现的数字提炼，格式如「上下文 100 万 token」「价格下降 50%」；没有就写 []。
 6. 一条情报只讲一件事。材料里如果同时出现两件事（比如「开放第三方模型接入」和「发布 Minis」是同一次发布会的两个动作），headline 与 coreEvent 只写与主实体最相关的那个，另一件放进 related 或直接不提 —— 不要把两件事拼成一句话，读者会以为是一件事。背景信息（上个月/上周发生过什么）只交代一句，不要当成今天发生的事来写。
 
@@ -183,7 +183,8 @@ const SYSTEM_BRIEF = `你是 AI 情报站「每日情报」的中文编辑。用
 1. 全部用简体中文；产品名 / 技术名词保留原文。
 2. 严格基于输入材料，不编造数字、不夸大。
 3. 拿不出依据的字段写空字符串或空数组。
-4. keyData 只从材料里出现的数字提炼，没有就写 []。
+4. 标题不少于 12 个字，必须出现具体主体（公司 / 产品 / 模型 / 人名 / 机构）；只写「韩国」「AI 竞争」这种两三个字的词等于没写。
+5. keyData 只从材料里出现的数字提炼，没有就写 []。
 
 输出必须是合法 JSON，结构如下：
 {
@@ -420,10 +421,15 @@ function fallbackOut(
       ? primary.raw.description.replace(/\s+/g, " ").trim().slice(0, 200)
       : "";
 
+  /**
+   * 走模板时也必须交代发生了什么：feed 摘要有就写摘要，没有就退回原文标题。
+   * 原来没摘要时这里只剩「来源：BBC 科技。」一句，成稿体检会判成空壳把它打回，
+   * 于是「模型失败 → 降级」这条保底通道在无摘要的源上等于不存在。
+   */
   const coreEvent = [
     `来源：${sourceLabel(primary)}${numText}。`,
-    desc ? `原文简介：${desc}` : "",
-  ].filter(Boolean).join("\n");
+    desc ? `原文简介：${desc}` : `原文标题：${primary.title}。`,
+  ].join("\n");
 
   const blurb = primary.source === "github" ? blurbOf(desc) : "";
   const titleText = blurb ? `${primary.title}：${blurb}` : primary.title;
@@ -502,6 +508,46 @@ function clean(s: unknown, max = 500): string {
   return typeof s === "string" ? s.trim().slice(0, max) : "";
 }
 
+/** 去掉空白与标点后的实际字数：`"其他｜"`、`"韩国。"` 这类不能按字符数算长度 */
+function bodyLength(s: string): number {
+  return s.replace(/[\s\p{P}\p{S}]/gu, "").length;
+}
+
+/**
+ * 成稿有没有实质内容。
+ *
+ * 判据从「headline 非空」改成「正文里至少两块写到 12 字以上，且必须先交代发生了什么」。
+ * 12-20 那条 BBC 社会新闻就是反例：模型只回了 headline「韩国」，detail 与 why 全空。
+ * 旧判定只看 headline 非空，于是空壳被当成正常稿发出去 —— 读者点开只有一行字，
+ * 展开后「事件背景 / 核心事件 / 为什么重要」全是空的。
+ */
+export function hasSubstance(detail: IntelDetail, why: IntelWhy): boolean {
+  const blocks = [
+    detail.background,
+    detail.coreEvent,
+    detail.keyChange,
+    why.coreValue,
+    why.industryImpact,
+    why.trend,
+    why.opportunity,
+  ];
+  const filled = blocks.filter((s) => bodyLength(s) >= 12).length;
+  // 展开后第一眼看到的是「事件背景 / 核心事件」，这两块空着，其余写得再好也读不懂
+  const event = bodyLength(detail.coreEvent) >= 12 || bodyLength(detail.background) >= 12;
+  return event && filled >= 2;
+}
+
+/**
+ * 标题是不是残句。
+ *
+ * 8 个字符（去标点）是很低的门槛：正常中文标题都在 15 字以上，仓库栏还得先带仓库名。
+ * 卡在这里的基本只有模型敷衍出来的两三个词（「韩国」「AI 竞争」），它既没交代谁做的，
+ * 也没交代做了什么，读者无从判断要不要点开。
+ */
+export function isStubHeadline(headline: string): boolean {
+  return bodyLength(headline) < 8;
+}
+
 /** 对一条事件做深度分析。失败不抛错，降级返回模板口径。 */
 export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> {
   const ev = ctx.event;
@@ -569,12 +615,28 @@ export async function analyzeEvent(ctx: AnalyzeContext): Promise<AnalyzeOutput> 
     // 只有仓库栏补仓库名：RSS 的 sourceItemId 是 URL 片段，套上去会变成「?p=43999：…」
     const plain = ctx.module === "github" ? withRepoName(rawHeadline, primary.sourceItemId) : rawHeadline;
     // 榜单的 Star 尾巴一律由代码统一追加，模型写的会被替换（见 withGithubSuffix）
-    const headline =
-      ctx.module === "github" ? withGithubSuffix(plain, primary.signals, board) : plain;
-    // 模型偶尔返回空壳（全字段空）：按降级处理，避免出现空情报
-    if (!detail.coreEvent && !why.coreValue && !headline) {
+    let headline = ctx.module === "github" ? withGithubSuffix(plain, primary.signals, board) : plain;
+    /**
+     * 成稿体检，两道闸门分开算，因为修法不同：
+     *
+     * - 正文是空壳（模型敷衍或只输出标题就结束）→ 整条换成降级稿：模板至少带来源、
+     *   原文简介与关键数据，读者知道发生了什么，比一条只有两字标题的空卡强；
+     * - 正文写全了、只有标题是残句（模型把 headline 写成「韩国」）→ 保留正文，
+     *   只把标题换成降级口径（「分类｜原文标题」），不白扔一次完整的分析。
+     */
+    if (!hasSubstance(detail, why)) {
+      console.warn(
+        `[analyze] ${ev.id} 成稿正文为空壳（标题「${headline.slice(0, 20)}」，filled 不足 2 块），改用降级模板`,
+      );
       const out = fallbackOut(ev, ctx.category, ctx.tier, board);
       return { ...out, images: imagesOf(ev, out.headline), actionable: true };
+    }
+    if (isStubHeadline(headline)) {
+      const fallbackHeadline = fallbackOut(ev, ctx.category, ctx.tier, board).headline;
+      console.warn(
+        `[analyze] ${ev.id} 标题过短（「${headline}」），换成「${fallbackHeadline.slice(0, 40)}」`,
+      );
+      headline = fallbackHeadline;
     }
     // 只有「立即行动」需要这一判断；false 表示读完全文也没有读者能动手的下一步，
     // 由调用方丢弃，宁可这个栏目当天少一条
