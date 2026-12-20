@@ -3,7 +3,7 @@
 import { REPO_GRID } from "../lib/row-html";
 import { HEAD_CENTER, HEAD_LEFT, HEAD_RIGHT, TABLE_HEAD } from "../lib/table-styles";
 
-const cols = [
+const cols: { label: string; align: string; hint?: string }[] = [
   { label: "#", align: HEAD_LEFT },
   { label: "项目", align: HEAD_LEFT },
   { label: "综合得分", align: HEAD_RIGHT },
@@ -12,7 +12,11 @@ const cols = [
   { label: "周均增速", align: HEAD_RIGHT },
   { label: "语言", align: HEAD_LEFT },
   { label: "标签", align: HEAD_CENTER },
-  { label: "最后提交", align: HEAD_RIGHT },
+  {
+    label: "最后提交",
+    align: HEAD_RIGHT,
+    hint: "项目最后一次提交（GitHub push）的日期，不是榜单数据的更新日期",
+  },
   { label: "许可", align: HEAD_LEFT },
 ];
 ---
@@ -20,7 +24,7 @@ const cols = [
 <div class:list={[TABLE_HEAD, REPO_GRID]}>
   {
     cols.map((c) => (
-      <span class:list={["truncate whitespace-nowrap", c.align]} title={c.label}>
+      <span class:list={["truncate whitespace-nowrap", c.align]} title={c.hint ?? c.label}>
         {c.label}
       </span>
     ))

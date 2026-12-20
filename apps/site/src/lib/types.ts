@@ -244,6 +244,11 @@ export interface ModelFilters {
 
 export interface RepoFilters {
   generatedAt: string;
+  /**
+   * 真实采集时间：全榜 lastCrawledAt 的最大值，列表页显示「数据更新于 X」。
+   * 不是构建时间 —— 采集停了它就不动，读者能一眼看出榜单是不是新的。
+   */
+  dataUpdatedAt: string | null;
   categories: FilterOption[];
   languages: FilterOption[];
   licenses: FilterOption[];

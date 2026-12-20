@@ -10,6 +10,7 @@ import { dayDiff, dayOf } from "./day";
 import { categoryLabel } from "./labels";
 import {
   formatCount,
+  formatDate,
   formatDateShort,
   formatMom,
   momDetailHint,
@@ -62,9 +63,15 @@ const esc = (s: unknown) =>
 export const TOOL_GRID =
   "grid-cols-[2.5rem_10rem_minmax(0,1fr)_5rem_9.5rem_4rem_4.5rem_4.25rem_4.5rem_4.5rem]";
 
-/** 名次 · 项目 · 得分 · 星标趋势 · 星标 · 周均增速 · 语言 · 标签 · 最后提交 · 许可 */
+/**
+ * 名次 · 项目 · 得分 · 星标趋势 · 星标 · 周均增速 · 语言 · 标签 · 最后提交 · 许可
+ *
+ * 「最后提交」从 4.25rem 放到 5.25rem：这一列现在显示完整日期 YYYY-MM-DD
+ * （10 个等宽字符约 66px），4.25rem 的 68px 没有余量，换个字体就会挤。
+ * 许可列同步从 5.25rem 收到 4.75rem（最长 "Apache-2.0" 只要约 65px）。
+ */
 export const REPO_GRID =
-  "grid-cols-[2.5rem_minmax(0,2.2fr)_4.75rem_5.75rem_3.75rem_4.25rem_5.25rem_9rem_4.25rem_5.25rem]";
+  "grid-cols-[2.5rem_minmax(0,2.2fr)_4.75rem_5.75rem_3.75rem_4.25rem_5.25rem_9rem_5.25rem_4.75rem]";
 
 /** 首页 GitHub 榜单行：必须与 pages/index.astro 传入 BoardSection 的列头一致 */
 export const REPO_HOME_GRID =
@@ -386,12 +393,16 @@ export function repoRowHtml(r: Omit<RepoRow, "h">): string {
       ? "—"
       : `${rate.v > 0 ? "+" : ""}${formatRate(rate.v)}/${rate.unit}`;
 
-  const days =
-    r.pushedDaysAgo === null
-      ? "—"
-      : r.pushedDaysAgo === 0
-        ? "今天"
-        : `${r.pushedDaysAgo} 天前`;
+  /*
+   * 「最后提交」显示具体日期，不显示「N 天前」。
+   *
+   * 两个原因：相对天数在构建期算死，静态页不重建就一直停在那个数字上；
+   * 而且「3 天前」读起来像在说数据很新，实际只表示仓库自己最后一次 push
+   * 距今多久，与我们的采集时间无关 —— 采集停了半个月，这一列反而会
+   * 一路涨成「17 天前」，读者分不清是仓库不活跃还是我们没更新。
+   * 具体日期两个坑都不踩，也和详情页「最近提交」的写法一致。
+   */
+  const pushedText = formatDate(r.updatedAt);
 
   const licenseCls = r.license
     ? r.permissive
@@ -442,7 +453,7 @@ export function repoRowHtml(r: Omit<RepoRow, "h">): string {
     `<span class="${CELL_NUM} ${g30Cls}"${rate ? ` title="平均每${rate.unit}新增 ${formatRate(rate.v)} 颗星标（全周期均值）"` : ""}>${g30Text}</span>` +
     `<span class="truncate text-[13px] text-ink-secondary">${r.lang ? esc(r.lang) : "—"}</span>` +
     chipCell(r.cats.map((c) => categoryLabel(c))) +
-    `<span title="距项目最后一次提交（GitHub push）的天数" class="${CELL_NUM}">${days}</span>` +
+    `<span class="${CELL_DATE}" title="项目最后一次提交（GitHub push）的日期，不是榜单的更新日期">${pushedText}</span>` +
     `<span class="truncate text-[13px] ${licenseCls}">${r.license ? esc(r.license) : "—"}</span>` +
     `</a>`
   );

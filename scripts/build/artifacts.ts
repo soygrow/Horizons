@@ -470,8 +470,21 @@ async function main() {
   }
   const githubToday = computeGithubToday(repoBoardLog, GENERATED_AT, repoRows);
 
+  /*
+   * 「数据更新于」取全榜 lastCrawledAt 的最大值，即最后一次真正从 GitHub 拉到数据的时刻。
+   *
+   * 不能用 GENERATED_AT：那只是这次构建的时间，采集停摆时它照样每天往前走，
+   * 读起来像「数据是新的」，恰恰是列表页最容易误导人的地方。
+   * 也不能取最小值：老仓库只在各自那轮被刷新，最小值会一直停在很久以前。
+   */
+  const dataUpdatedAt = githubRepos.reduce<string | null>(
+    (max, r) => (!max || r.lastCrawledAt > max ? r.lastCrawledAt : max),
+    null,
+  );
+
   const repoFilters = {
     generatedAt: GENERATED_AT,
+    dataUpdatedAt,
     categories: tally(githubRepos.flatMap((r) => r.categories)),
     languages: tally(githubRepos.map((r) => r.language)),
     licenses: tally(githubRepos.map((r) => r.license?.spdx)),

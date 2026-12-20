@@ -5,6 +5,7 @@ import Pagination from "./Pagination.astro";
 import GithubTodayPanel from "./GithubTodayPanel.astro";
 import { fillRank } from "../lib/row-html";
 import { buildStamp } from "../lib/dataset";
+import { formatDate } from "../lib/format";
 import { categoryLabel } from "../lib/labels";
 import {
   TABLE_EMPTY,
@@ -108,8 +109,18 @@ const sorts = [
 </div>
 
 <div class="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-  <span class={TABLE_META} id="list-meta">
-    共 {totalItems} 项 · 第 {page}/{totalPages} 页
+  <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span class={TABLE_META} id="list-meta">
+      共 {totalItems} 项 · 第 {page}/{totalPages} 页
+    </span>
+    {repoFilters.dataUpdatedAt && (
+      <span
+        class="whitespace-nowrap text-xs text-ink-muted"
+        title="全榜最近一次真正从 GitHub 拉到数据的时间，不是页面构建时间"
+      >
+        数据更新于 {formatDate(repoFilters.dataUpdatedAt)}
+      </span>
+    )}
   </span>
   <div class={SORT_ROW} id="list-sorts">
     {sorts.map((s) => (
