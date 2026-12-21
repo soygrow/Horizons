@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T02:06:04.859Z",
+  "updatedAt": "2026-12-21T02:27:39.062Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -15324,6 +15324,635 @@
         "ms": 207872,
         "accepted": 2
       }
+    },
+    "2026-12-21": {
+      "generatedAt": "2026-12-21T02:27:39.062Z",
+      "model": "deepseek-v4.1-flash-1017",
+      "items": [
+        {
+          "slug": "comfyui-env-rollout",
+          "title": "给 AI 绘画小工作室的 ComfyUI 环境镜像工具，新机器不用再折腾一整天",
+          "oneLiner": "小工作室里调好的一套 ComfyUI 环境（节点、模型、CUDA 版本）往往只活在一台机器上，换机器或加人就重装一遍，装完还未必跑得通。这个工具把调好的环境打成一个可下发的镜像包，新机器一条命令拉起同样版本，并记录每台机器上跑的是哪套环境，出图不对时能对回版本。按团队机器数收年费。",
+          "audience": [
+            "3–10 人的 AI 绘画/设计小工作室",
+            "接商单的自由插画师与电商图外包团队"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "ComfyUI",
+            "环境镜像",
+            "多机下发"
+          ],
+          "cheap_test": "两周内花 0 元：在 ComfyUI 中文社群与 Reddit r/comfyui 发一帖「你换机器/加人时重装环境花多久」，收集 20 条回复；同时给 3 个已知多机工作室免费打包一次环境，看他们是否主动问「能不能再来一次」。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "Tavris1/ComfyUI-Easy-Install",
+              "origin_id": "Tavris1/ComfyUI-Easy-Install",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "单机安装器已有人做到 C 级热度，说明「装不上」是公认痛点，但它只解决一台机器，没有多机下发与版本对账。"
+            },
+            {
+              "board": "trends",
+              "ref": "local-llm-chat",
+              "origin_id": "local-llm-chat",
+              "layer": "L1",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "本地部署类需求持续被搜索，说明有一批人自己维护本地推理/生成环境而不是买云服务。"
+            },
+            {
+              "board": "github",
+              "ref": "Tavris1/ComfyUI-Easy-Install",
+              "origin_id": "Tavris1/ComfyUI-Easy-Install",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "仓库以安装脚本为主体、无托管与团队协作层，供给停在「帮一个人装好」，团队侧是空的。"
+            },
+            {
+              "board": "tools",
+              "ref": "veesual.ai",
+              "origin_id": "veesual.ai",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "电商图生视频类站点是无技术资产的导流页，说明下游出图出片需求在付费，上游的环境稳定性由接单方自己扛。"
+            },
+            {
+              "board": "models",
+              "ref": "mimo-v2-6-flash-mopd",
+              "origin_id": "mimo-v2-6-flash-mopd",
+              "layer": "L0",
+              "claims": [
+                "C5"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "低价开源模型持续放出，本地跑生成的成本在降，愿意自建环境的小团队数量在增加。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有专职 MLOps 或运维的中大型团队，以及只在一台机器上单人出图、从不换机的个人",
+            "task": "帮 AI 绘画小工作室把调好的 ComfyUI 环境打成镜像包并下发到新机器，同时记录每台机器跑的是哪一版",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年下半年多个开源模型以 0.02–0.5 美元/百万 token 级价格放出，本地跑生成的门槛降到小工作室可承受，多机环境一致性问题从「大厂问题」变成「三人工作室问题」"
+            },
+            "falsifier": "如果两周测试里 20 条社群回复中超过一半表示「我们只有一台机器、从没重装过」，或 3 个免费打包的工作室没有一个愿意为第二次付费，这条判断就错了",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 66,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "3–10 人接商单的 AI 绘画工作室里负责装环境的那个人"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "节点与模型版本散落在各人机器上，出图风格变了无法判断是模型、节点还是 CUDA 版本变了"
+                },
+                "biz": {
+                  "score": 62,
+                  "pricingGap": "现有供给是免费安装脚本与人工代装，没有按机器数收的团队版"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "ComfyUI-Easy-Install 等免费安装脚本",
+                "社群里的免费图文教程"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.55,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "Reddit r/comfyui 与 ComfyUI 中文社群",
+                  "scale": "r/comfyui 十万级订阅，中文社群数个千人群",
+                  "reason": "这些人已经在讨论装环境失败，痛点当场可见，不需要教育"
+                },
+                "how": {
+                  "ref": "在社群里免费帮打包并公开打包脚本",
+                  "scale": "单帖可触达数百人",
+                  "reason": "打包脚本本身可公开，公开即演示，比广告更能让人相信能跑通"
+                },
+                "affordable": {
+                  "ref": "社群发帖与开源仓库",
+                  "scale": "0 元",
+                  "reason": "一人公司没有投放预算，只能靠公开产物自带流量"
+                }
+              }
+            },
+            "facet": {
+              "category": "环境镜像与下发工具",
+              "audience": "AI 绘画小工作室",
+              "entryPoint": "开源打包脚本 + 团队版托管",
+              "pricing": "按机器数年付"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "多机工作室的装环境的人会在社群里搜「换机器怎么迁环境」，看到公开打包脚本会点进来",
+                "cheapTest": "两周内 0 元，在两个社群发痛点帖并免费打包 3 家，统计主动问价人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 180,
+              "onlyWayToSurvive": "只做 ComfyUI 一个生态、只做「打包+下发+版本对账」三件事，不做通用 MLOps，靠公开脚本获客、靠团队版按机器数收年费，一旦扩到通用部署平台就会被大厂和云厂商碾平"
+            }
+          },
+          "batch": "2026-12-21",
+          "scoringVersion": "v2.3",
+          "V": 53.8,
+          "e": 7.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "Reddit r/comfyui 十万级订阅、中文社群数个千人群，社群日常就在讨论装环境失败，痛点当场可见。",
+            "gap": "Tavris1/ComfyUI-Easy-Install 只做到 64.4 分、C 级，停在单机安装脚本，没有按机器数下发的团队版。",
+            "monetize": "现有供给是免费安装脚本与人工代装，按机器数收年费的团队版空缺，判断层给出 180 美元/年的价位。",
+            "timing": "2026 年下半年开源模型以 0.02–0.5 美元/百万 token 级价格放出（如 mimo-v2-6-flash-mopd 0.5/1 美元每百万），本地生成降到三人工作室可承受，多机一致性问题才落到小团队头上。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（社群发帖 + 开源仓库）；稳定期 ≤ 60 美元/月（对象存储放镜像包 + 一台小服务器做版本登记）。",
+            "channels": [
+              "Reddit r/comfyui 发痛点帖并附公开打包脚本",
+              "ComfyUI 中文社群（千人群）里免费帮打包 3 家",
+              "GitHub 开源仓库 README 承接搜索流量"
+            ],
+            "firstWeek": [
+              "在两个社群各发一帖「你换机器/加人时重装环境花多久」，收集 20 条回复并统计多机比例",
+              "给 3 个已知多机工作室免费打包一次环境，记录打包耗时与失败点",
+              "观察这 3 家里有没有人主动问「能不能再来一次」，作为付费意愿的第一信号"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "180 美元/年，按团队机器数计（3 台起）",
+            "payer": "3–10 人工作室里负责装环境的那个人，通常也是工作室 owner 或技术负责人",
+            "first10": "从社群免费打包过的 3 家里转化 2 家，再靠公开脚本仓库的 issue 与 README 表单接住搜「换机器怎么迁环境」的人，逐个手工开通团队版。"
+          },
+          "thesis": {
+            "where": "缺口在「打包 + 下发 + 版本对账」这一层：免费脚本解决单机装得上，没人解决多台机器跑的是不是同一套环境、出图不对时能对回哪一版。",
+            "whyNow": "本地生成成本降到 0.02–0.5 美元/百万 token 级，三人工作室开始上多机，环境一致性从大厂运维问题变成小团队日常问题。",
+            "dont": "不做通用 MLOps，不扩到 ComfyUI 以外的生态，不做在线出图与模型市场，不接需要 oncall 的企业单。"
+          },
+          "build": {
+            "form": "开源打包脚本（CLI）+ 团队版托管服务（镜像包存储、机器登记、版本对账页）",
+            "mvpScope": [
+              "一条命令把当前机器的节点、模型清单、CUDA/Python 版本打成镜像包",
+              "一条命令在新机器拉起同版本环境",
+              "每台机器登记当前跑的镜像包版本，出图不对时可查版本差异",
+              "镜像包对象存储与下载鉴权",
+              "团队机器数与席位管理、年费开通"
+            ],
+            "stack": [
+              "Python CLI",
+              "对象存储（镜像包）",
+              "轻量 Web 服务做版本登记与对账页",
+              "SQLite 起步，按需换 Postgres"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "Tavris1/ComfyUI-Easy-Install",
+                "how": "复用其安装与环境探测逻辑，把单机安装改造成可打包、可下发的镜像单元"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工打包验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在社群发痛点帖收集 20 条回复，统计多机工作室比例",
+                "手工为 3 家工作室各打包一次环境并下发到第二台机器",
+                "记录每次打包的失败点与耗时，判断能否脚本化"
+              ],
+              "deliverable": "20 条社群回复统计 + 3 份手工打包记录",
+              "gate": "20 条回复中多机比例过半，且 3 家里至少 1 家主动问「能不能再来一次」，否则停止"
+            },
+            {
+              "phase": "1",
+              "name": "打包脚本开源",
+              "weeks": "2–4 周",
+              "actions": [
+                "把手工流程写成 CLI，支持打包与在新机器拉起",
+                "开源仓库并写好 README，承接「换机器怎么迁环境」的搜索",
+                "在社群回帖时附脚本链接，观察下载与 issue 量"
+              ],
+              "deliverable": "可用的开源打包脚本 + 公开仓库",
+              "gate": "两周内脚本被非手工接触过的工作室实际使用 ≥ 5 次，且有人问版本对账功能"
+            },
+            {
+              "phase": "2",
+              "name": "团队版托管",
+              "weeks": "4–6 周",
+              "actions": [
+                "加镜像包存储、机器登记与版本对账页",
+                "加机器数与席位管理、年费开通流程",
+                "向已免费打包的工作室逐个开通试用并收第一笔年费"
+              ],
+              "deliverable": "团队版上线并有首个付费团队",
+              "gate": "至少 2 个团队付费，且第二个月没有要求退款"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费团队数（首季度）",
+                "value": "5 家"
+              },
+              {
+                "metric": "单团队平均机器数",
+                "value": "4 台"
+              },
+              {
+                "metric": "年费收入（首季度）",
+                "value": "900 美元"
+              }
+            ],
+            "ceiling": "180 美元/年 × 可触达的多机 AI 绘画小工作室数；r/comfyui 十万级订阅与中文社群数千人里，按 1% 是多机工作室、其中 10% 愿付费估算，量级在数百家、年收入十万至二十万美元，属于一人公司可维护的天花板。",
+            "reality": "如果两周测试里 20 条社群回复超过一半表示「只有一台机器、从没重装过」，或 3 个免费打包的工作室没有一个愿意为第二次付费，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "免费安装脚本与社群教程已经够用，小工作室认为重装一次一天可以忍，不愿为年费掏钱。",
+              "mitigation": "把价值锚在「出图不对时能对回版本」而不是「装得快」，免费打包时当场演示版本对账，用第二台机器跑出不一致的案例说服。"
+            },
+            {
+              "risk": "ComfyUI 上游或显卡厂商推出官方环境管理，直接把打包下发做成内置功能。",
+              "mitigation": "只做 ComfyUI 一个生态、只做打包下发对账三件事，保持脚本开源可被上游引用，靠团队版托管与多机登记留住用户，不做通用平台以免被正面碾平。"
+            },
+            {
+              "risk": "镜像包体积大（模型动辄数十 GB），存储与带宽成本吃掉年费利润。",
+              "mitigation": "镜像包只记版本清单与下载来源，模型文件走用户自有存储或本地缓存，服务端只存清单与校验值。"
+            }
+          ],
+          "scores": {
+            "demand": 66,
+            "gap": 67,
+            "monetize": 64,
+            "timing": 61
+          }
+        },
+        {
+          "slug": "ai-music-ai-disclosure-packet",
+          "title": "给用 AI 做歌的独立音乐人，一键生成平台申报要的 AI 参与说明文档",
+          "oneLiner": "独立音乐人现在用 Suno、Udio 出伴奏和人声，上传 Spotify、YouTube 或去版权登记时，平台要求说明 AI 参与了哪一环，但没人知道该写什么格式、写到多细。这个工具让人按环节勾选（作词/编曲/人声/混音），自动生成一份带时间戳和生成记录的说明文档，导出成平台申报和版权登记能直接提交的 PDF。按份或按年订阅收费。",
+          "audience": [
+            "用 AI 辅助创作的独立音乐人",
+            "小型独立厂牌",
+            "做音乐类内容的创作者"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "AI 参与度声明",
+            "平台申报",
+            "版权登记留痕"
+          ],
+          "cheap_test": "两周内在 2 个音乐人社区（r/WeAreTheMusicMakers、Discord 的 AI 音乐频道）发一份手工做的说明文档模板，看有多少人主动索要可编辑版或问能不能代填；有 10 个以上主动索取即视为需求成立。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "ai-music-copyright",
+              "origin_id": "ai-music-copyright",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "搜索侧已出现「AI 参与的作品能不能登记、平台会不会下架」这类具体场景问题，不是泛概念热度。"
+            },
+            {
+              "board": "tools",
+              "ref": "checksub.com",
+              "origin_id": "checksub.com",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "同属「内容交付前的合规/格式加工」形态，说明创作者愿为交付前的加工步骤付费，但该站做的是字幕本地化，未覆盖音乐 AI 声明。"
+            },
+            {
+              "board": "models",
+              "ref": "kimi-k2-5",
+              "origin_id": "kimi-k2-5",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "开源强模型价格已到 0.5/2.5 美元每百万，生成结构化说明文档的推理成本可忽略，单人可承担。"
+            },
+            {
+              "board": "github",
+              "ref": "Notely-Voice/NotelyVoice",
+              "origin_id": "Notely-Voice/NotelyVoice",
+              "layer": "L0",
+              "claims": [
+                "C4",
+                "C5"
+              ],
+              "observed_at": "2026-12-21",
+              "note": "离线转写与结构化映射的开源件已成熟，可复用其「原始记录→结构化模板」链路，不必自研。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要法务出具正式法律意见、或要走集体管理组织正式授权流程的唱片公司",
+            "task": "帮用 AI 辅助创作的独立音乐人生成平台申报与版权登记所需的 AI 参与度说明文档",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年下半年 Spotify、YouTube 与多家版权登记机构陆续要求上传时声明 AI 参与环节，此前无此提交项，创作者从「不用写」变成「必须写但无模板」"
+            },
+            "falsifier": "如果主流平台在 6 个月内把 AI 声明改成上传表单里的几个勾选项、不再要求提交说明文档，这条机会的判断即失效。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 66,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "用 AI 出伴奏或人声、但自己完成整首作品并独立发行的音乐人"
+                },
+                "flow": {
+                  "score": 72,
+                  "breakPoint": "平台要求声明 AI 参与，但没有任何一方给出可提交的文档格式与颗粒度标准"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "现有版权登记代办按件收费上百美元，没有只卖「声明文档」这一层的低价供给"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "平台帮助中心的文字说明",
+                "社区里流传的零散模板"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/WeAreTheMusicMakers 与 AI 音乐相关 Discord 频道",
+                  "scale": "数十万成员量级的音乐人社区",
+                  "reason": "这些社区里已经在反复问「AI 做的歌能不能发、怎么声明」，问题本身就在讨论区里"
+                },
+                "how": {
+                  "ref": "社区答疑帖 + 免费模板引流",
+                  "scale": "单帖可触达数千浏览",
+                  "reason": "先给免费模板再卖可编辑版与代填，是这类合规文档最自然的转化路径"
+                },
+                "affordable": {
+                  "ref": "社区发帖与内容",
+                  "scale": "单次成本近零",
+                  "reason": "不依赖投放，靠问题本身带来的自然搜索与社区口碑"
+                }
+              }
+            },
+            "facet": {
+              "category": "合规声明文档生成工具",
+              "audience": "用 AI 辅助创作的独立音乐人",
+              "entryPoint": "免费模板引流 + 按份/按年订阅",
+              "pricing": "按份 9–19 美元，或 129 美元/年"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "人在音乐人社区和平台帮助页之间来回找答案，谁先给出可提交的成品文档谁被记住",
+                "cheapTest": "两周内花 0 元在 2 个社区发手工模板，看主动索取可编辑版的人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「声明文档」这一交付物，跟着各平台申报要求更新模板，靠模板时效性和覆盖平台数量建立壁垒，绝不做版权代办或法律意见。"
+            }
+          },
+          "batch": "2026-12-21",
+          "scoringVersion": "v2.3",
+          "V": 55.8,
+          "e": 8.4,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：r/WeAreTheMusicMakers 与 AI 音乐 Discord 频道（数十万成员量级）里反复出现「AI 做的歌能不能发、怎么声明」的提问，说明需求已在社区自发形成。",
+            "gap": "依据：现有版权登记代办按件收费上百美元，而平台帮助中心只给文字说明、社区只有零散模板，中间没有一份 9–19 美元、可直接提交的声明文档供给。",
+            "monetize": "依据：判断层给出按份 9–19 美元或 129 美元/年的定价区间，付费尚未验证（payment_verified=false），需先用免费模板测索取量。",
+            "timing": "依据：2026 年下半年 Spotify、YouTube 与多家版权登记机构才开始要求声明 AI 参与环节，此前无此提交项，窗口刚打开。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（手工出模板、社区发帖）· 稳定期 ≤ 60 美元/月（域名、PDF 生成与存储、少量模型调用）",
+            "channels": [
+              "r/WeAreTheMusicMakers 答疑帖 + 免费模板下载",
+              "AI 音乐相关 Discord 频道内直接答疑引流",
+              "「AI 音乐 平台申报 声明模板」类长尾搜索的落地页"
+            ],
+            "firstWeek": [
+              "手工做一份覆盖作词/编曲/人声/混音四环节的说明文档模板，在 2 个社区发帖并附免费下载",
+              "统计主动索要可编辑版或问「能不能代填」的人数，10 人以上视为需求成立",
+              "向 5 位提问者追问他们具体卡在哪一步（格式、颗粒度、还是平台不认），记录原话"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "按份 9–19 美元（单首歌申报文档），或 129 美元/年（不限份数 + 平台要求更新）",
+            "payer": "用 AI 出伴奏或人声、自己完成整首作品并独立发行的音乐人；小型独立厂牌按年订阅给旗下多首歌批量出文档",
+            "first10": "从社区答疑帖里主动索要可编辑版的人中转化，先给免费模板，再对需要多平台版本、带时间戳与生成记录的人收第一笔按份费用"
+          },
+          "thesis": {
+            "where": "缺口在「可提交的交付物」这一层：平台只说要声明 AI 参与，没给格式和颗粒度，代办机构又只做上百美元的整包登记，中间缺一份低价、按环节勾选就能出的声明文档。",
+            "whyNow": "2026 年下半年 Spotify、YouTube 与多家版权登记机构陆续把 AI 声明变成上传必填项，创作者从「不用写」变成「必须写但没模板」，需求是被规则变化硬推出来的。",
+            "dont": "不做版权代办、不出法律意见、不碰集体管理组织的正式授权流程；也不做通用文档工具，只做这一种交付物。"
+          },
+          "build": {
+            "form": "网页表单 + PDF 导出工具：按环节勾选 AI 参与度，填生成工具与时间，自动生成带时间戳和生成记录的说明文档，导出为平台申报与版权登记可直接提交的 PDF",
+            "mvpScope": [
+              "四个环节（作词/编曲/人声/混音）的勾选与参与度描述",
+              "生成工具、模型版本、生成日期的记录字段",
+              "按 Spotify、YouTube、版权登记三类目标各出一版 PDF 模板",
+              "文档时间戳与版本号，支持同一首歌多次修订留痕",
+              "免费模板预览 + 付费后导出可编辑版"
+            ],
+            "stack": [
+              "Next.js 前端表单",
+              "服务端 PDF 渲染（如 React-PDF）",
+              "SQLite/Postgres 存文档记录与版本",
+              "Stripe 收款"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "kimi-k2-5",
+                "how": "用其长上下文与低成本（0.5/2.5 美元每百万 token）把用户填的零散描述整理成符合平台口径的声明段落"
+              },
+              {
+                "kind": "open-source",
+                "ref": "Notely-Voice/NotelyVoice",
+                "how": "借鉴其把转写结果映射到行业模板（SOAP 病历）的结构化思路，把用户勾选映射到各平台申报字段"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工模板验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "手工做一份四环节说明文档模板，在 r/WeAreTheMusicMakers 与 AI 音乐 Discord 频道发帖",
+                "统计主动索要可编辑版与问代填的人数",
+                "收集提问者原话，确认卡点是格式、颗粒度还是平台不认"
+              ],
+              "deliverable": "一份手工模板 + 一份需求记录（索取人数与卡点原话）",
+              "gate": "10 人以上主动索取可编辑版或问代填，才继续做产品"
+            },
+            {
+              "phase": "1",
+              "name": "最小可用版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "做勾选式表单与三类平台 PDF 模板",
+                "接 Stripe 按份收款，免费预览付费导出",
+                "把首批 10 个用户的实际申报结果回收，修正模板口径"
+              ],
+              "deliverable": "可导出 PDF 的在线工具 + 前 10 笔付费",
+              "gate": "前 10 笔付费完成且无人反馈「平台不认这份文档」，才扩平台覆盖"
+            },
+            {
+              "phase": "2",
+              "name": "订阅与模板时效",
+              "weeks": "4–8 周",
+              "actions": [
+                "上线 129 美元/年订阅，含平台要求变更后的模板更新",
+                "按平台逐个补齐申报口径，建立模板更新记录",
+                "在社区持续答疑帖维持自然流量"
+              ],
+              "deliverable": "订阅版 + 平台覆盖清单与更新日志",
+              "gate": "订阅续费率与月新增付费稳定，才考虑厂牌批量场景"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首月付费份数",
+                "value": "10 份"
+              },
+              {
+                "metric": "按份转化率（免费模板下载到付费）",
+                "value": "≥ 5%"
+              },
+              {
+                "metric": "年订阅数（三个月内）",
+                "value": "20 个"
+              },
+              {
+                "metric": "覆盖平台数",
+                "value": "3 个（Spotify / YouTube / 版权登记）"
+              }
+            ],
+            "ceiling": "按 129 美元/年 × 可触达的 AI 辅助创作独立音乐人规模算；社区量级在数十万成员，按 1%–2% 愿付费估算，年收入量级在数十万美元，属小团队可维持但不适合风投的生意。",
+            "reality": "如果主流平台在 6 个月内把 AI 声明改成上传表单里的几个勾选项、不再要求提交说明文档，或平台自己出免费官方模板，这条机会即不成立。"
+          },
+          "risks": [
+            {
+              "risk": "平台把 AI 声明简化为表单勾选，不再需要文档，需求直接消失",
+              "mitigation": "把交付物扩展到版权登记与厂牌内部留痕等平台规则管不到的场景，并持续跟踪各平台申报要求变化，第一时间更新模板"
+            },
+            {
+              "risk": "平台或代办机构推出免费官方模板，低价供给被吃掉",
+              "mitigation": "靠覆盖平台数量、时间戳与生成记录留痕、多版本修订这些官方模板不做的细节建立差异，不做单纯模板下载"
+            },
+            {
+              "risk": "用户认为这属于法律问题，不敢用非律师出的文档，付费意愿低（payment_verified=false）",
+              "mitigation": "文档定位为事实性参与说明而非法律意见，页面明确边界；先用免费模板测索取量，达不到 10 人即停"
+            }
+          ],
+          "scores": {
+            "demand": 66,
+            "gap": 69,
+            "monetize": 62,
+            "timing": 70
+          }
+        }
+      ],
+      "cost": {
+        "calls": 15,
+        "judgeCalls": 13,
+        "composeCalls": 2,
+        "ms": 140290,
+        "accepted": 2
+      }
     }
   },
   "rejections": [],
@@ -15401,7 +16030,9 @@
       "mcp-server-list",
       "rag-evaluation-metrics",
       "ai-eval-tools",
-      "ai-youtube-download"
+      "ai-youtube-download",
+      "local-llm-chat",
+      "ai-music-copyright"
     ],
     "tools": [
       "tavily.com",
@@ -15462,7 +16093,8 @@
       "openllm.sh",
       "bunni.ai",
       "roocode.com",
-      "checksub.com"
+      "checksub.com",
+      "veesual.ai"
     ],
     "github": [
       "qdrant/fastembed",
@@ -15523,7 +16155,9 @@
       "elder-plinius/L1B3RT4S",
       "SaiAkhil066/CORTEX-AI-SUPER-RAG",
       "gnehs/subtitle-translator-electron",
-      "HITsz-TMG/VideoClaw"
+      "HITsz-TMG/VideoClaw",
+      "Tavris1/ComfyUI-Easy-Install",
+      "Notely-Voice/NotelyVoice"
     ],
     "models": [
       "glm-5-3-flash",
@@ -15564,7 +16198,9 @@
       "mistral-5-nano",
       "kimi-k2-7-code",
       "qwen3-5-397b-a17b",
-      "gpt-5-nano"
+      "gpt-5-nano",
+      "mimo-v2-6-flash-mopd",
+      "kimi-k2-5"
     ]
   }
 }
