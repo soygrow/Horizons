@@ -14,7 +14,6 @@ import {
   formatDateShort,
   formatMom,
   momDetailHint,
-  isLaunchPlausible,
 } from "./format";
 import { gradeTone, priceText, priceTone } from "./model-score";
 import { formatRate } from "./repo";
@@ -310,27 +309,12 @@ export function toolRowHtml(t: Omit<ToolRow, "h">): string {
       : ` title="SimilarWeb 全球排名"`;
   const rankText = t.grank === null ? "—" : formatCount(t.grank);
   /*
-   * 上线时间口径：产品可访问的时间，不是域名注册，也不是首次被存档/被发现。
-   * 早于 2017 的值视为域名前史（停放页、旧项目），不当作上线时间展示。
-   *
-   * 按月推出来的值（"2026-09"）在列表里就显示 2026-09：补成 09-01 会让读者
-   * 以为那天上线，而证据只能支撑到「那个月」。
+   * 上线时间统一只显示到月（2026-09）：证据只支撑到月，精确到天就是编造，
+   * 还会和旁边的月粒度流量趋势图对不上。早于 2017 的域名前史已由 getLaunchedAt
+   * 在构建期回落到首流量月，这里不用再判断。
    */
-  const launchKnown = isLaunchPlausible(t.launchedAt);
-  const launchTitle = !t.launchedAt
-    ? ` title="未采集到上线时间"`
-    : !launchKnown
-      ? ` title="该域名在更早年份已有存档（多为停放页或其他项目），无法确定产品上线时间"`
-      : t.launchPrecision === "month"
-        ? ` title="按最早有流量/注册的月份推定，只精确到月，不是官方公布的上线日期"`
-        : t.launchedEstimated
-          ? ` title="上线时间由现有数据推定，不是官方公布日期"`
-          : "";
-  const launchText = !launchKnown
-    ? "—"
-    : t.launchPrecision === "month"
-      ? (t.launchedAt ?? "").slice(0, 7)
-      : formatDateShort(t.launchedAt);
+  const launchText = !t.launchedAt ? "—" : (t.launchedAt ?? "").slice(0, 7);
+  const launchTitle = !t.launchedAt ? ` title="未采集到上线时间"` : "";
 
   /* 观察区已取消：榜上条目一律显示真实名次，不再有「待验证」占位 */
   const rankCell = `<span class="${RANK}">${RANK_TOKEN}</span>`;
@@ -352,11 +336,7 @@ export function toolRowHtml(t: Omit<ToolRow, "h">): string {
     `<span${momTitle} class="${CELL_NUM} ${momCls}">${momText}</span>` +
     `<span class="${CELL_NUM}">${t.organic !== null ? formatCount(t.organic) : "—"}</span>` +
     `<span${rankTitle} class="${CELL_NUM}">${rankText}</span>` +
-    `<span${launchTitle} class="${CELL_DATE}">${launchText}${
-      launchKnown && t.launchedEstimated
-        ? `<span class="ml-0.5 text-ink-muted">*</span>`
-        : ""
-    }</span>` +
+    `<span${launchTitle} class="${CELL_DATE}">${launchText}</span>` +
     `</a>`
   );
 }

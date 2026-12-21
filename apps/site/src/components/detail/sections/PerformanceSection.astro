@@ -13,7 +13,7 @@
 import SectionHeader from "../SectionHeader.astro";
 import Stat from "../Stat.astro";
 import InsightCard from "../InsightCard.astro";
-import { getDict, format as tf } from "../../../lib/i18n";
+import { getDict } from "../../../lib/i18n";
 import {
   formatCount,
   formatLaunchDate,
@@ -25,9 +25,7 @@ import {
 import {
   countryLabel,
   getChannelVisits,
-  getLaunchBasisHint,
   getLaunchedAt,
-  getLaunchPrecision,
   getOrganicShare,
   getOrganicVisits,
 } from "../../../lib/tool-fields";
@@ -74,28 +72,12 @@ const country =
   m?.countryName;
 
 /**
- * 上线时间：产品可访问的时间，不是域名注册、也不是我们第一次看见它。
- *
- * 数据侧已清洗（scripts/admin/fix-launch-dates.ts），这里只负责展示与解释口径：
- * 按流量月推出来的值只有月份粒度，用 formatLaunchDate 输出「2026 年 9 月」，
- * 不伪装成具体某天。
+ * 上线时间统一只显示到月（2026 年 9 月）：证据只支撑到月，精确到天就是编造，
+ * 还会和旁边的月粒度流量趋势图对不上。早于 2017 的域名前史已由 getLaunchedAt
+ * 回落首流量月，这里只做最后一层 plausible 兜底。
  */
 const launchedRaw: string | undefined = getLaunchedAt(tool as never);
 const launchedAt = isLaunchPlausible(launchedRaw) ? launchedRaw : undefined;
-const launchedEstimated = launchedAt !== undefined && tool.launchedAtEstimated === true;
-const launchedUnknown = !!launchedRaw && !launchedAt;
-const launchPrecision = getLaunchPrecision(tool as never, launchedAt);
-
-/** 口径说明：优先用清洗时写下的依据，避免页面自说自话 */
-/** 展示值被首流量月截断时，依据其实是流量，不能再挂 Wayback 的说明 */
-const launchClamped =
-  !!launchedAt && !!tool.launchedAt && tool.launchedAt.slice(0, 7) > launchedAt.slice(0, 7);
-
-const launchHint = launchedUnknown
-  ? "该域名更早年份已有存档（多为停放页或其他项目），无法确定产品上线时间"
-  : !tool.launchNote && !launchClamped && tool.launchedAtBasis === "wayback" && tool.launchConfidence
-    ? `${tf(dict.traffic.launchConfidence, { level: tool.launchConfidence })} · Wayback 首个可用快照，上线不晚于该时点`
-    : getLaunchBasisHint(tool as never);
 
 ---
 
@@ -165,27 +147,9 @@ const launchHint = launchedUnknown
     />
     <Stat
       label={dict.metrics.launchedAt}
-      value={
-        launchedAt
-          ? `${formatLaunchDate(launchedAt, launchPrecision)}${launchedEstimated ? " *" : ""}`
-          : undefined
-      }
-      hint={launchHint}
+      value={launchedAt ? formatLaunchDate(launchedAt, "month") : undefined}
     />
   </div>
-
-  {
-    launchedEstimated && !launchedUnknown && (
-      <p class="-my-6 text-xs leading-relaxed text-ink-muted">
-        * 上线时间由现有数据推定，不是官方公布日期：
-        {tool.launchedAtBasis === "traffic"
-          ? "该月已有访问量，说明站点在此前已经上线，因此只精确到月份。"
-          : tool.launchedAtBasis === "registered"
-            ? "按域名注册时间给出的下限，产品可能更晚上线。"
-            : "依据 Wayback 首个可用快照，产品实际上线可能更早。"}
-      </p>
-    )
-  }
 
   <div class="flex flex-col gap-4">
     <div class="rounded-2xl border border-border bg-surface p-6">

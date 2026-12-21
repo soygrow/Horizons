@@ -237,6 +237,9 @@ export function getLaunchedAt(tool: AITool): string | undefined {
   const value = tool.launchedAt ?? (tool.metrics?.registeredAtSuspect ? undefined : tool.metrics?.registeredAt);
   if (!value) return firstTraffic;
   if (firstTraffic && value.slice(0, 7) > firstTraffic) return firstTraffic;
+  // 早于 2017 是域名前史（停放页/前身项目，如 suno.com=2001），不是产品上线时间；
+  // 用它只会渲染出「2001 年上线」这种一看就错的日期，回落首流量月才自洽
+  if (value.slice(0, 7) < "2017-01") return firstTraffic;
   return value;
 }
 
