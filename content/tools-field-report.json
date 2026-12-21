@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-21T03:50:48.665Z",
-  "total": 80,
-  "itemsWithIssues": 15,
+  "generatedAt": "2026-12-21T04:15:40.015Z",
+  "total": 104,
+  "itemsWithIssues": 17,
   "dimensions": [
     {
       "key": "description",
@@ -43,9 +43,11 @@
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 1,
+      "missingRatio": 1,
+      "missingDomains": [
+        "retellai.com"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -53,9 +55,10 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 1,
-      "missingRatio": 1,
+      "missing": 2,
+      "missingRatio": 2,
       "missingDomains": [
+        "monica.im",
         "columbus.tools"
       ],
       "invalid": 0,
@@ -65,9 +68,11 @@
     {
       "key": "trafficMetrics.organicSearchVisits",
       "label": "自然搜索流量",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 1,
+      "missingRatio": 1,
+      "missingDomains": [
+        "retellai.com"
+      ],
       "invalid": 1,
       "invalidRatio": 1,
       "invalidSamples": [
@@ -81,7 +86,7 @@
       "key": "geoDistribution",
       "label": "地区分布",
       "missing": 2,
-      "missingRatio": 3,
+      "missingRatio": 2,
       "missingDomains": [
         "publer.io",
         "vanira.io"
@@ -98,9 +103,14 @@
       "missingDomains": [
         "publer.io"
       ],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 1,
+      "invalidRatio": 1,
+      "invalidSamples": [
+        {
+          "domain": "retellai.com",
+          "reason": "全部关键词缺搜索量（只有词）"
+        }
+      ]
     },
     {
       "key": "observations.competitors",
@@ -117,9 +127,15 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 20,
+      "missing": 26,
       "missingRatio": 25,
       "missingDomains": [
+        "zush.ai",
+        "soulfun.ai",
+        "resultaaquee.com",
+        "miso.com",
+        "architect.com",
+        "agentscli.com",
         "columbus.tools",
         "agentgrid.io",
         "cognitum.one",
@@ -148,9 +164,10 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 8,
-      "missingRatio": 10,
+      "missing": 9,
+      "missingRatio": 9,
       "missingDomains": [
+        "freepik.com",
         "columbus.tools",
         "eigen.io",
         "glasp.co",
@@ -160,9 +177,13 @@
         "finchat.io",
         "roamaround.io"
       ],
-      "invalid": 13,
-      "invalidRatio": 16,
+      "invalid": 14,
+      "invalidRatio": 13,
       "invalidSamples": [
+        {
+          "domain": "architect.com",
+          "reason": "页面结构缺 H1"
+        },
         {
           "domain": "flot.ai",
           "reason": "页面结构缺 H1"
@@ -232,9 +253,10 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 6,
-      "missingRatio": 8,
+      "missing": 7,
+      "missingRatio": 7,
       "missingDomains": [
+        "freepik.com",
         "columbus.tools",
         "glasp.co",
         "fiscal.ai",
@@ -278,6 +300,302 @@
   ],
   "entryIssues": [],
   "items": [
+    {
+      "domain": "virlo.ai",
+      "name": "Virlo",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 121769,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "zush.ai",
+      "name": "Zush",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 137,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "rosebud.app",
+      "name": "Rosebud",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 108318,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "soulfun.ai",
+      "name": "Soulfun",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 28907,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "unabyss.com",
+      "name": "Unabyss for Claude",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 35879,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "typewise.app",
+      "name": "Typewise",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 14745,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "prefactor.ai",
+      "name": "Prefactor",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1348,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "resultaaquee.com",
+      "name": "resultaaquee",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1915,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "retellai.com",
+      "name": "Retellai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 750039,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "trafficMetrics.organicSearchVisits"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "keywords",
+          "label": "关键词",
+          "reason": "全部关键词缺搜索量（只有词）"
+        }
+      ]
+    },
+    {
+      "domain": "pika.art",
+      "name": "Pika",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1057857,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "genpage.ai",
+      "name": "GenPage 3.0",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 7222,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "maximem.ai",
+      "name": "Maximem Synap",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 11961,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "monica.im",
+      "name": "Monica",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 4512775,
+      "gapCount": 1,
+      "gaps": [
+        "metrics.registeredAt"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "miso.com",
+      "name": "miso.com",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 23615,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "freepik.com",
+      "name": "Freepik",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 962978,
+      "gapCount": 2,
+      "gaps": [
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "devin.ai",
+      "name": "Devin",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 2549346,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "flowith.io",
+      "name": "Flowith 3.0",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 324679,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "eraser.io",
+      "name": "Eraser",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 534396,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "browserless.io",
+      "name": "Browserless",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 185543,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "architect.com",
+      "name": "Architect by Lyzr",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 2627,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "2short.ai",
+      "name": "2short.ai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 125440,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "akool.com",
+      "name": "Akool",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 920608,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agentscli.com",
+      "name": "agents.cli",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1348,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "botgauge.com",
+      "name": "BotGauge",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 6728,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
     {
       "domain": "flot.ai",
       "name": "Flot",
