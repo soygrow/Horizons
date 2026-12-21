@@ -327,6 +327,18 @@ export interface CachedFetchOptions {
    * 下次进来必须重试。传 true 则连失败结果一起缓存（适合确定性的 404）。
    */
   cacheFailure?: boolean;
+  /**
+   * 命中缓存后判断「这份回包是否已补齐」。
+   *
+   * 返回 true = 回包数据落后（例如月度序列最新月 < 上个月）且已过回填等待期，
+   * 本次按未命中处理、重买一次。只在月度源命中**成功**缓存时生效；
+   * 不传则沿用旧行为（同 period 内永不复用）。
+   *
+   * 为什么需要它：`vortex_base` 这类月度源按 period 整月缓存，12 月上旬买到
+   * 「序列只到 10 月」的回包后，整个 12 月都命中缓存、$0 复用 —— 即便上游
+   * 月中把 11 月补进序列，也拿不到。用它把回填窗口从「下个月」提前到「本月内」。
+   */
+  isStale?: (payload: unknown, fetchedAt: number) => boolean;
 }
 
 /**
@@ -346,7 +358,13 @@ export async function cachedFetch<T>(
     const hit = await getRaw<T>(domain, source, period);
     if (hit && (hit.ok || opts.cacheFailure)) {
       if (hit.ok && hit.payload !== null) {
-        return { payload: hit.payload, costUsd: 0, cached: true };
+        if (!opts.isStale || !opts.isStale(hit.payload, hit.fetchedAt)) {
+          return { payload: hit.payload, costUsd: 0, cached: true };
+        }
+        // 回包未补齐（序列落后）且已过等待期：往下走重买，落新数据覆盖同 period 旧行。
+        console.warn(
+          `[collect] ${domain}/${source}/${period} 命中缓存但序列未补齐，允许重买一次`,
+        );
       }
       if (!hit.ok && opts.cacheFailure) {
         return { payload: null, error: hit.error ?? "上次调用失败", costUsd: 0, cached: true };

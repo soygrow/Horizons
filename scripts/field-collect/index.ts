@@ -45,12 +45,14 @@ import {
   getRaw,
   saveRaw,
   saveTrafficMonths,
+  shiftMonth,
 } from "../fetch/collect-store";
 import {
   applyLergassy,
   applySerpKeywordFields,
   applySerpReleaseDate,
   applyVortexBase,
+  latestCollectedMonth,
   normalizeDensity,
   normalizeHistory,
   normalizeWhois,
@@ -61,6 +63,27 @@ import {
 import { readCache, writeCache } from "./cache";
 import { putScreenshot, saveRun } from "./store";
 import { arg, loadEnvLocal, normalizeUrl, truncate } from "./util";
+
+/**
+ * 月度源缓存回包「落后」时的补采等待期。
+ *
+ * vortex(base_data) 按 period 整月缓存，上游（Similarweb）通常月中才发布上个月的
+ * 完整数据：12 月上旬买到「序列只到 10 月」的回包后，整个 12 月都命中缓存不复用。
+ * 等过这段窗口（给上游补数的时间）仍落后，就允许重买一次，把回填从「下个月」提前到「本月内」。
+ */
+const BACKFILL_REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * `cachedFetch` 的 `isStale` 判定：vortex_base 回包序列的「最新有值月份」是否落后于
+ * 上个月（period - 1）。落后且记录已超过 BACKFILL_REFRESH_AFTER_MS 时返回 true → 允许重买。
+ */
+function vortexBaseStale(payload: unknown, fetchedAt: number, period: string): boolean {
+  const item = payload as SimilarwebItem;
+  const latest = latestCollectedMonth(item.monthlyVisitsDateFormat ?? item.monthlyVisits);
+  if (!latest) return false; // 没有月份信息，无法判断，沿用缓存
+  if (latest >= shiftMonth(period, -1)) return false; // 已补齐上个月
+  return Date.now() - fetchedAt > BACKFILL_REFRESH_AFTER_MS;
+}
 
 export interface SourceReport {
   name: string;
@@ -578,7 +601,7 @@ export async function collectSite(opts: CollectSiteOptions): Promise<CollectPayl
               costUsd: r.item ? PRICE.vortexBase : 0,
             };
           },
-          { via: "enrich" },
+          { via: "enrich", isStale: (p, t) => vortexBaseStale(p, t, period) },
         );
         return { item: out.payload, error: out.error, cached: out.cached, costUsd: out.costUsd };
       });

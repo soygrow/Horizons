@@ -96,6 +96,20 @@ export function normalizeHistory(raw: unknown): MonthPoint[] {
     .sort((a, b) => a.month.localeCompare(b.month));
 }
 
+/**
+ * 回包序列里「最新一个真正有访问量的月份」。
+ *
+ * 跳过 vortex 补的当月空壳月（visits 为 0）：它排在序列末尾，会把「最新月」
+ * 顶到 period 本身，掩盖 11 月其实还没补齐这件事。解析不出任何月份返回 null。
+ */
+export function latestCollectedMonth(raw: unknown): string | null {
+  const hist = normalizeHistory(raw);
+  for (let i = hist.length - 1; i >= 0; i--) {
+    if (hist[i].visits > 0) return hist[i].month;
+  }
+  return null;
+}
+
 /** 环比/三月增长：分母为 0 或不足期数时返回 null（不编造 0%） */
 export function growth(history: MonthPoint[], monthsBack: number): number | null {
   if (history.length <= monthsBack) return null;
