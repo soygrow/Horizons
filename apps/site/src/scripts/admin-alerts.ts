@@ -81,15 +81,81 @@ function levelTag(level: string, kind: string): string {
   return `<span class="rounded-md ${cls} px-2 py-0.5 text-[11px] font-medium">${esc(KIND_LABEL[kind] ?? kind)}</span>`;
 }
 
+/** 外链协议白名单：detail 是脚本写的 JSON，但进来前先按 http/https 卡一道 */
+function safeExternalUrl(raw: string): string | null {
+  const s = raw.trim();
+  if (!s) return null;
+  try {
+    const url = new URL(s);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 域名形状：至少一段点 + 2 位以上 TLD，把 board_shrink 的日期键（2026-12-21）挡在门外 */
+function isDomain(key: string): boolean {
+  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(key);
+}
+
+/** GitHub 仓库形状：owner/repo */
+function isRepo(key: string): boolean {
+  return /^[a-z0-9_.-]+\/[a-z0-9_.-]+$/.test(key);
+}
+
+/**
+ * 条目对应的可点链接。这是「点了就能去现场检查」的落点：
+ *   - tools   → 工具站首页 https://<domain>（site_down / data_missing / drop_request 都能去）
+ *   - github  → 仓库页 https://github.com/<owner/repo>
+ *   - featured → key 可能来自 tools/github/models/trends，用形状猜，猜不中就不给链接
+ * detail.url 若被脚本显式给出（如 301 后的新地址）优先采用。
+ */
+function itemUrl(row: AlertItem): string | null {
+  // 显式 URL 优先：detail.url（预留）+ detail.reason 里的探测地址
+  // （site_down 的 reason 是 t.url || https://domain，比 domain 更精确，可能是子域/带路径）
+  for (const field of ["url", "reason"] as const) {
+    const value = row.detail?.[field];
+    if (typeof value === "string" && value) {
+      const safe = safeExternalUrl(value);
+      if (safe) return safe;
+    }
+  }
+  // 再按 board + key 兜底
+  const key = row.item_key;
+  if (row.board === "tools" && isDomain(key)) return safeExternalUrl(`https://${key}`);
+  if (row.board === "github" && isRepo(key)) return safeExternalUrl(`https://github.com/${key}`);
+  if (row.board === "featured") {
+    if (isDomain(key)) return safeExternalUrl(`https://${key}`);
+    if (isRepo(key)) return safeExternalUrl(`https://github.com/${key}`);
+  }
+  return null;
+}
+
+/**
+ * 把文本里的 http(s) 链接变成可点的 <a>，其余照常转义。
+ * 先按 URL 切分再分别处理，避免「先转义后匹配」把查询串里的 & 变成 &amp;。
+ */
+function linkify(raw: string): string {
+  return raw
+    .split(/(https?:\/\/[^\s"'<>]+)/g)
+    .map((part) => {
+      if (!/^https?:\/\//i.test(part)) return esc(part);
+      const url = safeExternalUrl(part);
+      if (!url) return esc(part);
+      return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="break-all text-primary hover:underline">${esc(part)}</a>`;
+    })
+    .join("");
+}
+
 function detailList(detail: Record<string, unknown> | null): string {
   if (!detail) return "";
   const items: string[] = [];
   for (const [key, label] of Object.entries(DETAIL_LABEL)) {
     const value = detail[key];
     if (value === undefined || value === null || value === "") continue;
-    const text = typeof value === "number" ? fmtNum(value) : String(value);
+    const text = typeof value === "number" ? fmtNum(value) : linkify(String(value));
     items.push(
-      `<div><dt class="inline text-ink-muted">${esc(label)} </dt><dd class="inline text-ink-secondary">${esc(text)}</dd></div>`,
+      `<div><dt class="inline text-ink-muted">${esc(label)} </dt><dd class="inline break-all text-ink-secondary">${text}</dd></div>`,
     );
   }
   return items.length ? `<dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">${items.join("")}</dl>` : "";
@@ -99,13 +165,21 @@ function card(row: AlertItem): string {
   const board = row.board ? (BOARD_LABEL[row.board] ?? row.board) : "全局";
   const hits = row.hits > 1 ? ` · 连续 ${row.hits} 次` : "";
   const canDelist = Boolean(row.board);
+  const url = itemUrl(row);
+  // 有链接就给可点标题 + 复制按钮，没链接维持纯文本（board_shrink 的键是日期，不是站）
+  const keyHtml = url
+    ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(url)}"
+         class="max-w-[320px] truncate text-sm font-semibold text-primary hover:underline">${esc(row.item_key)}</a>
+       <button type="button" data-copy="${esc(url)}" title="复制链接"
+         class="rounded border border-border px-1.5 py-0.5 text-[10px] text-ink-muted transition hover:text-ink">复制</button>`
+    : `<span class="max-w-[320px] truncate text-sm font-semibold">${esc(row.item_key)}</span>`;
   return `
     <article class="rounded-2xl border border-border bg-surface p-4" data-id="${row.id}">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             ${levelTag(row.level, row.kind)}
-            <span class="truncate text-sm font-semibold">${esc(row.item_key)}</span>
+            ${keyHtml}
             <span class="text-xs text-ink-muted">${esc(board)}${hits} · 最近 ${esc(fmtStamp(row.last_seen_at))}</span>
           </div>
           <p class="mt-1.5 text-xs text-ink-secondary">${esc(row.title)}</p>
