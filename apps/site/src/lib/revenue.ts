@@ -4,7 +4,7 @@
  * 构建期产物与评估脚本共用这一份实现，避免两套口径。
  * 约束：纯函数、无模块级状态、不读时钟；同输入必须同输出。
  */
-import type { AITool } from "@horizons/shared";
+import type { AITool, GeoItem } from "@horizons/shared";
 
 export const REVENUE_MODEL_VERSION = "revenue-v3";
 
@@ -228,7 +228,10 @@ export interface GeoFactor {
 }
 
 export function geoFactor(tool: AITool): GeoFactor {
-  const items = tool.geoDistribution ?? [];
+  const raw = tool.geoDistribution as GeoItem[] | Record<string, GeoItem> | undefined;
+  // 历史脏数据：发布侧 mergeCollected 曾用 `{ ...prev }` 展开数组，把 geoDistribution
+  // 写成了 {0:…,1:…} 对象。这里按 Object.values 容错还原（key 顺序即数组索引顺序，无损）。
+  const items: GeoItem[] = Array.isArray(raw) ? raw : raw ? Object.values(raw) : [];
   const rawSum = items.reduce((s, i) => s + (Number.isFinite(i.share) ? i.share : 0), 0);
   if (items.length === 0 || rawSum <= 0) return { g: GEO_NEUTRAL, coverage: 0 };
 

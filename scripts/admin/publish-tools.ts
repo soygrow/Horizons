@@ -194,6 +194,13 @@ function mergeCollected(
   if (!hasData(next)) return prev ?? next;
   if (!prev) return next;
 
+  // 数组型字段（geoDistribution）：整体替换，绝不 `{ ...prev }` 逐 key 合并。
+  // 后者会把数组展开成 {0:…,1:…} 对象，历史上因此污染了 122 条地域分布数据，
+  // 让收入榜的 geoFactor(x).reduce 直接崩溃。
+  if (Array.isArray(prev) || Array.isArray(next)) {
+    return Array.isArray(next) ? next : prev;
+  }
+
   const out: Record<string, unknown> = { ...prev };
   for (const [k, v] of Object.entries(next)) {
     // 逐个字段兜底：新值是 null 而旧值有货，就留旧值
