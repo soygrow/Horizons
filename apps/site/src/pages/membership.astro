@@ -13,7 +13,7 @@ import Base from "../layouts/Base.astro";
 /** 路径前缀 → 人话，用于「你正在访问哪一页」 */
 const SCOPE_HINT: Record<string, string> = {
   "/tools": "AI 工具榜",
-  "/revenue": "收入信号榜",
+  "/revenue": "收入榜",
   "/github": "GitHub 榜",
   "/trends": "AI 趋势词榜",
   "/models": "AI 模型榜",
@@ -43,14 +43,14 @@ const SCOPE_HINT: Record<string, string> = {
         <ul class="mt-3 space-y-2 text-[13px] leading-relaxed text-ink-secondary">
           <li>· 五张榜单的完整条目（AI 工具、收入信号、GitHub、趋势词、AI 模型）</li>
           <li>· 每条目的流量结构、增长归因、竞品对比与机会方向</li>
-          <li>· 机会榜与每日情报</li>
+          <li>· 机会榜，以及每日情报的历史归档</li>
         </ul>
         <p class="mt-3 text-[12px] text-ink-muted">
-          非会员仍可查看各榜的编辑精选（首页与各榜首页公开显示），以及全部基础介绍页。
+          非会员仍可查看各榜的编辑精选（首页与各榜首页公开显示）、每日情报的最新一期（完整免费），以及全部基础介绍页。
         </p>
       </div>
 
-      <div class="mt-6 grid gap-3 sm:grid-cols-3">
+      <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-border bg-surface px-5 py-4">
           <p class="text-[11px] text-ink-muted">月付</p>
           <p class="mt-1 text-xl font-semibold text-ink">$20<span class="text-[12px] font-normal text-ink-muted"> / 月</span></p>
@@ -65,6 +65,11 @@ const SCOPE_HINT: Record<string, string> = {
           <p class="text-[11px] text-ink-muted">一次性</p>
           <p class="mt-1 text-xl font-semibold text-ink">$23<span class="text-[12px] font-normal text-ink-muted"> / 30 天</span></p>
           <p class="mt-1 text-[11px] text-ink-muted">不自动扣款</p>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface px-5 py-4">
+          <p class="text-[11px] text-ink-muted">一次性 · 365 天</p>
+          <p class="mt-1 text-xl font-semibold text-ink">$180<span class="text-[12px] font-normal text-ink-muted"> / 年</span></p>
+          <p class="mt-1 text-[11px] text-ink-muted">不自动扣款，买一年</p>
         </div>
       </div>
 
@@ -99,7 +104,7 @@ const SCOPE_HINT: Record<string, string> = {
      */
     const SCOPE: Record<string, string> = {
       "/tools": "AI 工具榜",
-      "/revenue": "收入信号榜",
+      "/revenue": "收入榜",
       "/github": "GitHub 榜",
       "/trends": "AI 趋势词榜",
       "/models": "AI 模型榜",

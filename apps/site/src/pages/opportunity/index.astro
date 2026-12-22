@@ -1,6 +1,6 @@
 ---
 /**
- * 机会榜：四个榜单的交叉结论，每天一批，上限 5 条、不设下限。
+ * 机会榜：四个榜单的交叉结论，每批上限 5 条、不设下限。
  * 列表页只渲染最新批次；更早批次由 /opportunity/archive 承接。
  * 服务端直出（每批最多 5 条，不需要浏览器筛选），原则区块与 docs/opportunity/README.md 同源。
  */
@@ -8,6 +8,7 @@ import Base from "../../layouts/Base.astro";
 import OpportunityLead from "../../components/opportunity/OpportunityLead.astro";
 import OpportunityPolicy from "../../components/opportunity/OpportunityPolicy.astro";
 import {
+  OPPORTUNITY_LEGACY_WEIGHTS,
   OPPORTUNITY_V_WEIGHTS,
   STAGE_LABELS,
   gradeTone,
@@ -36,7 +37,7 @@ const sourceCount = (key: string) =>
 
 const title = "机会榜 · Horizons";
 const description =
-  "一个人、几千块、两周到十二周能站的位置。交叉 AI 趋势词、AI 工具、GitHub 开源与 AI 模型四份信号，每天筛出一个人公司可执行的机会。判断只是入场券，执行力才是分水岭——先挑一个做起来，在推进中修正方向，最后走通的那条才叫适合你。";
+  "一个人、几千块、两周到十二周能站的位置。交叉 AI 趋势词、AI 工具、GitHub 开源与 AI 模型四份信号，每批筛出一个人公司可执行的机会。判断只是入场券，执行力才是分水岭——先挑一个做起来，在推进中修正方向，最后走通的那条才叫适合你。";
 
 const actionPoints = [
   { k: "今晚就能开工", v: "第一周三件事不用完整产品，只差一次真实的付费试探。" },
@@ -232,14 +233,24 @@ const actionPoints = [
                 <span class="text-[11px] text-ink-muted">跨 {row.boardCount} 榜</span>
               </div>
 
-              {/* 评分条：v2.3 只展示 V 的四项（F 已退出 V，单独以档位呈现） */}
-              <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-4">
-                {OPPORTUNITY_V_WEIGHTS.map((w) => (
+              {row.legacy && (
+                <p class="mt-4 text-[11px] leading-4 text-ink-muted">
+                  v1.0 历史口径：五项加权含「可执行性」，分数与当前 V 口径不可直接比较。
+                </p>
+              )}
+              {/* 评分条：v2.3 展示 V 四项（F 已退出 V）；v1.0 历史行按旧口径展示五项 */}
+              <div
+                class:list={[
+                  "mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5",
+                  row.legacy ? "sm:grid-cols-3 lg:grid-cols-5" : "sm:grid-cols-4",
+                ]}
+              >
+                {(row.legacy ? OPPORTUNITY_LEGACY_WEIGHTS : OPPORTUNITY_V_WEIGHTS).map((w) => (
                   <div>
                     <div class="flex items-baseline justify-between gap-1">
                       <span class="truncate text-[11px] text-ink-muted">{w.label}</span>
                       <span class="text-[11px] font-semibold tabular-nums text-ink">
-                        {row.scores[w.key]}
+                        {row.scores[w.key] ?? 0}
                       </span>
                     </div>
                     <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
@@ -252,7 +263,7 @@ const actionPoints = [
                               ? "bg-primary/60"
                               : "bg-primary/35",
                         ]}
-                        style={`width: ${row.scores[w.key]}%`}
+                        style={`width: ${row.scores[w.key] ?? 0}%`}
                       />
                     </div>
                   </div>

@@ -95,7 +95,7 @@ const boards = [
   },
 ];
 
-/** 四个榜单是原料，每天交出 0–5 个机会；这里显示最新一批的真实条数，不写死 */
+/** 四个榜单是原料，每批筛出 0–5 个机会；这里显示最新一批的真实条数，不写死 */
 const LATEST_OPPORTUNITIES = latestOpportunityRows.length;
 
 const title = "Horizons — 越过地平线，找到还没被抢走的机会";
@@ -234,7 +234,7 @@ const description =
           <!-- 产出格：结构与前四格同源，用淡主色底托起，边框加一道流光表示「这批机会是活的」 -->
           <a
             href="/opportunity"
-            aria-label={`今日 ${LATEST_OPPORTUNITIES} 个机会`}
+            aria-label={`本期 ${LATEST_OPPORTUNITIES} 个机会`}
             class="flow-ring group relative flex w-full max-w-[17rem] items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-primary/25 bg-primary/[0.05] px-4 py-2.5 text-center transition duration-200 hover:border-primary/45 hover:bg-primary/[0.09] hover:shadow-[0_2px_10px_rgba(12,31,80,0.08)] sm:-my-1 sm:block sm:w-auto sm:max-w-none sm:px-4 sm:py-1"
           >
             <div
@@ -246,7 +246,7 @@ const description =
               class="flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-primary/85 sm:mt-2 sm:text-xs"
             >
               <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-              今日机会
+              本期机会
             </div>
           </a>
         </div>
@@ -355,7 +355,7 @@ const description =
           <h2 class="text-lg font-bold tracking-tight text-ink">每天一份情报，五张榜单持续更新</h2>
           {/* 拆两段而不是一段长句：一段时空格只剩半行，断行会落在「收款 / 方式」这种词中间 */}
           <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
-            免费能看到每张榜单的编辑精选和每日情报。
+            免费能看到每张榜单的编辑精选，以及每日情报的最新一期。
           </p>
           <p class="mt-1 text-sm leading-relaxed text-ink-secondary">
             订阅后解锁完整榜单与条件检索：按流量、增长、定价筛选，每条都能回查来源与采集日期。
@@ -381,7 +381,7 @@ const description =
 </Base>
 
 <style>
-  /* 产出格四边流光：一道光沿边框绕圈，暗示「这 5 个机会是本周期新筛出来的」 */
+  /* 产出格四边流光：一道光沿边框绕圈，暗示「这批机会是本周期新筛出来的」 */
   @property --flow-angle {
     syntax: "<angle>";
     inherits: false;

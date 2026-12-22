@@ -2,13 +2,17 @@
 import LoginDialog from "./LoginDialog.astro";
 import NoticeBell from "./NoticeBell.astro";
 
+// 机会榜「新」徽标：上线窗口内显示，超期自动隐藏（上线日对齐机会榜最早一批）
+const OPPORTUNITY_NEW_UNTIL = Date.parse("2026-10-26T00:00:00Z") + 30 * 24 * 60 * 60 * 1000;
+const opportunityIsNew = Date.now() < OPPORTUNITY_NEW_UNTIL;
+
 const channels = [
-  { label: "AI工具榜", href: "/tools" },
+  { label: "AI 工具榜", href: "/tools" },
   { label: "收入榜", href: "/revenue" },
-  { label: "机会榜", href: "/opportunity", isNew: true },
-  { label: "GitHub榜", href: "/github" },
-  { label: "AI趋势词榜", href: "/trends" },
-  { label: "AI模型榜", href: "/models" },
+  { label: "GitHub 榜", href: "/github" },
+  { label: "AI 趋势词榜", href: "/trends" },
+  { label: "AI 模型榜", href: "/models" },
+  { label: "机会榜", href: "/opportunity", isNew: opportunityIsNew },
   { label: "每日情报", href: "/daily" },
   { label: "定价", href: "/pricing" },
 ];
