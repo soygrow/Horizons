@@ -1593,7 +1593,7 @@ async function main(): Promise<void> {
   const knownDomains = new Set<string>([
     ...existing.map((t) => t.domain.toLowerCase()),
     ...pool
-      .filter((d) => d.status !== "rejected" || manualDomains.length > 0)
+      .filter((d) => d.status !== "rejected" || manualDomains.length === 0)
       .map((d) => d.itemKey.toLowerCase()),
     // 黑名单就算不在线上、不在池里，也一律当「见过」剔除
     ...BLACKLIST,
