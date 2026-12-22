@@ -283,19 +283,7 @@ function renderBatches(res: StatusRes): void {
 
 /** 一条任务记录：卡片与「查看更多」弹框共用，避免两边文案走偏 */
 function revJobRowHtml(j: Job): string {
-  const label = j.kind.replace("revenue-", "");
-  const name =
-    label === "recompute"
-      ? "重新计算"
-      : label === "payments"
-        ? "收款检测"
-        : label === "publish"
-          ? "发布"
-          : label === "rollback"
-            ? "回滚"
-            : label === "sync"
-              ? "同步下架"
-              : label;
+  const name = jobName(j.kind);
   const card = `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-xs">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
           ${chip(j.status)}
@@ -322,6 +310,64 @@ function renderJobs(res: StatusRes): void {
   }
 
   box.innerHTML = res.jobs.map((j) => revJobRowHtml(j)).join("");
+}
+
+function jobName(kind: string): string {
+  const label = kind.replace("revenue-", "");
+  return label === "recompute"
+    ? "重新计算"
+    : label === "payments"
+      ? "收款检测"
+      : label === "publish"
+        ? "发布"
+        : label === "rollback"
+          ? "回滚"
+          : label === "sync"
+            ? "同步下架"
+            : label === "auto"
+              ? "补录并重算"
+              : label;
+}
+
+/**
+ * 一键运行反馈：有任务在跑时，在「更新一版」卡片顶部亮一条横幅，
+ * 并高亮对应步骤卡，让人不滚动就能知道现在跑到哪一步了。
+ */
+function renderRunning(res: StatusRes): void {
+  const active = res.jobs.filter((j) => j.status === "queued" || j.status === "running");
+  const box = $("rev-running");
+
+  document.querySelectorAll<HTMLElement>("li[data-rev-step]").forEach((el) =>
+    el.classList.remove("rev-step-active"),
+  );
+
+  if (active.length === 0) {
+    box.innerHTML = "";
+    box.classList.add("hidden");
+    return;
+  }
+
+  const names = active.map((j) => jobName(j.kind));
+  box.classList.remove("hidden");
+  box.innerHTML = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2.5 text-xs">
+    <span class="h-2 w-2 animate-pulse rounded-full bg-primary"></span>
+    <span class="font-medium text-primary">正在运行：${esc(names.join("、"))}</span>
+    <span class="text-ink-muted">跑完会自动刷新，进度见下方「任务记录」。</span>
+  </div>`;
+
+  const stepMap: Record<string, string> = {
+    payments: "payments",
+    recompute: "recompute",
+    auto: "recompute",
+    publish: "publish",
+  };
+  for (const j of active) {
+    const step = stepMap[j.kind.replace("revenue-", "")];
+    if (!step) continue;
+    document
+      .querySelector<HTMLElement>(`li[data-rev-step="${step}"]`)
+      ?.classList.add("rev-step-active");
+  }
 }
 
 /**
@@ -418,6 +464,7 @@ function render(res: StatusRes): void {
   renderDraft(res);
   renderBatches(res);
   renderJobs(res);
+  renderRunning(res);
 }
 
 /* --------------------------------- 数据 --------------------------------- */
