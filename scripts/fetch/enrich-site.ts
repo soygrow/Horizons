@@ -21,7 +21,6 @@ import {
   auditSite,
   fetchRegistrationDate,
   detectPaymentSignals,
-  estimateRevenueSignal,
 } from "./sources/site-audit";
 import { detectPricing } from "./sources/pricing";
 import { extractContact } from "./sources/contact";
@@ -34,6 +33,7 @@ import { normalizeHistory } from "../field-collect/mapping";
 import { applyFields } from "./apply-fields";
 import { readTrafficMonths, saveTrafficMonths } from "./collect-store";
 import { readWorkspace, syncCandidates, type ItemStatus } from "../admin/board-items";
+import { createD1Client, d1Configured } from "../admin/d1-client";
 
 /**
  * 单站增强管线：为指定域名的工具补齐 V5/V6 详情页数据（自建爬虫 + field-collect + PH + LLM）。
@@ -153,6 +153,59 @@ function buildInput(tool: AITool, extra: Record<string, unknown>): string {
   );
 }
 
+/**
+ * 从收入榜读当前已发布的收入信号（signal / 档位 / 同类百分位）。
+ *
+ * 这是「详情页 AI 文案里的收入」和「收入榜」保持同一份数据的关键：
+ * 收入信号只由收入榜 recompute → publish 产出，这里只读、不自己算。
+ * 工具首次富化时还没进收入榜（recompute 晚于富化），读不到就返回 null，
+ * 交给模型写定性变现、不编收入数字；进榜后重跑富化即自动补上。
+ *
+ * 只在有 D1 凭据时读；失败同样返回 null —— 宁可这轮不写收入信号，
+ * 也不要在文案里塞进一个和收入榜对不上的旧口径数字。
+ */
+interface PublishedSignal {
+  signal: number;
+  tier: string;
+  percentile: number | null;
+}
+
+async function readPublishedRevenueSignal(domain: string): Promise<PublishedSignal | null> {
+  if (!d1Configured()) return null;
+  try {
+    const client = createD1Client();
+    const batch = await client.query<{ id: string }>(
+      "SELECT id FROM revenue_batches WHERE status = 'published' ORDER BY published_at DESC LIMIT 1",
+    );
+    const id = batch.results[0]?.id;
+    if (!id) return null;
+
+    const row = await client.query<{ signal: number; tier: string; card: string | null }>(
+      "SELECT signal, tier, card FROM revenue_items WHERE batch_id = ? AND board = 'scale' AND domain = ?",
+      [id, domain],
+    );
+    const r = row.results[0];
+    if (!r || !Number.isFinite(r.signal)) return null;
+
+    let percentile: number | null = null;
+    if (r.card) {
+      try {
+        const card = JSON.parse(r.card) as { percentile?: number | null };
+        if (Number.isFinite(card.percentile as number)) percentile = card.percentile as number;
+      } catch {
+        /* 坏卡当没有百分位 */
+      }
+    }
+    return { signal: r.signal, tier: r.tier, percentile };
+  } catch (e) {
+    console.warn(
+      "[enrich-site] 读收入榜信号失败，AI 文案这轮不写收入信号：",
+      e instanceof Error ? e.message.slice(0, 160) : String(e),
+    );
+    return null;
+  }
+}
+
 /* ------------------------------- LLM prompts ------------------------------- */
 
 const SYSTEM_BASIC = `你是 AI 工具目录的资深编辑，面向"想创业的个人开发者"写作。根据工具信息输出 JSON：
@@ -182,6 +235,7 @@ const SYSTEM_INSIGHT = `你是面向个人开发者创业者的 AI 产品分析�
 - moduleInsights: {keywords:{analysis,soWhat},competition:{analysis,soWhat}}
   只写「关键词需求」与「竞争格局」两个模块（分别对应 03 流量板块的两块卡片）；analysis 是客观解读（引用具体数字），soWhat 是一句「这对创业者意味着什么」的结论（30 字内）。
   不再输出 performance / growth：产品表现与增长趋势已由 01 板块的 7 格指标和 performanceInsight 覆盖，再解读一遍只是把同样的话说第三次。
+  **收入信号口径**：inputData 里的 revenueSignal 是收入榜统一计算的「相对量级指数」（signal 量级 / tier 档位 / percentile 同类百分位），不代表真实收入、不等于金额。revenueSignal 为 null 表示还没进收入榜，不要编造任何收入数字；有值时只复述量级与档位，禁止换算成美元/月流水/月入/营收金额，禁止出现货币符号或「美元」字样。
 只输出 JSON。`;
 
 const SYSTEM_OPPORTUNITY = `你是面向个人开发者创业者的创业顾问。基于给定数据，输出「这个赛道/产品值不值得入场」的行动建议。输出 JSON：
@@ -210,6 +264,7 @@ const SYSTEM_OPPORTUNITY = `你是面向个人开发者创业者的创业顾问�
       - 谨慎 → 「谨慎·切细分」「可切细分」「避开正面·切细分」等，点明「细分可做、正面别碰」，禁止「强烈推荐」；
       - 别碰 → 「别碰」「不建议入场」，禁止出现「切细分」「推荐」等鼓励措辞。
   除 overview 外各字段 40~80 字，必须引用给定数据中的具体数值；全文禁止出现「抄」字。
+  **收入信号口径**：inputData 里的 revenueSignal 是收入榜统一计算的「相对量级指数」（signal 量级 / tier 档位 / percentile 同类百分位），只用于横向比较，不代表真实收入、不等于金额。引用收入时只能复述量级与档位（如「收入信号处于 T4 档、同类前 30%」），禁止换算成美元/月流水/月入/营收金额，禁止出现货币符号或「美元」字样。revenueSignal 为 null 表示该工具还没进收入榜：此时不要编造任何收入数字，变现只做定性判断（有没有付费入口、收费方式、定价档位高低）；官网套餐标价可以引用，但要说「套餐标价」，不能说成收入。
 只输出 JSON。`;
 
 /* ------------------------------ 标签字段清洗 ------------------------------ */
@@ -598,13 +653,8 @@ async function main(): Promise<void> {
       }
     : metrics;
 
-  // 月收入信号估算：总访问量（vortex 优先，回退 DFS 搜索流量）× 付款转化率 × 客单价（定价线索中位数）
-  const revenueEstimate = estimateRevenueSignal({
-    monthlyVisits: tm?.monthlyVisits ?? metrics?.monthlyVisits,
-    paymentDetected,
-    pricingClues: siteAudit?.pricingClues,
-    categories: tool.categories,
-  });
+  // 收入信号来自收入榜（最新已发布批次），不在这里自算；还没进榜（首次富化）时读不到即为 null
+  const publishedSignal = await readPublishedRevenueSignal(domain);
 
   const inputData = {
     // 只喂「我们自己采集的真实数据」，不喂任何哥伦布种子字段
@@ -630,9 +680,7 @@ async function main(): Promise<void> {
       ? { title: pageStructure.title, h1: pageStructure.h1, h2: pageStructure.h2, h3: pageStructure.h3 }
       : null,
     paymentDetected,
-    monthlyRevenueSignal: revenueEstimate.monthlyRevenue,
-    paymentConversionRate: revenueEstimate.rate,
-    revenueAov: revenueEstimate.aov,
+    revenueSignal: publishedSignal,
     phUpvotes,
     phComments,
   };
@@ -814,10 +862,6 @@ async function main(): Promise<void> {
         paymentDetected: opp.monetizationBlueprint.paymentDetected?.length
           ? opp.monetizationBlueprint.paymentDetected
           : paymentDetected,
-        // 收入信号由我们自己的流量 × 转化率 × 客单价估算（真实可验证，不被 LLM 改写）
-        monthlyRevenueSignal: revenueEstimate.monthlyRevenue,
-        paymentConversionRate: revenueEstimate.rate,
-        revenueAov: revenueEstimate.aov,
       };
     }
     if (opp.growthPlaybook) tool.growthPlaybook = opp.growthPlaybook;
