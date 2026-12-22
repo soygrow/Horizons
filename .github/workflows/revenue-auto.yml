@@ -58,6 +58,9 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           # 自动发布成功后派发静态站重建（工具页信号是运行时的，不需要重建）
           GITHUB_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          # 发布成功 / 被闸门拦下 / 失败都要推钉钉（脚本内 sendAlert）
+          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
         run: |
           ARGS="--deploy --note 每周巡查自动补录"
           if [ "${{ inputs.dry }}" = "1" ]; then ARGS="$ARGS --dry"; fi
@@ -75,18 +78,4 @@ jobs:
             echo "\`auto.reasons\`，确认差异合理后手动发布。"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # 运行简报：成败都发一条钉钉。产出数字在脚本日志里，这里只报链路是否走完 ——
-      # 自动补录本来就是「没变化就不发」的闸门，报「新增 0」会误导读成失败。
-      - name: 运行简报
-        if: always()
-        continue-on-error: true
-        env:
-          ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
-          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          pnpm exec tsx scripts/ops/report-run.ts \
-            --task="收入榜自动同步" \
-            --status="${{ job.status }}" \
-            --run-id="${{ github.run_id }}" \
-            --note="增量发现 → 全量重算 → 闸门发布，闸门拦下的草稿在后台收入榜查看。"
+      

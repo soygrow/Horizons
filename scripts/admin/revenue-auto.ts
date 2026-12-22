@@ -32,6 +32,7 @@ import {
   type GateVerdict,
 } from "../lib/revenue-build";
 import { publishBatch } from "../lib/revenue-publish";
+import { sendAlert } from "../lib/alerts";
 
 const DEPLOY_WORKFLOW = "deploy-site.yml";
 
@@ -130,6 +131,11 @@ function describe(diff: BatchDiff): string {
 async function main() {
   const dry = hasFlag("dry");
   const client = createD1Client();
+  // 发布结果推送。dry 本地调试不发；未配 webhook 时 sendAlert 静默跳过、不抛错。
+  const notify = async (title: string, lines: string[]) => {
+    if (dry) return;
+    await sendAlert(title, lines);
+  };
 
   const result = await runRevenueRecompute({
     client,
@@ -169,6 +175,12 @@ async function main() {
         verdict.reasons.join("\n  ") +
         `\n  确认后发布：pnpm exec tsx scripts/admin/revenue-publish.ts --batch ${result.id}`,
     );
+    await notify("⚠️ 收入榜未自动发布（闸门拦下，待人工确认）", [
+      describe(result.diff),
+      ...verdict.reasons.map((r) => `· ${r}`),
+      `草稿：${result.id}`,
+      `确认后发布：pnpm exec tsx scripts/admin/revenue-publish.ts --batch ${result.id}`,
+    ]);
     return;
   }
 
@@ -184,6 +196,10 @@ async function main() {
 
   if (!published.published) {
     console.log(`[revenue-auto] ${published.reason ?? "未发布"}`);
+    await notify("❌ 收入榜自动发布失败", [
+      published.reason ?? "未知原因",
+      `草稿：${result.id}`,
+    ]);
     return;
   }
 
@@ -191,13 +207,22 @@ async function main() {
     `[revenue-auto] 已自动发布 ${published.id} · 规模榜 ${published.scale} · 增长榜 ${published.growth}`,
   );
 
+  await notify("✅ 收入榜已自动发布", [
+    `批次 ${published.id}`,
+    `规模榜 ${published.scale} · 增长榜 ${published.growth}`,
+    describe(result.diff),
+  ]);
+
   if (hasFlag("deploy")) {
     const url = await dispatchDeploy();
     if (url) console.log(`[revenue-auto] 已派发静态站重建：${url}`);
   }
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error(e);
+  await sendAlert("❌ 收入榜自动补录失败", [
+    e instanceof Error ? e.message : String(e),
+  ]);
   process.exit(1);
 });
