@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T02:27:39.062Z",
+  "updatedAt": "2026-12-22T04:03:55.791Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -15953,6 +15953,1531 @@
         "ms": 140290,
         "accepted": 2
       }
+    },
+    "2026-12-22": {
+      "generatedAt": "2026-12-22T04:03:55.791Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "listing-video-batch-render",
+          "title": "电商卖家的商品视频批量成片机，一个 SKU 一条链接就能出片",
+          "oneLiner": "跨境电商卖家把每个 SKU 的商品图、卖点和尺寸表填进一张表，工具按平台规格自动排版成 15 秒和 30 秒两版竖屏商品视频，直接下载或推送到店铺后台。按 SKU 数量年费订阅，先做 Shopify 和 TikTok Shop 两个出口。",
+          "audience": [
+            "跨境电商卖家",
+            "TikTok Shop 小店运营",
+            "独立站运营"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "商品视频",
+            "批量成片",
+            "SKU",
+            "竖屏"
+          ],
+          "cheap_test": "两周内在 Shopify 卖家 Facebook 群和 r/shopify 发三条「帮 10 个卖家免费批量做 20 条商品视频」的帖子，记录有多少人发来 SKU 表和是否愿意留下邮箱等付费版；若两周内不足 8 个真实 SKU 表，就停。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "veesual.ai",
+              "origin_id": "veesual.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "该站是外链导流的单页，无自有技术资产，说明「商品图生视频」需求已被验证但供给方没有交付能力"
+            },
+            {
+              "board": "tools",
+              "ref": "virlo.ai",
+              "origin_id": "virlo.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "$49/$199/$499 三档定价与品牌词月搜 1.58 万，证明卖家和运营愿意为商品视频相关工具付年费级价格"
+            },
+            {
+              "board": "trends",
+              "ref": "best-ai-video-generator-free",
+              "origin_id": "best-ai-video-generator-free",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "搜索者围绕免费视频生成额度找方案，说明「做商品短视频但不想付订阅费」的自媒体和小商家真实存在"
+            },
+            {
+              "board": "github",
+              "ref": "Woolverine94/biniou",
+              "origin_id": "Woolverine94/biniou",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "本地 AI 内容工作室仓库证明模型调用层可复用，批量任务队列与素材流水线不需要自研生成能力"
+            },
+            {
+              "board": "models",
+              "ref": "muse-glimmer-1-5",
+              "origin_id": "muse-glimmer-1-5",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "开源多模态模型价格 0.3/1.2 美元每百万，使单条商品视频的生成成本可以压到卖家可接受区间"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要定制拍摄、真人出镜或品牌广告片的大型品牌方；以及只做单条精修、不接受模板化输出的影视外包团队",
+            "task": "给跨境电商卖家把 SKU 表批量生成竖屏商品视频",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 开源多模态模型价格降到 0.3/1.2 美元每百万，单条商品视频生成成本首次低于人工剪辑的边际成本"
+            },
+            "falsifier": "如果两个月内 Shopify 或 TikTok Shop 官方后台直接内置「SKU 表一键生成商品视频」且免费，这条判断就错了",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 76,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "有 50–500 个 SKU、没有视频剪辑人手的跨境中小卖家"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "卖家能拿到商品图但卡在「按平台规格排版成片」这一步，通用生成器不接 SKU 表"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "通用视频工具按条收费 5–20 美元，卖家按 SKU 批量算下来不划算，年费打包有价格缺口"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "CapCut 免费模板",
+                "平台自带商品视频模板"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/shopify 与 Shopify 卖家 Facebook 群",
+                  "scale": "r/shopify 约 30 万成员",
+                  "reason": "这两个社区里卖家主动问「怎么批量做商品视频」的帖子每周都有"
+                },
+                "how": {
+                  "ref": "Shopify App Store 上架",
+                  "scale": "Shopify 应用商店月活卖家数百万",
+                  "reason": "卖家在后台搜「product video」时能直接触达，不需要销售"
+                },
+                "affordable": {
+                  "ref": "Shopify App Store 上架费",
+                  "scale": "一次性 0 美元，按月订阅抽成",
+                  "reason": "上架免费，获客成本只压在内容与社区回复上"
+                }
+              }
+            },
+            "facet": {
+              "category": "商品视频批量生成工具",
+              "audience": "跨境电商卖家",
+              "entryPoint": "Shopify App Store + SKU 表上传",
+              "pricing": "按 SKU 数量年费订阅，129 美元/年起"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "卖家在 Shopify 后台搜「product video」时点进来，因为工具直接吃他们已有的 SKU 表，不用学剪辑",
+                "cheapTest": "两周内在 r/shopify 和两个卖家群发免费批量成片帖，看是否收到 8 份以上真实 SKU 表"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「SKU 表进、平台规格视频出」这一条流水线，绑定 Shopify 和 TikTok Shop 的字段结构，靠模板库和批量速度形成迁移成本，不碰通用生成"
+            }
+          },
+          "batch": "2026-12-22",
+          "scoringVersion": "v2.3",
+          "V": 59.2,
+          "e": 11.8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：virlo.ai 的品牌词月搜索量为 1.58 万、CPC 为 6.13 美元，说明卖家会主动搜索商品视频工具，而且搜索成本不低。",
+            "gap": "依据：Biniou 的批量素材流水线方案只做到用一台普通电脑封装模型调用，没有接 Shopify 与 TikTok Shop 的 SKU 表字段结构；通用生成器也不接收 SKU 表。",
+            "monetize": "依据：virlo.ai 的 $49/$199/$499 三档定价已经验证卖家愿意为视频工具付费；通用工具按条收费 5–20 美元，按 50–500 个 SKU 批量计算不划算，因此年费打包存在价格缺口。",
+            "timing": "依据：muse-glimmer-1-5 的多模态价格降到 0.3/1.2 美元每百万，单条商品视频的生成成本首次低于人工剪辑的边际成本。"
+          },
+          "solo": {
+            "budget": "首月 0–30 美元（模型调用按量计费，Shopify App Store 上架费 0 美元） · 稳定期不超过 60 美元/月",
+            "channels": [
+              "Shopify App Store 搜索「product video」自然流量",
+              "r/shopify 与 Shopify 卖家 Facebook 群（r/shopify 约 30 万成员）",
+              "TikTok Shop 小店运营群"
+            ],
+            "firstWeek": [
+              "在 r/shopify 和两个卖家群发免费批量成片帖，目标收到 8 份以上真实 SKU 表",
+              "手工为 3 个卖家各做 5 条视频，记录从上传 SKU 表到出片的总耗时和返工点",
+              "向发来 SKU 表的卖家询问是否愿意留下邮箱，以及 129 美元/年是否可接受"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "129 美元/年起，按 SKU 数量分档",
+            "payer": "有 50–500 个 SKU、没有视频剪辑人手的跨境中小卖家和 TikTok Shop 小店运营",
+            "first10": "从 r/shopify 和卖家群免费成片帖中筛选出愿意留邮箱的卖家，再用 Shopify App Store 上架后的首批安装用户完成转化"
+          },
+          "thesis": {
+            "where": "缺口在「按平台规格把 SKU 表排版成片」这一层：卖家能拿到商品图，但通用生成器不接收 SKU 表，平台模板又不支持批量处理。",
+            "whyNow": "2026-12 开源多模态价格降到 0.3/1.2 美元每百万，单条商品视频的生成成本首次低于人工剪辑的边际成本，批量成片才具备年费打包的利润空间。",
+            "dont": "不要做通用视频生成器，不要接定制拍摄、真人出镜或品牌广告片，也不要做只精修单条、不接受模板化输出的影视外包。"
+          },
+          "build": {
+            "form": "Shopify App Store 上架的 Web 应用：上传 SKU 表，按平台规格批量生成 15 秒和 30 秒两版竖屏商品视频，支持下载或推送到店铺后台",
+            "mvpScope": [
+              "支持上传 Shopify 和 TikTok Shop 两种字段结构的 SKU 表",
+              "按平台规格自动排版，输出 15 秒与 30 秒两版竖屏视频",
+              "模板库包含 5–10 套基础版式，支持替换商品图和卖点文案",
+              "批量任务队列与失败重试，出片后可下载",
+              "MVP 不做真人出镜、不做品牌广告片、不做单条精修"
+            ],
+            "stack": [
+              "Python 任务队列（批量渲染）",
+              "FFmpeg 合成与平台规格转码",
+              "muse-glimmer-1-5 多模态模型调用",
+              "Shopify App 前端与 OAuth 授权"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "Woolverine94/biniou",
+                "how": "复用其把模型调用封装成任务队列的做法，把交互式 WebUI 改成批处理流水线"
+              },
+              {
+                "kind": "model",
+                "ref": "muse-glimmer-1-5",
+                "how": "用其 0.3/1.2 美元每百万的多模态价格承担图生视频与文案排版，压低单条成本"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 r/shopify 和两个卖家群发免费批量成片帖",
+                "手工为发来 SKU 表的卖家各做 20 条视频",
+                "记录出片耗时、返工点和卖家对 129 美元/年的反馈"
+              ],
+              "deliverable": "8 份以上真实 SKU 表和一份卖家反馈记录",
+              "gate": "两周内收到不足 8 个真实 SKU 表就停"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "实现 SKU 表解析与平台字段映射",
+                "实现 15 秒和 30 秒两版竖屏自动排版与渲染",
+                "上架 Shopify App Store 并接入 OAuth",
+                "跑通前 10 个付费用户的年费订阅"
+              ],
+              "deliverable": "可用的 Shopify App 与 10 个付费订阅",
+              "gate": "前 10 个付费用户完成付款且单条成本低于 0.5 美元才继续扩展模板库"
+            },
+            {
+              "phase": "2",
+              "name": "扩展出口",
+              "weeks": "7–12 周",
+              "actions": [
+                "接入 TikTok Shop 字段结构与推送",
+                "扩充模板库并支持按 SKU 数量分档定价",
+                "在卖家群中投放批量成片案例"
+              ],
+              "deliverable": "两个平台出口与分档订阅",
+              "gate": "Shopify 与 TikTok Shop 官方后台未内置免费的「SKU 表一键生成商品视频」才继续"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费订阅数",
+                "value": "首年 100 个年费订阅"
+              },
+              {
+                "metric": "单条视频生成成本",
+                "value": "低于 0.5 美元"
+              },
+              {
+                "metric": "首月自然安装量",
+                "value": "Shopify App Store 上架首月 200 次安装"
+              }
+            ],
+            "ceiling": "天花板按 129 美元/年 × 可触达的 Shopify 与 TikTok Shop 中小卖家中，有 50–500 个 SKU 且没有剪辑人手的卖家数量计算；Shopify 应用商店月活卖家数百万，即使只触达其中千分之一，年收入也在百万美元量级。",
+            "reality": "如果两个月内 Shopify 或 TikTok Shop 官方后台直接内置免费的「SKU 表一键生成商品视频」，或者免费模板工具（CapCut 免费模板、平台自带商品视频模板）覆盖了批量场景，这条机会就不成立。"
+          },
+          "risks": [
+            {
+              "risk": "平台官方后台内置免费的商品视频批量生成功能，直接替代本工具",
+              "mitigation": "只做 SKU 表进、平台规格视频出的流水线，绑定两个平台的字段结构，靠模板库和批量速度形成迁移成本"
+            },
+            {
+              "risk": "CapCut 免费模板与平台自带模板覆盖基础场景，卖家不愿为年费付费",
+              "mitigation": "把差异放在批量处理与 SKU 表直连上，以 50–500 个 SKU 的批量场景定价，而不是单条精修"
+            },
+            {
+              "risk": "模型调用成本随批量规模上升，挤压年费利润",
+              "mitigation": "按 SKU 数量分档定价，并在 MVP 阶段把单条生成成本控制在 0.5 美元以内"
+            }
+          ],
+          "scores": {
+            "demand": 76,
+            "gap": 71,
+            "monetize": 72,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "netnovel-shortdrama-adaptation-sheet",
+          "title": "短剧改编方用的网文拆解工具，一本完本小说先算出哪些章能拍、哪些要砍",
+          "oneLiner": "短剧制作公司和有声书制作方买完本小说后，最费工的活是判断三十万字里哪二十场戏能撑起前六集。这个工具按拆文技能把全书切成场次，标出冲突密度、可拍场景和必须砍掉的支线，输出一份能直接带进立项会的改编清单；按本或按年收费。",
+          "audience": [
+            "短剧制作公司内容策划",
+            "有声书制作方",
+            "网文改编工作室"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "网文拆解",
+            "短剧改编",
+            "可拍场次",
+            "立项清单"
+          ],
+          "cheap_test": "两周内把 3 本公开完本小说的人工拆解结果做成样例 PDF，在短剧编剧与制作人社群里发，看是否有人主动问「能不能拆我这本」并愿意付定金。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "zenstory-ai/oh-story",
+              "origin_id": "zenstory-ai/oh-story",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "仓库已把拆文技能做成可运行的开源实现，说明「把长篇拆成可评估结构」这一步在技术上已经成立。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-app-builder",
+              "origin_id": "ai-app-builder",
+              "layer": "L1",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "搜索端持续在找「把现有素材变成可用产物」的窄工具，而不是通用生成器。"
+            },
+            {
+              "board": "github",
+              "ref": "kubeflow/katib",
+              "origin_id": "kubeflow/katib",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "同类开源项目的热度说明围绕模型与流水线的工具需求真实存在，但不构成对本赛道的直接竞争。"
+            },
+            {
+              "board": "tools",
+              "ref": "minicoursegenerator.com",
+              "origin_id": "minicoursegenerator.com",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "把长内容转成结构化交付物并按件收费的模式已有付费信号。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要全流程剧组管理、选角与拍摄排期的大型影视公司（走采购与定制交付，一人公司接不住）",
+            "task": "给短剧制作方把完本小说拆解成可拍场次清单并标出必须删掉的支线",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "2026 年短剧改编需求上升，开源拆文技能仓库（zenstory-ai/oh-story）在 2026-12 出现并被标注为 B 级，说明「拆长篇」从人工经验变成可工具化的动作"
+            },
+            "falsifier": "如果连续 10 家短剧制作方都表示自己已有内部拆文流程、且不愿为外部工具付费，则说明这个判断错了。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 68,
+              "gap": {
+                "user": {
+                  "score": 66,
+                  "who": "没有专职文学策划的小型短剧制作公司与有声书制作方"
+                },
+                "flow": {
+                  "score": 62,
+                  "breakPoint": "买完本小说后，判断哪几章能拍这一步仍靠人工通读，耗时且标准不统一"
+                },
+                "biz": {
+                  "score": 60,
+                  "pricingGap": "现有改编评估服务按项目人工报价，缺少按本计费的自助工具"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "人工通读拆解",
+                "通用大模型长文本摘要"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "短剧编剧与制作人社群（微信/知识星球）",
+                  "scale": "约数千人的垂直从业者社群",
+                  "reason": "这些社群聚集的是直接做改编决策的人，且讨论里反复出现「这本能不能拍」的问题"
+                },
+                "how": {
+                  "ref": "在社群发布公开小说的拆解样例 PDF",
+                  "scale": "单群数百至数千人可见",
+                  "reason": "样例本身即是交付物，能直接展示判断质量"
+                },
+                "affordable": {
+                  "ref": "社群发帖与样例制作",
+                  "scale": "两周内约 0–200 美元",
+                  "reason": "不依赖投放，成本主要是人力"
+                }
+              }
+            },
+            "facet": {
+              "category": "网文改编拆解工具",
+              "audience": "短剧制作方与有声书制作方",
+              "entryPoint": "公开小说拆解样例",
+              "pricing": "按本 49–199 美元，或年费 299 美元"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "短剧制作人在社群和行业群里找「这本小说能不能拍」的判断，看到拆解样例会点进来",
+                "cheapTest": "两周内做 3 份公开小说拆解样例，在短剧编剧社群发布，统计主动咨询与定金意向"
+              },
+              "frequency": "yearly",
+              "priceUsd": 299,
+              "onlyWayToSurvive": "只做「买完本小说后第一轮可行性判断」这一件窄事，按本交付可核对的场次清单，不碰拍摄与发行环节"
+            }
+          },
+          "batch": "2026-12-22",
+          "scoringVersion": "v2.3",
+          "V": 53.8,
+          "e": 7.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：短剧编剧与制作人社群约数千人，讨论里反复出现「这本能不能拍」，社群发帖两周内成本约 0–200 美元即可触达。",
+            "gap": "依据：开源拆文技能仓库 zenstory-ai/oh-story 在 2026-12 被标注为 B 级 72.4 分，说明「把 30 万字完本切成可拍场次」这件事刚出现可工具化的实现，还没有面向制作方的按本交付产品。",
+            "monetize": "依据：现有改编评估按项目人工报价，缺少自助计费；本方案定价按本 49–199 美元、年费 299 美元，对标的是人工通读拆解的人力成本。",
+            "timing": "依据：2026 年短剧改编需求上升，zenstory-ai/oh-story 在 2026-12 出现并被标注为 B 级，拆长篇从人工经验变成可工具化动作的时间窗刚打开。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（只用自有算力与人工）· 稳定期 ≤ 60 美元/月（模型调用与文件存储）",
+            "channels": [
+              "短剧编剧与制作人社群（微信/知识星球）",
+              "有声书制作方与网文改编工作室的行业群",
+              "公开小说拆解样例 PDF 的转发与私信咨询"
+            ],
+            "firstWeek": [
+              "选 3 本公开完本小说，人工按拆文技能做出完整场次清单样例，确认输出格式能直接带进立项会",
+              "在 2 个短剧编剧社群里发布样例，记录主动咨询「能不能拆我这本」的人数",
+              "向 5 家小型短剧制作方逐个私信，问清他们现在怎么判断哪几章能拍、愿不愿意为按本交付付定金"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "按本 49–199 美元（依字数分档），或年费 299 美元",
+            "payer": "没有专职文学策划的小型短剧制作公司内容策划、有声书制作方、网文改编工作室负责人",
+            "first10": "从社群发布样例后主动私信询问的人里筛，先给 3 家做半价试拆换书面反馈，再让这 3 家各推荐 1–2 家同行，凑齐前 10 个付费用户"
+          },
+          "thesis": {
+            "where": "缺口在「买完本小说后的第一轮可行性判断」这一层：哪二十场戏能撑起前六集、哪些支线必须砍，目前靠人工通读，耗时且标准不统一，也没有按本计费的自助工具。",
+            "whyNow": "2026 年短剧改编需求上升，zenstory-ai/oh-story 在 2026-12 出现并被标注为 B 级，说明拆长篇已从人工经验变成可工具化的动作，而制作方还没有对应的按本交付产品。",
+            "dont": "不要做全流程剧组管理、选角与拍摄排期，不要接大型影视公司的采购与定制交付，也不要把产品扩成通用长文本摘要工具。"
+          },
+          "build": {
+            "form": "网页工具：上传完本小说文本，输出可下载的场次清单（冲突密度、可拍场景、必须砍掉的支线）与一份立项会用的 PDF",
+            "mvpScope": [
+              "输入 30 万字以内的完本小说文本，按章切分",
+              "按拆文技能输出场次列表，每场标注冲突密度与可拍性",
+              "标出建议砍掉的支线与理由",
+              "导出可直接带进立项会的 PDF 清单",
+              "单本任务排队处理，不做多人协作与权限"
+            ],
+            "stack": [
+              "Python 文本切分与场次抽取脚本",
+              "长上下文大模型 API 做场景判断",
+              "FastAPI 后端 + 简单网页上传页",
+              "PDF 生成（WeasyPrint 或同类）"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "zenstory-ai/oh-story",
+                "how": "直接复用其拆文技能的定义与提示词结构，作为场次切分与冲突密度判断的基线，省掉从零设计拆文标准"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "用拆文技能人工拆 3 本公开完本小说，做成样例 PDF",
+                "在短剧编剧与制作人社群发布样例，统计主动咨询与定金意向",
+                "私信 5 家小型制作方，确认他们现在的判断流程与付费意愿"
+              ],
+              "deliverable": "3 份公开小说拆解样例 PDF + 咨询与定金意向记录",
+              "gate": "至少 3 家明确表示愿意付定金拆自己的书，才继续做产品；否则停在这里"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "把人工拆文流程固化成脚本：切章、抽场次、标冲突密度与可拍性",
+                "做上传页与 PDF 导出，跑通单本任务",
+                "用前 3 家定金客户的书做真实交付，收集返工点"
+              ],
+              "deliverable": "可自助上传并导出场次清单的网页工具",
+              "gate": "3 家真实客户交付后，至少 2 家愿意再拆第二本或转年费，才继续扩量"
+            },
+            {
+              "phase": "2",
+              "name": "按本收费扩量",
+              "weeks": "7–10 周",
+              "actions": [
+                "上线按本 49–199 美元分档与 299 美元年费",
+                "把样例 PDF 做成可转发的固定物料，在更多从业者社群分发",
+                "整理交付模板，把单本处理时间压到可接受范围"
+              ],
+              "deliverable": "可稳定接单的收费流程与 10 个付费用户",
+              "gate": "连续 10 家制作方都表示已有内部拆文流程且不愿付费，则判定判断错误并停止"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费用户数",
+                "value": "前 3 个月 10 个付费用户"
+              },
+              {
+                "metric": "单本交付周期",
+                "value": "30 万字小说 48 小时内出清单"
+              },
+              {
+                "metric": "复购或年费转化",
+                "value": "首批 3 家客户中至少 2 家转第二本或年费"
+              }
+            ],
+            "ceiling": "天花板 = 单价 × 可触达客户数：按年费 299 美元计，短剧编剧与制作人社群约数千人，其中真正有改编决策权的小型制作方按数百家估，年费上限约 299 × 300 ≈ 9 万美元/年；若按本 49–199 美元、每家年拆 4–6 本，量级相近。",
+            "reality": "如果连续 10 家短剧制作方都表示自己已有内部拆文流程、且不愿为外部工具付费，这条机会不成立；另外若通用大模型的长文本摘要已能给出可用的场次判断，按本收费也会失去理由。"
+          },
+          "risks": [
+            {
+              "risk": "制作方认为拆文是内部文学策划的本职工作，不愿为外部工具付钱，付费验证一直过不了。",
+              "mitigation": "第一周就用定金意向而不是口头认可做判断，过不了门就停，不投入开发；定价从半价试拆起步，先换真实反馈。"
+            },
+            {
+              "risk": "通用大模型长文本摘要免费可用，用户自己贴提示词就能得到类似清单，按本收费被替代。",
+              "mitigation": "把差异放在拆文技能的固定标准与可核对的场次清单格式上，交付物直接对准立项会，而不是一段摘要。"
+            },
+            {
+              "risk": "单本 30 万字处理成本与人工返工时间被低估，按本 49–199 美元的定价覆盖不住。",
+              "mitigation": "先用 3 本真实客户的书测单本处理时间与模型调用成本，再定分档价格；分档按字数而不是按本一口价。"
+            }
+          ],
+          "scores": {
+            "demand": 68,
+            "gap": 63,
+            "monetize": 62,
+            "timing": 64
+          }
+        },
+        {
+          "slug": "site-api-drift-monitor",
+          "title": "给数据工程团队的接口变更监测服务，第三方站点改字段前先告警",
+          "oneLiner": "靠抓包逆向出来的站点接口客户端，最怕对方悄悄改字段或换鉴权。这个服务定时回放这些接口，字段增删、限流策略变化、鉴权失效当天告警，按站点数收年费。",
+          "audience": [
+            "数据工程团队",
+            "做站点数据采集的独立开发者",
+            "API 集成维护者"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "接口漂移",
+            "逆向客户端",
+            "字段变更告警",
+            "回归巡检"
+          ],
+          "cheap_test": "两周内花 200 美元：在 GitHub 上挑 20 个用逆向 API 客户端的仓库，用脚本每周跑一次它们的接口并记录变更，把第一份「漂移报告」免费发给作者，看有多少人回信问能不能持续监测、愿不愿意付年费。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "kalil0321/reverse-api-engineer",
+              "origin_id": "kalil0321/reverse-api-engineer",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "把任意网站逆向成带类型接口客户端的开源项目已到 A 级，说明「逆向出客户端」这一步有现成工具，缺的是之后的长期维护。"
+            },
+            {
+              "board": "github",
+              "ref": "morluto/rea",
+              "origin_id": "morluto/rea",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "另一个逆向拆解 App 功能的工作流项目同时上榜，逆向侧供给在增加，维护侧仍是空白。"
+            },
+            {
+              "board": "trends",
+              "ref": "claude-code-parallel-agents",
+              "origin_id": "trends:claude-code-parallel-agents",
+              "layer": "L1",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "开发者正在把重复性工程活交给自动化队列，接口回归巡检属于同一类可被自动化的重复劳动。"
+            },
+            {
+              "board": "tools",
+              "ref": "pagecanary.com",
+              "origin_id": "pagecanary.com",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "发版前回归类工具能以 $99–$499 三档收费并跑通 Stripe，说明「变更前先跑一遍」的付费意愿已被验证。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要 SLA 承诺、要求对方站点授权或需要法务合规背书的大企业数据平台团队",
+            "task": "给数据工程团队定时监控逆向出来的站点接口，字段或鉴权一变就提醒",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "GitHub 榜上逆向 API 客户端项目（kalil0321/reverse-api-engineer 75.2 分、morluto/rea 71.7 分）同期出现，逆向工具增多而维护工具缺席"
+            },
+            "falsifier": "如果连跑四周、对 20 个真实逆向客户端做定时回放，一次字段增删或鉴权失效都没观察到，说明接口漂移频率低到不值得单独付费，这条判断就错了。",
+            "missing": [
+              "Q4:②"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.76
+            },
+            "dims": {
+              "demand": 62,
+              "gap": {
+                "user": {
+                  "score": 66,
+                  "who": "用逆向 API 客户端跑采集与集成的数据工程团队和小型采集服务商"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "客户端能跑通一次，但对方改字段、换鉴权、调限流后只能靠线上报错才发现，没有前置巡检"
+                },
+                "biz": {
+                  "score": 60,
+                  "pricingGap": "现有方案只有自建 cron + 人工盯日志，没有按站点数计费的现成服务"
+                }
+              },
+              "monetize": 58,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "自建 cron 脚本",
+                "GitHub Actions 定时任务"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "GitHub 上使用逆向 API 客户端的仓库与 issues",
+                  "scale": "kalil0321/reverse-api-engineer 等仓库的 star 与 issue 数",
+                  "reason": "这些仓库的 issue 里会持续出现「对方接口又变了」这类求助，是可直接触达的买家池"
+                },
+                "how": {
+                  "ref": "在相关仓库 issue 与 README 里提供免费巡检报告",
+                  "scale": "单仓库首页曝光可达数百至数千开发者",
+                  "reason": "报告本身就是可验证的价值，收到报告的人会直接问能不能持续跑"
+                },
+                "affordable": {
+                  "ref": "GitHub issue 与 README 自然触达",
+                  "scale": "单次成本约 0 美元",
+                  "reason": "不投广告、不做销售，靠开源仓库的自然流量获客"
+                }
+              }
+            },
+            "facet": {
+              "category": "接口变更监测工具",
+              "audience": "数据工程团队",
+              "entryPoint": "开源仓库 issue 与免费巡检报告",
+              "pricing": "按站点数收年费"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "用逆向 API 客户端的人集中在 GitHub 相关仓库，issue 里反复出现接口变更导致的故障，免费巡检报告能直接命中他们的痛点。",
+                "cheapTest": "两周内花 200 美元，给 20 个仓库各跑一次巡检并免费发报告，统计回信率与主动问价人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 149,
+              "onlyWayToSurvive": "只做「已逆向客户端的持续巡检」这一件事，按站点数收年费，把每次变更的 diff 做成可回链的报告，靠开源仓库的自然流量获客，不做通用 API 测试平台。"
+            }
+          },
+          "batch": "2026-12-22",
+          "scoringVersion": "v2.3",
+          "V": 52.8,
+          "e": 8.4,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：kalil0321/reverse-api-engineer 拿到 75.2 分、morluto/rea 拿到 71.7 分，两个逆向 API 客户端项目同期上榜，说明有一批人正在持续产出这类客户端。",
+            "gap": "依据：这两个仓库的 issue 里反复出现接口变更求助，而现有替代只有自建 cron 与 GitHub Actions 定时任务，没有按站点数计费的现成服务。",
+            "monetize": "依据：同类监测工具 pagecanary.com 已跑通 $99/$249/$499 三档定价、AOV $249，说明「定时回放 + 变更告警」这一形态有付费先例。",
+            "timing": "依据：kalil0321/reverse-api-engineer 与 morluto/rea 同期出现，逆向工具在增多，而配套的维护工具仍然缺席。"
+          },
+          "solo": {
+            "budget": "首月约 0 美元（自建脚本 + 免费额度跑回放）· 稳定期 ≤ 60 美元/月（代理 IP 与定时任务托管）",
+            "channels": [
+              "GitHub 相关仓库的 issue 与 README，附免费巡检报告",
+              "逆向 API 客户端仓库的讨论区与 PR 评论",
+              "面向采集开发者的中文技术社区发变更案例复盘"
+            ],
+            "firstWeek": [
+              "挑 20 个使用逆向 API 客户端的仓库，各跑一次接口回放并记录字段与鉴权基线",
+              "把第一份漂移报告免费发给仓库作者，统计回信率",
+              "记录每个仓库的接口变更类型，确认字段增删与鉴权失效是否真实出现"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "149 美元/年，按站点数计费，每增加一个站点加收固定年费",
+            "payer": "用逆向 API 客户端跑采集与集成的数据工程团队和小型采集服务商，故障成本直接落在他们身上",
+            "first10": "前 10 个付费用户来自那 20 个收到免费巡检报告的仓库作者，报告里附「持续监测」入口，回信问价的人直接转年费"
+          },
+          "thesis": {
+            "where": "缺口在「已逆向客户端的持续巡检」这一层：客户端能跑通一次，但对方改字段、换鉴权、调限流后只能等线上报错才发现，没有前置巡检。",
+            "whyNow": "逆向 API 客户端项目同期上榜、数量在涨，配套的维护工具还没人做，这批客户端的作者就是现成的买家池。",
+            "dont": "不要做通用 API 测试平台，不要接需要 SLA 承诺或站点授权的大企业客户，不要碰法务合规背书。"
+          },
+          "build": {
+            "form": "定时回放服务 + 变更 diff 报告页，按站点数收年费的订阅制网页工具",
+            "mvpScope": [
+              "录入一个逆向客户端的请求模板与鉴权配置",
+              "按周定时回放，记录状态码、字段结构与限流响应",
+              "字段增删、鉴权失效、限流策略变化三类变更当天告警",
+              "每次变更生成可回链的 diff 报告"
+            ],
+            "stack": [
+              "Python 定时任务调度",
+              "HTTP 回放与响应结构 diff",
+              "Postgres 存基线快照",
+              "邮件与 Webhook 告警"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "kalil0321/reverse-api-engineer",
+                "how": "复用其把站点转成带类型接口客户端的产出，作为回放请求模板的输入"
+              },
+              {
+                "kind": "open-source",
+                "ref": "morluto/rea",
+                "how": "复用其接口拆解流程，补齐鉴权与请求参数的采集口径"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "挑 20 个使用逆向 API 客户端的仓库，各跑一次接口回放并记录基线",
+                "把第一份漂移报告免费发给作者，统计回信率与主动问价人数",
+                "记录观察到的变更类型分布，确认字段增删与鉴权失效是否真实发生"
+              ],
+              "deliverable": "20 份免费巡检报告与一份回信/问价统计",
+              "gate": "过了这道门才继续：至少观察到若干次真实字段增删或鉴权失效，且有作者回信问能否持续监测"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "把回放脚本做成可录入请求模板与鉴权配置的服务",
+                "接上按周定时回放与基线快照存储",
+                "实现三类变更告警与可回链的 diff 报告页",
+                "给回信的仓库作者开首批试用账号"
+              ],
+              "deliverable": "可自助录入站点、按周出告警的在线服务",
+              "gate": "过了这道门才继续：首批试用账号里有人愿意按站点数付年费"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首批付费站点数",
+                "value": "10 个站点/年费订阅"
+              },
+              {
+                "metric": "免费巡检报告回信率",
+                "value": "20 个仓库中至少 5 个回信"
+              },
+              {
+                "metric": "变更告警准确率",
+                "value": "告警中真实变更占比不低于 70%"
+              }
+            ],
+            "ceiling": "天花板按 149 美元/年 × 可触达的逆向 API 客户端仓库与团队数估算；这批仓库的 star 与 issue 流量决定了自然触达上限，属小众工具量级，不按通用 API 测试平台算。",
+            "reality": "如果连跑四周、对 20 个真实逆向客户端做定时回放，一次字段增删或鉴权失效都没观察到，说明接口漂移频率低到不值得单独付费，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "接口漂移频率低于预期，客户觉得自建 cron 就够，付费意愿不足",
+              "mitigation": "先用 20 个仓库的免费巡检报告验证真实变更频率，观察不到变更就停止投入"
+            },
+            {
+              "risk": "回放请求本身触发对方限流或封禁，导致监测不可持续",
+              "mitigation": "按站点限制回放频率、错峰执行，并在报告里区分「真实变更」与「被限流」"
+            },
+            {
+              "risk": "逆向接口的合法性与站点授权问题带来纠纷",
+              "mitigation": "只对用户自己已持有的客户端做回放，不代客户获取数据，明确排除需要法务合规背书的大企业客户"
+            }
+          ],
+          "scores": {
+            "demand": 62,
+            "gap": 65,
+            "monetize": 58,
+            "timing": 64
+          }
+        },
+        {
+          "slug": "cn-ppc-keyword-localizer",
+          "title": "给做德语日语投放的跨境卖家，把中文关键词表改成本地人真会搜的词",
+          "oneLiner": "跨境卖家投 Google Ads 时，中文团队写的中文关键词表直译成德/日语后点击率差、CPC 高。这个工具把关键词表按目标语区本地搜索习惯改写，并附上该语区真实搜索量与否定词建议，按语区订阅。",
+          "audience": [
+            "跨境电商卖家",
+            "独立站运营",
+            "小团队投放负责人"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "关键词本地化",
+            "德语区",
+            "日语区",
+            "PPC"
+          ],
+          "cheap_test": "两周内花 200 美元在德语区投放卖家 Facebook 群与 r/FulfillmentByAmazon 发免费关键词表改写样本，统计有多少人主动留邮箱索取完整版并问价。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "30chars.com",
+              "origin_id": "30chars.com",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "免费工具型 SEO 已验证能拿到 keyword match type tool 这类高价 PPC 词，说明投放侧工具站有自然流量入口。"
+            },
+            {
+              "board": "trends",
+              "ref": "best-ai-video-generator-free",
+              "origin_id": "best-ai-video-generator-free",
+              "layer": "L1",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "自媒体与小商家在做跨语区内容投放时对低成本工具的需求真实，但供给以测评站为主。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-app-builder",
+              "origin_id": "ai-app-builder",
+              "layer": "L1",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "不会写代码的运营想用表格直接产出可用结果，说明表格输入型工具是这批人的自然入口。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-coder",
+              "origin_id": "qwen3-coder",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "开源多语模型价格 0.3/1 美元每百万，使按语区批量改写关键词表的单次成本可控在美分级。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要企业级多语言 SEO 平台与人工本地化团队的品牌方",
+            "task": "给做德语区与日语区投放的跨境卖家把中文关键词表改写成当地真实搜索词并标注搜索量与否定词",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 开源多语模型价格降至 0.3/1 美元每百万，使按语区批量改写关键词表从人工外包转为可自助定价"
+            },
+            "falsifier": "如果抽样 50 条改写词在 Google Keyword Planner 的目标语区搜索量与原始直译词相比没有显著提升，或卖家不愿为单语区支付 129 美元/年，则判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 68,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "有中文投放团队但缺目标语区本地人的中小跨境卖家"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "关键词表在翻译这一步断裂，直译词进广告后台后点击率与转化都差"
+                },
+                "biz": {
+                  "score": 62,
+                  "pricingGap": "本地化代理按语区收 500 美元以上一次性费用，个人卖家付不起也没有自助选项"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Google Translate 直译",
+                "Keyword Planner 自带建议"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/FulfillmentByAmazon 与德语区卖家 Facebook 群",
+                  "scale": "r/FulfillmentByAmazon 约 30 万成员",
+                  "reason": "这些群里反复出现投放关键词表求助帖，是卖家自己找答案的地方"
+                },
+                "how": {
+                  "ref": "关键词表改写前后搜索量对比截图发帖",
+                  "scale": "单帖可触达数千卖家",
+                  "reason": "投放效果差异可直接用 Keyword Planner 截图验证，转发成本低"
+                },
+                "affordable": {
+                  "ref": "社区发帖与免费样本",
+                  "scale": "单次 0 美元",
+                  "reason": "一人公司无投放预算，靠可验证的对比截图自然传播"
+                }
+              }
+            },
+            "facet": {
+              "category": "关键词本地化改写工具",
+              "audience": "做德语区日语区投放的跨境卖家",
+              "entryPoint": "上传中文关键词表 CSV",
+              "pricing": "按语区年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "卖家在社区求助关键词表翻译时会被可验证的搜索量对比吸引，点进来后免费试改 20 条",
+                "cheapTest": "两周内花 200 美元在两个卖家社区发免费改写样本，统计留邮箱与问价人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做德语区与日语区两个语区，把改写结果与 Keyword Planner 搜索量对比做成可截图验证的交付物，靠社区口碑获客，不做通用翻译。"
+            }
+          },
+          "batch": "2026-12-22",
+          "scoringVersion": "v2.3",
+          "V": 55.7,
+          "e": 5.2,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：30chars.com 的「keyword match type tool」月访问 5810 且排第 4 名，说明投放类小工具已有稳定搜索需求，同类卖家会为关键词处理工具主动搜索。",
+            "gap": "依据：30chars.com 只覆盖英文关键词匹配类型判断，德语区与日语区没有对应的本地词改写工具，中文团队直译这一步没人接。",
+            "monetize": "依据：本地化代理按语区收 500 美元以上一次性费用，而 30chars 这类工具站已验证免费工具能带来高价流量，129 美元/年的自助定价落在两者之间。",
+            "timing": "依据：2026-12 开源多语模型 Qwen 价格降到 0.3/1 美元每百万，批量改写一张关键词表的模型成本降到可忽略，才支撑得起身订阅。"
+          },
+          "solo": {
+            "budget": "首月 200 美元（社区样本测试）· 稳定期 ≤ 60 美元/月（模型调用与服务器）",
+            "channels": [
+              "r/FulfillmentByAmazon 发改写前后搜索量对比帖",
+              "德语区投放卖家 Facebook 群",
+              "Google 搜索「德语关键词 投放」类长尾词"
+            ],
+            "firstWeek": [
+              "找 5 个卖家各要一份中文关键词表，手工改写 50 条并在 Keyword Planner 里查目标语区搜索量",
+              "把改写前后的搜索量对比做成截图帖，发到 r/FulfillmentByAmazon 与德语区卖家群，统计留邮箱人数",
+              "向留邮箱的人直接报 129 美元/年，记录有多少人问价、多少人嫌贵"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元/年，按语区订阅（德语区、日语区分开买）",
+            "payer": "有中文投放团队、但目标语区没有本地人的中小跨境卖家与独立站运营负责人",
+            "first10": "从两个社区免费样本帖里留邮箱索取完整版的人中筛，先给 20 条免费改写，再对要整表的人报年费"
+          },
+          "thesis": {
+            "where": "缺口在关键词表从中文到目标语区的改写这一步：翻译工具只给字面词，Keyword Planner 只给英文建议，本地化代理收 500 美元以上且不自助。",
+            "whyNow": "2026-12 开源多语模型价格降到 0.3/1 美元每百万，按语区批量改写一张几百词的表成本不到 1 美元，单人可自助交付并定价。",
+            "dont": "不要做通用翻译或多语 SEO 平台，不要接需要人工本地化团队的企业客户，不要扩到德日以外的语区。"
+          },
+          "build": {
+            "form": "网页工具：上传中文关键词表 CSV，选德语区或日语区，输出改写后的本地搜索词、该语区搜索量与否定词建议，可导出 CSV",
+            "mvpScope": [
+              "只支持德语区与日语区两个语区",
+              "CSV 上传与导出，单表上限 500 条",
+              "每条输出改写词、目标语区搜索量区间、否定词建议",
+              "免费试改 20 条，整表需订阅"
+            ],
+            "stack": [
+              "Next.js 前端 + 简单后端",
+              "Qwen 多语模型做改写",
+              "Keyword Planner 数据人工抽样校验"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "qwen3-coder",
+                "how": "用其多语能力批量改写关键词表，按 0.3/1 美元每百万的单价控制单表成本"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "收 5 份真实中文关键词表，手工改写 50 条",
+                "在 Keyword Planner 查目标语区搜索量，与直译词对比",
+                "把对比截图发到两个社区，统计留邮箱与问价人数"
+              ],
+              "deliverable": "50 条改写词的搜索量对比表 + 社区反馈记录",
+              "gate": "过了这道门才继续：改写词搜索量显著高于直译词，且至少 10 人留邮箱、3 人问价"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "做 CSV 上传与导出的网页工具，接 Qwen 改写",
+                "免费试改 20 条，整表订阅 129 美元/年",
+                "给留邮箱的人逐个发邀请，收第一批付费"
+              ],
+              "deliverable": "可自助使用的德日双语区改写工具",
+              "gate": "过了这道门才继续：至少 3 个付费用户，且有人续费或推荐同行"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费用户数",
+                "value": "首 3 个月 10 个"
+              },
+              {
+                "metric": "改写词搜索量提升",
+                "value": "抽样 50 条中 70% 高于直译词"
+              },
+              {
+                "metric": "免费试改转付费率",
+                "value": "≥ 10%"
+              }
+            ],
+            "ceiling": "129 美元/年 × 德语区与日语区可触达的中小跨境卖家数；按 r/FulfillmentByAmazon 约 30 万成员里做德日投放的比例估算，可触达数千人，年收入上限在几十万美元量级，撑不起团队但能撑一人公司。",
+            "reality": "如果抽样 50 条改写词在 Google Keyword Planner 的目标语区搜索量相比直译词没有显著提升，或卖家不愿为单语区支付 129 美元/年，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "改写词看起来更像本地话，但搜索量没有提升，卖家试改 20 条后就不付费",
+              "mitigation": "第一周就用 Keyword Planner 抽样对比，把搜索量提升做成发帖和交付物里的硬证据，不达标就不做"
+            },
+            {
+              "risk": "Google Keyword Planner 与模型改写质量不稳定，输出词有语法错或过时",
+              "mitigation": "只做德日两个语区，维护一份人工校验过的词库做兜底，每条输出标注搜索量来源与置信度"
+            },
+            {
+              "risk": "卖家认为 Google Translate 加 Keyword Planner 免费够用，不愿付年费",
+              "mitigation": "免费版只给 20 条，付费版给整表、否定词与可导出的对比报告，把省下的人工外包 500 美元以上费用摆出来"
+            }
+          ],
+          "scores": {
+            "demand": 68,
+            "gap": 66,
+            "monetize": 64,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "invoice-ai-citation-tracker",
+          "title": "给跨境独立站老板的AI引用追踪器，看自己的产品在AI回答里被提没被提",
+          "oneLiner": "跨境独立站老板在 ChatGPT、Perplexity 里搜品类词，AI 回答里提没提自家品牌、提了谁家、引用了哪些页面，现在只能人工一条条试。这个工具每周自动跑一遍，把品牌提及率、竞品提及率与被引用页面做成可对比的表，按年订阅。",
+          "audience": [
+            "跨境独立站老板",
+            "独立站 SEO 运营",
+            "小团队增长负责人"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "AI引用",
+            "品牌提及",
+            "独立站",
+            "竞品对比"
+          ],
+          "cheap_test": "两周内用 200 美元买 20 个独立站老板的私信，手工跑 5 个品类词在 ChatGPT/Perplexity 的回答，把提及率表发给他们，看是否有人主动问「能不能每周都给我一份」并愿意付 99 美元/年。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "seo-stack.io",
+              "origin_id": "seo-stack.io",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "该站把 GSC 窗口与 BigQuery 门槛做成付费产品，$29/$129.99/$349.99 三档定价验证了 SEO 团队愿意为「数据缺口」掏钱。"
+            },
+            {
+              "board": "tools",
+              "ref": "virlo.ai",
+              "origin_id": "virlo.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "Virlo 用 $49/$199/$499 三档订阅卖 TikTok Shop 的带货视频—商品—达人匹配监控，说明「品牌在某个渠道被谁提到」这类监控有付费先例。"
+            },
+            {
+              "board": "github",
+              "ref": "kalil0321/reverse-api-engineer",
+              "origin_id": "kalil0321/reverse-api-engineer",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "把站点逆向成带类型接口客户端的开源项目已到 A 级 75.2 分，说明定时抓取与字段回归是独立开发者可复用的工程基础。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-eval-tools",
+              "origin_id": "ai-eval-tools",
+              "layer": "L1",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "搜索端对「把线上真实问题沉淀成用例集、每次变化自动跑分」有明确需求，AI 回答里的品牌提及同样是一种需要持续回归的线上结果。"
+            },
+            {
+              "board": "models",
+              "ref": "gemini-helium",
+              "origin_id": "gemini-helium",
+              "layer": "L0",
+              "claims": [
+                "C5"
+              ],
+              "observed_at": "2026-12-22",
+              "note": "1.5/7.5 美元每百万的闭源多模态模型让每周跑几十条问答的成本压到个位数美元，单人才做得起这个监控。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要企业采购流程、要求 API 级 SLA 或按席位卖给大公司市场部的人，不在服务范围。",
+            "task": "给跨境独立站老板每周汇总自家品牌在 ChatGPT 与 Perplexity 回答里的提及率，并对比竞品被提到的次数",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "2026 年内 AI 搜索回答成为独立站流量入口，品牌词在 AI 回答中的出现与否开始被卖家逐条人工核查"
+            },
+            "falsifier": "如果连续 10 个独立站老板在收到手工提及率表后都表示「这个我们自己搜一下就行」，或 AI 搜索带来的流量在 3 个月内没有可观测增长，则判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "没有市场部、只有老板自己盯流量的跨境独立站"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "现有 SEO 工具只报关键词排名，AI 回答里的品牌提及要人工一条条搜"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "企业级 AI 可见性平台按席位卖到数百美元/月，个人卖家被价格挡住"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "手动在 ChatGPT/Perplexity 搜索",
+                "Google Search Console 免费排名数据"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "跨境独立站卖家社群与 Shopify 卖家论坛",
+                  "scale": "数万级卖家成员",
+                  "reason": "这些卖家已经在为流量和 SEO 付费，对「品牌被不被 AI 提到」有直接焦虑"
+                },
+                "how": {
+                  "ref": "SEO 与独立站运营类关键词长尾内容",
+                  "scale": "AI 品牌提及类关键词月搜数百至数千",
+                  "reason": "搜索者已经在手动查这件事，内容能直接承接"
+                },
+                "affordable": {
+                  "ref": "卖家社群发帖与长尾 SEO 内容",
+                  "scale": "单次成本低于 50 美元",
+                  "reason": "一人公司靠内容和社群即可触达，不需要投放预算"
+                }
+              }
+            },
+            "facet": {
+              "category": "AI 品牌提及监测工具",
+              "audience": "跨境独立站老板",
+              "entryPoint": "关键词长尾搜索与卖家社群",
+              "pricing": "按年订阅，99–199 美元/年"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "独立站老板在搜「品牌在 ChatGPT 里被提到吗」这类问题时，会点进一个能直接给结果的工具页。",
+                "cheapTest": "两周内花 200 美元在卖家社群私信 20 位老板，手工跑 5 个品类词并发表格，看是否有人主动问价。"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做跨境独立站这一个人群、只盯 ChatGPT 与 Perplexity 两个入口，把每周提及率表做成他们自己无法手工复现的固定交付，靠长尾 SEO 与卖家社群持续获客。"
+            }
+          },
+          "batch": "2026-12-22",
+          "scoringVersion": "v2.3",
+          "V": 57.3,
+          "e": 10.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：virlo.ai 的品牌词月搜 1.58 万、CPC $6.13，说明用户已经在主动搜索品牌可见性类问题；seo-stack.io 的 $29/$129.99/$349.99 三档定价也说明 SEO 工具付费习惯已存在。",
+            "gap": "依据：seo-stack.io 的 GSC 16 个月窗口与 1000 行上限只覆盖关键词排名，AI 回答里的品牌提及仍需人工逐条搜索，现有工具没有覆盖这一层。",
+            "monetize": "依据：virlo.ai 已跑通 $49/$199/$499 三档订阅，企业级 AI 可见性平台按席位卖到数百美元/月，个人卖家 99–199 美元/年有价格空间。",
+            "timing": "依据：2026 年内 AI 搜索回答成为独立站流量入口，品牌词在 AI 回答中的出现与否开始被卖家逐条人工核查，窗口已打开。"
+          },
+          "solo": {
+            "budget": "首月 200 美元（社群私信与手工跑词验证）· 稳定期 ≤ 80 美元/月（模型调用与服务器）",
+            "channels": [
+              "跨境独立站卖家社群与 Shopify 卖家论坛",
+              "SEO 与独立站运营类长尾关键词内容",
+              "卖家社群私信触达"
+            ],
+            "firstWeek": [
+              "在卖家社群私信 20 位独立站老板，手工跑 5 个品类词并发表格，记录是否有人主动问价",
+              "发 3 篇「品牌在 ChatGPT 里被提到吗」类长尾内容，看搜索承接与私信转化",
+              "确认 ChatGPT 与 Perplexity 两个入口的调用成本与每周跑词频率，算清单客户边际成本"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "129 美元/年（可设 99 美元/年入门档与 199 美元/年多品类档）",
+            "payer": "没有市场部、自己盯流量的跨境独立站老板，以及独立站 SEO 运营与小团队增长负责人",
+            "first10": "从卖家社群私信与长尾内容承接中筛出主动问「能不能每周都给我一份」的老板，先手工交付两周提及率表，再转年订阅"
+          },
+          "thesis": {
+            "where": "缺口在「AI 回答里的品牌提及」这一层：现有 SEO 工具只报关键词排名，企业级 AI 可见性平台按席位卖到数百美元/月，个人卖家被价格挡住，只能人工一条条搜。",
+            "whyNow": "2026 年内 AI 搜索回答成为独立站流量入口，卖家开始逐条人工核查品牌是否被提到，手动核查的行为已经出现但还没有便宜工具承接。",
+            "dont": "不要做通用 AI 可见性平台，不要扩到需要企业采购流程、API 级 SLA 或按席位卖给大公司市场部的客户，也不要一开始就接多个 AI 入口。"
+          },
+          "build": {
+            "form": "按周出表的 Web 工具：输入品牌名与品类词，自动跑 ChatGPT 与 Perplexity，输出品牌提及率、竞品提及率与被引用页面对比表",
+            "mvpScope": [
+              "只支持 ChatGPT 与 Perplexity 两个入口",
+              "只跑用户提交的品类词，每周固定跑一遍",
+              "输出品牌提及率、竞品提及次数、被引用页面三列对比表",
+              "邮件或表格导出，不做实时看板"
+            ],
+            "stack": [
+              "Python 定时任务",
+              "ChatGPT 与 Perplexity API",
+              "SQLite 存结果",
+              "简单 Web 表单与邮件发送"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "kalil0321/reverse-api-engineer",
+                "how": "复用其把站点变成带类型接口客户端的思路，稳定抓取 AI 回答与引用页面，减少手写解析"
+              },
+              {
+                "kind": "open-source",
+                "ref": "seo-stack.io",
+                "how": "参考其 GSC 数据接入与定价分层，把关键词排名数据作为对比列并入提及率表"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在卖家社群私信 20 位独立站老板，手工跑 5 个品类词并发表格",
+                "记录是否有人主动问「能不能每周都给我一份」并愿意付 99 美元/年",
+                "发 3 篇长尾内容测搜索承接"
+              ],
+              "deliverable": "20 份手工提及率表与问价记录",
+              "gate": "至少 3 人主动问价且愿意付 99 美元/年，才继续做自动化"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "接 ChatGPT 与 Perplexity API，按周定时跑用户提交的品类词",
+                "输出品牌提及率、竞品提及次数与被引用页面三列对比表",
+                "接入邮件发送与表格导出"
+              ],
+              "deliverable": "可自助提交品牌与品类词的周报工具",
+              "gate": "前 10 个付费用户中有 5 人连续两周打开周报，才继续扩入口"
+            },
+            {
+              "phase": "2",
+              "name": "获客与留存",
+              "weeks": "5–8 周",
+              "actions": [
+                "持续发长尾内容承接「品牌在 ChatGPT 里被提到吗」类搜索",
+                "在卖家社群做案例帖，用真实提及率表做钩子",
+                "把年订阅续费与多品类档跑通"
+              ],
+              "deliverable": "稳定周报交付与 10 个年订阅用户",
+              "gate": "10 个付费用户中至少 7 人续费或推荐，才考虑加第三个 AI 入口"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "年订阅付费用户",
+                "value": "首 3 个月 10 个，第 6 个月 40 个"
+              },
+              {
+                "metric": "周报打开率",
+                "value": "付费用户 ≥ 60%"
+              },
+              {
+                "metric": "单客户边际成本",
+                "value": "≤ 8 美元/月"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元/年 × 可触达独立站老板数；卖家社群与 Shopify 论坛数万级成员中，按 1% 可触达付费估算约 200–500 人，年收入约 2.6 万–6.5 万美元。",
+            "reality": "如果连续 10 个独立站老板在收到手工提及率表后都表示「这个我们自己搜一下就行」，或 AI 搜索带来的流量在 3 个月内没有可观测增长，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "ChatGPT 与 Perplexity 的回答每次不同，提及率波动大，用户可能认为数据不可信",
+              "mitigation": "每个品类词固定跑多次取稳定口径，周报里标明采样次数与波动区间，不承诺单次精确值"
+            },
+            {
+              "risk": "AI 平台改接口或限流，周报跑不出来，交付中断",
+              "mitigation": "两个入口互为备份，保留手工兜底流程，单客户边际成本控制在 8 美元/月以内"
+            },
+            {
+              "risk": "免费替代（手动搜索、GSC 免费排名）让老板觉得没必要付费",
+              "mitigation": "把交付做成他们手工无法复现的固定周报：多品类词、竞品对比、被引用页面三列一次给全"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 70,
+            "timing": 70
+          }
+        }
+      ],
+      "cost": {
+        "calls": 16,
+        "judgeCalls": 11,
+        "composeCalls": 5,
+        "ms": 184348,
+        "accepted": 5
+      }
     }
   },
   "rejections": [],
@@ -16032,7 +17557,10 @@
       "ai-eval-tools",
       "ai-youtube-download",
       "local-llm-chat",
-      "ai-music-copyright"
+      "ai-music-copyright",
+      "best-ai-video-generator-free",
+      "ai-app-builder",
+      "claude-code-parallel-agents"
     ],
     "tools": [
       "tavily.com",
@@ -16094,7 +17622,12 @@
       "bunni.ai",
       "roocode.com",
       "checksub.com",
-      "veesual.ai"
+      "veesual.ai",
+      "virlo.ai",
+      "minicoursegenerator.com",
+      "pagecanary.com",
+      "30chars.com",
+      "seo-stack.io"
     ],
     "github": [
       "qdrant/fastembed",
@@ -16157,7 +17690,12 @@
       "gnehs/subtitle-translator-electron",
       "HITsz-TMG/VideoClaw",
       "Tavris1/ComfyUI-Easy-Install",
-      "Notely-Voice/NotelyVoice"
+      "Notely-Voice/NotelyVoice",
+      "Woolverine94/biniou",
+      "zenstory-ai/oh-story",
+      "kubeflow/katib",
+      "kalil0321/reverse-api-engineer",
+      "morluto/rea"
     ],
     "models": [
       "glm-5-3-flash",
@@ -16200,7 +17738,10 @@
       "qwen3-5-397b-a17b",
       "gpt-5-nano",
       "mimo-v2-6-flash-mopd",
-      "kimi-k2-5"
+      "kimi-k2-5",
+      "muse-glimmer-1-5",
+      "qwen3-coder",
+      "gemini-helium"
     ]
   }
 }
