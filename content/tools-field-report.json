@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-22T12:03:31.326Z",
-  "total": 24,
-  "itemsWithIssues": 3,
+  "generatedAt": "2026-12-22T12:22:40.859Z",
+  "total": 50,
+  "itemsWithIssues": 5,
   "dimensions": [
     {
       "key": "description",
@@ -46,9 +46,11 @@
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 1,
+      "missingRatio": 2,
+      "missingDomains": [
+        "monica.im"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -76,9 +78,12 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 2,
+      "missingRatio": 4,
+      "missingDomains": [
+        "diffbot.com",
+        "kickresume.com"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -96,15 +101,17 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 6,
-      "missingRatio": 25,
+      "missing": 8,
+      "missingRatio": 16,
       "missingDomains": [
-        "goblin.tools",
-        "fluent.ai",
-        "feathery.io",
-        "design.com",
+        "fiscal.ai",
+        "agentscli.com",
+        "autonomyai.io",
         "chatexcel.com",
-        "autonomyai.io"
+        "design.com",
+        "feathery.io",
+        "fluent.ai",
+        "goblin.tools"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -113,18 +120,31 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
-      "invalid": 2,
+      "missing": 4,
+      "missingRatio": 8,
+      "missingDomains": [
+        "freepik.com",
+        "fiscal.ai",
+        "diffbot.com",
+        "kickresume.com"
+      ],
+      "invalid": 4,
       "invalidRatio": 8,
       "invalidSamples": [
         {
-          "domain": "fluent.ai",
+          "domain": "mokker.ai",
+          "reason": "页面结构缺 title"
+        },
+        {
+          "domain": "artbreeder.com",
           "reason": "页面结构缺 H1"
         },
         {
           "domain": "chatexcel.com",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "fluent.ai",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -142,9 +162,12 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 2,
+      "missingRatio": 4,
+      "missingDomains": [
+        "freepik.com",
+        "fiscal.ai"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -166,7 +189,7 @@
       "missingRatio": 0,
       "missingDomains": [],
       "invalid": 1,
-      "invalidRatio": 4,
+      "invalidRatio": 2,
       "invalidSamples": [
         {
           "domain": "devin.ai",
@@ -178,154 +201,393 @@
   "entryIssues": [],
   "items": [
     {
-      "domain": "typewise.app",
-      "name": "Typewise",
+      "domain": "rosebud.app",
+      "name": "Rosebud",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 15741,
+      "monthlyVisits": 160827,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "tidy.com",
-      "name": "TIDY",
+      "domain": "virlo.ai",
+      "name": "Virlo",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 58791,
+      "monthlyVisits": 120161,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "vybe.build",
-      "name": "Vybe",
+      "domain": "monica.im",
+      "name": "Monica",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 32577,
+      "monthlyVisits": 4577053,
+      "gapCount": 1,
+      "gaps": [
+        "metrics.registeredAt"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "make.com",
+      "name": "Make",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 4510862,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "veltrix.com",
-      "name": "Veltrix",
+      "domain": "pitch.com",
+      "name": "Pitch",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 10108,
+      "monthlyVisits": 1113530,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "questionwell.org",
-      "name": "QuestionWell",
+      "domain": "pika.art",
+      "name": "Pika",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 27757,
+      "monthlyVisits": 790965,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "shortsfaceless.com",
-      "name": "Shortsfaceless",
+      "domain": "letterdrop.com",
+      "name": "Letterdrop",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 6438,
+      "monthlyVisits": 6179,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "runwayml.com",
-      "name": "Runwayml",
+      "domain": "explainpaper.com",
+      "name": "Explainpaper",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 6338260,
+      "monthlyVisits": 27042,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "prefactor.ai",
-      "name": "Prefactor",
+      "domain": "mokker.ai",
+      "name": "Mokker AI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 1348,
+      "monthlyVisits": 18937,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 title"
+        }
+      ]
+    },
+    {
+      "domain": "kittl.com",
+      "name": "Kittl",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1631721,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "retellai.com",
-      "name": "Retellai",
+      "domain": "grain.com",
+      "name": "Grain",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 697973,
+      "monthlyVisits": 126591,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "koala.sh",
-      "name": "Koala",
+      "domain": "freepik.com",
+      "name": "Freepik",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 59796,
+      "monthlyVisits": 721074,
+      "gapCount": 2,
+      "gaps": [
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "fiscal.ai",
+      "name": "Fiscal",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 681441,
+      "gapCount": 3,
+      "gaps": [
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "feedhive.com",
+      "name": "FeedHive",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 24030,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "munito.ai",
-      "name": "Munito AI",
+      "domain": "flowith.io",
+      "name": "Flowith 3.0",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 1524,
+      "monthlyVisits": 269474,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "kits.ai",
-      "name": "Kits AI",
+      "domain": "auphonic.com",
+      "name": "Auphonic",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 643319,
+      "monthlyVisits": 908060,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "mindsera.com",
-      "name": "Mindsera",
+      "domain": "clearscope.io",
+      "name": "Clearscope",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 56666,
+      "monthlyVisits": 30820,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "goblin.tools",
-      "name": "Goblin Tools",
+      "domain": "agentops.ai",
+      "name": "AgentOps",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 714818,
+      "monthlyVisits": 11375,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chatboxai.app",
+      "name": "Chatboxai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 620913,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "akool.com",
+      "name": "Akool",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1125012,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "artbreeder.com",
+      "name": "Artbreeder",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 248733,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "agentscli.com",
+      "name": "agents.cli",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1732,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "adcreative.ai",
+      "name": "Adcreative",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 417391,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "2short.ai",
+      "name": "2short.ai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 168597,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agenthunt.io",
+      "name": "Agent Hunt",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1643,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "archistar.ai",
+      "name": "Archistar",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 73064,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "autonomyai.io",
+      "name": "Autonomy",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 3092,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "chatexcel.com",
+      "name": "ChatExcel",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 214952,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "design.com",
+      "name": "Design.com",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 3470035,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "devin.ai",
+      "name": "Devin",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 2534672,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "eraser.io",
+      "name": "Eraser",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 361585,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "feathery.io",
+      "name": "Feathery",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 106748,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -353,6 +615,19 @@
       ]
     },
     {
+      "domain": "goblin.tools",
+      "name": "Goblin Tools",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 714818,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
       "domain": "kerlig.com",
       "name": "Kerlig",
       "tier": "?",
@@ -364,109 +639,172 @@
       "issues": []
     },
     {
-      "domain": "eraser.io",
-      "name": "Eraser",
+      "domain": "kits.ai",
+      "name": "Kits AI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 361585,
+      "monthlyVisits": 643319,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "feathery.io",
-      "name": "Feathery",
+      "domain": "koala.sh",
+      "name": "Koala",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 106748,
-      "gapCount": 1,
+      "monthlyVisits": 59796,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "mindsera.com",
+      "name": "Mindsera",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 56666,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "munito.ai",
+      "name": "Munito AI",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1524,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "prefactor.ai",
+      "name": "Prefactor",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 1348,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "questionwell.org",
+      "name": "QuestionWell",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 27757,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "retellai.com",
+      "name": "Retellai",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 697973,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "runwayml.com",
+      "name": "Runwayml",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 6338260,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "shortsfaceless.com",
+      "name": "Shortsfaceless",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 6438,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "tidy.com",
+      "name": "TIDY",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 58791,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "typewise.app",
+      "name": "Typewise",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 15741,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "veltrix.com",
+      "name": "Veltrix",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 10108,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "vybe.build",
+      "name": "Vybe",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 32577,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "diffbot.com",
+      "name": "Diffbot",
+      "tier": "?",
+      "stage": "approved",
+      "monthlyVisits": 21948,
+      "gapCount": 2,
       "gaps": [
-        "pricing"
+        "keywords",
+        "pageStructure"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "devin.ai",
-      "name": "Devin",
+      "domain": "kickresume.com",
+      "name": "Kickresume",
       "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 2534672,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "performanceInsight",
-          "label": "AI 判断",
-          "reason": "四要素缺 1 项"
-        }
-      ]
-    },
-    {
-      "domain": "design.com",
-      "name": "Design.com",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 3470035,
-      "gapCount": 1,
+      "stage": "approved",
+      "monthlyVisits": 904227,
+      "gapCount": 2,
       "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "agenthunt.io",
-      "name": "Agent Hunt",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 1643,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "archistar.ai",
-      "name": "Archistar",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 73064,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "chatexcel.com",
-      "name": "ChatExcel",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 214952,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "autonomyai.io",
-      "name": "Autonomy",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 3092,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
+        "keywords",
+        "pageStructure"
       ],
       "issueCount": 0,
       "issues": []
