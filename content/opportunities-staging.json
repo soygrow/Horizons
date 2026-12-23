@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T04:03:55.791Z",
+  "updatedAt": "2026-12-23T03:30:05.250Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -17478,6 +17478,1593 @@
         "ms": 184348,
         "accepted": 5
       }
+    },
+    "2026-12-23": {
+      "generatedAt": "2026-12-23T03:30:05.250Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "mcp-tool-call-audit-log",
+          "title": "给接多个 MCP 的 AI 平台小团队，把每次工具调用和返回归档成可导出审计日志",
+          "oneLiner": "企业开始把多个 MCP server 接进内部 AI 平台后，谁在什么时间调用了哪个工具、传了什么参数、返回了什么，没人能一眼答上来。做一个单二进制网关，把上游 MCP 聚合进来、按用户和工具级别授权，并把每次调用落成可检索、可导出的审计日志，开源核心、托管看板按团队年费收钱。",
+          "audience": [
+            "接多个 MCP 的 AI 平台小团队",
+            "做内部 AI 工具的两人工程组",
+            "需要给 agent 调用留痕的工程负责人"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "MCP 网关",
+            "工具调用审计",
+            "权限与限流"
+          ],
+          "cheap_test": "两周内在 r/mcp 与 MCP 官方 Discord 发一个只做「拦截 + 落 JSONL 日志」的开源单二进制，附 20 秒演示，统计有多少人主动问托管版价格与私有部署。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "mcp-server-gateway",
+              "origin_id": "mcp-server-gateway",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "趋势词本身指向「多 MCP 统一入口 + 鉴权 + 审计报表」这一具体缺口，而非泛泛的 AI 安全。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-governance",
+              "origin_id": "ai-agent-governance",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "把 agent 能调什么、调过什么做成可追溯记录，被描述成上生产 agent 的必答题。"
+            },
+            {
+              "board": "trends",
+              "ref": "mcp-server",
+              "origin_id": "mcp-server",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "MCP 已被当作事实协议，围绕 server 的接入、调试、托管需求存在但供给未饱和。"
+            },
+            {
+              "board": "github",
+              "ref": "APIParkLab/APIPark",
+              "origin_id": "APIParkLab/APIPark",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "开源 AI 网关仓库已存在并支持多模型中转与计费，证明网关形态是可行工程路径。"
+            },
+            {
+              "board": "github",
+              "ref": "Emanuele-web04/synara",
+              "origin_id": "Emanuele-web04/synara",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "多 Agent 并行开发仓库的机会点被采集端标注为「受控代理变更审批台 + 强制审计日志」，说明留痕是刚需而非附加项。"
+            },
+            {
+              "board": "tools",
+              "ref": "respan.ai",
+              "origin_id": "respan.ai",
+              "layer": "L0",
+              "claims": [
+                "C3",
+                "C4"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "LLM 网关已有 $199 档价格线索，验证了这一层愿意为审计与治理付月费。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-6-27b-tee",
+              "origin_id": "qwen3-6-27b-tee",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "开源模型能力与价格已足以支撑网关侧的分类与摘要，不必依赖闭源大模型。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要等保/等保测评级别的中大型企业合规部门，以及要求私有化驻场交付的客户",
+            "task": "给接多个 MCP 的 AI 平台小团队把每次工具调用和返回汇总成可导出的审计日志",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "2026-12 趋势榜同时出现 mcp-server-gateway 与 ai-agent-governance 两个搜索词，且 GitHub 侧多个 agent 仓库的机会标注集中在「审计日志」与「策略白名单」"
+            },
+            "falsifier": "如果三个月内在 GitHub 上出现一个 star 破 3000、开箱即带按用户授权与审计导出的 MCP 网关，且托管版免费，则这条判断不成立",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 66,
+              "gap": {
+                "user": {
+                  "score": 64,
+                  "who": "接了 3 个以上 MCP server、但没有平台团队做统一鉴权的两人工程组"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "每个 MCP server 各自鉴权、各自打日志，出问题时没人能把一次会话里跨 server 的调用串起来"
+                },
+                "biz": {
+                  "score": 62,
+                  "pricingGap": "现有 LLM 网关按请求量计费，但 MCP 调用量小、单价低，团队愿意为「合规留痕」按年付固定费用，而不是按量"
+                }
+              },
+              "monetize": 58,
+              "wtp_layer": "①",
+              "free_alternative_hits": [],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/mcp 与 MCP 官方 Discord",
+                  "scale": "MCP 相关讨论区数千人量级",
+                  "reason": "这些人已经在自己接 server，才会关心调用留痕"
+                },
+                "how": {
+                  "ref": "开源仓库 + 单二进制发布",
+                  "scale": "GitHub 仓库 star 与 issue 数",
+                  "reason": "网关类工具靠可运行 demo 与 issue 里的真实故障场景自然扩散"
+                },
+                "affordable": {
+                  "ref": "GitHub Release + 社区帖",
+                  "scale": "单次发布 0 美元",
+                  "reason": "没有投放预算，靠开源分发与社区问答获客"
+                }
+              }
+            },
+            "facet": {
+              "category": "MCP 网关与工具调用审计",
+              "audience": "接多个 MCP 的 AI 平台小团队",
+              "entryPoint": "开源单二进制网关 + 托管审计看板",
+              "pricing": "开源免费，托管看板按团队年费"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "上游 MCP server 的适配清单与真实故障案例库",
+                "channel": "GitHub 开源分发 + MCP 社区",
+                "audienceSource": "从 MCP 相关 GitHub issue、Discord 与 r/mcp 来",
+                "hypothesis": "接多个 server 的人第一个卡点是「出问题查不到」，会先搜审计与日志方案而不是搜网关",
+                "cheapTest": "两周内发布只做拦截与 JSONL 落盘的开源版，在 r/mcp 与 MCP Discord 发帖，看是否有人主动问托管版价格"
+              },
+              "frequency": "yearly",
+              "priceUsd": 299,
+              "onlyWayToSurvive": "只做「跨 server 的调用串联与可导出审计」这一件事，放弃做通用 LLM 网关；靠开源版占住接入位，托管版只卖留存与导出，不与 OpenRouter 这类按量中转正面竞争"
+            }
+          },
+          "batch": "2026-12-23",
+          "scoringVersion": "v2.3",
+          "V": 54.8,
+          "e": 10.6,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：2026-12 趋势榜同时出现 mcp-server-gateway 与 ai-agent-governance 两个搜索词，说明接多个 MCP server 的团队已经在搜网关和治理方案。",
+            "gap": "依据：respan.ai 的 Respan Gateway 3 个月做到 17.2 万访问、$199 档价格线索已验证，但它是按量中转的 LLM 网关，没有覆盖「跨 server 调用串联 + 可导出审计」这一层。",
+            "monetize": "依据：respan.ai 已验证 $199 档价格线索，本机会按团队年费 299 美元收固定费用，对应 MCP 调用量小、按量计费不划算的现实。",
+            "timing": "依据：MCP 已成事实协议，2026-12 趋势榜同时出现 mcp-server-gateway 与 ai-agent-governance，说明多 server 接入后的留痕需求刚开始集中出现。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（单二进制开源发布 + GitHub Release + 社区帖）· 稳定期 ≤ 60 美元/月（托管看板一台小规格服务器加域名）",
+            "channels": [
+              "r/mcp 与 MCP 官方 Discord 发帖",
+              "GitHub 开源仓库与 Release 页",
+              "MCP 相关 GitHub issue 下的真实故障场景回复"
+            ],
+            "firstWeek": [
+              "在 r/mcp 与 MCP 官方 Discord 发一个只做拦截 + 落 JSONL 日志的开源单二进制，附 20 秒演示。",
+              "统计有多少人主动问托管版价格与私有部署，记录提问者所在团队接了几个 server。",
+              "翻 MCP 相关 GitHub issue，收集 10 个「跨 server 调用查不到」的真实故障描述，作为适配清单与案例库的第一批素材。"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "299 美元/年（托管审计看板，按团队计费；开源核心免费）",
+            "payer": "接了 3 个以上 MCP server、没有平台团队做统一鉴权的两人工程组，以及需要给 agent 调用留痕的工程负责人。",
+            "first10": "从 r/mcp 与 MCP 官方 Discord 里主动问托管版价格的人里逐个跟进；再从 GitHub issue 里贴出真实故障场景、被回复后回访的团队里转化。"
+          },
+          "thesis": {
+            "where": "缺口在「跨 server 的调用串联与可导出审计」这一层：每个 MCP server 各自鉴权、各自打日志，出问题时没人能把一次会话里跨 server 的调用串起来。",
+            "whyNow": "MCP 已成事实协议，2026-12 趋势榜同时出现 mcp-server-gateway 与 ai-agent-governance，企业开始把多个 MCP server 接进内部 AI 平台，留痕问题第一次集中暴露。",
+            "dont": "不要做通用 LLM 网关，不要和 OpenRouter 这类按量中转正面竞争，不要接等保测评级别的合规需求，也不要做私有化驻场交付。"
+          },
+          "build": {
+            "form": "开源单二进制网关（聚合上游 MCP server、按用户和工具级别授权、每次调用与返回落 JSONL）+ 托管审计看板（检索、导出、审计报表）",
+            "mvpScope": [
+              "聚合多个上游 MCP server 到单一入口",
+              "按用户和工具级别的授权白名单",
+              "每次工具调用与返回落 JSONL 日志，含时间、用户、工具、参数、返回",
+              "按会话串联跨 server 调用",
+              "托管看板做检索与一键导出审计报表"
+            ],
+            "stack": [
+              "Go 单二进制（无外部依赖，便于 Release 分发）",
+              "JSONL 落盘 + 本地检索",
+              "托管看板用轻量 Web 服务 + 对象存储导出"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "APIParkLab/APIPark",
+                "how": "参考其开源 AI 网关的多模型接口中转与计费结构，只取网关聚合与鉴权部分，不取其按量计费模式。"
+              },
+              {
+                "kind": "open-source",
+                "ref": "Emanuele-web04/synara",
+                "how": "参考其策略白名单与强制产出审计日志的做法，用于按用户和工具级别的授权与日志落盘设计。"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "发布只做拦截 + 落 JSONL 日志的开源单二进制，附 20 秒演示。",
+                "在 r/mcp 与 MCP 官方 Discord 发帖，统计主动问托管版价格与私有部署的人数。",
+                "收集 10 个跨 server 调用查不到的真实故障场景。"
+              ],
+              "deliverable": "可运行的开源单二进制 + 一份真实故障案例清单",
+              "gate": "过了这道门才继续：两周内至少有 5 个团队主动问托管版价格，且有 3 个团队愿意提供真实 server 配置做适配。"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "补齐按用户和工具级别的授权白名单。",
+                "实现按会话串联跨 server 调用。",
+                "上线托管审计看板的检索与一键导出。",
+                "整理上游 MCP server 适配清单。"
+              ],
+              "deliverable": "开源版 + 托管看板可用版本，含适配清单与案例库",
+              "gate": "过了这道门才继续：有团队把网关接进真实环境并连续跑满 7 天，且至少 1 个团队愿意按 299 美元/年付费。"
+            },
+            {
+              "phase": "2",
+              "name": "收费与扩散",
+              "weeks": "7–12 周",
+              "actions": [
+                "把托管看板按团队年费 299 美元上线收费。",
+                "在 GitHub issue 与社区问答里持续回帖，积累故障案例库。",
+                "补齐 GitHub/Slack/Postgres 三个高频 server 的适配。"
+              ],
+              "deliverable": "前 10 个付费团队 + 公开的适配清单与案例库",
+              "gate": "过了这道门才继续：三个月内没有出现 star 破 3000、开箱即带按用户授权与审计导出且托管版免费的 MCP 网关。"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "开源仓库 star 数",
+                "value": "3 个月内 500 星"
+              },
+              {
+                "metric": "付费团队数",
+                "value": "6 个月内 10 个团队按 299 美元/年付费"
+              },
+              {
+                "metric": "接入真实环境的团队数",
+                "value": "3 个月内 5 个团队连续运行满 7 天"
+              }
+            ],
+            "ceiling": "天花板按 299 美元/年 × 可触达团队数算：MCP 相关讨论区数千人量级，按接 3 个以上 server 的两人工程组估算可触达数百到一千个团队，对应年收入 10 万–30 万美元量级；再往上需要企业合规部门，但那超出本机会的交付边界。",
+            "reality": "如果三个月内在 GitHub 上出现一个 star 破 3000、开箱即带按用户授权与审计导出的 MCP 网关且托管版免费，或者接多个 MCP server 的团队普遍认为 JSONL 落盘加 grep 已经够用、不愿为检索与导出付年费，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "MCP 协议本身或主流 SDK 直接内置审计日志与按用户授权，网关层被上游吃掉。",
+              "mitigation": "只做跨 server 的调用串联与可导出审计这一件事，把适配清单与真实故障案例库做成壁垒，即使协议内置日志也仍需跨 server 串联与导出报表。"
+            },
+            {
+              "risk": "接多个 MCP server 的团队规模小、预算低，299 美元/年可能收不上来。",
+              "mitigation": "先用开源版占住接入位，托管版只卖留存与导出；在两周验证阶段就用「主动问价人数」作为硬门槛，达不到 5 个团队就不进入最小版本。"
+            },
+            {
+              "risk": "开源版被 fork 后去掉托管依赖，或者竞品直接以免费托管版切入。",
+              "mitigation": "托管看板的检索、导出与报表不放进开源二进制，开源版只负责拦截与落盘；同时把真实故障案例库与适配清单放在托管侧持续更新。"
+            }
+          ],
+          "scores": {
+            "demand": 66,
+            "gap": 65,
+            "monetize": 58,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "clinic-phone-missed-call-recovery",
+          "title": "给诊所前台做的未接来电挽回工具，下班后的那通电话自动接回来",
+          "oneLiner": "诊所与小型门店的来电大多在忙时和下班后漏接，前台不会回拨，等于把预约直接送给隔壁。这个工具只做一件事：漏接即自动发短信、按话术回拨、把意向预约写进日历，并每周给老板一份漏接损失清单。按门店月订阅，先做牙科与医美两个场景。",
+          "audience": [
+            "牙科与医美诊所的店长",
+            "只有一两个前台的小型门店老板",
+            "做诊所代运营的本地服务商"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "未接来电",
+            "预约挽回",
+            "诊所前台",
+            "漏接清单"
+          ],
+          "cheap_test": "两周内在 2 个牙科/医美从业者微信群里发「免费帮你统计一周漏接了多少通、值多少钱」，手工用现有通话记录+短信做 3 家，看是否有第 4 家主动问价。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "tryestera.com",
+              "origin_id": "tryestera.com",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "页面已挂 €49/月定价并跑出约 $2,265 月收入信号，说明门店愿意为「接电话/回电话」这件事按月付钱。"
+            },
+            {
+              "board": "tools",
+              "ref": "syllable.ai",
+              "origin_id": "syllable.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "语音/短信/聊天 Agent 平台已有 $50/$100/$150 阶梯定价与约 $10,218 月收入信号，证明电话型 agent 的付费带存在且门槛不高。"
+            },
+            {
+              "board": "tools",
+              "ref": "insight7.io",
+              "origin_id": "insight7.io",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "同类电话接线产品三个月流量从 10.9 万跌到 2.6 万，说明「全功能客服中心」形态在门店侧留不住，切口必须窄到单一动作。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-customer-support-for-ecommerce",
+              "origin_id": "ai-customer-support-for-ecommerce",
+              "layer": "L1",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "通用客服 agent 供给已多，付费方是商家但需靠订单/物流深度集成差异化——门店电话场景正是尚未被这批通用方案覆盖的那块。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agents-for-business",
+              "origin_id": "ai-agents-for-business",
+              "layer": "L1",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "搜索端已出现「接入、调试、人工接管」的具体工程诉求，说明小老板要的是能接管的流程件而不是概念。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要 7×24 人工坐席、要求 SLA 与工单系统对接的连锁医疗集团或医院客服中心",
+            "task": "给只有一两个前台的诊所把漏接来电自动回拨成预约",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年语音 agent 单价降到每分钟几分钱，且短信/日历 API 全部自助开通，使「漏接即回拨」的单店月成本从需要外包坐席降到 30 美元以内"
+            },
+            "falsifier": "如果连续两周在 20 家门店的漏接清单里，平均每家每周漏接少于 3 通、且其中愿意回拨预约的少于 1 通，这条判断就不成立",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.62
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "只有一两个前台、忙时与下班后无人接电话的牙科/医美/汽修门店"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "漏接发生在通话结束那一刻，之后没有任何系统触发回拨或短信，前台忙起来就忘了"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "现有全功能客服中心报价 $100–$300/月且要按坐席配，门店只需要「漏接→回拨→写日历」这一条链路"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "手机自带未接来电提醒"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "牙科/医美从业者微信群 + 「诊所前台」相关搜索词",
+                  "scale": "单个从业群 200–500 人，搜索词月搜索量千级",
+                  "reason": "门店老板在群里互相问「你们请的接线员多少钱」，这类问题每周都出现"
+                },
+                "how": {
+                  "ref": "本地服务商与诊所代运营的转介绍",
+                  "scale": "一个代运营手上通常带 10–30 家门店",
+                  "reason": "他们已经在替门店管点评和投放，加一个电话挽回模块不需要新的信任成本"
+                },
+                "affordable": {
+                  "ref": "微信群与小红书内容 + 免费漏接统计工具",
+                  "scale": "单次获客成本 20–50 美元",
+                  "reason": "先用免费统计工具换联系方式，再按月订阅，现金支出压在获客后"
+                }
+              }
+            },
+            "facet": {
+              "category": "未接来电挽回与预约回拨工具",
+              "audience": "只有一两个前台的牙科/医美门店",
+              "entryPoint": "先免费统计一周漏接损失",
+              "pricing": "按门店月订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "门店老板不在技术社区，而在从业者微信群和代运营手里；他们点进来是因为「先帮你算出这一周漏掉了多少钱」这个具体数字，而不是因为 AI。",
+                "cheapTest": "两周内花 200 美元做免费漏接统计，投 2 个从业群 + 10 家代运营，看是否有 3 家愿意付第一个月。"
+              },
+              "frequency": "weekly",
+              "priceUsd": 348,
+              "onlyWayToSurvive": "只做「漏接」这一个触发点，把回拨话术按科室/行业预置到能直接用的程度，并通过代运营批量铺门店；一旦扩成通用客服中心，就会正面撞上已有平台并失去门店侧的信任。"
+            }
+          },
+          "batch": "2026-12-23",
+          "scoringVersion": "v2.3",
+          "V": 58,
+          "e": 8.6,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：tryestera.com 页面定价 €49/月、AOV €49，月收入信号约 $2265，说明门店愿意为电话前台类工具按月付费。",
+            "gap": "依据：insight7.io 报价 $99–$249/月且按坐席配，门店只需要「漏接→回拨→写日历」这一条链路，全功能客服中心覆盖不到这个窄场景。",
+            "monetize": "依据：syllable.ai 已有 $50/$100/$150 阶梯定价与约 $10,218 月收入信号，语音 agent 按分钟计费的模式已被验证。",
+            "timing": "依据：语音 agent 单价降到每分钟几分钱，单店月成本可压到 30 美元以内，而 insight7.io 三个月流量从 109,688 跌至 26,101，说明通用客服中心正在收缩，窄场景有空位。"
+          },
+          "solo": {
+            "budget": "首月 200 美元（免费漏接统计的短信与通话成本）· 稳定期 ≤ 60 美元/月（语音分钟费 + 短信 + 日历 API）",
+            "channels": [
+              "牙科/医美从业者微信群（单群 200–500 人）",
+              "诊所代运营与本地服务商转介绍（一个代运营带 10–30 家门店）",
+              "「诊所前台」「漏接电话」相关搜索词与小红书内容"
+            ],
+            "firstWeek": [
+              "在 2 个从业者微信群发「免费统计一周漏接多少通、值多少钱」，收集 10 家门店的通话记录",
+              "手工用现有通话记录 + 短信给 3 家门店做漏接清单，记录每家每周漏接通数",
+              "联系 10 家诊所代运营，确认他们是否愿意把漏接统计作为现有服务的附加项转介绍"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "49 美元/月/门店（年付 348 美元，对应判断层 priceUsd 348）",
+            "payer": "只有一两个前台的牙科/医美诊所店长或老板，代运营服务商可代付后向门店分摊",
+            "first10": "前 10 个付费用户来自两周免费漏接统计中主动问价的门店，以及 2–3 家代运营各带来的 3–5 家门店"
+          },
+          "thesis": {
+            "where": "缺口在「漏接发生那一刻没有任何系统触发回拨或短信」这一层，前台忙起来就忘了，全功能客服中心又要求按坐席配、报价 $100–$300/月。",
+            "whyNow": "语音 agent 单价降到每分钟几分钱，短信与日历 API 全部自助开通，单店月成本从需要外包坐席降到 30 美元以内，才让按门店月订阅成立。",
+            "dont": "不要扩成通用客服中心或 7×24 人工坐席，不要接连锁医疗集团的 SLA 与工单系统，不要做多行业通用话术。"
+          },
+          "build": {
+            "form": "按门店订阅的轻量 SaaS：漏接触发短信 + 按科室预置话术回拨 + 意向预约写进日历 + 每周漏接损失清单",
+            "mvpScope": [
+              "漏接事件触发：通话结束后自动发短信并记录漏接通数",
+              "按牙科/医美两个场景预置回拨话术，支持人工接管",
+              "意向预约写入 Google 日历或门店现有日历",
+              "每周给老板一份漏接损失清单（漏接通数 × 客单价估算）"
+            ],
+            "stack": [
+              "语音 agent（按分钟计费的托管 API）",
+              "短信 API",
+              "日历 API",
+              "轻量后端 + 单页管理台"
+            ],
+            "leverage": [
+              {
+                "kind": "commercial-api",
+                "ref": "syllable.ai",
+                "how": "复用其语音/短信/聊天 Agent 能力与 $50–$150 阶梯定价模式，省掉自建语音链路"
+              },
+              {
+                "kind": "commercial-api",
+                "ref": "tryestera.com",
+                "how": "参考其 €49/月门店订阅与电话/WhatsApp 前台话术组织方式，作为定价与话术模板"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证漏接损失",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 2 个从业者微信群发免费漏接统计，收集 10 家门店通话记录",
+                "手工为 3 家门店做出漏接清单与损失估算",
+                "联系 10 家代运营确认转介绍意愿"
+              ],
+              "deliverable": "3 份手工漏接清单 + 10 家门店的漏接通数记录 + 代运营意向名单",
+              "gate": "过了这道门才继续：20 家门店平均每家每周漏接不少于 3 通，且其中愿意回拨预约的不少于 1 通，同时有第 4 家主动问价"
+            },
+            {
+              "phase": "1",
+              "name": "最小可用版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "接入语音 agent 与短信 API，实现漏接即发短信",
+                "按牙科/医美预置回拨话术，支持人工接管",
+                "把意向预约写入日历，生成每周漏接损失清单",
+                "给前 3 家门店开通试用并记录转化"
+              ],
+              "deliverable": "可自助开通的漏接挽回工具 + 每周漏接清单邮件",
+              "gate": "过了这道门才继续：3 家试用门店中有 3 家愿意付第一个月，且漏接回拨后的预约转化可被记录"
+            },
+            {
+              "phase": "2",
+              "name": "代运营批量铺开",
+              "weeks": "6–10 周",
+              "actions": [
+                "给代运营做多门店管理视图与分成结算",
+                "把话术库按科室补到可直接用，减少门店配置",
+                "用免费漏接统计工具做获客入口，再转月订阅"
+              ],
+              "deliverable": "代运营多门店管理台 + 10 家付费门店",
+              "gate": "过了这道门才继续：单次获客成本压在 20–50 美元，且代运营带来的门店续费不少于 2 个月"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费门店数",
+                "value": "10 家（第 10 周）"
+              },
+              {
+                "metric": "平均每家每周漏接通数",
+                "value": "≥ 3 通"
+              },
+              {
+                "metric": "漏接回拨后的预约转化",
+                "value": "≥ 1 通/店/周"
+              },
+              {
+                "metric": "单店月订阅收入",
+                "value": "49 美元/月"
+              }
+            ],
+            "ceiling": "天花板按单价 × 可触达客户数算：49 美元/月 × 单个代运营覆盖的 10–30 家门店，再乘可触达的代运营数量；若只靠微信群与搜索词，单个从业群 200–500 人、搜索词月搜索量千级，可触达门店在数百家量级，对应月收入在万美元级。",
+            "reality": "如果连续两周在 20 家门店的漏接清单里，平均每家每周漏接少于 3 通、且其中愿意回拨预约的少于 1 通，这条机会不成立；门店若已有前台回拨习惯或认为漏接不构成损失，也不会付费。"
+          },
+          "risks": [
+            {
+              "risk": "门店漏接通数不足，免费统计换来的联系方式无法转成付费",
+              "mitigation": "先用两周 20 家门店的漏接清单验证「每周 ≥3 通、愿意回拨 ≥1 通」这条门槛，不达标就停，不投入开发"
+            },
+            {
+              "risk": "语音 agent 厂商或现有客服中心向下做窄场景，正面撞上已有平台",
+              "mitigation": "只做「漏接」一个触发点，把牙科/医美话术预置到可直接用，并通过代运营批量铺门店，用门店侧信任而不是功能宽度防守"
+            },
+            {
+              "risk": "回拨话术在真实通话中效果差，预约转化低导致续费流失",
+              "mitigation": "第一版保留人工接管，按科室逐条记录通话结果，只保留能带来预约的话术，续费前用漏接清单里的预约数说话"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 71,
+            "monetize": 70,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "hr-contract-review-for-small-employers",
+          "title": "小公司老板招人前先跑一遍劳动合同审查，把试用期和竞业条款的坑标出来",
+          "oneLiner": "给没有法务、一年招三五个人但合同照模板抄的小公司老板，上传劳动合同或入职协议，逐条标出试用期超期、竞业补偿缺失、违约金不对等这类会让公司反被员工告的条款，附一句改法；按份或按年订阅，第一版只覆盖中国大陆和香港两地模板。",
+          "audience": [
+            "十到五十人的小公司老板",
+            "没有专职 HR 的创业公司负责人",
+            "帮客户代拟入职材料的代理记账/人力外包顾问"
+          ],
+          "entryMode": "product",
+          "window": "4–8 个月",
+          "summary_tokens": [
+            "劳动合同审查",
+            "试用期超期",
+            "竞业补偿",
+            "条款风险标注"
+          ],
+          "cheap_test": "两周内花 0 元：在 3 个本地创业者微信群和 1 个代理记账社群发「免费帮你审一份劳动合同，只回一句最危险的条款」，收集 20 份真实合同，统计其中至少 12 份存在试用期或竞业条款问题、且有 5 人主动问「能不能包年」。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "goheather.io",
+              "origin_id": "goheather.io",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "合同 AI 审查的付费意愿已被验证到 200 美元/月档，说明这类工具收得动钱，但它的流量两个月跌了约四分之一，正面赛道留给个人用户的入口是空的。"
+            },
+            {
+              "board": "tools",
+              "ref": "fynk.com",
+              "origin_id": "fynk.com",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "企业级合同管理有 10 万级月访问，但它是 CLM 全流程产品，小公司买不起也用不上，缺口在「只审一份合同」这一刀。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-governance-policy",
+              "origin_id": "ai-governance-policy",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C5"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "搜索侧已经出现按行业出制度模板的意图，说明小公司确实在找合规文本，而不是找律师。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-32b",
+              "origin_id": "qwen3-32b",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "开源模型每百万 token 0.08/0.28 美元，单份合同审查的推理成本可以压到几分钱，让按份收费的毛利成立。"
+            },
+            {
+              "board": "github",
+              "ref": "prowler-cloud/prowler",
+              "origin_id": "prowler-cloud/prowler",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "开源合规检查引擎被认可为可交付的检查基线，说明「规则库 + 自动比对」这种形态在合规场景里是成立的。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "有专职法务或常年法律顾问的公司，以及需要出具法律意见书、要承担诉讼代理责任的企业客户",
+            "task": "给小公司老板把上传的劳动合同逐条比对法定条款，标出试用期、竞业补偿和违约金里会让公司吃亏的地方",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年小公司普遍用大模型照抄合同模板，但没有任何一方对抄来的条款做合规比对；同时开源模型单价降到 0.08 美元/百万 token，使单份合同的自动审查成本首次低于 0.1 美元"
+            },
+            "falsifier": "如果访谈的 20 家小公司里，超过半数表示「合同是律师给的、不需要再查」，或者拿到审查结果后没有人愿意为第二份付费，这条判断就错了。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "一年招三五个人、没有法务、合同从网上下模板的小公司老板"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "律师按小时收费且要预约，模板站只给文本不比对；老板拿到合同不知道哪条对自己不利，签完才发现试用期写长了"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "律师单份审查 300–800 元，按年订阅可定在 129–199 美元/年，中间的价格带没人占"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "本地创业者微信群 / 代理记账从业者社群",
+                  "scale": "每个群 200–500 人，代理记账社群覆盖数百家小公司",
+                  "reason": "这两类人群身边全是刚招人的小老板，且代理记账顾问有现成的客户关系可以借"
+                },
+                "how": {
+                  "ref": "免费审一份 + 结果截图在群内传播",
+                  "scale": "单群 300 人，预期 5% 点击、1% 上传",
+                  "reason": "审出来的条款问题会直接戳中老板的担心，天然愿意转给同行看"
+                },
+                "affordable": {
+                  "ref": "微信群与社群发帖",
+                  "scale": "0 元，两周内 20 份样本",
+                  "reason": "不需要投放，靠免费审一份换反馈和口碑"
+                }
+              }
+            },
+            "facet": {
+              "category": "劳动合同条款审查工具",
+              "audience": "没有法务的小公司老板",
+              "entryPoint": "上传合同 PDF/Word 后出逐条风险标注",
+              "pricing": "按年订阅，129 美元/年含不限份数"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "小老板不会主动搜「合同审查」，但会在招人前问同行；代理记账和人力外包顾问手里握着这批人的信任，从他们那里转发比投放便宜",
+                "cheapTest": "两周内在 3 个创业者微信群和 1 个代理记账社群发免费审查，目标拿到 20 份合同、5 人问价"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做中国大陆和香港两地的劳动合同，把试用期、竞业、违约金这三类条款的判定规则写到能逐条引用法条，靠代理记账顾问的转介绍获客，不做通用合同管理。"
+            }
+          },
+          "batch": "2026-12-23",
+          "scoringVersion": "v2.3",
+          "V": 56.4,
+          "e": 11.1,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：goheather.io 月访问 12,780，法律合同 AI 已有真实搜索需求，但两月跌约 25%，说明通用合同审查的需求存在、留存不稳。",
+            "gap": "依据：律师单份审查 300–800 元，模板站只给文本不比对，129 美元/年这一价格带无人占，缺口在「逐条比对法定条款」而非合同文本供给。",
+            "monetize": "依据：goheather.io 客单价 $200/月能养小团队，本机会定 129 美元/年含不限份数，落在律师单份价与免费模板之间。",
+            "timing": "依据：qwen3-32b 开源模型价格 0.08/0.28 美元每百万 token，单份合同自动审查成本首次低于 0.1 美元，使按年低价订阅成立。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（微信群与社群发帖获客，模型调用按 0.08 美元/百万 token 计，20 份样本成本可忽略）· 稳定期 ≤ 60 美元/月（模型调用 + 域名与存储）",
+            "channels": [
+              "本地创业者微信群（单群 200–500 人）",
+              "代理记账从业者社群（覆盖数百家小公司）",
+              "人力外包顾问的客户转介绍"
+            ],
+            "firstWeek": [
+              "在 3 个创业者微信群和 1 个代理记账社群发「免费审一份劳动合同，只回一句最危险的条款」，目标收集 20 份真实合同",
+              "统计 20 份合同中试用期超期、竞业补偿缺失、违约金不对等的出现比例，验证是否至少 12 份存在问题",
+              "对主动问价的人记录「能不能包年」，验证是否有 5 人愿意问年费"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元/年，含不限份数审查",
+            "payer": "十到五十人、一年招三五个人、没有专职 HR 的小公司老板；以及替客户代拟入职材料的代理记账/人力外包顾问",
+            "first10": "从免费审查的 20 份样本里筛出合同问题最严重的 10 家公司，由代理记账顾问引荐，直接问「要不要把剩下的合同也过一遍，129 美元包一年」"
+          },
+          "thesis": {
+            "where": "缺口在「逐条比对法定条款并给一句改法」这一层：模板站只给文本，律师按小时收费且要预约，中间没有工具把试用期、竞业补偿、违约金三类条款的判定规则写清楚。",
+            "whyNow": "qwen3-32b 价格降到 0.08 美元/百万 token，单份合同自动审查成本低于 0.1 美元，使 129 美元/年的不限份数订阅在成本上成立；同时小公司普遍用大模型照抄合同模板，没有任何一方对抄来的条款做合规比对。",
+            "dont": "不要做通用合同管理或全品类合同审查，不要出法律意见书或承担诉讼代理责任，不要覆盖中国大陆和香港以外的地区模板。"
+          },
+          "build": {
+            "form": "网页工具：上传劳动合同或入职协议 PDF/Word，输出逐条风险标注与一句改法，附引用法条",
+            "mvpScope": [
+              "只覆盖中国大陆和香港两地劳动合同模板",
+              "只判定试用期超期、竞业补偿缺失、违约金不对等三类条款",
+              "每条标注附引用法条与一句改法，不输出法律意见书",
+              "按份或按年订阅，年费含不限份数"
+            ],
+            "stack": [
+              "qwen3-32b（开源模型，0.08/0.28 美元每百万 token）",
+              "PDF/Word 文本抽取",
+              "条款规则库（试用期、竞业、违约金三类，逐条对应法条）",
+              "简单网页前端与支付"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "qwen3-32b",
+                "how": "用其 0.08 美元/百万 token 的单价做条款抽取与比对，把单份审查成本压到 0.1 美元以下"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个创业者微信群和 1 个代理记账社群发免费审查，收集 20 份真实合同",
+                "人工逐份标注试用期、竞业、违约金三类问题，统计问题比例",
+                "记录主动问价人数与是否问「包年」"
+              ],
+              "deliverable": "20 份合同的标注结果与问题比例统计，5 人问价的记录",
+              "gate": "20 份里至少 12 份存在试用期或竞业条款问题，且至少 5 人主动问「能不能包年」，否则停止"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把三类条款的判定规则写成可逐条引用法条的规则库",
+                "接 qwen3-32b 做 PDF/Word 抽取与比对，输出逐条风险标注与一句改法",
+                "上线按份付费与 129 美元/年订阅两种入口"
+              ],
+              "deliverable": "可上传合同并出逐条标注的网页工具，覆盖中国大陆与香港两地模板",
+              "gate": "前 10 个付费用户中至少 3 人续费或转介绍，且单份审查成本低于 0.1 美元，否则不扩品类"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "两周内收集的真实合同份数",
+                "value": "20 份"
+              },
+              {
+                "metric": "存在试用期或竞业条款问题的合同比例",
+                "value": "≥ 60%（20 份中至少 12 份）"
+              },
+              {
+                "metric": "主动问「能不能包年」的人数",
+                "value": "≥ 5 人"
+              },
+              {
+                "metric": "首年付费用户数",
+                "value": "10 个"
+              }
+            ],
+            "ceiling": "129 美元/年 × 可触达客户数：代理记账社群覆盖数百家小公司，按数百家量级估算，年收入上限在数万美元量级；若只靠微信群转介绍，触达上限更低。",
+            "reality": "如果访谈的 20 家小公司里超过半数表示「合同是律师给的、不需要再查」，或者拿到审查结果后没有人愿意为第二份付费，这条机会不成立；若代理记账顾问不愿转介绍，获客成本会回到投放水平，129 美元/年的价格带撑不住。"
+          },
+          "risks": [
+            {
+              "risk": "小老板认为合同是律师给的、不需要再查，免费审查也换不到付费意愿",
+              "mitigation": "第一周就用 20 份真实合同验证问题比例，问题比例不足 60% 或无人问包年即停止，不投入开发"
+            },
+            {
+              "risk": "审查结果被当作法律意见，出现漏标或误标引发责任纠纷",
+              "mitigation": "只标三类条款并附引用法条，输出限定为「风险提示与一句改法」，明确不做法律意见书、不承担诉讼代理，排除有专职法务或常年法律顾问的客户"
+            },
+            {
+              "risk": "模型供应商或通用合同工具直接覆盖这一场景，129 美元/年的价格带被压掉",
+              "mitigation": "把中国大陆和香港两地三类条款的判定规则写到能逐条引用法条，靠代理记账顾问的转介绍获客，不做通用合同管理"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 70,
+            "timing": 64
+          }
+        },
+        {
+          "slug": "ai-citation-audit-local-clinic",
+          "title": "给本地牙科医美诊所做的 AI 推荐体检，患者问 ChatGPT 时它有没有提到你",
+          "oneLiner": "患者越来越多先问 ChatGPT、豆包「附近哪家牙科好」，而不是去搜索。诊所老板想知道自己在这些回答里被不被点名、被谁压着，却没有一个不用懂 SEO 也能看懂的体检报告。按月出一次点名率报表，按诊所年费收。",
+          "audience": [
+            "牙科/医美诊所老板",
+            "本地连锁门店的市场负责人"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "AI点名率",
+            "本地诊所",
+            "推荐体检"
+          ],
+          "cheap_test": "两周内花 200 美元：手工用 3 个模型跑 20 个本地诊所的「附近牙科」类提问，做成 5 页 PDF 报告，在 3 个本地商家微信群和 1 个牙科诊所老板群里私发，看是否有人主动问价。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "mentions.so",
+              "origin_id": "mentions.so",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "AI 可见性监测已有 $49/$99/$199 的 B2B 定价带，说明按月收监测费的模式成立。"
+            },
+            {
+              "board": "tools",
+              "ref": "website-auditor.io",
+              "origin_id": "website-auditor.io",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "AI 可见性检测站 4 个月从 928 涨到 6061 访问，MoM 84.1%，需求在爬升。"
+            },
+            {
+              "board": "tools",
+              "ref": "nimt.ai",
+              "origin_id": "nimt.ai",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "GEO/AI 引用优化已跑出 €12/€15/€19 定价与约 $2,564 月收入信号，但只做通用不碰本地。"
+            },
+            {
+              "board": "tools",
+              "ref": "useomnia.com",
+              "origin_id": "useomnia.com",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "Semrush/Ahrefs/SE Ranking 等巨头与新玩家都在做 AI 可见度，说明这是公认需求而非小众猜测。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-governance-software",
+              "origin_id": "ai-governance-software",
+              "layer": "L1",
+              "claims": [
+                "C5"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "AI 相关合规与审计需求被反复搜索，说明「可导出报告」是这类工具的共同卖点。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有市场部、按季度采购 SEO 代理的连锁品牌；以及不做本地获客的纯线上诊所。",
+            "task": "给本地牙科和医美诊所每月生成一份 AI 推荐点名报告，标出患者在 ChatGPT、豆包、DeepSeek 里问「附近哪家好」时有没有提到这家诊所。",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "AI 可见性监测站 website-auditor.io 访问量 2026 年 8–12 月从 928 涨到 6061（MoM +84.1%），同期 mentions.so 已挂出 $49/$99/$199 三档定价。"
+            },
+            "falsifier": "如果连续两周在 20 个本地诊所老板里私发报告，零人问价、且被问到的都说「我们客源靠老客转介不看这个」，说明本地诊所不把这个当痛点，判断错。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 68,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "没有市场专员、靠美团和转介绍获客的本地牙科/医美诊所老板"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "现有 SEO 工具只报「排名」，不报「AI 回答里有没有你」，诊所老板看不懂也拿不到可发给合伙人的报告"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "通用 AI 可见性工具按 $49–199/月卖给 SaaS 团队，本地诊所没有对应价位的本地化版本"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "手动去 ChatGPT 问一次（但没人会每周做、也不会记下来对比）"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "本地商家/牙科诊所老板微信群 + 小红书「诊所获客」话题",
+                  "scale": "单群 200–500 人，话题下笔记数千篇",
+                  "reason": "诊所老板在这些群里互相打听获客渠道，看到同行的点名报告会直接问价"
+                },
+                "how": {
+                  "ref": "私发 PDF 样板报告 + 一次免费体检",
+                  "scale": "首批 20 家诊所，转化目标 3 家",
+                  "reason": "报告里直接写「你被提到 0 次，隔壁那家被提到 4 次」，比任何广告语都能触发动作"
+                },
+                "affordable": {
+                  "ref": "微信群私发 + 小红书图文",
+                  "scale": "单次成本 0 元，两周总投入约 200 美元（模型调用）",
+                  "reason": "不投广告，靠样板报告换对话，一人可承担"
+                }
+              }
+            },
+            "facet": {
+              "category": "AI 推荐点名监测报告",
+              "audience": "本地牙科/医美诊所老板",
+              "entryPoint": "免费体检报告换付费月报",
+              "pricing": "按诊所年费订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "诊所老板在同行群里看到「隔壁被点名 4 次、你 0 次」的对比报告，会主动要一份自己的。",
+                "cheapTest": "两周内手工跑 20 家诊所的提问集，做 5 页 PDF 样板，私发 3 个本地商家群，记录问价人数。"
+              },
+              "frequency": "weekly",
+              "priceUsd": 299,
+              "onlyWayToSurvive": "只做本地诊所这一个垂直场景，把「提问集 + 竞品对比 + 可发给合伙人的 PDF」做成固定模板，靠同行群的口碑转介绍获客，不做通用 AI 可见性平台。"
+            }
+          },
+          "scores": {
+            "demand": 68,
+            "gap": 70,
+            "monetize": 64,
+            "timing": 70
+          },
+          "stage": "exploratory",
+          "channel": "B",
+          "batch": "2026-12-23",
+          "scoringVersion": "v2.3",
+          "V": 56.7,
+          "e": 11.4,
+          "f": "B",
+          "scoreBasis": {
+            "demand": "依据：website-auditor.io 的月访问量在 2026 年 8–12 月从 928 涨到 6061，环比 +84.1%，说明 AI 可见性监测已有真实需求。",
+            "gap": "依据：mentions.so 已挂出 $49/$99/$199 三档定价，但都是通用 AI 可见性工具，没有面向本地牙科、医美诊所、老板能直接看懂的本地化报告。",
+            "monetize": "依据：mentions.so 的 $49/$99/$199 月费定价带已经跑通，本机会按诊所年费 299 美元收取，落在同一价格带内。",
+            "timing": "依据：website-auditor.io 在 2026 年 8–12 月这 4 个月内访问量增长约 6.5 倍，同期 mentions.so 已开始收费，说明买家此刻正在为 AI 可见性付费。"
+          },
+          "solo": {
+            "budget": "首月约 200 美元（3 个模型跑 20 家诊所提问集的调用费）· 稳定期 ≤ 100 美元/月",
+            "channels": [
+              "本地商家与牙科诊所老板微信群，私发 5 页 PDF 样板报告",
+              "小红书「诊所获客」话题下发布图文，引导私信领取免费体检"
+            ],
+            "firstWeek": [
+              "整理 20 家本地牙科/医美诊所名单，为每家写 10 条「附近哪家牙科好」类提问集",
+              "用 ChatGPT、豆包、DeepSeek 手工跑完 20 家提问集，统计点名次数与竞品对比",
+              "做出 5 页 PDF 样板报告，私发 3 个本地商家群和 1 个牙科诊所老板群，记录主动问价人数"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "299 美元/年（按诊所年费，含每月一次点名率报告）",
+            "payer": "没有市场专员、靠美团和转介绍获客的本地牙科/医美诊所老板，以及本地连锁门店的市场负责人",
+            "first10": "从私发的 20 家诊所里筛出主动问价的，先免费给一次体检报告，再转为年费付费；后续靠同行群里的口碑转介绍拿到剩余名额"
+          },
+          "thesis": {
+            "where": "缺口在报告层：现有 SEO 工具只报搜索排名，不报 AI 回答里有没有被点名；诊所老板看不懂工具后台，也没有能发给合伙人的对比报告。",
+            "whyNow": "website-auditor.io 在 2026 年 8–12 月月访问量从 928 涨到 6061（环比 +84.1%），mentions.so 已挂出 $49/$99/$199 定价，说明 AI 可见性监测正在从概念变成付费需求，而本地诊所这个垂直场景还没有对应产品。",
+            "dont": "不要做通用 AI 可见性平台，不要做按席位卖给 SaaS 团队的工具，不要投广告，也不要做需要诊所自己登录后台操作的产品。"
+          },
+          "build": {
+            "form": "每月自动生成一份 5 页 PDF 点名率报告，通过邮件或微信发给诊所老板，不需要诊所自己登录后台。",
+            "mvpScope": [
+              "每诊所固定 10 条「附近牙科/医美哪家好」类提问集",
+              "覆盖 ChatGPT、豆包、DeepSeek 三个模型的点名次数统计",
+              "竞品对比表：本诊所被提到几次，周边 3–5 家被提到几次",
+              "5 页 PDF 报告模板，含可发给合伙人的结论页",
+              "按月定时跑批并发送"
+            ],
+            "stack": [
+              "Python 脚本跑批，调用三个模型的 API",
+              "SQLite 存每次提问结果与点名记录",
+              "HTML 转 PDF 生成报告",
+              "邮件或企业微信发送"
+            ],
+            "leverage": [
+              {
+                "kind": "tool",
+                "ref": "website-auditor.io",
+                "how": "参考它的 AI 可见性检测指标与报告结构，验证「点名率」这一指标能被买家接受。"
+              },
+              {
+                "kind": "tool",
+                "ref": "mentions.so",
+                "how": "参考其 $49/$99/$199 三档定价与报告交付形式，确定本地诊所年费 299 美元的定价锚点。"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "整理 20 家本地牙科/医美诊所名单与提问集",
+                "手工用 3 个模型跑完并统计点名次数",
+                "做出 5 页 PDF 样板报告，私发 3 个本地商家群和 1 个牙科诊所老板群",
+                "记录主动问价人数与拒绝理由"
+              ],
+              "deliverable": "20 家诊所的点名数据表 + 5 页 PDF 样板报告 + 问价记录",
+              "gate": "20 家里至少 3 家主动问价，且没有人说「客源靠老客转介不看这个」，才继续。"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把提问集、模型调用、点名统计、PDF 生成串成脚本",
+                "接入按月定时跑批与发送",
+                "给首批 3 家付费诊所出第一份月报，收集修改意见"
+              ],
+              "deliverable": "可自动出月报的最小系统 + 首批 3 份付费月报",
+              "gate": "首批 3 家续费或愿意转介绍 1 家同行，才继续扩到 10 家。"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费诊所数",
+                "value": "首 2 个月 10 家"
+              },
+              {
+                "metric": "年费单价",
+                "value": "299 美元/年"
+              },
+              {
+                "metric": "月报续费率",
+                "value": "首批 3 家中至少 2 家续费"
+              }
+            ],
+            "ceiling": "299 美元/年 × 可触达的本地牙科/医美诊所数：单群 200–500 人、小红书「诊所获客」话题下数千篇笔记，按一个城市 300 家可触达诊所、年费 299 美元算，单城市上限约 9 万美元/年；扩到 5 个城市约 45 万美元/年，属于一人可维护的规模。",
+            "reality": "如果连续两周私发 20 个诊所老板，零人问价，且被问到的都说「客源靠老客转介不看这个」，说明本地诊所不把 AI 点名当痛点，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "模型回答波动大，同一家诊所不同时间点名次数差异明显，报告会被质疑不准。",
+              "mitigation": "每条提问固定重复多次取均值，报告里写明采样方式与波动区间，并附上原始回答截图。"
+            },
+            {
+              "risk": "通用 AI 可见性工具（mentions.so、website-auditor.io）或巨头降价做本地化版本，直接覆盖这个场景。",
+              "mitigation": "只做本地诊所垂直场景，把提问集、竞品对比、可发给合伙人的 PDF 做成固定模板，靠同行群口碑转介绍，不做通用平台。"
+            },
+            {
+              "risk": "诊所老板看完第一份报告后觉得「知道了但没动作」，年费续不上。",
+              "mitigation": "报告里给出点名率变化趋势与竞品对比，把「被谁压着」写清楚，让报告本身成为每月要给合伙人看的材料。"
+            }
+          ]
+        },
+        {
+          "slug": "vibe-coding-pre-audit-package",
+          "title": "给接 Vibe Coding 清理单的小工作室，先出一份报价前代码诊断包",
+          "oneLiner": "大量用 AI 生成的网站和小程序进入交接与清理阶段，接单人报价前看不完代码。这个工具扫描仓库，输出依赖、死代码、密钥泄露、数据迁移风险与返工工时区间，按次收费。",
+          "audience": [
+            "接 Vibe Coding 代码清理与交接单的独立开发者",
+            "做外包交付的两人以下工作室"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "代码诊断",
+            "返工工时",
+            "报价前体检"
+          ],
+          "cheap_test": "两周内在 3 个开发者社群（V2EX、小红书外包接单帖、Discord 独立开发频道）发 20 份免费诊断，看是否有人主动问「能不能帮我算报价」并愿意留邮箱。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "romanticode.com",
+              "origin_id": "romanticode.com",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "该站专做 Vibe Coding 清理前审计，赛道未固化、采样词 top20 为零，说明需求存在但入口尚未被占满。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-governance",
+              "origin_id": "ai-agent-governance",
+              "layer": "L1",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "AI agent 进入业务流程后，动作可追溯与边界审查成为工程团队必须回答的问题。"
+            },
+            {
+              "board": "github",
+              "ref": "davila7/claude-code-templates",
+              "origin_id": "davila7/claude-code-templates",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "Claude Code 配置模板仓库显示 AI 编码产物需要可审计的配置基线与漂移检测。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-6-27b-tee",
+              "origin_id": "qwen3-6-27b-tee",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-23",
+              "note": "开源代码模型能力与低成本推理使静态扫描加 LLM 解释的混合诊断在单人预算内可行。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要完整安全渗透测试或等保合规认证的企业客户",
+            "task": "给接 Vibe Coding 清理单的独立开发者扫描代码仓库，生成报价前诊断包并导出返工工时区间",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "2026 年下半年 AI 生成代码进入交接期，romanticode.com 等清理前审计类目出现且竞争者字段为空"
+            },
+            "falsifier": "如果连续 20 个接单者在收到免费诊断后仍不询问报价或工时区间，说明他们并不在报价前做代码体检。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "接 AI 生成代码清理单、没有时间逐行读仓库的独立开发者与小工作室"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "报价前缺少一份可快速生成、能支撑工时估算的代码体检报告"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "现有代码审计按企业项目收费，个人接单者需要按次 29–99 美元的自助诊断"
+                }
+              },
+              "monetize": 68,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "npm audit",
+                "gitleaks",
+                "cloc"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.78,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "V2EX / 小红书「AI 代码清理」接单帖",
+                  "scale": "相关帖子每周数十条，评论区常见报价讨论",
+                  "reason": "接单者会在公开帖里直接问「这个活多少钱、要多久」，说明报价前判断是公开动作。"
+                },
+                "how": {
+                  "ref": "免费诊断换邮箱 + 诊断包末尾放付费完整版入口",
+                  "scale": "20 份免费诊断，目标 5 个付费",
+                  "reason": "诊断包本身就是交付物，接单者可以直接转发给客户作为报价依据。"
+                },
+                "affordable": {
+                  "ref": "社群发帖与私信",
+                  "scale": "单次 0 元，两周总成本低于 100 美元",
+                  "reason": "渠道是社区而非投放，独立开发者付得起。"
+                }
+              }
+            },
+            "facet": {
+              "category": "AI 生成代码报价前诊断包",
+              "audience": "接 Vibe Coding 清理单的独立开发者与小工作室",
+              "entryPoint": "上传仓库或粘贴 Git 地址，输出 PDF 诊断包",
+              "pricing": "按次 29–99 美元，含一次复检"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "诊断规则库与返工工时区间样本",
+                "channel": "开发者社区接单帖与私信",
+                "audienceSource": "在公开接单帖里找报价依据的独立开发者",
+                "hypothesis": "接单者在报价前需要一份能发给客户的体检报告，免费诊断会自然带来付费完整版。",
+                "cheapTest": "两周内发 20 份免费诊断，统计询问报价与留邮箱的人数。"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做报价前诊断这一刀，不碰修复与托管，靠诊断包在接单者之间口口相传。"
+            }
+          },
+          "batch": "2026-12-23",
+          "scoringVersion": "v2.3",
+          "V": 58.1,
+          "e": 7.7,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：romanticode.com 这类清理前审计工具已经出现，但 competitors 字段为空；5 个采样词的 top20 搜索结果全部为 0，说明这个类目还没有被占据。",
+            "gap": "依据：现有代码审计按企业项目收费；个人接单者需要按次 29–99 美元的自助诊断，报价前缺少一份能支撑工时估算的体检报告。",
+            "monetize": "依据：判断层给出的价格是每次 129 美元，并含一次复检，高于个人接单者能承受的 29–99 美元自助档；付费意愿尚未验证（payment_verified 为 false）。",
+            "timing": "依据：2026 年下半年 AI 生成代码进入交接期，romanticode.com 等清理前审计类目才出现，且竞争者字段为空；t_cap 为 0.78，处在机会窗口内。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（只做手工诊断和社群发帖）· 稳定期 ≤ 60 美元/月（服务器与邮件发送）",
+            "channels": [
+              "V2EX 的「AI 代码清理」接单帖与评论区",
+              "小红书外包接单帖和私信",
+              "Discord 独立开发频道"
+            ],
+            "firstWeek": [
+              "在 V2EX 和小红书找 10 条正在讨论 AI 代码清理报价的帖子，逐个私信，提出免费做一次诊断。",
+              "手工跑通 3 份诊断，记录从上传仓库到输出工时区间实际花的时间。",
+              "在诊断包末尾放一个付费完整版的入口，观察有多少人点开并留下邮箱。"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "每次 29–99 美元（按仓库规模分档），含一次复检；完整版按判断层定价为每次 129 美元",
+            "payer": "接 Vibe Coding 清理单的独立开发者和两人以下外包工作室，他们自己掏钱购买报价依据",
+            "first10": "从 V2EX、小红书接单帖的评论区找到正在问「这个活多少钱、要多久」的人，先给免费诊断，再在诊断包末尾放付费完整版入口；前 10 个付费用户来自这 20 份免费诊断。"
+          },
+          "thesis": {
+            "where": "缺口在报价前这一步：接单者拿到仓库后没有时间逐行读代码，也没有一份能直接发给客户的体检报告来支撑工时估算；现有审计工具面向企业项目，按次自助诊断这一档是空的。",
+            "whyNow": "2026 年下半年大量 AI 生成的网站和小程序进入交接与清理阶段，接单量上升，但清理前审计类目刚出现，竞争者字段为空，规则库和工时样本还没有人积累。",
+            "dont": "不要做修复、托管或安全渗透测试；不要接需要等保合规认证的企业客户；不要把产品做成通用代码质量平台。"
+          },
+          "build": {
+            "form": "命令行或网页上传仓库，扫描后输出 PDF 诊断包，内容包含依赖、死代码、密钥泄露、数据迁移风险和返工工时区间",
+            "mvpScope": [
+              "支持上传 zip 或粘贴 Git 地址，扫描 JS/TS 与小程序的常见结构",
+              "检测依赖清单、未被引用的文件和函数、硬编码密钥、数据库迁移脚本",
+              "按规则库把扫描结果映射成返工工时区间，并输出 PDF",
+              "诊断包末尾放付费完整版入口和一次复检入口"
+            ],
+            "stack": [
+              "Node.js 或 Python 扫描器",
+              "gitleaks 做密钥检测",
+              "npm audit 与 cloc 做依赖和代码量统计",
+              "PDF 生成（如 Puppeteer 或 WeasyPrint）",
+              "邮件发送与简单订单页"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "davila7/claude-code-templates",
+                "how": "复用其配置与模板的组织方式，把诊断规则和报告模板做成可配置的模板包，减少自研规则引擎的工作量。"
+              },
+              {
+                "kind": "open-source",
+                "ref": "gitleaks",
+                "how": "直接调用做密钥泄露扫描，不自己写正则规则。"
+              },
+              {
+                "kind": "open-source",
+                "ref": "cloc",
+                "how": "复用其代码行数统计，作为工时区间估算的输入之一。"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工诊断验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 V2EX、小红书、Discord 三个渠道找 20 个正在接清理单的开发者，免费提供诊断",
+                "手工跑扫描并整理成 PDF，记录每个仓库的扫描耗时和返工工时区间",
+                "统计主动询问报价或工时区间的人数，以及留下邮箱的人数"
+              ],
+              "deliverable": "20 份手工诊断包和一份记录询问与留邮箱人数的统计表",
+              "gate": "若 20 份免费诊断后仍无人询问报价或工时区间，就停止，不再进入开发。"
+            },
+            {
+              "phase": "1",
+              "name": "最小可自助版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把手工流程做成上传仓库后自动扫描并生成 PDF",
+                "建立第一批诊断规则和工时区间样本",
+                "上线订单页和付费完整版入口"
+              ],
+              "deliverable": "可自助上传并输出诊断包的网页工具，以及 5 个付费用户",
+              "gate": "20 份免费诊断中至少 5 个转为付费，才继续扩充规则库。"
+            },
+            {
+              "phase": "2",
+              "name": "规则库与复检",
+              "weeks": "4–8 周",
+              "actions": [
+                "按付费用户反馈补充规则，覆盖更多小程序和前端框架",
+                "上线一次复检入口",
+                "把诊断包做成可转发给客户的格式"
+              ],
+              "deliverable": "稳定运行的规则库与复检流程",
+              "gate": "付费用户中有一半以上在复检后再次付费，才继续投入做分发。"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "两周内免费诊断份数",
+                "value": "20 份"
+              },
+              {
+                "metric": "免费诊断转付费数",
+                "value": "5 个"
+              },
+              {
+                "metric": "付费档单价",
+                "value": "29–99 美元/次（完整版 129 美元/次）"
+              }
+            ],
+            "ceiling": "天花板按单价乘以可触达客户数计算：129 美元 × 公开接单帖里每周数十条报价讨论所对应的独立开发者与小工作室数。这个量级受接单者复购频率限制（frequency 为 yearly），所以收入上限不高，适合作为副业工具而不是成长型产品。",
+            "reality": "如果连续 20 个接单者收到免费诊断后仍不询问报价或工时区间，说明他们并不在报价前做代码体检，这条机会就不成立；免费替代品 npm audit、gitleaks、cloc 已经覆盖基础扫描，如果接单者愿意自己拼命令而不愿付费购买报告，这条机会同样不成立。"
+          },
+          "risks": [
+            {
+              "risk": "免费替代品 npm audit、gitleaks、cloc 已经覆盖大部分扫描能力，接单者可能自己拼命令而不愿付费。",
+              "mitigation": "把价值放在工时区间估算和可直接转发给客户的 PDF 报告上，而不是放在扫描本身；先用 20 份免费诊断验证是否有人愿意为报告付费。"
+            },
+            {
+              "risk": "付费意愿未验证（payment_verified 为 false），免费诊断可能只换来感谢，换不来付费。",
+              "mitigation": "在诊断包末尾放明确的付费完整版入口，第一周就统计点击和留邮箱人数；20 份免费诊断中不足 5 个付费就停止开发。"
+            },
+            {
+              "risk": "工时区间估算依赖规则库和样本，早期准确度不足，接单者用一次发现偏差就不会再用。",
+              "mitigation": "前 20 份诊断手工核对工时区间，把偏差写进规则库；对不准确的区间在报告里标注置信度，而不是给出单一数字。"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 68,
+            "timing": 74
+          }
+        }
+      ],
+      "cost": {
+        "calls": 11,
+        "judgeCalls": 6,
+        "composeCalls": 5,
+        "ms": 124509,
+        "accepted": 5
+      }
     }
   },
   "rejections": [],
@@ -17560,7 +19147,14 @@
       "ai-music-copyright",
       "best-ai-video-generator-free",
       "ai-app-builder",
-      "claude-code-parallel-agents"
+      "claude-code-parallel-agents",
+      "mcp-server-gateway",
+      "ai-agent-governance",
+      "mcp-server",
+      "ai-customer-support-for-ecommerce",
+      "ai-agents-for-business",
+      "ai-governance-policy",
+      "ai-governance-software"
     ],
     "tools": [
       "tavily.com",
@@ -17627,7 +19221,18 @@
       "minicoursegenerator.com",
       "pagecanary.com",
       "30chars.com",
-      "seo-stack.io"
+      "seo-stack.io",
+      "respan.ai",
+      "tryestera.com",
+      "syllable.ai",
+      "insight7.io",
+      "goheather.io",
+      "fynk.com",
+      "mentions.so",
+      "website-auditor.io",
+      "nimt.ai",
+      "useomnia.com",
+      "romanticode.com"
     ],
     "github": [
       "qdrant/fastembed",
@@ -17695,7 +19300,11 @@
       "zenstory-ai/oh-story",
       "kubeflow/katib",
       "kalil0321/reverse-api-engineer",
-      "morluto/rea"
+      "morluto/rea",
+      "APIParkLab/APIPark",
+      "Emanuele-web04/synara",
+      "prowler-cloud/prowler",
+      "davila7/claude-code-templates"
     ],
     "models": [
       "glm-5-3-flash",
@@ -17741,7 +19350,9 @@
       "kimi-k2-5",
       "muse-glimmer-1-5",
       "qwen3-coder",
-      "gemini-helium"
+      "gemini-helium",
+      "qwen3-6-27b-tee",
+      "qwen3-32b"
     ]
   }
 }
