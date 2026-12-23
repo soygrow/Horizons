@@ -435,6 +435,30 @@ export function sampleLine(item: DigestItem): string {
   return parts.length >= 2 ? parts.join("，") : "";
 }
 
+/**
+ * 今日推荐的站点域名：标题里要露出「这个站到底在哪」，读者能一眼看到地址。
+ *
+ * 优先取 id（`pick:<domain>`，pick.ts 写死的格式，历史期也一致）；
+ * 旧期没有可用 id 时退回 sources 的 label / url 主机名。
+ */
+export function pickDomain(item: DigestItem): string {
+  if (item.id?.startsWith("pick:")) {
+    const d = item.id.slice(5).trim();
+    if (d) return d;
+  }
+  const src = item.sources?.find((s) => s.label && /\./.test(s.label));
+  if (src?.label) return src.label;
+  const url = item.sources?.[0]?.url;
+  if (url) {
+    try {
+      return new URL(url).host.replace(/^www\./, "");
+    } catch {
+      /* 非法 url 忽略，退回空串 */
+    }
+  }
+  return "";
+}
+
 export function signalText(item: DigestItem): string[] {
   const out: string[] = [];
   if (item.signals.points !== undefined) out.push(`HN ${item.signals.points} 分`);

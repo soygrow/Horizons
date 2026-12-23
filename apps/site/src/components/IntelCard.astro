@@ -12,6 +12,7 @@
  */
 import {
   categoryLabel,
+  pickDomain,
   sampleLine,
   signalText,
   type DigestItem,
@@ -44,6 +45,8 @@ const pickMode = moduleKey === "pick";
  * 徽标与指标条里的同类数字一并撤掉，同一组数在卡片上只出现一次。
  */
 const pickSample = pickMode ? sampleLine(item) : "";
+/** 今日推荐的站点域名：同样是标题的一部分，读者一眼看到这个站在哪 */
+const pickDomainName = pickMode ? pickDomain(item) : "";
 const signals = pickMode ? [] : signalText(item);
 /**
  * 关键数据里也撤掉同样的三块（规模 / 增长 / 上线时间）。
@@ -132,6 +135,18 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
             {/* 「立即行动」的标题就是那句动作；why.action 为空时退回 headline（说清做什么），
                 不再退回 opportunity —— 那是「机会洞察」，读者看不出要行动什么 */}
             <span>{actionMode ? (why.action || (item.headline ?? item.title)) : (item.headline ?? item.title)}</span>
+            {/* 今日推荐的域名也是标题的一部分：紧跟标题给出站点地址，点击直接打开；
+                链接是 interactive content，点它不会触发 summary 的展开/收起 */}
+            {pickMode && pickDomainName && (
+              <a
+                href={`https://${pickDomainName}`}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                class="ml-2 text-[12.5px] font-normal tracking-normal text-primary underline decoration-border underline-offset-2 hover:decoration-primary"
+              >
+                {pickDomainName}
+              </a>
+            )}
             {/* 今日推荐的规模数字挂在标题尾巴上：字号降一档、字重回常规、颜色退到次要，
                 读者顺着标题读下来就能看见「多大、还长不长」，不用另起一行找 */}
             {pickMode && pickSample && (
