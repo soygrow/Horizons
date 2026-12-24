@@ -125,32 +125,17 @@ const description =
         </p>
       </header>
 
-      <!-- 当前阶段提示 -->
-      <div
-        class="mx-auto mt-9 flex max-w-4xl items-start gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3"
-      >
-        <svg
-          class="mt-0.5 h-4 w-4 shrink-0 text-primary"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-11.25a.75.75 0 00-1.5 0v4.5a.75.75 0 001.5 0v-4.5zM10 14a1 1 0 100-2 1 1 0 000 2z"
-            clip-rule="evenodd"></path>
-        </svg>
-        <p class="text-xs leading-relaxed text-ink-secondary">
-          两种买法任选：<strong class="font-medium text-ink">自动续费</strong>按月/年扣款，随时可取消，单价最低；
-          <strong class="font-medium text-ink">一次性</strong>多付一点，买多久用多久，不会自动扣款。
-          结算由 Paddle 完成（Merchant of Record），支持的支付方式以结算页展示为准：信用卡、PayPal、Apple Pay、Google Pay，中国用户可用信用卡。
-        </p>
-      </div>
+      <!-- 买法与支付说明：弱化为页头下的一行小字，不再占一个提示块 -->
+      <p class="mx-auto mt-5 max-w-5xl text-center text-xs leading-relaxed text-ink-muted">
+        两种买法任选：<strong class="font-medium text-ink-secondary">自动续费</strong>按月/年扣款，随时可取消，单价最低；
+        <strong class="font-medium text-ink-secondary">一次性</strong>多付一点，买多久用多久，不会自动扣款。
+        结算由 Paddle 完成（Merchant of Record），支持的支付方式以结算页展示为准：信用卡、PayPal、Apple Pay、Google Pay，中国用户可用信用卡。
+      </p>
 
-      <!-- 当前套餐摘要：仅在已订阅且有效时由脚本填充显示 -->
+      <!-- 当前套餐摘要：仅在已订阅且有效时由脚本填充显示，页面唯一的强调块 -->
       <div
         id="current-plan-banner"
-        class="mx-auto mb-4 hidden max-w-5xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/25 bg-primary-soft px-5 py-3.5"
+        class="mx-auto mt-5 hidden max-w-5xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/25 bg-primary-soft px-5 py-3.5"
       >
         <div class="flex min-w-0 items-center gap-3">
           <span
