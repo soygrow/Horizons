@@ -150,6 +150,7 @@ const meta = {
           <button type="button" data-tab="featured" class="admin-tab">首页精选</button>
           <button type="button" data-tab="daily" class="admin-tab">每日情报</button>
           <button type="button" data-tab="notices" class="admin-tab">通知</button>
+          <button type="button" data-tab="redeem" class="admin-tab">兑换码</button>
           <button type="button" data-tab="fields" class="admin-tab">数据字段</button>
           <!-- 新采集：docs/18-AI工具字段采集方案.md 的逐字段验证，单独一条线 -->
           <button type="button" data-tab="newcollect" class="admin-tab">新采集</button>
@@ -3218,6 +3219,135 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                 </button>
               </div>
             </article>
+          </div>
+        </section>
+
+        <!-- 兑换码：推广赠送用，一码一用。明文只在生成响应里返回一次（不落库），
+             列表只显示前缀；撤销只能删未使用的码。用户侧在账户页「兑换会员码」。 -->
+        <section id="tab-redeem" hidden class="space-y-4">
+          <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <div class="min-w-0">
+              <article class="overflow-hidden rounded-2xl border border-border bg-surface">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-3">
+                  <div class="min-w-0">
+                    <h2 class="text-sm font-semibold">兑换码列表</h2>
+                    <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+                      明文只在生成时显示一次，这里只看到前缀。未使用的码可以撤销；已使用的不能撤销。
+                    </p>
+                  </div>
+                  <button
+                    id="rd-reload"
+                    type="button"
+                    class="shrink-0 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-primary hover:text-primary"
+                  >
+                    刷新
+                  </button>
+                </div>
+                <div id="rd-summary" class="border-b border-border px-5 py-2 text-xs text-ink-secondary">读取中…</div>
+                <div id="rd-list">
+                  <p class="px-5 py-6 text-xs text-ink-muted">读取中…</p>
+                </div>
+              </article>
+            </div>
+
+            <aside class="min-w-0 space-y-4">
+              <article class="rounded-2xl border border-border bg-surface p-4">
+                <h2 class="text-sm font-semibold">生成兑换码</h2>
+                <form id="rd-form" class="mt-3 space-y-3" novalidate>
+                  <label class="block">
+                    <span class="text-[11px] font-medium text-ink-muted">数量（1–100）</span>
+                    <input
+                      id="rd-count"
+                      type="number"
+                      min="1"
+                      max="100"
+                      step="1"
+                      value="10"
+                      class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs tabular-nums text-ink outline-none focus:border-primary"
+                    />
+                  </label>
+                  <label class="block">
+                    <span class="text-[11px] font-medium text-ink-muted">兑换后会员天数（1–365）</span>
+                    <input
+                      id="rd-days"
+                      type="number"
+                      min="1"
+                      max="365"
+                      step="1"
+                      value="30"
+                      class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs tabular-nums text-ink outline-none focus:border-primary"
+                    />
+                  </label>
+                  <label class="block">
+                    <span class="text-[11px] font-medium text-ink-muted">码本身有效期（天，1–90）</span>
+                    <input
+                      id="rd-expire"
+                      type="number"
+                      min="1"
+                      max="90"
+                      step="1"
+                      value="14"
+                      class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs tabular-nums text-ink outline-none focus:border-primary"
+                    />
+                    <span class="mt-1 block text-[10px] leading-relaxed text-ink-muted">
+                      超过这个天数未兑换即失效，避免码长期流转。
+                    </span>
+                  </label>
+                  <label class="block">
+                    <span class="text-[11px] font-medium text-ink-muted">活动标识（选填，如 X-2026W52）</span>
+                    <input
+                      id="rd-campaign"
+                      type="text"
+                      maxlength="40"
+                      autocomplete="off"
+                      placeholder="X-2026W52"
+                      class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs uppercase text-ink outline-none placeholder:normal-case placeholder:text-ink-muted focus:border-primary"
+                    />
+                    <span class="mt-1 block text-[10px] leading-relaxed text-ink-muted">
+                      填了活动标识后，同一用户在该活动里限兑一次。
+                    </span>
+                  </label>
+                  <label class="block">
+                    <span class="text-[11px] font-medium text-ink-muted">备注（选填，仅后台可见）</span>
+                    <input
+                      id="rd-note"
+                      type="text"
+                      maxlength="100"
+                      autocomplete="off"
+                      placeholder="发给谁 / 什么活动"
+                      class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink outline-none placeholder:text-ink-muted focus:border-primary"
+                    />
+                  </label>
+                  <button
+                    id="rd-generate"
+                    type="submit"
+                    class="w-full rounded-lg bg-primary px-3 py-2 text-xs font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    生成兑换码
+                  </button>
+                </form>
+                <p id="rd-form-msg" class="mt-3 hidden text-xs leading-relaxed" role="status"></p>
+              </article>
+
+              <article id="rd-result" hidden class="rounded-2xl border border-border bg-surface p-4">
+                <h2 class="text-sm font-semibold">本批兑换码</h2>
+                <p id="rd-result-note" class="mt-1 text-[11px] leading-relaxed text-ink-muted"></p>
+                <textarea
+                  id="rd-codes"
+                  readonly
+                  rows="10"
+                  spellcheck="false"
+                  class="mt-2 w-full rounded-lg border border-border bg-surface-2 p-2 font-mono text-[11px] leading-relaxed text-ink outline-none"
+                ></textarea>
+                <button
+                  id="rd-copy"
+                  type="button"
+                  class="mt-2 w-full rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-primary hover:text-primary"
+                >
+                  复制全部
+                </button>
+              </article>
+            </aside>
           </div>
         </section>
 

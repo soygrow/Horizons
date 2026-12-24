@@ -10,6 +10,7 @@ import { mountNewCollect } from "./admin-field-collect";
 import { mountAdminGithub } from "./admin-github";
 import { mountAdminModels, mountAdminOpps } from "./admin-simple-boards";
 import { mountAdminNotices } from "./admin-notices";
+import { mountAdminRedemptions } from "./admin-redeem";
 import { mountAdminRevenue } from "./admin-revenue";
 import { mountAdminTools } from "./admin-tools";
 import { mountAdminTrends } from "./admin-trends";
@@ -265,6 +266,7 @@ const TAB_IDS = [
   "featured",
   "daily",
   "notices",
+  "redeem",
   "fields",
   // 新采集：docs/18 方案的字段采集验证，独立于上面所有榜单数据
   "newcollect",
@@ -1015,6 +1017,7 @@ function activateTab(tab: TabId, syncUrl = true): void {
   if (tab === "featured") mountAdminFeatured();
   if (tab === "daily") mountAdminDaily();
   if (tab === "notices") mountAdminNotices();
+  if (tab === "redeem") mountAdminRedemptions();
   if (tab === "fields" && !fieldHealth) void loadFieldHealth();
   // 新采集每次切入都刷一次列表：可能刚在别的窗口里触发了采集
   if (tab === "newcollect") mountNewCollect();

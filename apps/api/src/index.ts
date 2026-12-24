@@ -5,6 +5,7 @@ import { user } from "./routes/user";
 import { ph } from "./routes/ph";
 import { opportunity } from "./routes/opportunity";
 import { favorites } from "./routes/favorites";
+import { redemptions } from "./routes/redemptions";
 import { billing } from "./routes/billing";
 import { track } from "./routes/track";
 import { admin } from "./routes/admin";
@@ -34,6 +35,8 @@ app.route("/api/revenue", revenueSignal);
 // 顺序无关：/doing/counts 与 /:slug/doing 不会互相吞掉（前者无 :slug 段）
 app.route("/api/opportunity", opportunity);
 app.route("/api/favorites", favorites);
+// 兑换码：用户输入推广赠送的码，兑换后延长 Pro（管理端生成在 /api/admin/redemptions）
+app.route("/api/redemptions", redemptions);
 // 站内通知：未读数并在 /api/me 里，这里只处理「点开面板」和配图
 app.route("/api/notices", notices);
 app.route("/api/notice-img", noticeImages);

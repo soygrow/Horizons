@@ -182,6 +182,11 @@ export function initAccount() {
     pendingText: document.getElementById("acct-pending-text"),
     pendingPay: document.getElementById("acct-pending-pay"),
     pendingDrop: document.getElementById("acct-pending-drop"),
+    redeemForm: document.getElementById("acct-redeem-form") as HTMLFormElement | null,
+    redeemCode: document.getElementById("acct-redeem-code") as HTMLInputElement | null,
+    redeemBtn: document.getElementById("acct-redeem-btn") as HTMLButtonElement | null,
+    redeemError: document.getElementById("acct-redeem-error"),
+    redeemOk: document.getElementById("acct-redeem-ok"),
   };
   if (!els.main) return;
 
@@ -632,6 +637,76 @@ export function initAccount() {
     });
   }
 
+  /** 兑换会员码：成功后刷新 Pro 权益区；失败文案统一，服务端不区分不存在 / 已用 / 过期 */
+  function wireRedeemCode() {
+    const showRedeemError = (text: string) => {
+      els.redeemOk?.classList.add("hidden");
+      if (!els.redeemError) return;
+      els.redeemError.textContent = text;
+      els.redeemError.classList.remove("hidden");
+    };
+    const clearRedeemMsgs = () => {
+      els.redeemError?.classList.add("hidden");
+      els.redeemOk?.classList.add("hidden");
+    };
+
+    els.redeemCode?.addEventListener("input", clearRedeemMsgs);
+
+    els.redeemForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!els.redeemCode || !els.redeemBtn) return;
+      clearRedeemMsgs();
+
+      const code = els.redeemCode.value.trim();
+      if (!code) {
+        showRedeemError("请输入兑换码。");
+        els.redeemCode.focus();
+        return;
+      }
+
+      els.redeemBtn.disabled = true;
+      const label = els.redeemBtn.textContent;
+      els.redeemBtn.textContent = "兑换中…";
+
+      const res = await postJson<{
+        ok?: boolean;
+        days?: number;
+        proUntil?: number;
+        error?: string;
+        retryAfter?: number;
+      }>("/api/redemptions/redeem", { code });
+
+      els.redeemBtn.disabled = false;
+      els.redeemBtn.textContent = label;
+
+      if (res.ok && res.data?.ok) {
+        const days = res.data.days ?? 30;
+        const until = res.data.proUntil;
+        els.redeemError?.classList.add("hidden");
+        if (els.redeemOk) {
+          els.redeemOk.textContent = `兑换成功，Pro 会员已延长 ${days} 天${until ? `，有效期至 ${formatDate(until)}` : ""}。`;
+          els.redeemOk.classList.remove("hidden");
+        }
+        els.redeemCode.value = "";
+        void refresh();
+        return;
+      }
+
+      if (res.status === 0) {
+        showRedeemError("网络异常，请稍后重试。");
+      } else if (res.status === 401) {
+        showRedeemError("登录已过期，请刷新页面后重新登录。");
+      } else if (res.status === 429) {
+        const minutes = Math.max(1, Math.ceil((res.data?.retryAfter ?? 900) / 60));
+        showRedeemError(`尝试次数过多，请 ${minutes} 分钟后再试。`);
+      } else if (res.data?.error === "already_redeemed") {
+        showRedeemError("你已兑换过该活动的兑换码，每个活动限兑一次。");
+      } else {
+        showRedeemError("兑换码无效或已过期，请检查后重试。");
+      }
+    });
+  }
+
   async function refresh(): Promise<BillingMe | null> {
     const billing = await getJson<BillingMe>("/api/billing/me");
     if (billing) renderBilling(billing);
@@ -825,6 +900,7 @@ export function initAccount() {
     wireFavoriteRemoval();
     wireDoingLeave();
     wirePendingBanner();
+    wireRedeemCode();
     void loadDoing();
     void loadFavorites();
 

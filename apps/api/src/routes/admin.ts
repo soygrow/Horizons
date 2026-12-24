@@ -34,6 +34,7 @@ import { adminTools } from "./admin-tools";
 import { trends as adminTrends } from "./admin-trends";
 import { adminAlerts } from "./admin-alerts";
 import { adminNotices } from "./admin-notices";
+import { adminRedemptions } from "./admin-redemptions";
 
 export const admin = new Hono<{ Bindings: Env }>();
 
@@ -510,6 +511,9 @@ admin.route("/field-collect", adminFieldCollect);
 
 /** 站内通知：发布 / 编辑 / 下架 / 配图上传 */
 admin.route("/notices", adminNotices);
+
+/** 兑换码：生成 / 列表 / 撤销（一码一用，用户侧在 routes/redemptions.ts） */
+admin.route("/redemptions", adminRedemptions);
 
 /** 站主待办：链接失效 / 采集缺失 / 条目消失，人工决定去留 */
 admin.route("/alerts", adminAlerts);
