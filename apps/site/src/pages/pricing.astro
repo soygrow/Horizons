@@ -8,11 +8,13 @@ import Base from "../layouts/Base.astro";
 import { PLANS } from "../lib/plans";
 
 const benefits = [
+  "每日情报全部期数（每日更新 + 历史归档）",
   "解锁机会榜",
   "解锁 AI 工具榜",
+  "解锁收入榜",
   "解锁 GitHub 榜",
-  "解锁 AI 模型榜",
   "解锁 AI 趋势词榜",
+  "解锁 AI 模型榜",
   "全部筛选条件与交叉排序维度",
   "机会榜完整证据链与评分拆解",
   "工具与仓库详情扩展字段：技术栈、定价、留存、相似产品",
@@ -20,8 +22,11 @@ const benefits = [
 
 /** 免费版能看到什么：只列「有的」，不列「没有的」，不制造对比焦虑 */
 const freeBenefits = [
-  "各榜编辑精选（首页与各榜首页公开显示）",
-  "每日情报最新一期（完整免费）",
+  "AI 工具榜精选内容",
+  "收入榜精选内容",
+  "GitHub 榜精选内容",
+  "AI 趋势词榜精选内容",
+  "AI 模型榜精选内容",
   "全部基础介绍页与公开详情页",
 ];
 
@@ -43,8 +48,8 @@ const explainers = [
 // 交付说明：回答「付了钱具体拿到什么、多久更新一次」，不承诺做不到的频率。
 const deliverables = [
   {
-    title: "六份数据集",
-    body: "每日情报、AI 工具榜、GitHub 榜、AI 模型榜、AI 趋势词榜、机会榜。每份都是全量条目，包含未进入首页分区的长尾部分。",
+    title: "七份数据集",
+    body: "每日情报、AI 工具榜、收入榜、GitHub 榜、AI 模型榜、AI 趋势词榜、机会榜。每份都是全量条目，包含未进入首页分区的长尾部分。",
   },
   {
     title: "每条记录的字段",
@@ -79,7 +84,7 @@ const faqs = [
   },
   {
     q: "免费版和 Pro 看到的数据一样吗？",
-    a: "不一样。免费版只看得到各榜的一部分条目，Pro 解锁机会榜与四份榜单的全量数据，另有全部筛选与排序维度、机会榜的完整证据链与评分拆解。这些能力会随版本陆续补齐。",
+    a: "不一样。免费版只能看到五张榜单的编辑精选与基础介绍页；Pro 解锁机会榜、五张榜单全量数据与每日情报全部期数（含历史归档），另有全部筛选与排序维度、机会榜的完整证据链与评分拆解。这些能力会随版本陆续补齐。",
   },
   {
     q: "会自动续费吗？怎么取消？",
@@ -101,7 +106,7 @@ const faqs = [
 
 const title = "定价 · Horizons";
 const description =
-  "Horizons Pro：解锁机会榜、AI 工具榜、GitHub 榜、AI 模型榜与 AI 趋势词榜，含全部筛选维度与机会证据链。自动续费月付 $20 / 年付 $160，或一次性 $23 / $180 买断，不自动扣款。";
+  "Horizons Pro：解锁机会榜、收入榜、AI 工具榜、GitHub 榜、AI 模型榜与 AI 趋势词榜，含每日情报全部期数、全部筛选维度与机会证据链。自动续费月付 $20 / 年付 $160，或一次性 $23 / $180 买断，不自动扣款。";
 ---
 
 <Base title={title} description={description}>
@@ -142,120 +147,170 @@ const description =
         </p>
       </div>
 
+      <!-- 当前套餐摘要：仅在已订阅且有效时由脚本填充显示 -->
+      <div
+        id="current-plan-banner"
+        class="mx-auto mb-4 hidden max-w-5xl flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/25 bg-primary-soft px-5 py-3.5"
+      >
+        <div class="flex min-w-0 items-center gap-3">
+          <span
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white"
+            aria-hidden="true"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+                clip-rule="evenodd"></path>
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <p id="current-plan-title" class="text-sm font-semibold text-ink"></p>
+            <p id="current-plan-sub" class="mt-0.5 text-xs leading-relaxed text-ink-secondary"></p>
+          </div>
+        </div>
+        <a
+          href="/account"
+          class="shrink-0 rounded-full border border-primary/30 bg-surface px-4 py-1.5 text-xs font-medium text-primary transition hover:bg-primary hover:text-white"
+        >
+          管理订阅
+        </a>
+      </div>
+
       <!--
         价格卡：免费版 + 月付 + 年付三档并列。宽度放宽到 max-w-5xl，
         既能放得下三张卡，又不铺满整屏显得空。
       -->
       <div class="mx-auto mt-8 grid max-w-5xl gap-5 md:grid-cols-3">
         <!-- 免费版：顶部「当前套餐」徽标由脚本按 /api/billing/me 动态填充 -->
-        <div class="relative flex flex-col rounded-2xl border border-border bg-surface p-5">
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <h2 class="text-base font-semibold text-ink">Free</h2>
+        <div
+          data-plan-card="free"
+          class="relative flex flex-col rounded-3xl border border-border bg-surface p-6 sm:p-7"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-semibold tracking-tight text-ink">Free</h2>
               <span
                 id="free-plan-badge"
-                class="hidden rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent"
+                class="hidden rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent"
               >
                 当前套餐
               </span>
             </div>
-            <span class="text-xs text-ink-muted">免费版</span>
+            <span class="shrink-0 text-xs text-ink-muted">永久免费</span>
           </div>
 
-          <div class="mt-4">
+          <div class="price-box mt-5">
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span class="text-3xl font-bold tracking-tight text-ink">$0</span>
-              <span class="shrink-0 text-sm text-ink-muted">永久免费</span>
+              <span class="price-num font-bold tracking-tight text-ink">$0</span>
+              <span class="shrink-0 text-sm text-ink-muted">/ 永久</span>
             </div>
             <p class="mt-2 text-xs leading-relaxed text-ink-muted">无需订阅，登录即可使用。</p>
           </div>
 
-          <div class="mt-5">
+          <div class="mt-6">
             <a
               href="/tools"
-              class="block w-full rounded-lg border border-border px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+              class="block w-full rounded-xl border border-border bg-surface-2 px-4 py-3 text-center text-sm font-medium text-ink transition hover:border-primary/40 hover:bg-surface"
             >
               先逛逛免费内容
             </a>
+            <p class="mt-2.5 text-center text-[11px] text-ink-muted">无需支付任何费用</p>
           </div>
 
-          <p class="mt-2 text-center text-[11px] text-ink-muted">无需支付任何费用</p>
-
-          <ul class="mt-5 space-y-2 border-t border-border pt-4">
-            {freeBenefits.map((b) => (
-              <li class="flex gap-2.5 text-[13px] leading-relaxed text-ink-secondary">
-                <svg
-                  class="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill-rule="evenodd"
-                    d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
-                    clip-rule="evenodd"
-                  />
-                </svg>
-                <span>{b}</span>
-              </li>
-            ))}
-          </ul>
+          <div class="mt-6 border-t border-border pt-5">
+            <p class="text-xs font-semibold tracking-wide text-ink-secondary">免费版包含</p>
+            <p class="mt-1 text-[11px] text-ink-muted">编辑精选在首页与各榜首页公开显示</p>
+            <ul class="mt-3 space-y-2.5">
+              {freeBenefits.map((b) => (
+                <li class="flex gap-2.5 text-[13px] leading-relaxed text-ink-secondary">
+                  <svg
+                    class="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         {
           PLANS.map((p) => (
             <div
+              data-plan-card={p.key}
               class:list={[
-                "relative flex flex-col rounded-2xl bg-surface p-5",
+                "relative isolate flex flex-col rounded-3xl border bg-surface p-6 transition-colors sm:p-7",
                 p.featured
-                  ? "border-2 border-primary shadow-[0_0_0_1px_rgba(8,102,250,0.08)]"
-                  : "border border-border",
+                  ? "border-primary/35 shadow-[0_18px_44px_-28px_rgba(8,102,250,0.45)]"
+                  : "border-border",
               ]}
             >
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                  <h2 class="text-base font-semibold text-ink">{p.name}</h2>
+              {p.featured ? (
+                <>
+                  <div
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-44 rounded-t-3xl bg-gradient-to-b from-primary-soft to-transparent"
+                  />
+                  <span class="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
+                    最受欢迎
+                  </span>
+                </>
+              ) : null}
+
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-lg font-semibold tracking-tight text-ink">{p.name}</h2>
                   <span
                     data-pro-badge={p.key}
-                    class="hidden rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent"
+                    class="hidden whitespace-nowrap rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-white"
                   >
-                    已订阅
+                    当前套餐
                   </span>
                 </div>
                 {p.badge ? (
-                  <span class="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
+                  <span class="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
                     {p.badge}
                   </span>
                 ) : (
-                  <span class="text-xs text-ink-muted">灵活</span>
+                  <span class="shrink-0 text-xs text-ink-muted">按月计费</span>
                 )}
               </div>
 
               {/* 价格字号随卡片宽度自适应：中文长价格（1,099.00 元）不换行，不挤压右侧单位 */}
-              <div class="price-box mt-4">
+              <div class="price-box mt-5">
                 <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span class="price-num font-bold tracking-tight text-ink" data-price={`${p.key}.auto`}
-                    >{p.price}</span
-                  >
-                  <span class="shrink-0 text-sm text-ink-muted">{p.unit}</span>
                   {p.original ? (
                     <span class="shrink-0 text-sm text-ink-muted line-through">{p.original}</span>
                   ) : null}
+                  <span
+                    class="price-num font-bold tracking-tight text-ink"
+                    data-price={`${p.key}.auto`}>{p.price}</span
+                  >
+                  <span class="shrink-0 text-sm text-ink-muted">{p.unit}</span>
                 </div>
-                <p class="mt-2 text-xs leading-relaxed text-ink-muted">{p.alt}</p>
+                <p class="mt-2 text-xs leading-relaxed text-ink-secondary">{p.alt}</p>
                 <p class="mt-1 text-xs leading-relaxed text-ink-muted">{p.note}</p>
               </div>
 
-              <div class="mt-5 space-y-2">
+              <div class="mt-6 space-y-2.5" data-plan-actions>
                 <button
                   type="button"
                   data-checkout-plan={p.key}
                   data-autorenew="1"
                   class:list={[
-                    "block w-full rounded-lg px-4 py-2.5 text-center text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60",
+                    "block w-full rounded-xl px-4 py-3 text-center text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
                     p.featured
-                      ? "bg-primary text-white hover:bg-primary-hover"
-                      : "border-2 border-primary text-ink hover:bg-primary-soft",
+                      ? "bg-primary text-white shadow-[0_10px_24px_-14px_rgba(8,102,250,0.7)] hover:bg-primary-hover"
+                      : "border border-border-strong bg-surface text-ink hover:border-primary/50 hover:text-primary",
                   ]}
                 >
                   自动续费 · <span data-price={`${p.key}.auto`}>{p.price}</span>{p.unit}
@@ -264,43 +319,45 @@ const description =
                   type="button"
                   data-checkout-plan={p.key}
                   data-autorenew="0"
-                  class="block w-full rounded-lg border border-border px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  class="block w-full rounded-xl border border-border bg-surface/70 px-4 py-2.5 text-center text-xs font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  一次性 · <span data-price={`${p.key}.once`}>{p.oncePrice}</span> / {p.onceUnit}
+                  一次性买断 · <span data-price={`${p.key}.once`}>{p.oncePrice}</span> / {p.onceUnit}
                 </button>
+                <p class="pt-0.5 text-center text-[11px] text-ink-muted">
+                  一次性不自动扣款，到期不续费
+                </p>
               </div>
 
-              <p class="mt-2 text-center text-[11px] text-ink-muted">
-                一次性不自动扣款，到期不续费
-              </p>
-
-              <ul class="mt-5 space-y-2 border-t border-border pt-4">
-                {benefits.map((b) => (
-                  <li class="flex gap-2.5 text-[13px] leading-relaxed text-ink-secondary">
-                    <svg
-                      class="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        fill-rule="evenodd"
-                        d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
-                        clip-rule="evenodd"
-                      />
-                    </svg>
-                    <span>{b}</span>
-                  </li>
-                ))}
-                <li
+              <div class="mt-6 border-t border-border pt-5">
+                <p class="text-xs font-semibold tracking-wide text-ink-secondary">Pro 包含</p>
+                <ul class="mt-3 space-y-2.5">
+                  {benefits.map((b) => (
+                    <li class="flex gap-2.5 text-[13px] leading-relaxed text-ink-secondary">
+                      <svg
+                        class="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+                          clip-rule="evenodd"
+                        />
+                      </svg>
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p
                   class:list={[
-                    "flex gap-2.5 text-sm leading-relaxed",
+                    "mt-4 flex items-start gap-2 border-t border-border/70 pt-4 text-[11px] leading-relaxed",
                     p.community.included ? "text-ink-secondary" : "text-ink-muted",
                   ]}
                 >
                   {p.community.included ? (
                     <svg
-                      class="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
                       viewBox="0 0 20 20"
                       fill="currentColor"
                       aria-hidden="true"
@@ -313,7 +370,7 @@ const description =
                     </svg>
                   ) : (
                     <svg
-                      class="mt-0.5 h-4 w-4 shrink-0"
+                      class="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted"
                       viewBox="0 0 20 20"
                       fill="currentColor"
                       aria-hidden="true"
@@ -326,8 +383,8 @@ const description =
                     </svg>
                   )}
                   <span>{p.community.text}</span>
-                </li>
-              </ul>
+                </p>
+              </div>
             </div>
           ))
         }
@@ -411,7 +468,7 @@ const description =
       >
         <h2 class="text-lg font-semibold tracking-tight text-ink">先看数据，再决定要不要付费</h2>
         <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">
-          每张榜单都免费开放编辑精选，先判断这些信号对自己的决策有没有用；确认有用，再解锁全量也不迟。
+          五张榜单都免费开放编辑精选，先判断这些信号对自己的决策有没有用；确认有用，再解锁全量也不迟。
         </p>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
           <a
@@ -436,12 +493,24 @@ const description =
   import { initPricingCheckout } from "../scripts/pricing-checkout";
   initPricingCheckout();
 
-  // 定价页「当前套餐 / 已订阅」徽标：只读 /api/billing/me，不参与付费逻辑。
-  // 免费或未登录 → Free 卡亮「当前套餐」；Pro → 在对应（月付/年付）卡亮「已订阅」。
+  // 定价页「当前套餐」徽标 + 摘要条：只读 /api/billing/me，不参与付费逻辑。
+  // 免费或未登录 → Free 卡亮「当前套餐」；Pro → 摘要条写明订阅形式与有效期，
+  // 对应卡片亮「当前套餐 · 月付/年付」，购买按钮换成「管理当前套餐」避免重复下单。
   void (async () => {
     const freeBadge = document.getElementById("free-plan-badge");
+    const banner = document.getElementById("current-plan-banner");
+    const bannerTitle = document.getElementById("current-plan-title");
+    const bannerSub = document.getElementById("current-plan-sub");
+
     let state: "pro" | "free" = "free";
     let subPlan: string | null = null;
+    let proUntil: number | null = null;
+    let subscription: {
+      plan?: string | null;
+      status?: string;
+      currentPeriodEnd?: number | null;
+      cancelAtPeriodEnd?: boolean;
+    } | null = null;
 
     try {
       const res = await fetch("/api/billing/me", { credentials: "same-origin" });
@@ -451,32 +520,105 @@ const description =
         const d = (await res.json()) as {
           plan?: string;
           proUntil?: number | null;
-          subscription?: { plan?: string | null } | null;
+          subscription?: {
+            plan?: string | null;
+            status?: string;
+            currentPeriodEnd?: number | null;
+            cancelAtPeriodEnd?: boolean;
+          } | null;
           orders?: { plan?: string; status?: string; paid_at?: number | null }[];
         };
         const isPro =
           d.plan === "pro" && typeof d.proUntil === "number" && d.proUntil > Date.now();
         state = isPro ? "pro" : "free";
-        subPlan = d.subscription?.plan ?? null;
+        proUntil = typeof d.proUntil === "number" ? d.proUntil : null;
+        subscription = d.subscription ?? null;
+        // 订阅已结束且过期后，权益可能来自后续的一次性订单：此时不拿旧订阅当当前形式。
+        const subEnd = subscription?.currentPeriodEnd ?? null;
+        const subUsable =
+          Boolean(subscription) &&
+          (subscription?.status !== "canceled" ||
+            (typeof subEnd === "number" && subEnd > Date.now()));
+        subPlan = subUsable ? (subscription?.plan ?? null) : null;
         if (!subPlan) {
           const paid = (d.orders ?? [])
             .filter((o) => o.status === "paid")
             .sort((a, b) => (b.paid_at ?? 0) - (a.paid_at ?? 0))[0];
           subPlan = paid?.plan ?? null;
         }
+        if (!subUsable) subscription = null;
       }
     } catch {
       state = "free";
     }
 
+    const cycle = subPlan === "year" ? "year" : subPlan === "month" ? "month" : null;
+    const cycleLabel = cycle === "year" ? "年付" : cycle === "month" ? "月付" : "";
+    const planName = cycleLabel ? `Pro ${cycleLabel}` : "Pro";
+    const onceDays = cycle === "year" ? "365 天" : "30 天";
+    const fmtDay = (ms: number) => {
+      const d = new Date(ms);
+      const p = (n: number) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    };
+
     if (state === "pro") {
-      const sel =
-        subPlan === "year"
-          ? '[data-pro-badge="year"]'
-          : subPlan === "month"
-            ? '[data-pro-badge="month"]'
-            : null;
-      if (sel) document.querySelector(sel)?.classList.remove("hidden");
+      if (banner && bannerTitle && bannerSub) {
+        if (subscription) {
+          bannerTitle.textContent = `当前套餐：${planName}（自动续费）`;
+          const end = subscription.currentPeriodEnd ?? proUntil;
+          if (subscription.cancelAtPeriodEnd || subscription.status === "canceled") {
+            bannerSub.textContent = end
+              ? `已取消自动续费，权益保留至 ${fmtDay(end)}，可随时在账户页恢复。`
+              : "已取消自动续费，可随时在账户页恢复。";
+          } else {
+            bannerSub.textContent = end
+              ? `有效期至 ${fmtDay(end)}，到期后自动续费，可随时在账户页取消。`
+              : "自动续费中，可随时在账户页取消。";
+          }
+        } else {
+          bannerTitle.textContent = `当前套餐：Pro 一次性 ${onceDays}`;
+          bannerSub.textContent =
+            proUntil !== null
+              ? `有效期至 ${fmtDay(proUntil)}，到期后自动回到免费版。`
+              : "一次性买断，到期后自动回到免费版。";
+        }
+        banner.classList.remove("hidden");
+        banner.classList.add("flex");
+      }
+
+      if (cycle) {
+        const badge = document.querySelector<HTMLElement>(`[data-pro-badge="${cycle}"]`);
+        if (badge) {
+          badge.textContent = subscription
+            ? `当前套餐 · ${cycleLabel}`
+            : `当前套餐 · 一次性 ${onceDays}`;
+          badge.classList.remove("hidden");
+
+          const card = badge.closest<HTMLElement>("[data-plan-card]");
+          if (card) {
+            card.classList.add(
+              "ring-2",
+              "ring-primary/40",
+              "ring-offset-2",
+              "ring-offset-canvas",
+            );
+            const actions = card.querySelector<HTMLElement>("[data-plan-actions]");
+            if (actions) {
+              actions.replaceChildren();
+              const link = document.createElement("a");
+              link.href = "/account";
+              link.className =
+                "block w-full rounded-xl bg-primary px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-primary-hover";
+              link.textContent = "管理当前套餐";
+              const hint = document.createElement("p");
+              hint.className = "mt-2.5 text-center text-[11px] text-ink-muted";
+              hint.textContent = "查看有效期、取消或恢复续费";
+              actions.append(link, hint);
+            }
+          }
+        }
+      }
     } else {
       freeBadge?.classList.remove("hidden");
     }
