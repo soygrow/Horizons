@@ -18,6 +18,13 @@ const benefits = [
   "工具与仓库详情扩展字段：技术栈、定价、留存、相似产品",
 ];
 
+/** 免费版能看到什么：只列「有的」，不列「没有的」，不制造对比焦虑 */
+const freeBenefits = [
+  "各榜编辑精选（首页与各榜首页公开显示）",
+  "每日情报最新一期（完整免费）",
+  "全部基础介绍页与公开详情页",
+];
+
 const explainers = [
   {
     title: "数据范围",
@@ -136,11 +143,65 @@ const description =
       </div>
 
       <!--
-        价格卡：宽度收到 max-w-4xl，与上方的买法提示条同宽。
-        之前铺满 1120 容器时每张卡 526px，价格字号跟着容器查询涨到 45px，
-        而卡里其实只有一行价格 + 8 条权益，留白比内容还显眼。
+        价格卡：免费版 + 月付 + 年付三档并列。宽度放宽到 max-w-5xl，
+        既能放得下三张卡，又不铺满整屏显得空。
       -->
-      <div class="mx-auto mt-8 grid max-w-4xl gap-5 md:grid-cols-2">
+      <div class="mx-auto mt-8 grid max-w-5xl gap-5 md:grid-cols-3">
+        <!-- 免费版：顶部「当前套餐」徽标由脚本按 /api/billing/me 动态填充 -->
+        <div class="relative flex flex-col rounded-2xl border border-border bg-surface p-5">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold text-ink">Free</h2>
+              <span
+                id="free-plan-badge"
+                class="hidden rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent"
+              >
+                当前套餐
+              </span>
+            </div>
+            <span class="text-xs text-ink-muted">免费版</span>
+          </div>
+
+          <div class="mt-4">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span class="text-3xl font-bold tracking-tight text-ink">$0</span>
+              <span class="shrink-0 text-sm text-ink-muted">永久免费</span>
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-ink-muted">无需订阅，登录即可使用。</p>
+          </div>
+
+          <div class="mt-5">
+            <a
+              href="/tools"
+              class="block w-full rounded-lg border border-border px-4 py-2.5 text-center text-sm font-medium text-ink-secondary transition hover:border-primary/40 hover:text-ink"
+            >
+              先逛逛免费内容
+            </a>
+          </div>
+
+          <p class="mt-2 text-center text-[11px] text-ink-muted">无需支付任何费用</p>
+
+          <ul class="mt-5 space-y-2 border-t border-border pt-4">
+            {freeBenefits.map((b) => (
+              <li class="flex gap-2.5 text-[13px] leading-relaxed text-ink-secondary">
+                <svg
+                  class="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill-rule="evenodd"
+                    d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+                <span>{b}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
         {
           PLANS.map((p) => (
             <div
@@ -152,7 +213,15 @@ const description =
               ]}
             >
               <div class="flex items-center justify-between gap-3">
-                <h2 class="text-base font-semibold text-ink">{p.name}</h2>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base font-semibold text-ink">{p.name}</h2>
+                  <span
+                    data-pro-badge={p.key}
+                    class="hidden rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent"
+                  >
+                    已订阅
+                  </span>
+                </div>
                 {p.badge ? (
                   <span class="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
                     {p.badge}
@@ -366,4 +435,50 @@ const description =
 <script>
   import { initPricingCheckout } from "../scripts/pricing-checkout";
   initPricingCheckout();
+
+  // 定价页「当前套餐 / 已订阅」徽标：只读 /api/billing/me，不参与付费逻辑。
+  // 免费或未登录 → Free 卡亮「当前套餐」；Pro → 在对应（月付/年付）卡亮「已订阅」。
+  void (async () => {
+    const freeBadge = document.getElementById("free-plan-badge");
+    let state: "pro" | "free" = "free";
+    let subPlan: string | null = null;
+
+    try {
+      const res = await fetch("/api/billing/me", { credentials: "same-origin" });
+      if (res.status === 401) {
+        state = "free";
+      } else if (res.ok) {
+        const d = (await res.json()) as {
+          plan?: string;
+          proUntil?: number | null;
+          subscription?: { plan?: string | null } | null;
+          orders?: { plan?: string; status?: string; paid_at?: number | null }[];
+        };
+        const isPro =
+          d.plan === "pro" && typeof d.proUntil === "number" && d.proUntil > Date.now();
+        state = isPro ? "pro" : "free";
+        subPlan = d.subscription?.plan ?? null;
+        if (!subPlan) {
+          const paid = (d.orders ?? [])
+            .filter((o) => o.status === "paid")
+            .sort((a, b) => (b.paid_at ?? 0) - (a.paid_at ?? 0))[0];
+          subPlan = paid?.plan ?? null;
+        }
+      }
+    } catch {
+      state = "free";
+    }
+
+    if (state === "pro") {
+      const sel =
+        subPlan === "year"
+          ? '[data-pro-badge="year"]'
+          : subPlan === "month"
+            ? '[data-pro-badge="month"]'
+            : null;
+      if (sel) document.querySelector(sel)?.classList.remove("hidden");
+    } else {
+      freeBadge?.classList.remove("hidden");
+    }
+  })();
 </script>
