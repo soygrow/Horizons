@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T02:17:13.798Z",
-  "total": 48,
+  "generatedAt": "2026-12-24T02:23:42.883Z",
+  "total": 50,
   "itemsWithIssues": 4,
   "dimensions": [
     {
@@ -79,8 +79,8 @@
       "missing": 2,
       "missingRatio": 4,
       "missingDomains": [
-        "upsolve.com",
-        "genspark.ai"
+        "genspark.ai",
+        "upsolve.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -116,15 +116,17 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 10,
-      "missingRatio": 21,
+      "missing": 12,
+      "missingRatio": 24,
       "missingDomains": [
-        "zenmux.ai",
-        "videonetics.com",
-        "scenario.com",
-        "mem.ai",
-        "genspark.ai",
+        "expertise.ai",
+        "moises.ai",
         "eightify.app",
+        "genspark.ai",
+        "mem.ai",
+        "scenario.com",
+        "videonetics.com",
+        "zenmux.ai",
         "naturalreaders.com",
         "roomgpt.io",
         "trickle.app",
@@ -140,10 +142,10 @@
       "missing": 4,
       "missingRatio": 8,
       "missingDomains": [
-        "scenario.com",
-        "lyzr.ai",
+        "eightify.app",
         "genspark.ai",
-        "eightify.app"
+        "lyzr.ai",
+        "scenario.com"
       ],
       "invalid": 1,
       "invalidRatio": 2,
@@ -170,9 +172,9 @@
       "missing": 3,
       "missingRatio": 6,
       "missingDomains": [
-        "scenario.com",
+        "eightify.app",
         "genspark.ai",
-        "eightify.app"
+        "scenario.com"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -211,11 +213,11 @@
   "entryIssues": [],
   "items": [
     {
-      "domain": "zenmux.ai",
-      "name": "ZenMux",
+      "domain": "expertise.ai",
+      "name": "Expertise AI",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 311510,
+      "monthlyVisits": 39089,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -224,15 +226,258 @@
       "issues": []
     },
     {
-      "domain": "videonetics.com",
-      "name": "Videonetics",
+      "domain": "moises.ai",
+      "name": "Moises",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 2630,
+      "monthlyVisits": 4007896,
       "gapCount": 1,
       "gaps": [
         "pricing"
       ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "agnost.ai",
+      "name": "Agnost AI",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 28404,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "arcjet.com",
+      "name": "Arcjet",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 35391,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "browserless.io",
+      "name": "Browserless",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 151146,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "dorik.com",
+      "name": "Dorik",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 48065,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "eightify.app",
+      "name": "Eightify",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 69058,
+      "gapCount": 3,
+      "gaps": [
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "enhancv.com",
+      "name": "Enhancv",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 2150445,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "folioai.com",
+      "name": "Folio AI",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 4719,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "genspark.ai",
+      "name": "GenCode",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 9637297,
+      "gapCount": 4,
+      "gaps": [
+        "geoDistribution",
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "keywords",
+          "label": "关键词",
+          "reason": "全部关键词缺搜索量（只有词）"
+        }
+      ]
+    },
+    {
+      "domain": "getnoan.com",
+      "name": "NOAN",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 6509,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gitmind.com",
+      "name": "GitMind",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 439113,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "heyboss.ai",
+      "name": "HeyBoss",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 10659,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "lyzr.ai",
+      "name": "Lyzr",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 34255,
+      "gapCount": 1,
+      "gaps": [
+        "pageStructure"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "mapify.so",
+      "name": "Mapify",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 354296,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "mem.ai",
+      "name": "Mem",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 116934,
+      "gapCount": 1,
+      "gaps": [
+        "pricing"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "nex.ai",
+      "name": "Nex",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 16850,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "pebblely.com",
+      "name": "Pebblely",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 71100,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "planner5d.com",
+      "name": "Planner 5D",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 2807377,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "scenario.com",
+      "name": "Scenario",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 335001,
+      "gapCount": 3,
+      "gaps": [
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "sendbird.com",
+      "name": "sendbird.com",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 170541,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "sheetai.app",
+      "name": "SheetAI",
+      "tier": "?",
+      "stage": "enriched",
+      "monthlyVisits": 27604,
+      "gapCount": 0,
+      "gaps": [],
       "issueCount": 0,
       "issues": []
     },
@@ -278,81 +523,11 @@
       ]
     },
     {
-      "domain": "sheetai.app",
-      "name": "SheetAI",
+      "domain": "videonetics.com",
+      "name": "Videonetics",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 27604,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "sendbird.com",
-      "name": "sendbird.com",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 170541,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "scenario.com",
-      "name": "Scenario",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 335001,
-      "gapCount": 3,
-      "gaps": [
-        "pricing",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "planner5d.com",
-      "name": "Planner 5D",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 2807377,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "nex.ai",
-      "name": "Nex",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 16850,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "pebblely.com",
-      "name": "Pebblely",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 71100,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "mem.ai",
-      "name": "Mem",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 116934,
+      "monthlyVisits": 2630,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -361,162 +536,15 @@
       "issues": []
     },
     {
-      "domain": "heyboss.ai",
-      "name": "HeyBoss",
+      "domain": "zenmux.ai",
+      "name": "ZenMux",
       "tier": "?",
       "stage": "enriched",
-      "monthlyVisits": 10659,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "gitmind.com",
-      "name": "GitMind",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 439113,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "mapify.so",
-      "name": "Mapify",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 354296,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "lyzr.ai",
-      "name": "Lyzr",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 34255,
+      "monthlyVisits": 311510,
       "gapCount": 1,
       "gaps": [
-        "pageStructure"
+        "pricing"
       ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "genspark.ai",
-      "name": "GenCode",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 9637297,
-      "gapCount": 4,
-      "gaps": [
-        "geoDistribution",
-        "pricing",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "keywords",
-          "label": "关键词",
-          "reason": "全部关键词缺搜索量（只有词）"
-        }
-      ]
-    },
-    {
-      "domain": "folioai.com",
-      "name": "Folio AI",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 4719,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "getnoan.com",
-      "name": "NOAN",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 6509,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "enhancv.com",
-      "name": "Enhancv",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 2150445,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "eightify.app",
-      "name": "Eightify",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 69058,
-      "gapCount": 3,
-      "gaps": [
-        "pricing",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "agnost.ai",
-      "name": "Agnost AI",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 28404,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "arcjet.com",
-      "name": "Arcjet",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 35391,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "dorik.com",
-      "name": "Dorik",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 48065,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "browserless.io",
-      "name": "Browserless",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 151146,
-      "gapCount": 0,
-      "gaps": [],
       "issueCount": 0,
       "issues": []
     },
