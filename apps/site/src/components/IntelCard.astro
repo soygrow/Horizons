@@ -135,24 +135,29 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
             {/* 「立即行动」的标题就是那句动作；why.action 为空时退回 headline（说清做什么），
                 不再退回 opportunity —— 那是「机会洞察」，读者看不出要行动什么 */}
             <span>{actionMode ? (why.action || (item.headline ?? item.title)) : (item.headline ?? item.title)}</span>
-            {/* 今日推荐的域名也是标题的一部分：紧跟标题给出站点地址，点击直接打开；
-                链接是 interactive content，点它不会触发 summary 的展开/收起 */}
+            {/* 今日推荐的域名也是正式标题的一部分：与标题同字号、同字重、同颜色，
+                只在 hover 时出下划线提示可点；链接是 interactive content，
+                点它不会触发 summary 的展开/收起 */}
             {pickMode && pickDomainName && (
-              <a
-                href={`https://${pickDomainName}`}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                class="ml-2 text-[12.5px] font-normal tracking-normal text-primary underline decoration-border underline-offset-2 hover:decoration-primary"
-              >
-                {pickDomainName}
-              </a>
+              <>
+                {" "}
+                <a
+                  href={`https://${pickDomainName}`}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  class="hover:underline hover:decoration-primary hover:underline-offset-2"
+                >
+                  {pickDomainName}
+                </a>
+              </>
             )}
-            {/* 今日推荐的规模数字挂在标题尾巴上：字号降一档、字重回常规、颜色退到次要，
-                读者顺着标题读下来就能看见「多大、还长不长」，不用另起一行找 */}
+            {/* 今日推荐的规模数字同样作为正式标题的一部分，样式与标题一致，
+                只保留 tabular-nums 让数字列对齐、不跳动 */}
             {pickMode && pickSample && (
-              <span class="ml-2 text-[12.5px] font-normal tracking-normal tabular-nums text-ink-muted">
-                {pickSample}
-              </span>
+              <>
+                {" "}
+                <span class="tabular-nums">{pickSample}</span>
+              </>
             )}
             <svg class="ml-1.5 inline-block h-4 w-4 shrink-0 -translate-y-px align-middle text-ink-muted/50 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
