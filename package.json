@@ -57,6 +57,7 @@
     "opp:run": "tsx scripts/opportunity/run.ts",
     "opp:audit": "tsx scripts/opportunity/audit-legacy.ts",
     "opp:recompute": "tsx scripts/opportunity/recompute-legacy.ts",
+    "opp:repair-models": "tsx scripts/admin/repair-opps-models.ts",
     "check:paywall": "node scripts/check/paywall-audit.mjs",
     "check:order": "node scripts/check/board-order.mjs",
     "check:types": "tsx scripts/check/types.ts",

@@ -736,7 +736,15 @@ async function main() {
   const boardIndex: BoardIndex = { trendRows, toolRows, repoRows, modelRows };
   const oppErrors = validateOpportunities(oppFile, boardIndex);
   if (oppErrors.length) {
-    fail(`机会榜未通过原则校验：\n  - ${oppErrors.join("\n  - ")}`);
+    // 模型下架是「机会证据失效」最常见的原因：模型榜每次全量刷新，源里下架的模型消失，
+    // 历史机会的 models 证据随之落空。不能放宽校验（证据必须可复核），也不能在构建期
+    // 静默换模型（会和 note 描述的对象/价格打架），得按「机会需修订」改 D1 机会数据。
+    const modelHint = oppErrors.some((e) => e.includes("models/"))
+      ? "\n提示：有模型证据引用的模型已从模型榜下架。" +
+        "运行 `pnpm opp:repair-models --check` 查看失效引用与同系列现役候选，" +
+        "再用 `pnpm opp:repair-models --map 旧slug=新slug [--price 旧价=新价] --apply` 修订 D1 后重新部署。"
+      : "";
+    fail(`机会榜未通过原则校验：\n  - ${oppErrors.join("\n  - ")}${modelHint}`);
   }
 
   const oppRows = buildOpportunityRows(oppFile, oppFile.updatedAt);
