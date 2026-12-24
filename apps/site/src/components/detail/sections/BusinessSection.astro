@@ -27,6 +27,30 @@ const mb = tool.monetizationBlueprint;
 const gp = tool.growthPlaybook;
 
 /**
+ * AI 写入的列表字段偶尔会是单个字符串（monica.im 的 growthPlaybook.copyable），
+ * 直接 `.length` 判断再 `.map` 会在构建期抛错，把整个 prerender 进程带崩。
+ * 渲染前统一归一成字符串数组。
+ */
+const toList = (v: unknown): string[] => {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? "").trim()).filter((x) => x.length > 0);
+  if (typeof v === "string") {
+    const s = v.trim();
+    return s ? [s] : [];
+  }
+  return [];
+};
+const tiers = toList(mb?.tiers);
+const channels = toList(gp?.channels);
+const copyable = toList(gp?.copyable);
+const avoid = toList(gp?.avoid);
+const pricing: { plan?: string; price?: string; desc?: string }[] = Array.isArray(tool.pricing)
+  ? tool.pricing
+  : [];
+const tagGroups: { label?: string; values?: unknown }[] = Array.isArray(tool.tagGroups)
+  ? tool.tagGroups
+  : [];
+
+/**
  * 收款渠道只作为「信号」的补充，不再当作主体。
  *
  * 采集侧 paymentDetected 里经常塞的是一整句解释（「paymentDetected 为空数据：…」），
@@ -48,13 +72,13 @@ const paymentTags = (Array.isArray(mb?.paymentDetected) ? (mb.paymentDetected as
  */
 const numbersIn = (text: unknown) =>
   (String(text ?? "").match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((s) => s.replace(/,/g, ""));
-const tierNums = new Set(((mb?.tiers ?? []) as string[]).flatMap(numbersIn));
-const planNums = ((tool.pricing ?? []) as { price?: string }[])
+const tierNums = new Set(tiers.flatMap(numbersIn));
+const planNums = pricing
   .flatMap((p) => numbersIn(p.price))
   .filter((n) => Number(n) > 0);
 const showTiers =
-  !!mb?.tiers?.length && !(planNums.length > 0 && planNums.every((n) => tierNums.has(n)));
-const showPlans = !!tool.pricing?.length;
+  tiers.length > 0 && !(planNums.length > 0 && planNums.every((n) => tierNums.has(n)));
+const showPlans = pricing.length > 0;
 ---
 
 <section id="business" class="flex scroll-mt-36 flex-col gap-10">
@@ -65,18 +89,18 @@ const showPlans = !!tool.pricing?.length;
   />
   {/* 标签卡：变现 / SEO / 成熟度等定性标签。原本挂在 Hero，占了首屏 300px 且与下方板块重复 */}
   {
-    tool.tagGroups?.length ? (
+    tagGroups.length ? (
       <div class="rounded-2xl border border-border bg-surface p-6">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h3 class="text-base font-semibold text-ink">{t.tagCard}</h3>
           <p class="text-xs text-ink-muted">{t.tagCardDesc}</p>
         </div>
         <dl class="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-          {tool.tagGroups.map((g: { label?: string; values?: string[] }) => (
+          {tagGroups.map((g) => (
             <div class="min-w-0">
               {g.label ? <dt class="text-xs text-ink-muted">{g.label}</dt> : null}
               <dd class="mt-2 flex flex-wrap items-center gap-2">
-                {(g.values ?? []).map((v: string) => (
+                {toList(g.values).map((v) => (
                   <Badge>{v}</Badge>
                 ))}
               </dd>
@@ -170,7 +194,7 @@ const showPlans = !!tool.pricing?.length;
                   <div class="min-w-0">
                     {showTiers ? (
                       <ul class="flex flex-col gap-2">
-                        {mb.tiers.map((tier: string) => (
+                        {tiers.map((tier: string) => (
                           <li class="rounded-lg border border-border px-3 py-2 text-sm leading-relaxed break-words text-ink-secondary">
                             {tier}
                           </li>
@@ -183,7 +207,7 @@ const showPlans = !!tool.pricing?.length;
                        * （名字在上、数字在下），三个并排，总高度不到原来一档的高度。
                        */
                       <dl class="flex flex-wrap items-start gap-x-10 gap-y-3">
-                        {tool.pricing.map((p: { plan?: string; price?: string; desc?: string }) => (
+                        {pricing.map((p) => (
                           <div class="min-w-0 max-w-[14rem]">
                             {p.plan ? <dt class="text-[11px] leading-none text-ink-muted">{p.plan}</dt> : null}
                             <dd class:list={["text-lg font-semibold leading-tight tabular-nums break-words text-ink", p.plan ? "mt-1.5" : ""]}>
@@ -199,9 +223,7 @@ const showPlans = !!tool.pricing?.length;
                     {showTiers && showPlans ? (
                       <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
                         {t.pricePlans}：
-                        {tool.pricing
-                          .map((p: { plan?: string; price?: string }) => `${p.plan} ${p.price}`)
-                          .join(" · ")}
+                        {pricing.map((p) => `${p.plan} ${p.price}`).join(" · ")}
                       </p>
                     ) : null}
                   </div>
@@ -248,11 +270,11 @@ const showPlans = !!tool.pricing?.length;
               </div>
             ) : null}
             <div class="grid gap-6 border-t border-border pt-5 md:grid-cols-2 xl:grid-cols-3">
-              {gp.channels?.length ? (
+              {channels.length ? (
                 <div class="flex min-w-0 flex-col gap-3">
                   <h4 class="text-xs font-medium uppercase tracking-[0.14em] text-primary">{t.channels}</h4>
                   <ul class="flex flex-col gap-2.5">
-                    {gp.channels.map((c: string) => (
+                    {channels.map((c) => (
                       <li class="flex items-start gap-2 text-sm">
                         <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                         <span class="min-w-0 flex-1 leading-relaxed break-words text-ink-secondary">{c}</span>
@@ -261,11 +283,11 @@ const showPlans = !!tool.pricing?.length;
                   </ul>
                 </div>
               ) : null}
-              {gp.copyable?.length ? (
+              {copyable.length ? (
                 <div class="flex min-w-0 flex-col gap-3">
                   <h4 class="text-xs font-medium uppercase tracking-[0.14em] text-success">{t.copyable}</h4>
                   <ul class="flex flex-col gap-2.5">
-                    {gp.copyable.map((c: string) => (
+                    {copyable.map((c) => (
                       <li class="flex items-start gap-2 text-sm">
                         <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-success-soft text-success" aria-hidden="true">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -278,11 +300,11 @@ const showPlans = !!tool.pricing?.length;
                   </ul>
                 </div>
               ) : null}
-              {gp.avoid?.length ? (
+              {avoid.length ? (
                 <div class="flex min-w-0 flex-col gap-3">
                   <h4 class="text-xs font-medium uppercase tracking-[0.14em] text-danger">{t.avoid}</h4>
                   <ul class="flex flex-col gap-2.5">
-                    {gp.avoid.map((c: string) => (
+                    {avoid.map((c) => (
                       <li class="flex items-start gap-2 text-sm">
                         <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger" aria-hidden="true">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
