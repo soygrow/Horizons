@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-24T06:54:42.099Z",
-  "total": 31,
-  "itemsWithIssues": 5,
+  "generatedAt": "2026-12-24T15:11:27.242Z",
+  "total": 15,
+  "itemsWithIssues": 1,
   "dimensions": [
     {
       "key": "description",
@@ -29,25 +29,18 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 2,
-      "invalidRatio": 6,
-      "invalidSamples": [
-        {
-          "domain": "vanira.io",
-          "reason": "月访问量为 0 或负数"
-        },
-        {
-          "domain": "quaso.ai",
-          "reason": "月访问量为 0 或负数"
-        }
-      ]
+      "invalid": 0,
+      "invalidRatio": 0,
+      "invalidSamples": []
     },
     {
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 1,
+      "missingRatio": 7,
+      "missingDomains": [
+        "flint.com"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -68,28 +61,16 @@
       "missing": 0,
       "missingRatio": 0,
       "missingDomains": [],
-      "invalid": 2,
-      "invalidRatio": 6,
-      "invalidSamples": [
-        {
-          "domain": "vanira.io",
-          "reason": "自然搜索流量 1,679 大于总访问 0"
-        },
-        {
-          "domain": "quaso.ai",
-          "reason": "自然搜索流量 848 大于总访问 0"
-        }
-      ]
+      "invalid": 0,
+      "invalidRatio": 0,
+      "invalidSamples": []
     },
     {
       "key": "geoDistribution",
       "label": "地区分布",
-      "missing": 2,
-      "missingRatio": 6,
-      "missingDomains": [
-        "vanira.io",
-        "publer.io"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -97,11 +78,9 @@
     {
       "key": "keywords",
       "label": "关键词",
-      "missing": 1,
-      "missingRatio": 3,
-      "missingDomains": [
-        "publer.io"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -119,19 +98,11 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 10,
-      "missingRatio": 32,
+      "missing": 2,
+      "missingRatio": 13,
       "missingDomains": [
-        "vanira.io",
-        "promptgolf.app",
-        "roocode.com",
-        "alpha-sense.com",
-        "finchat.io",
-        "glasp.co",
-        "kapa.ai",
-        "mendable.ai",
-        "mindshow.fun",
-        "roamaround.io"
+        "predflow.ai",
+        "pipali.ai"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -140,27 +111,14 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 4,
-      "missingRatio": 13,
-      "missingDomains": [
-        "finchat.io",
-        "glasp.co",
-        "roamaround.io",
-        "sider.ai"
-      ],
-      "invalid": 3,
-      "invalidRatio": 10,
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
+      "invalid": 1,
+      "invalidRatio": 7,
       "invalidSamples": [
         {
-          "domain": "glass.health",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "mindshow.fun",
-          "reason": "页面结构缺 H1"
-        },
-        {
-          "domain": "skydive.com",
+          "domain": "pipali.ai",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -178,14 +136,9 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 4,
-      "missingRatio": 13,
-      "missingDomains": [
-        "finchat.io",
-        "glasp.co",
-        "roamaround.io",
-        "sider.ai"
-      ],
+      "missing": 0,
+      "missingRatio": 0,
+      "missingDomains": [],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -214,47 +167,44 @@
   "entryIssues": [],
   "items": [
     {
-      "domain": "ukochanapiosenka.pl",
-      "name": "The Tale Tune",
-      "tier": "?",
+      "domain": "bannerbear.com",
+      "name": "Bannerbear",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 3461,
+      "monthlyVisits": 103978,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "vanira.io",
-      "name": "Vanira",
-      "tier": "?",
+      "domain": "datafa.st",
+      "name": "DataFast",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 0,
-      "gapCount": 2,
-      "gaps": [
-        "geoDistribution",
-        "pricing"
-      ],
-      "issueCount": 2,
-      "issues": [
-        {
-          "key": "trafficMetrics.monthlyVisits",
-          "label": "月访问量",
-          "reason": "月访问量为 0 或负数"
-        },
-        {
-          "key": "trafficMetrics.organicSearchVisits",
-          "label": "自然搜索流量",
-          "reason": "自然搜索流量 1,679 大于总访问 0"
-        }
-      ]
+      "monthlyVisits": 176516,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
     },
     {
-      "domain": "promptgolf.app",
-      "name": "Prompt Golf",
-      "tier": "?",
+      "domain": "crew44.io",
+      "name": "Crew44",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 494,
+      "monthlyVisits": 187,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "predflow.ai",
+      "name": "Predflow",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 2172,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -263,220 +213,33 @@
       "issues": []
     },
     {
-      "domain": "slashspace.ai",
-      "name": "slashspace.ai",
-      "tier": "?",
+      "domain": "shipfa.st",
+      "name": "Launch Your Startup in Days, Not Weeks",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 13284,
+      "monthlyVisits": 35200,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "roocode.com",
-      "name": "Roomote",
-      "tier": "?",
+      "domain": "screenpipe.com",
+      "name": "Screenpipe",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 4580,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "pylar.ai",
-      "name": "Pylar",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 1973,
+      "monthlyVisits": 43425,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "quaso.ai",
-      "name": "Quaso",
-      "tier": "?",
+      "domain": "pipali.ai",
+      "name": "Pipali",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 0,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 2,
-      "issues": [
-        {
-          "key": "trafficMetrics.monthlyVisits",
-          "label": "月访问量",
-          "reason": "月访问量为 0 或负数"
-        },
-        {
-          "key": "trafficMetrics.organicSearchVisits",
-          "label": "自然搜索流量",
-          "reason": "自然搜索流量 848 大于总访问 0"
-        }
-      ]
-    },
-    {
-      "domain": "alpha-sense.com",
-      "name": "AlphaSense",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 778832,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "alterhq.com",
-      "name": "Alter",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 5845,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "attio.com",
-      "name": "Attio",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 1075606,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "fathom.video",
-      "name": "Fathom",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 5538525,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "finchat.io",
-      "name": "Finchat",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 6126,
-      "gapCount": 3,
-      "gaps": [
-        "pricing",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "glasp.co",
-      "name": "Glasp",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 798664,
-      "gapCount": 3,
-      "gaps": [
-        "pricing",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "glass.health",
-      "name": "Glass",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 45140,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
-    },
-    {
-      "domain": "immersivetranslate.com",
-      "name": "Immersive Translate",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 2321506,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "kapa.ai",
-      "name": "Kapa",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 98459,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "kick.co",
-      "name": "Kick",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 59708,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "mendable.ai",
-      "name": "Mendable",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 6492,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "mindmac.app",
-      "name": "MindMac",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 3486,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "mindshow.fun",
-      "name": "MindShow",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 6979,
+      "monthlyVisits": 1419,
       "gapCount": 1,
       "gaps": [
         "pricing"
@@ -491,141 +254,94 @@
       ]
     },
     {
-      "domain": "missinglettr.com",
-      "name": "Missinglettr",
-      "tier": "?",
+      "domain": "naoma.ai",
+      "name": "Naoma AI",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 9211,
+      "monthlyVisits": 24939,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "popcraft.ai",
-      "name": "Popcraft",
-      "tier": "?",
+      "domain": "lessie.ai",
+      "name": "Lessie AI",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 1860,
+      "monthlyVisits": 198005,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "postwise.ai",
-      "name": "Postwise",
-      "tier": "?",
+      "domain": "octolens.com",
+      "name": "Octolens",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 9164,
+      "monthlyVisits": 36361,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "powabase.ai",
-      "name": "Powabase",
-      "tier": "?",
+      "domain": "flint.com",
+      "name": "Flint",
+      "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 5668,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "prefactor.ai",
-      "name": "Prefactor",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 1348,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "publer.io",
-      "name": "Publer",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 11285,
-      "gapCount": 2,
+      "monthlyVisits": 30196,
+      "gapCount": 1,
       "gaps": [
-        "geoDistribution",
-        "keywords"
+        "trafficMetrics.monthlyVisitsGrowth"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "roamaround.io",
-      "name": "Roamaround",
-      "tier": "?",
+      "domain": "superwhisper.com",
+      "name": "Superwhisper",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 2805,
-      "gapCount": 3,
-      "gaps": [
-        "pricing",
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "seowriting.ai",
-      "name": "Seowriting",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 29469,
+      "monthlyVisits": 187886,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "sider.ai",
-      "name": "Sider",
-      "tier": "?",
+      "domain": "dageno.ai",
+      "name": "Dageno",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 2130007,
-      "gapCount": 2,
-      "gaps": [
-        "pageStructure",
-        "siteAudit"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "simplai.ai",
-      "name": "SimplAI",
-      "tier": "?",
-      "stage": "enriched",
-      "monthlyVisits": 9571,
+      "monthlyVisits": 56665,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "skydive.com",
-      "name": "Skydive",
-      "tier": "?",
+      "domain": "pangram.com",
+      "name": "Pangram",
+      "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 48763,
+      "monthlyVisits": 6122626,
       "gapCount": 0,
       "gaps": [],
-      "issueCount": 1,
-      "issues": [
-        {
-          "key": "pageStructure",
-          "label": "页面结构",
-          "reason": "页面结构缺 H1"
-        }
-      ]
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "typingmind.com",
+      "name": "TypingMind",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 574642,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
     }
   ]
 }
