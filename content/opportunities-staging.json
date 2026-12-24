@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T03:30:05.250Z",
+  "updatedAt": "2026-12-24T03:34:56.111Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -19065,6 +19065,1228 @@
         "ms": 124509,
         "accepted": 5
       }
+    },
+    "2026-12-24": {
+      "generatedAt": "2026-12-24T03:34:56.111Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "legal-audit-trail-ai-coding",
+          "title": "给受监管研发团队的 AI 编码留痕归档工具，谁改了哪一行都能翻出来",
+          "oneLiner": "医疗、金融研发团队用 AI 编码代理改代码后，合规官问「这处改动谁批的、依据哪条规格」，现有工具答不上。把规格文档、代理动作和验收记录串成可导出的审计轨迹，按团队年费订阅。",
+          "audience": [
+            "受监管行业的研发负责人",
+            "合规与质量经理",
+            "两人小团队的工程负责人"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "AI 编码留痕",
+            "合规审计",
+            "规格到代码追溯"
+          ],
+          "cheap_test": "两周内花 0 元，在 3 个医疗/金融研发负责人社区发一份「AI 改代码后合规官要什么」的问卷，收集 20 份回复，看有没有人主动问能不能试用。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "spec-kitty/spec-kitty",
+              "origin_id": "spec-kitty/spec-kitty",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "规格驱动编码仓库把 spec 与 worktree 生命周期绑定，说明「规格→改动」链路已有开源实现，但缺面向合规的归档与导出。"
+            },
+            {
+              "board": "github",
+              "ref": "ChristopherKahler/paul",
+              "origin_id": "ChristopherKahler/paul",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "结构化循环把决策日志与验收标准落盘，证明代理动作可留痕，但产物是开发日志而非审计轨迹。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-governance",
+              "origin_id": "ai-agent-governance",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "搜索端已出现 agent 治理与审计需求，说明「谁批了这次调用」是真实追问，但现有讨论偏工具调用策略而非代码变更归档。"
+            },
+            {
+              "board": "github",
+              "ref": "davila7/claude-code-templates",
+              "origin_id": "davila7/claude-code-templates",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "Claude Code 配置模板被广泛复用，说明团队已在标准化 AI 编码流程，为「配置基线+变更留痕」提供现成入口。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "没有合规审查流程、只关心代码跑不跑得通的个人开发者与早期创业团队",
+            "task": "给受监管行业的研发负责人把 AI 编码代理的规格、改动与验收记录汇总成可导出的审计轨迹",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年多个规格驱动编码仓库（spec-kitty、paul）在 GitHub 出现并快速获得关注，AI 编码从「个人提效」进入「团队需留痕」阶段"
+            },
+            "falsifier": "如果 20 份受访研发负责人中超过 15 份表示合规官从不追问 AI 改动的审批依据，或现有代码托管平台已原生提供可导出的规格-改动-验收链路，则判断不成立",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 62,
+              "gap": {
+                "user": {
+                  "score": 66,
+                  "who": "医疗、金融等受监管行业里用 AI 编码代理的两人到十人研发团队"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "规格文档、代理动作日志、代码改动和验收记录分散在四个地方，合规审查时无法串成一条可导出的证据链"
+                },
+                "biz": {
+                  "score": 58,
+                  "pricingGap": "现有代码托管与合规工具按席位卖企业版，小团队没有只买「审计轨迹导出」这一件的低价档"
+                }
+              },
+              "monetize": 58,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Git 提交记录",
+                "代码托管平台审计日志"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 8,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "医疗/金融研发负责人社区与 Claude Code 用户群",
+                  "scale": "约 3000 名从业者",
+                  "reason": "这些团队已在用 AI 编码代理且被合规追问，讨论集中在工具链而非采购流程"
+                },
+                "how": {
+                  "ref": "GitHub 开源规格留痕插件 + 社区案例帖",
+                  "scale": "首月目标 50 个仓库接入",
+                  "reason": "受监管行业开发者习惯先看开源实现再评估，插件形态可直接嵌入现有工作流"
+                },
+                "affordable": {
+                  "ref": "社区发帖与开源仓库维护",
+                  "scale": "每月 0 元",
+                  "reason": "一人公司没有投放预算，靠开源与社区内容获客是唯一可持续路径"
+                }
+              }
+            },
+            "facet": {
+              "category": "审计轨迹归档工具",
+              "audience": "受监管行业研发负责人",
+              "entryPoint": "GitHub 开源插件",
+              "pricing": "按团队年费订阅，129 美元/年起"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "对受监管行业合规审查流程的理解与模板积累",
+                "channel": "GitHub 开源插件与垂直社区案例",
+                "audienceSource": "医疗/金融研发负责人社区、Claude Code 用户群",
+                "hypothesis": "受监管行业研发负责人会在社区搜索「AI 改代码合规留痕」，看到可导出的审计轨迹案例后愿意试用",
+                "cheapTest": "两周内花 0 元，在 3 个医疗/金融研发负责人社区发问卷，收集 20 份回复并统计主动问价人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「规格→代理动作→代码改动→验收」一条链路的可导出审计轨迹，绑定 GitHub 与主流编码代理，不碰通用合规平台，靠垂直行业模板与开源插件获客。"
+            }
+          },
+          "batch": "2026-12-24",
+          "scoringVersion": "v2.3",
+          "V": 52.7,
+          "e": 8.2,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：spec-kitty 在 GitHub 获 67 分评级，说明规格驱动 AI 编码已有团队关注，但合规追问的付费意愿尚未被验证。",
+            "gap": "依据：spec-kitty 的 kitty-specs 与 worktree 生命周期、paul 的决策日志各自只覆盖链路一段，没有工具把规格、代理动作、代码改动和验收串成一条可导出证据链。",
+            "monetize": "依据：现有代码托管与合规工具按席位卖企业版，小团队缺少 129 美元/年起的「只买审计轨迹导出」低价档。",
+            "timing": "依据：2026 年 spec-kitty、paul 等规格驱动编码仓库在 GitHub 出现并快速获得关注，AI 编码从个人提效进入团队需留痕阶段。"
+          },
+          "solo": {
+            "budget": "首月 0 美元 · 稳定期 ≤ 50 美元/月（域名、邮件与对象存储）",
+            "channels": [
+              "GitHub 开源规格留痕插件（首月目标 50 个仓库接入）",
+              "医疗/金融研发负责人社区与 Claude Code 用户群（约 3000 名从业者）",
+              "社区案例帖：把一次真实合规追问的导出轨迹做成可复现示例"
+            ],
+            "firstWeek": [
+              "在 3 个医疗/金融研发负责人社区发「AI 改代码后合规官要什么」问卷，目标 20 份回复并统计主动问价人数",
+              "找 3 位研发负责人各要一份真实合规追问记录，确认合规官到底要哪几个字段",
+              "发布 GitHub 插件最小原型，验证能否从 Git 提交与代理日志还原一条规格到验收的链路"
+            ],
+            "weeks": 8
+          },
+          "money": {
+            "price": "129 美元/年（按团队年费订阅，不按席位）",
+            "payer": "受监管行业研发负责人或合规与质量经理，走团队预算而非个人报销",
+            "first10": "从问卷中主动问价的受访者、开源插件首批接入仓库的维护者、社区案例帖下留言索要试用的人里逐一跟进转化"
+          },
+          "thesis": {
+            "where": "缺口在「证据链串联与导出」这一层：规格文档、代理动作日志、代码改动、验收记录分散在四个地方，现有工具各管一段，没有一条可导出的完整轨迹。",
+            "whyNow": "2026 年 spec-kitty、paul 等规格驱动编码仓库出现并快速获得关注，团队开始用 AI 代理改生产代码，合规审查第一次需要回答「这处改动谁批的、依据哪条规格」。",
+            "dont": "不要做通用合规平台，不要碰采购流程与审计认证，不要支持没有合规审查流程的个人开发者；只做规格→代理动作→代码改动→验收这一条链路的导出。"
+          },
+          "build": {
+            "form": "GitHub 开源插件 + 托管导出看板：插件采集规格、代理动作与验收记录，看板按团队生成可导出的审计轨迹",
+            "mvpScope": [
+              "接入 GitHub 仓库，读取提交、PR 与规格文件（kitty-specs 或等价目录）",
+              "采集 Claude Code 等编码代理的动作日志与验收记录",
+              "把四类记录按改动点串成一条时间线，支持按改动、按规格、按人检索",
+              "一键导出 PDF/JSON 审计轨迹，含审批人与依据规格",
+              "只支持单团队、单仓库类型，不做多租户与权限体系"
+            ],
+            "stack": [
+              "GitHub App + Webhook",
+              "TypeScript / Node.js",
+              "PostgreSQL",
+              "对象存储（导出文件）",
+              "PDF 生成（审计轨迹导出）"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "spec-kitty/spec-kitty",
+                "how": "复用其 kitty-specs 目录约定与 worktree 生命周期，作为规格侧的数据源，不重造规格管理"
+              },
+              {
+                "kind": "open-source",
+                "ref": "ChristopherKahler/paul",
+                "how": "复用其结构化循环与决策日志格式，作为代理动作与验收标准的采集模板"
+              },
+              {
+                "kind": "open-source",
+                "ref": "davila7/claude-code-templates",
+                "how": "复用其 Claude Code 配置与监控模板，作为代理侧接入的起点，减少适配工作"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "问卷与手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个医疗/金融研发负责人社区发问卷，收集 20 份回复",
+                "统计主动问价人数，记录合规官追问的具体字段",
+                "手工为 3 个团队各做一份审计轨迹导出样例"
+              ],
+              "deliverable": "20 份问卷汇总 + 3 份手工导出样例 + 主动问价名单",
+              "gate": "20 份回复中主动问价或索要试用的人数 ≥ 5，且合规官追问字段可归纳为固定模板，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "开源插件与最小导出",
+              "weeks": "3–8 周",
+              "actions": [
+                "发布 GitHub 插件，支持规格、提交、代理日志、验收四类记录的采集",
+                "实现按改动点串联的时间线与 PDF/JSON 导出",
+                "在社区发 2 篇案例帖，目标首月 50 个仓库接入"
+              ],
+              "deliverable": "可安装的开源插件 + 托管导出看板 + 2 篇案例帖",
+              "gate": "接入仓库 ≥ 50 个，且至少 3 个团队愿意为导出功能付费，才继续做付费档"
+            },
+            {
+              "phase": "2",
+              "name": "付费档与首批转化",
+              "weeks": "9–12 周",
+              "actions": [
+                "上线 129 美元/年团队订阅档，开放导出与留存",
+                "从问卷问价名单、插件接入仓库、案例帖留言中逐一跟进",
+                "整理医疗与金融两套行业模板"
+              ],
+              "deliverable": "付费档上线 + 首批 10 个付费团队 + 两套行业模板",
+              "gate": "前 10 个付费团队完成付款且至少 3 个在续费前仍在使用导出功能，才继续投入"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首月接入仓库数",
+                "value": "50 个"
+              },
+              {
+                "metric": "问卷回复数",
+                "value": "20 份"
+              },
+              {
+                "metric": "首批付费团队数",
+                "value": "10 个"
+              },
+              {
+                "metric": "年订阅单价",
+                "value": "129 美元/年"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元/年 × 可触达的受监管行业研发团队数。按社区约 3000 名从业者、每团队 2–10 人估算，可触达团队在数百量级，年收入上限在数万美元到十万美元量级，属于一人公司可维护的窄市场，不是规模化生意。",
+            "reality": "如果 20 份受访研发负责人中超过 15 份表示合规官从不追问 AI 改动的审批依据，或 GitHub 等代码托管平台已原生提供可导出的规格-改动-验收链路，这条机会不成立；此外若团队只愿意用 Git 提交记录应付审查，付费档也起不来。"
+          },
+          "risks": [
+            {
+              "risk": "代码托管平台原生补齐审计轨迹导出，插件形态被直接吸收",
+              "mitigation": "把差异化放在受监管行业的合规模板与字段口径上（合规官要什么、怎么归档），平台做通用日志，不做行业模板"
+            },
+            {
+              "risk": "合规官追问是低频事件，团队觉得 Git 提交记录够用，不愿为导出付费",
+              "mitigation": "先用问卷验证主动问价人数，再决定是否开发；付费档只卖导出与留存，不卖采集，降低决策门槛"
+            },
+            {
+              "risk": "医疗、金融客户要求数据不出内网或走采购流程，一人公司接不住",
+              "mitigation": "只做插件本地采集 + 自托管导出，不碰客户代码存储；明确排除需要正式采购与认证的客户"
+            }
+          ],
+          "scores": {
+            "demand": 62,
+            "gap": 65,
+            "monetize": 58,
+            "timing": 64
+          }
+        },
+        {
+          "slug": "ai-agent-cost-leak-auditor",
+          "title": "给 AI 应用创始人的账单体检工具，哪条调用在烧钱它逐条标出来",
+          "oneLiner": "把 LLM 网关或账单导出接进来，按功能、用户、模型三条线拆出每条调用的成本，标出重试、超长上下文、失效缓存这些一直在漏钱的调用，输出一张能直接去改代码的清单，按年订阅。",
+          "audience": [
+            "做 AI 功能的独立开发者",
+            "刚上线订阅制的两人团队",
+            "接了多个模型 API 的小型 AI 应用团队"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "token 账单",
+            "成本归因",
+            "漏钱调用"
+          ],
+          "cheap_test": "两周内花 0 元：在 3 个开发者社区发一条「贴一段你的 LLM 账单，我免费帮你标出最贵的三条调用」的帖子，看有多少人主动贴账单并追问怎么改；同时给 20 个做 AI 应用的独立开发者私信约 15 分钟通话，问他们上个月有没有查过单条调用的成本。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "fastrouter.ai",
+              "origin_id": "fastrouter.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "LLM 网关类产品已能卖到 199/799 美元档，说明「管模型调用」这件事有企业愿意掏钱，但这家月访问仅 2 万级、被 8 家正面挤压，说明通用网关不是小团队的入口。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-pricing-calculator",
+              "origin_id": "ai-pricing-calculator",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "有人在搜「按 token 成本反推定价和毛利」，说明成本可见性是 AI 应用经营者自己正在找的东西，且搜索者是付费方本人。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-saas-pricing",
+              "origin_id": "ai-saas-pricing",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "同一批搜索者还在找「模型成本 × 调用次数 × 流失率」的毛利模型，需求从定价延伸到成本结构本身。"
+            },
+            {
+              "board": "models",
+              "ref": "glm-5-3-flashx",
+              "origin_id": "glm-5-3-flashx",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "同一能力档位出现 0.37/1.25 与 2/10 美元每百万两档价格，模型间价差达 5–8 倍，选错模型或用错上下文长度的成本后果被放大，这是「逐条调用成本归因」成立的前提。"
+            },
+            {
+              "board": "github",
+              "ref": "hatchet-dev/hatchet",
+              "origin_id": "hatchet-dev/hatchet",
+              "layer": "L0",
+              "claims": [
+                "C5"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "后台任务与 AI 工作流编排框架热度高，意味着调用链路变长、重试变多，成本泄漏点从单次请求扩散到整条流水线。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经有专职 FinOps 或平台工程团队、且账单走企业采购流程的中大型公司；以及只做一次性 demo、没有持续调用量的个人尝鲜者。",
+            "task": "给做 AI 应用的独立开发者拆出每条调用的成本，标出重试、超长上下文和失效缓存造成的漏钱调用",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 模型榜上同一能力档位出现 0.37/1.25 与 2/10 美元每百万两档价格，价差 5–8 倍；同时 LLM 网关类产品已出现 199/799 美元定价档，说明「管调用」从工程细节变成了可单独付费的经营问题。"
+            },
+            "falsifier": "如果访谈 20 个做 AI 应用的独立开发者，超过一半能立刻说出自己上个月单条调用的成本分布，或者他们统一回复「账单页已经够用、不需要按功能拆」，这条判断即不成立。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "没有专职平台工程、自己看账单但看不出哪条调用在漏钱的 AI 应用独立开发者与小团队"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "账单页只给总额和按模型的汇总，无法把成本落到具体功能、具体用户、具体那次重试上，改代码时无从下手"
+                },
+                "biz": {
+                  "score": 71,
+                  "pricingGap": "现有 FinOps 类工具按企业席位与年框定价，个人与小团队被价格挡在外面；按年 129 美元的自助档位无人提供"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "LLM 平台自带的用量与账单页（免费，但只到模型维度）"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "trends 榜 ai-pricing-calculator / ai-saas-pricing 相关搜索词",
+                  "scale": "同一批 AI 应用经营类搜索词持续被采集到，且搜索者就是掏钱的人",
+                  "reason": "搜「按 token 成本反推定价」的人已经承认成本是问题，不需要教育市场"
+                },
+                "how": {
+                  "ref": "开发者社区（V2EX / 独立开发者群）+ 开源一个免费的单文件成本分析脚本引流",
+                  "scale": "脚本开源后按 GitHub star 与社区回帖量核对，目标两周内 50 人下载并回传账单样本",
+                  "reason": "一人公司没有投放预算，开源脚本自带分发，且下载即验证需求真实性"
+                },
+                "affordable": {
+                  "ref": "社区发帖与开源仓库",
+                  "scale": "单次成本 0 元，只有时间成本",
+                  "reason": "分发渠道自带流量，不需要付费获客"
+                }
+              }
+            },
+            "facet": {
+              "category": "成本归因与账单体检工具",
+              "audience": "做 AI 应用的独立开发者与小团队",
+              "entryPoint": "开源成本分析脚本 + 托管看板",
+              "pricing": "按年订阅 129 美元/年起"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "做 AI 应用的独立开发者会在社区里贴出自己的 LLM 账单求助，因为账单页只给总额、他们又没时间自己写分析脚本；贴账单这个动作本身就是需求信号。",
+                "cheapTest": "两周内花 0 元：在 3 个开发者社区发「贴一段 LLM 账单，我免费帮你标出最贵的三条调用」，看有多少人主动贴账单并追问怎么改；同时私信 20 个独立开发者约 15 分钟通话。"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「把账单落到具体调用」这一件事，不碰网关、不做代理、不替用户改代码；靠开源脚本建立分发，把托管看板作为唯一收费点，年费定在个人能自己刷卡的 129 美元，绝不往企业版和销售团队走。"
+            }
+          },
+          "batch": "2026-12-24",
+          "scoringVersion": "v2.3",
+          "V": 58.3,
+          "e": 7.7,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：trends 榜 ai-pricing-calculator 与 ai-saas-pricing 持续被采集，搜索者就是做 AI 应用、要按 token 成本反推定价的独立开发者，需求已存在。",
+            "gap": "依据：fastrouter.ai 月访问仅 21,061，且 OpenRouter 等 8 家正面挤压；LLM 平台账单页只到模型维度，按功能、用户、调用拆成本的自助工具无人提供。",
+            "monetize": "依据：fastrouter.ai 已跑通 199/799 美元定价档，说明「管调用」可单独付费；129 美元/年自助档位无人提供。",
+            "timing": "依据：2026-12 模型榜上 glm-5-3-flashx 为 0.37/1.25 美元每百万，与高端档 2/10 美元每百万价差 5–8 倍，选错模型或漏重试的成本被放大。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（只做手工分析 + 开源脚本）· 稳定期 ≤ 60 美元/月（托管看板服务器与数据库）",
+            "channels": [
+              "开发者社区（V2EX / 独立开发者群）发「贴账单免费标最贵三条调用」",
+              "GitHub 开源单文件成本分析脚本引流",
+              "ai-pricing-calculator / ai-saas-pricing 相关搜索词的自然搜索页"
+            ],
+            "firstWeek": [
+              "在 3 个开发者社区发「贴一段 LLM 账单，我免费帮你标出最贵的三条调用」，统计主动贴账单人数",
+              "私信 20 个做 AI 应用的独立开发者约 15 分钟通话，问上个月是否查过单条调用成本",
+              "把单文件分析脚本开源，记录两周内下载与回传账单样本数"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "129 美元/年（自助订阅，个人可自己刷卡）",
+            "payer": "做 AI 应用、自己看账单但看不出哪条调用在漏钱的独立开发者与两人团队创始人",
+            "first10": "从社区免费标账单的帖子里筛出主动追问「怎么改」的人，以及开源脚本下载后回传账单样本的开发者，逐个私信转成年费"
+          },
+          "thesis": {
+            "where": "缺口在「账单总额 → 具体调用」这一层：平台账单只给按模型汇总，FinOps 类工具按企业席位与年框定价，个人和小团队既买不起也拿不到按功能、按用户、按重试的拆解。",
+            "whyNow": "同一能力档位模型价差已达 5–8 倍，重试、超长上下文、失效缓存造成的漏钱被放大；LLM 网关已出现 199/799 美元定价档，说明「管调用」从工程细节变成了可单独付费的经营问题。",
+            "dont": "不要做网关、不做代理、不替用户改代码；不要往企业版和销售团队走；不要做一次性 demo 用户的功能。"
+          },
+          "build": {
+            "form": "开源单文件成本分析脚本 + 托管看板（年费订阅）",
+            "mvpScope": [
+              "导入 LLM 网关日志或账单导出（CSV/JSON）",
+              "按功能、用户、模型三条线拆分每条调用成本",
+              "标出重试、超长上下文、失效缓存三类漏钱调用",
+              "输出一张可直接去改代码的清单"
+            ],
+            "stack": [
+              "Python 单文件分析脚本（开源）",
+              "轻量 Web 看板 + 关系型数据库",
+              "CSV/JSON 账单解析"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "hatchet-dev/hatchet",
+                "how": "参考其任务与工作流执行模型，处理账单导入与按调用归因的后台任务调度"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个开发者社区发免费标账单的帖子，收集主动贴账单样本",
+                "私信 20 个独立开发者约 15 分钟通话，确认是否查过单条调用成本",
+                "把单文件分析脚本开源，记录下载与回传样本数"
+              ],
+              "deliverable": "20 份真实账单样本 + 通话记录 + 开源脚本仓库",
+              "gate": "两周内至少 50 人下载脚本并回传账单样本，且超过一半受访者说不出上个月单条调用成本分布，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–6 周",
+              "actions": [
+                "把手工分析流程做成托管看板，支持账单导入与三条线拆解",
+                "实现重试、超长上下文、失效缓存三类漏钱调用的自动标注",
+                "生成可执行的改代码清单并支持导出"
+              ],
+              "deliverable": "可自助使用的托管看板 + 年费订阅入口",
+              "gate": "前 10 个用户里至少 3 个愿意付 129 美元/年，才继续投入"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "前 10 个付费用户",
+                "value": "上线 8 周内达成"
+              },
+              {
+                "metric": "开源脚本下载并回传账单样本",
+                "value": "两周内 50 人"
+              },
+              {
+                "metric": "年费订阅转化",
+                "value": "免费标账单用户中 ≥30% 转付费"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元/年 × 可触达的做 AI 应用的独立开发者与小团队数；按开源脚本与社区渠道能触达的规模估算，先做到数百个年费订阅即到千万人民币以下量级，不做企业版就停在这里。",
+            "reality": "如果访谈 20 个独立开发者，超过一半能立刻说出自己上个月单条调用的成本分布，或统一回复「账单页已经够用、不需要按功能拆」，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "LLM 平台自己把账单页做到按功能/用户拆解，免费替代直接覆盖需求",
+              "mitigation": "只做跨模型、跨网关的归因与改代码清单，不依赖单一平台数据，并把开源脚本作为分发护城河"
+            },
+            {
+              "risk": "独立开发者对 129 美元/年价格敏感，免费标账单后不转付费",
+              "mitigation": "先用免费标账单验证真实痛点，只对主动追问「怎么改」的人转付费，首月不投入托管开发"
+            },
+            {
+              "risk": "账单格式因网关与平台各异，解析维护成本拖垮一人公司",
+              "mitigation": "MVP 只支持 CSV/JSON 导出与 1–2 个主流网关格式，其余走人工代标，不做全平台适配"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 70,
+            "monetize": 72,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "podcast-highlight-clipper",
+          "title": "给播客主的高光切片工具，长音频里哪段能当预告它先替你剪出来",
+          "oneLiner": "播客和访谈创作者每周都要从 1 小时录音里翻出 3 条能发社交平台的片段，现在只能靠人工听一遍再手动剪。用 SenseVoice 这类开源语音模型自动标出笑声、情绪高点与话题切换，切出带字幕的高光片段，按创作者订阅收费。",
+          "audience": [
+            "独立播客主",
+            "访谈类视频创作者",
+            "小团队内容运营"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "播客切片",
+            "高光片段",
+            "情绪标注",
+            "自动字幕"
+          ],
+          "cheap_test": "两周内用 SenseVoice 在本地跑通 20 条公开播客音频，手工核对切出的高光片段是否可用，把结果发到 3 个播客主社区（如 Reddit r/podcasting、少数派播客群）看是否有人主动问价。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "QwenAudio/SenseVoice",
+              "origin_id": "QwenAudio/SenseVoice",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "开源多语言语音理解模型已可直接识别情绪与事件标签，切片所需的能力底座已存在且可本地部署。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-video-generator",
+              "origin_id": "ai-video-generator",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "短视频成片需求已被大量搜索验证，但通用视频生成供给饱和，切片是其中尚未被通用工具覆盖的细分环节。"
+            },
+            {
+              "board": "tools",
+              "ref": "diffusion.studio",
+              "origin_id": "diffusion.studio",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "Agent 原生视频剪辑方向已有玩家但流量下滑，说明通用剪辑切口不稳，需要收窄到播客切片这一具体产出。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-6-27b",
+              "origin_id": "qwen3-6-27b",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "开源高性价比模型可承担字幕改写与片段标题生成，降低单条切片的推理成本。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要专业级多轨剪辑、调色与团队协作流程的影视制作团队",
+            "task": "给播客主从长音频里筛选并剪出带字幕的高光片段",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年开源语音模型（SenseVoice 等）可本地识别情绪与事件标签，切片所需能力从需人工听审变为可自动标注"
+            },
+            "falsifier": "如果抽样 20 条播客音频中，自动切出的片段被创作者判定可直接发布的比例低于 30%，说明高光判定仍不可靠，这条判断不成立。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "每周更新但只有 1–2 人运营的独立播客主"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "现有剪辑工具要求人工从头听一遍再手动标记，缺口在自动定位高光这一步"
+                },
+                "biz": {
+                  "score": 65,
+                  "pricingGap": "通用剪辑订阅按席位卖，个人播客主为单一环节付费意愿低，需按条数或按年低价切入"
+                }
+              },
+              "monetize": 68,
+              "wtp_layer": "①",
+              "free_alternative_hits": [],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "Reddit r/podcasting 与中文播客主社区",
+                  "scale": "r/podcasting 约 30 万成员",
+                  "reason": "播客主在社区里主动询问切片与剪辑工具，属于自发的工具求助场景"
+                },
+                "how": {
+                  "ref": "在社区发布免费切片试用 + 开源模型对比帖",
+                  "scale": "单帖可触达数千播客主",
+                  "reason": "切片效果可直接用音频对比展示，内容自带说服力"
+                },
+                "affordable": {
+                  "ref": "社区自然发帖与内容分发",
+                  "scale": "单次成本接近 0",
+                  "reason": "不依赖投放，靠可复现的切片样例获客"
+                }
+              }
+            },
+            "facet": {
+              "category": "播客高光切片工具",
+              "audience": "独立播客主与访谈创作者",
+              "entryPoint": "上传长音频自动切出高光片段",
+              "pricing": "按年订阅，低价个人档"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "播客主在社区和播客群里主动找切片工具，看到真实音频对比后会点进来试用",
+                "cheapTest": "两周内花 0 元在 3 个播客社区发 20 条切片对比样例，统计主动询问试用的人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做播客与访谈这一种输入，把高光判定准确率做到可直接发布，靠社区样例口碑获客，不做通用剪辑。"
+            }
+          },
+          "batch": "2026-12-24",
+          "scoringVersion": "v2.3",
+          "V": 57.3,
+          "e": 7.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：Reddit r/podcasting 约 30 万成员，社区里持续有人主动发帖问切片与剪辑工具，播客主每周更新、单集 1 小时录音要翻出 3 条社交片段。",
+            "gap": "依据：QwenAudio/SenseVoice 已能本地输出笑声、掌声与情绪高点标签，但通用剪辑订阅按席位卖，没有工具把「自动定位高光」这一步单独做出来。",
+            "monetize": "依据：判断层给出个人档按年 129 美元，按条数或按年低价切入，绕开通用剪辑按席位订阅的定价结构。",
+            "timing": "依据：SenseVoice 这类开源语音模型在 2026 年可本地识别情绪与事件标签，切片从必须人工听审变为可自动标注，单条音频处理成本可压到接近 0。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（本地跑开源模型，只花电费）· 稳定期 ≤ 60 美元/月（对象存储 + 少量推理算力）",
+            "channels": [
+              "Reddit r/podcasting 发切片对比样例帖",
+              "中文播客主微信群与少数派播客群",
+              "播客主社区里主动问工具帖的定向回复"
+            ],
+            "firstWeek": [
+              "用 SenseVoice 本地跑通 20 条公开播客音频，人工核对切出的片段能否直接发布，记录可用比例",
+              "把 20 条结果做成前后对比样例（原音频时间点 vs 切出片段），发到 3 个播客社区看主动问价人数",
+              "找 5 位独立播客主做 15 分钟访谈，确认他们现在从 1 小时录音里挑片段实际花多久"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "129 美元/年（个人档，按年订阅，含每月固定条数的高光切片额度）",
+            "payer": "每周更新、只有 1–2 人运营的独立播客主与访谈类视频创作者，自己掏钱买时间",
+            "first10": "从 3 个播客社区发对比样例帖后主动问价的人里筛，先给免费试用 3 条音频，试用后转化；再让已付费用户推荐同圈子播客主"
+          },
+          "thesis": {
+            "where": "缺口在「从长音频里自动定位高光」这一层，不在剪辑器本身：现有工具要求人从头听一遍再手动标记，情绪与事件标签已经能被模型自动给出，但没人把它接成切片流程。",
+            "whyNow": "2026 年 SenseVoice 这类开源语音模型可本地识别笑声、掌声与情绪高点，切片所需能力从人工听审变为自动标注，单人可负担推理成本。",
+            "dont": "不要做通用剪辑器，不要碰多轨、调色与团队协作，不要按席位卖订阅，不要为了覆盖面去接影视制作流程。"
+          },
+          "build": {
+            "form": "网页上传长音频，自动返回 3–5 条 15–60 秒高光片段，附情绪标签与字幕文件，可单条下载",
+            "mvpScope": [
+              "单文件上传（mp3/wav，≤ 2 小时）与异步处理队列",
+              "用 SenseVoice 输出笑声、掌声、情绪高点与话题切换时间戳",
+              "按时间戳切出 15–60 秒片段并生成带情绪标签的 SRT 字幕",
+              "结果页展示片段列表，支持单条下载与「可用/不可用」反馈按钮",
+              "按年订阅的额度计数与支付入口"
+            ],
+            "stack": [
+              "Python + FastAPI 做上传与任务队列",
+              "SenseVoice 本地推理（CPU 或单卡）",
+              "ffmpeg 做切片与音频重编码",
+              "对象存储放原音频与切片产物",
+              "简单前端结果页 + Stripe 年订阅"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "QwenAudio/SenseVoice",
+                "how": "直接用它的多语言语音理解能力输出笑声、掌声、情绪高点与话题切换标签，省掉自训情绪识别模型"
+              },
+              {
+                "kind": "open-source",
+                "ref": "qwen3-6-27b",
+                "how": "对切出的片段做标题与摘要生成，按 0.45/3.2 美元每百万 token 的调用价控制成本，只在片段级调用"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证高光判定",
+              "weeks": "1–2 周",
+              "actions": [
+                "用 SenseVoice 本地跑 20 条公开播客音频，人工核对每条切出的片段能否直接发布",
+                "统计可直接发布比例，低于 30% 就停",
+                "把对比样例发到 3 个播客社区，记录主动问价人数"
+              ],
+              "deliverable": "20 条音频的可用率统计表 + 社区问价人数记录",
+              "gate": "可直接发布比例 ≥ 30%，且至少 10 人主动询问试用，才继续做产品"
+            },
+            {
+              "phase": "1",
+              "name": "最小可用版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "做上传、异步处理、片段列表与单条下载",
+                "接入带情绪标签的 SRT 字幕输出",
+                "加「可用/不可用」反馈按钮收集判定数据"
+              ],
+              "deliverable": "可上传长音频并拿到高光片段的网页工具",
+              "gate": "10 位试用播客主中至少 3 人连续两周回来用，才接支付"
+            },
+            {
+              "phase": "2",
+              "name": "订阅与口碑分发",
+              "weeks": "4–6 周",
+              "actions": [
+                "上 129 美元/年个人档与额度计数",
+                "把用户反馈的不可用片段做成回归集，迭代高光判定阈值",
+                "在社区持续发真实切片对比帖"
+              ],
+              "deliverable": "付费入口上线 + 前 10 个付费用户",
+              "gate": "前 10 个付费用户里至少 6 个在第二个月仍在使用，才继续扩量"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "自动切片可直接发布比例",
+                "value": "≥ 30%（判据门槛），目标 50%"
+              },
+              {
+                "metric": "前 10 个付费用户",
+                "value": "6 周内拿到 10 个 129 美元/年付费"
+              },
+              {
+                "metric": "试用转付费率",
+                "value": "≥ 20%"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元/年 × 可触达独立播客主数；按 r/podcasting 约 30 万成员与中文播客主社区规模，能触达并愿意为单环节付费的个人创作者量级在数千人，对应年收入几十万美元，属于单人可维护的小生意而非平台级机会。",
+            "reality": "如果抽样 20 条播客音频中自动切出的片段被创作者判定可直接发布的比例低于 30%，说明高光判定仍不可靠，这条机会不成立；另外若社区问价人数长期为 0，说明播客主不愿为单环节单独付费，也不成立。"
+          },
+          "risks": [
+            {
+              "risk": "高光判定准确率上不去，切出的片段创作者仍要重听一遍，工具没省时间",
+              "mitigation": "先只做播客与访谈这一种输入，用可用/不可用反馈建回归集，把门槛卡在可直接发布比例 ≥ 30% 才继续，不达标就停"
+            },
+            {
+              "risk": "通用剪辑工具或大厂免费功能把切片这一步顺手做掉，个人档付费意愿被压没",
+              "mitigation": "只做高光定位这一层并做到可直接发布，靠社区真实音频对比样例建立口碑，不与通用剪辑比功能广度"
+            },
+            {
+              "risk": "播客主对单一环节付费意愿低，129 美元/年转化不动",
+              "mitigation": "先用 3 条免费试用验证价值，转化率低于 20% 就改按条数计费或下调年费，不硬推年订阅"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 68,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "freelancer-invoice-late-payment-tracker",
+          "title": "给接外包的自由设计师的催款台账，哪笔账款拖了几天它替你记着",
+          "oneLiner": "独立设计师、剪辑师和开发者普遍按里程碑收款，却把「谁欠我多少、拖了几天、下一步该说什么」散落在微信、邮件和表格里，逾期后往往不好意思开口。这个工具把每笔应收按合同节点录入，自动计算逾期天数并生成分级催款话术，靠一次性买断或年费订阅变现。",
+          "audience": [
+            "接私活的自由设计师",
+            "独立剪辑师与插画师",
+            "单干的外包开发者"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "应收账款",
+            "逾期催收",
+            "自由职业者"
+          ],
+          "cheap_test": "两周内用 Notion 模板在 2 个设计师微信群与 1 个 Reddit r/freelance 帖子里做人工催款台账代管，向 20 位自由职业者收集「最近一笔逾期账款」的截图，看有多少人愿意付 29 美元买断模板或订阅。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "tactiq.io",
+              "origin_id": "tactiq.io",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "Tactiq 以 600 万月访问与约 250 万美元月收入信号验证了自由职业者与知识工作者愿为「把零散工作记录结构化」付费。"
+            },
+            {
+              "board": "tools",
+              "ref": "trevorai.com",
+              "origin_id": "trevorai.com",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "Trevor AI 已有约 3.3 千美元/月订阅收入信号，说明个人效率类订阅在自由职业者中能跑通，但流量下滑说明需要更窄的痛点切口。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-inventory-management",
+              "origin_id": "ai-inventory-management",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "搜索端出现「盘点订阅与账号」类需求，说明一人公司对「自己账目不清」的焦虑真实存在，应收台账是同一心理的延伸。"
+            },
+            {
+              "board": "models",
+              "ref": "gpt-6-luna",
+              "origin_id": "gpt-6-luna",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-24",
+              "note": "低价高能力模型（0.1/0.5 美元每百万）让「按合同条款生成催款话术」这类低频调用成本可忽略，支撑一人公司做订阅制。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "有专职财务或使用企业 ERP 的中大型公司，以及只做一次性预付全款的自由职业者。",
+            "task": "给接外包的自由设计师按合同节点记录每笔应收并生成分级催款话术",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年自由职业平台与跨境收款渠道增多，单个设计师同时对接 3–8 个客户、多币种多账期成为常态，手工记账的出错成本上升。"
+            },
+            "falsifier": "如果访谈 20 位自由设计师后发现超过 15 位表示「逾期账款一年不超过 2 笔」或「从不催款、直接放弃」，则说明痛点频率不足以支撑订阅。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 68,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "同时接 3 个以上客户、按里程碑收款的独立设计师与外包开发者"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "合同节点与回款状态散落在微信、邮件、Excel，逾期后没有统一的催款节奏与话术"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "现有记账工具面向企业按席位收费，个人版要么缺失要么 20 美元/月以上，自由职业者只愿为一次性买断或低价年费付费"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Excel 模板",
+                "微信记账小程序"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.55,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/freelance 与设计师微信群",
+                  "scale": "r/freelance 约 30 万成员，中文设计接单群单群 200–500 人",
+                  "reason": "自由职业者聚集在社区里讨论收款与客户纠纷，是痛点讨论的高频场景"
+                },
+                "how": {
+                  "ref": "小红书「催款话术」关键词内容 + 开源 Excel 模板引流",
+                  "scale": "小红书相关笔记单篇互动可达数百",
+                  "reason": "催款话术是可直接展示价值的内容，模板可自然导向产品"
+                },
+                "affordable": {
+                  "ref": "小红书自然内容与社区发帖",
+                  "scale": "单次成本 0 美元",
+                  "reason": "一人公司无投放预算，靠内容与模板自然引流"
+                }
+              }
+            },
+            "facet": {
+              "category": "应收账款催收台账工具",
+              "audience": "接外包的自由设计师与单干开发者",
+              "entryPoint": "合同节点录入 + 逾期提醒",
+              "pricing": "一次性买断 49 美元或 99 美元/年"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "自由职业者在社区与小红书讨论「客户拖欠尾款怎么办」，看到催款话术模板会点进来并留下邮箱",
+                "cheapTest": "两周内在 2 个设计师群与 r/freelance 发催款话术模板帖，收集 50 个邮箱，看是否有 5 人愿意预付 29 美元"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做自由职业者单一场景的催款台账，靠模板内容与社区口碑获客，不做通用财务软件，靠一次性买断降低决策门槛"
+            }
+          },
+          "batch": "2026-12-24",
+          "scoringVersion": "v2.3",
+          "V": 54.3,
+          "e": 7.8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：r/freelance 约 30 万成员、中文设计接单群单群 200–500 人，自由职业者聚集在社区里讨论收款与客户纠纷，痛点讨论频率高。",
+            "gap": "依据：现有记账工具面向企业按席位收费，个人版要么缺失要么 20 美元/月以上，自由职业者只愿为一次性买断或低价年费付费。",
+            "monetize": "依据：tactiq.io 以 $8/$16.67/$29.17 定价验证了付费需求，trevorai.com 有约 $3.3k/月订阅收入信号，但两者均非催款场景。",
+            "timing": "依据：2026 年自由职业平台与跨境收款渠道增多，单个设计师同时对接 3–8 个客户、多币种多账期成为常态，手工记账出错成本上升。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（Notion 模板 + 人工代管）· 稳定期 ≤ 60 美元/月（域名、邮件提醒、托管）",
+            "channels": [
+              "r/freelance 与中文设计师微信群",
+              "小红书「催款话术」关键词内容 + 开源 Excel 模板引流"
+            ],
+            "firstWeek": [
+              "在 2 个设计师微信群与 1 个 r/freelance 帖子发催款话术模板，收集 20 位自由职业者「最近一笔逾期账款」截图",
+              "用 Notion 模板人工代管 5 笔应收账款，记录每笔从录入到催款的实际步骤与耗时",
+              "向 20 位受访者报价 29 美元买断模板，记录愿意预付的人数与拒绝原因"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "一次性买断 49 美元，或 99 美元/年",
+            "payer": "同时接 3 个以上客户、按里程碑收款的独立设计师与单干外包开发者",
+            "first10": "从 2 个设计师微信群与 r/freelance 的催款话术模板帖中筛出留下邮箱并回复「最近一笔逾期账款」的人，先人工代管再转为付费买断"
+          },
+          "thesis": {
+            "where": "缺口在「合同节点 → 回款状态 → 催款节奏」这一层：微信、邮件、Excel 里散落着节点和欠款，逾期后没有统一的分级话术与提醒，企业记账工具不覆盖个人接单场景。",
+            "whyNow": "2026 年自由职业平台与跨境收款渠道增多，单个设计师同时对接 3–8 个客户、多币种多账期成为常态，手工记账的出错成本上升。",
+            "dont": "不要做通用财务软件或企业应收账款系统，不要做发票开具与税务合规，不要按席位收费，不要覆盖只做一次性预付全款的自由职业者。"
+          },
+          "build": {
+            "form": "轻量 Web 台账 + 邮件提醒，附 Notion/Excel 模板作为引流与低门槛入口",
+            "mvpScope": [
+              "按合同节点录入应收：客户、金额、币种、约定付款日、里程碑",
+              "自动计算逾期天数并按 7/14/30 天分级",
+              "按分级生成中文催款话术，可复制到微信或邮件",
+              "到期与逾期邮件提醒",
+              "导出 CSV 与单客户对账单"
+            ],
+            "stack": [
+              "Next.js + SQLite/Postgres",
+              "Resend 或 SMTP 邮件提醒",
+              "Vercel 托管",
+              "Notion 模板作为获客入口"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "tactiq.io",
+                "how": "参考其 $8/$16.67/$29.17 的分层定价结构，设计买断与年费两档，不复制其会议记录功能"
+              },
+              {
+                "kind": "open-source",
+                "ref": "trevorai.com",
+                "how": "参考其订阅收入信号与轻量日程提醒的交互方式，用于逾期提醒的触发节奏设计"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 2 个设计师微信群与 r/freelance 发催款话术模板帖，收集 50 个邮箱",
+                "用 Notion 模板人工代管 20 位自由职业者的逾期账款，记录催款步骤",
+                "向 20 位受访者报价 29 美元买断，统计预付意愿"
+              ],
+              "deliverable": "50 个邮箱名单、20 份逾期账款截图、预付意愿统计表",
+              "gate": "至少 5 人愿意预付 29 美元，且访谈 20 位中不超过 15 位表示「逾期账款一年不超过 2 笔」或「从不催款、直接放弃」"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "实现合同节点录入、逾期天数计算与分级话术生成",
+                "接入邮件提醒与 CSV 导出",
+                "把 Notion 模板转为正式产品入口，开放 49 美元买断"
+              ],
+              "deliverable": "可用的催款台账 Web 版本与 10 位付费用户",
+              "gate": "10 位付费用户中至少 6 位在 30 天内完成第二笔应收录入，且退款率低于 20%"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费用户数（首 90 天）",
+                "value": "50 位"
+              },
+              {
+                "metric": "邮箱到付费转化率",
+                "value": "≥ 10%"
+              },
+              {
+                "metric": "第二笔应收录入率",
+                "value": "≥ 60%"
+              }
+            ],
+            "ceiling": "天花板 = 单价 × 可触达客户数：49 美元买断 × 可触达的中文自由设计师与单干开发者约 2–5 万人（r/freelance 30 万成员中的中文接单人群 + 设计接单群），理论年收入上限约 100–250 万美元，但实际受内容渠道触达与低频使用限制，首年现实量级在 5–15 万美元。",
+            "reality": "如果访谈 20 位自由设计师后发现超过 15 位表示「逾期账款一年不超过 2 笔」或「从不催款、直接放弃」，或 29 美元预付测试不足 5 人，则痛点频率与付费意愿不足以支撑订阅，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "需求频率低：自由职业者一年逾期账款笔数少，买断后不再回来，订阅续费率低",
+              "mitigation": "以一次性买断为主、年费为辅，把产品做成可复用的模板与话术库，降低对高频使用的依赖"
+            },
+            {
+              "risk": "免费替代品（Excel 模板、微信记账小程序）足够用，用户不愿付费",
+              "mitigation": "把差异化放在分级催款话术与逾期提醒上，用模板引流但只对自动化提醒与话术库收费"
+            },
+            {
+              "risk": "多币种与跨境收款场景复杂，MVP 范围膨胀导致 4 周内做不完",
+              "mitigation": "MVP 只支持单一币种录入与手工汇率备注，多币种换算放到第二阶段"
+            }
+          ],
+          "scores": {
+            "demand": 68,
+            "gap": 67,
+            "monetize": 62,
+            "timing": 61
+          }
+        }
+      ],
+      "cost": {
+        "calls": 13,
+        "judgeCalls": 7,
+        "composeCalls": 6,
+        "ms": 156460,
+        "accepted": 4
+      }
     }
   },
   "rejections": [],
@@ -19154,7 +20376,10 @@
       "ai-customer-support-for-ecommerce",
       "ai-agents-for-business",
       "ai-governance-policy",
-      "ai-governance-software"
+      "ai-governance-software",
+      "ai-pricing-calculator",
+      "ai-video-generator",
+      "ai-inventory-management"
     ],
     "tools": [
       "tavily.com",
@@ -19232,7 +20457,11 @@
       "website-auditor.io",
       "nimt.ai",
       "useomnia.com",
-      "romanticode.com"
+      "romanticode.com",
+      "fastrouter.ai",
+      "diffusion.studio",
+      "tactiq.io",
+      "trevorai.com"
     ],
     "github": [
       "qdrant/fastembed",
@@ -19304,7 +20533,11 @@
       "APIParkLab/APIPark",
       "Emanuele-web04/synara",
       "prowler-cloud/prowler",
-      "davila7/claude-code-templates"
+      "davila7/claude-code-templates",
+      "spec-kitty/spec-kitty",
+      "ChristopherKahler/paul",
+      "hatchet-dev/hatchet",
+      "QwenAudio/SenseVoice"
     ],
     "models": [
       "glm-5-3-flash",
@@ -19352,7 +20585,10 @@
       "qwen3-coder",
       "gemini-helium",
       "qwen3-6-27b-tee",
-      "qwen3-32b"
+      "qwen3-32b",
+      "glm-5-3-flashx",
+      "qwen3-6-27b",
+      "gpt-6-luna"
     ]
   }
 }
