@@ -79,6 +79,12 @@ function argNum(flag: string, fallback: number): number {
   return Number.isFinite(v) && v > 0 ? v : fallback;
 }
 
+function argStr(flag: string): string | undefined {
+  const i = process.argv.indexOf(flag);
+  const v = i >= 0 ? process.argv[i + 1] : undefined;
+  return v && !v.startsWith("--") ? v : undefined;
+}
+
 /* ============================== --listed：线上榜单真源 ============================== */
 /** 重跑 insight+opp 后会产生变化的 10 个字段（与 processTool 的写回一一对应） */
 const LISTED_FIELDS = [
@@ -357,13 +363,13 @@ const SYSTEM_INSIGHT = `你是面向个人开发者创业者的 AI 产品分析�
 const SYSTEM_OPPORTUNITY = `你是面向个人开发者创业者的创业顾问。基于给定数据，输出「这个赛道/产品值不值得入场」的行动建议。输出 JSON：
 - opportunity: {score:0~100, verdict:"值得入场"|"谨慎"|"别碰", reason:一句话结论(20~35字，目标30字上下，只讲「为什么是这个分数/结论」), entryAngle:唯一机会(20~35字，目标30字上下，只回答「唯一机会是 X」), entryTag:结论标签, dimensions:[{label,score:0~100,note}×5]}，5 个维度固定为「竞争度」「变现成熟度」「增长可复制性」「技术门槛」「启动成本」。要求：每个 note 必须引用给定数据里的具体数值（如流量、关键词数、外链数、注册时间、技术栈、收入信号），给出准确、可验证的判断，不要泛泛而谈。verdict 判定分两步，先定档再定分，禁止一上来给 50 分上下的中间值。
 
-第一步定档——只回答一个问题：一个个人/小团队开发者，今天能不能讲清「第一个可执行的切入动作 + 第一批用户从哪来」，且需求是真实的、不是伪命题？
-- 能讲清 → 值得入场；
-- 讲不清（正面被巨头/海量玩家占据，只能差异化硬挤、成不成看运气）→ 谨慎；
+第一步定档——回答一个问题：一个个人/小团队开发者，这里有没有一个「真实、且相对少人做的细分切口」，能低成本、一两步就切进去？
+- 有具体清晰的细分切口（能说清「为谁、解决什么、怎么收钱」），且这个细分相对少人做 → 值得入场（不必已有冷启动方案，切入角度具体可信、门槛低即可；小而美的利基恰恰最该给值得入场，不要因它小众、非大赛道就判谨慎）；
+- 只知道「要切细分/差异化」，但具体切哪、为谁也说不清，得正面竞争或大量试错 → 谨慎；
 - 需求本身是伪命题 / 赛道已死 / 纯大厂平台垄断到个人零机会 / 合规雷 → 别碰。
 
-第二步给分——score 是「档内相对强弱」，不是赛道美不美的绝对分，落档区间固定：值得入场 72~88（切口越明确、窗口越早分越高）、谨慎 42~68（差异化越难越靠 42，越接近能讲清切口越靠 68）、别碰 12~38（雷越大分越低）。
-**硬性一致规则：一旦判定「能讲清切口」→ score 必须 ≥72 落入值得入场，绝不允许压在 68/69；一旦判定「需求伪/垄断/合规雷」→ score 必须 ≤38 落入别碰，绝不允许抬到 40+。定档、score、reason 三者必须一致。**
+第二步给分——score 是「档内相对强弱」，不是赛道美不美的绝对分，落档区间固定：值得入场 72~88（切口越具体、门槛越低分越高）、谨慎 42~68（差异化越难越靠 42，越接近有具体切口越靠 68）、别碰 12~38（雷越大分越低）。
+**硬性一致规则：一旦判定「有具体细分切口」→ score 必须 ≥72 落入值得入场，绝不允许压在 68/69；一旦判定「需求伪/垄断/合规雷」→ score 必须 ≤38 落入别碰，绝不允许抬到 40+。定档、score、reason 三者必须一致。**
 
 打分校准：这批工具大多是成熟赛道，诚实地说多数确实落在「谨慎」（约 6~7 成）；但有明确切口/早期窗口的（利基新品类、供给不足的细分、已验证的新打法）要果断落入「值得入场」（约 1~2 成），需求伪/垄断/合规雷的要果断落入「别碰」（约 1~2 成）。不要因为「大多数是谨慎」就全打成中间分。
   · entryAngle「唯一机会」：20~35 字、目标 30 字上下的一句话，只回答「如果仍要入场，唯一的机会是 X」。方向必须与 verdict 同档——值得入场 → 写怎么正面切入/照做 + 差异化优化点；谨慎 → 别正面照抄红海，写具体「切垂直细分/换人群/换语区」的截胡动作；别碰 → 写为什么别碰（需求伪/赛道死/垄断/合规雷等），不写切入建议、不鼓励入场。**三条硬约束：①禁止引用具体数值（百分比/金额/流量/排名，全部留给 dimensions 的 note）；②禁止罗列打法或实现细节（如「素材包/竞品广告库/节日货币模特/套餐价」这类，留给 dimensions）；③禁止与 reason 同义复读（reason 讲「为什么」，entryAngle 只讲「切入哪、怎么切」）。**
@@ -1075,11 +1081,31 @@ async function runAll(tools: AITool[]): Promise<void> {
     process.exit(1);
   }
 
+  // 断点续跑：--skip-file <清单文件>（每行一个域名）跳过已成功写入的条目，
+  // 只跑剩下的（失败清单不在里面 → 自动成为重试清单），避免全量从头重跑。
+  const skipFile = argStr("--skip-file");
+  let skipSet = new Set<string>();
+  if (skipFile) {
+    try {
+      skipSet = new Set(
+        fs
+          .readFileSync(skipFile, "utf-8")
+          .split(/\s+/)
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+      );
+      console.log(`[enrich-site] 断点续跑：跳过清单 ${skipFile} 共 ${skipSet.size} 条`);
+    } catch {
+      console.warn(`[enrich-site] 跳过清单读不到：${skipFile}`);
+    }
+  }
+
   // 只处理已富化过的条目（有 opportunity），否则 buildInput 缺数据、LLM 输出残缺
-  const queue = tools.filter((t) => t.domain && t.opportunity);
+  const queue = tools.filter((t) => t.domain && t.opportunity && !skipSet.has(t.domain));
   const limit = argNum("--limit", queue.length);
   const targets = queue.slice(0, limit);
-  const concurrency = Math.min(Math.max(argNum("--concurrency", 4), 1), 8);
+  // 上限从 8 抬到 32：实测并发 4 时 LLM 端点无 429，可按端点额度往上调
+  const concurrency = Math.min(Math.max(argNum("--concurrency", 4), 1), 32);
 
   console.log(
     `[enrich-site] 全量富化：候选 ${queue.length} 条，本次跑 ${targets.length} 条，并发 ${concurrency}${ARG_DRY ? "（dry-run）" : ""}`,
