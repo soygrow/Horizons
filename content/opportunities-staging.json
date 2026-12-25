@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T03:34:56.111Z",
+  "updatedAt": "2026-12-25T03:19:30.410Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -20287,6 +20287,1537 @@
         "ms": 156460,
         "accepted": 4
       }
+    },
+    "2026-12-25": {
+      "generatedAt": "2026-12-25T03:19:30.410Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "kdp-cover-workbench",
+          "title": "给 KDP 独立作者用的封面工作台，印前尺寸和出血一次校验完",
+          "oneLiner": "KDP 自出版作者做平装封面时，最常卡在尺寸、出血、脊宽算错被退回；这个工作台把封面稿按 KDP 规格校验并自动补出血与安全区，导出可直接上传的 PDF，按本收费或年订阅。",
+          "audience": [
+            "KDP 自出版独立作者",
+            "帮作者做封面的自由设计师"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "KDP 封面",
+            "印前校验",
+            "出血与脊宽"
+          ],
+          "cheap_test": "两周内在 KDP 作者社区（r/selfpublish、KDP Community）发 20 条「封面被退回的尺寸错误」帖子下的回复，提供一个免费脊宽+出血校验小工具链接，观察是否有 5 人以上主动问能否付费代改。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "coverdesignai.com",
+              "origin_id": "coverdesignai.com",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "KDP 封面工具已有付费产品存在，说明作者愿意为封面交付物掏钱，但该站流量下滑、采样词零卡位，说明通用封面生成被挤压，印前规格校验是未占的细分。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-website-generator",
+              "origin_id": "ai-website-generator",
+              "layer": "L1",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "自出版与本地商家都在找「输入信息直接出可交付页面/文件」的工具，交付物形态被验证，封面 PDF 是同一逻辑的更窄切口。"
+            },
+            {
+              "board": "github",
+              "ref": "Nutlope/hallmark",
+              "origin_id": "Nutlope/hallmark",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "AI 生成设计稿的工程件已开源可用，作者侧不缺「生成」，缺的是生成后符合印刷规格的校验环节。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要整套品牌视觉系统或企业级设计协作的大中型出版社",
+            "task": "给 KDP 独立作者把封面稿按平装规格校验尺寸、出血与脊宽并导出可上传 PDF",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "KDP 平装封面规格（含脊宽随页数变化）与印刷退回规则长期存在，但 AI 封面生成工具在 2026 年爆发后，生成稿大量不符合印前规格，校验环节成为新瓶颈"
+            },
+            "falsifier": "若 KDP 官方后台在 6 个月内上线自动封面规格校验与一键修正，且覆盖脊宽与出血，则本判断不成立",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 62,
+              "gap": {
+                "user": {
+                  "score": 66,
+                  "who": "没有设计背景、用 AI 生成封面后反复被 KDP 退回的独立作者"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "生成工具出图后没有印前规格校验，作者要自己查脊宽公式、手动加出血"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "现有封面工具按月订阅做生成，没有按本校验的轻量付费档"
+                }
+              },
+              "monetize": 58,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "KDP 官方模板生成器（免费但需手动套用）"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/selfpublish",
+                  "scale": "约 30 万成员",
+                  "reason": "该社区每周都有封面尺寸与退回相关的求助帖，作者集中且会主动搜解决方案"
+                },
+                "how": {
+                  "ref": "KDP 作者社区与封面求助帖下的免费校验工具链接",
+                  "scale": "单帖可见数百至数千作者",
+                  "reason": "求助帖里的作者正处于卡点，工具直接解决当下问题，转化路径短"
+                },
+                "affordable": {
+                  "ref": "社区发帖与工具落地页",
+                  "scale": "单次成本接近 0",
+                  "reason": "不依赖投放，靠问题场景自然触达"
+                }
+              }
+            },
+            "facet": {
+              "category": "印前规格校验工具",
+              "audience": "KDP 独立作者",
+              "entryPoint": "封面求助帖与免费校验小工具",
+              "pricing": "按本校验收费 + 年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "作者在封面被退回时会去社区搜尺寸问题，免费校验工具能直接接住这类求助流量",
+                "cheapTest": "两周内在 r/selfpublish 与 KDP Community 回复 20 条封面尺寸求助帖，附免费脊宽校验工具，统计主动问价人数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做印前规格校验这一件事，把 KDP 各规格（平装/精装/不同页数脊宽）做到比官方模板更省事，靠作者社区口碑复购，不做封面生成"
+            }
+          },
+          "batch": "2026-12-25",
+          "scoringVersion": "v2.3",
+          "V": 53.1,
+          "e": 5.4,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：r/selfpublish 约 30 万成员，每周都有封面尺寸与退回求助帖，作者会主动搜解决方案",
+            "gap": "依据：coverdesignai.com 月访问仅 2,893 且环比 -43.3%，采样词 top10/top20 为 0，现有工具只做生成不做印前校验",
+            "monetize": "依据：现有封面工具按月订阅做生成，没有按本校验的轻量付费档，判断层定价 129 美元/年",
+            "timing": "依据：2026 年 AI 封面生成工具爆发后生成稿大量不合印前规格，校验环节成为新瓶颈"
+          },
+          "solo": {
+            "budget": "首月约 20 美元（域名与 PDF 处理库授权）· 稳定期 ≤ 50 美元/月（托管与存储）",
+            "channels": [
+              "r/selfpublish 与 KDP Community 封面求助帖下回复并附免费校验工具链接",
+              "KDP 作者 Facebook 群组与 Discord 社群",
+              "落地页 SEO 承接「KDP 封面尺寸」「脊宽计算」类搜索"
+            ],
+            "firstWeek": [
+              "在 r/selfpublish 与 KDP Community 回复 20 条封面尺寸求助帖，附免费脊宽+出血校验小工具链接",
+              "统计主动问「能否付费代改」的人数，目标 5 人以上",
+              "把 KDP 平装各页数脊宽规格整理成一张可对照的校验表，验证自己算得比官方模板快"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "按本校验 9 美元/本，或 129 美元/年订阅（含无限次校验与导出）",
+            "payer": "没有设计背景、封面被 KDP 退回过的独立作者，以及帮作者做封面的自由设计师",
+            "first10": "从 r/selfpublish 与 KDP Community 求助帖里主动问价的作者中转化，先给免费校验再收代改与导出费"
+          },
+          "thesis": {
+            "where": "缺口在生成之后的印前规格校验层：作者用 AI 出图后要自己查脊宽公式、手动加出血，现有工具不做这一步",
+            "whyNow": "AI 封面生成工具在 2026 年爆发，生成稿大量不符合印前规格，校验成为新瓶颈，而 KDP 规格与退回规则长期存在",
+            "dont": "不要做封面生成，不要做品牌视觉系统或企业级设计协作，只做印前规格校验与导出这一件事"
+          },
+          "build": {
+            "form": "网页版封面工作台：上传封面稿，按 KDP 平装规格校验尺寸、出血与脊宽，自动补出血与安全区，导出可直接上传的 PDF",
+            "mvpScope": [
+              "KDP 平装封面规格库（按页数自动算脊宽）",
+              "上传封面稿并校验尺寸、出血、安全区",
+              "自动补出血与安全区并导出 PDF",
+              "脊宽计算器免费版作为获客入口"
+            ],
+            "stack": [
+              "Next.js 前端",
+              "Python + PyMuPDF 做 PDF 解析与重绘",
+              "对象存储放上传稿",
+              "Stripe 收款"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "Nutlope/hallmark",
+                "how": "参考其设计规则校验与体检思路，把「AI 味体检」改造成「印前规格体检」的规则引擎"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 r/selfpublish 与 KDP Community 回复 20 条封面尺寸求助帖，附免费脊宽校验小工具",
+                "手工帮 5 位作者代改封面并记录退回原因分布",
+                "统计主动问价人数"
+              ],
+              "deliverable": "一份退回原因分布记录与 5 位以上问价作者名单",
+              "gate": "有 5 人以上主动问能否付费代改，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "实现 KDP 平装规格库与脊宽自动计算",
+                "实现上传校验与出血、安全区自动补齐",
+                "实现可上传 PDF 导出与按本收费"
+              ],
+              "deliverable": "可用的封面校验工作台与付费入口",
+              "gate": "前 10 位付费用户完成校验并成功上传 KDP，才继续"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "前 10 位付费用户",
+                "value": "4 周内完成"
+              },
+              {
+                "metric": "校验后成功上传 KDP 的比例",
+                "value": "≥ 90%"
+              },
+              {
+                "metric": "年订阅转化",
+                "value": "按本付费用户中 ≥ 20% 转年订阅"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元/年 × 可触达的 KDP 独立作者数；按 r/selfpublish 约 30 万成员的活跃作者比例估算，可触达客户在数千到一万量级，年收入上限在数十万美元量级",
+            "reality": "若 KDP 官方后台在 6 个月内上线自动封面规格校验与一键修正，且覆盖脊宽与出血，则这条机会不成立"
+          },
+          "risks": [
+            {
+              "risk": "KDP 官方模板生成器免费且持续更新，作者可能认为手动套用即可，不愿付费",
+              "mitigation": "把价值放在「自动补出血与安全区、一次导出可上传 PDF」，比官方模板省掉手动步骤，并用免费脊宽校验器先建立信任"
+            },
+            {
+              "risk": "KDP 官方后台上线自动校验与一键修正，直接吃掉这个场景",
+              "mitigation": "只做校验这一件事但做深，覆盖平装/精装/不同页数脊宽与自由设计师批量场景，并保留社区口碑渠道，官方上线后仍可承接跨平台与代改需求"
+            },
+            {
+              "risk": "按本收费单价低、复购频率是 yearly，收入规模受限",
+              "mitigation": "用年订阅锁定自由设计师的批量校验需求，把单本校验作为获客入口而非主要收入"
+            }
+          ],
+          "scores": {
+            "demand": 62,
+            "gap": 67,
+            "monetize": 58,
+            "timing": 64
+          }
+        },
+        {
+          "slug": "ai-answer-visibility-audit-local-clinic",
+          "title": "本地诊所和律所的市场负责人，每月查一遍 AI 回答里有没有提到自家门诊",
+          "oneLiner": "ChatGPT、Perplexity、豆包的回答里，患者问「附近哪家牙科能做种植」时提没提到你、提的是哪家竞品，这件事现在没人盯。做一个按月跑的监测服务：固定 30 条本地问诊话术，每天在各家 AI 里问一遍，记录品牌是否被引用、被引到哪一页、竞品排在第几，输出一份可转给老板的月报。按门店按年收费，不卖席位。",
+          "audience": [
+            "本地诊所（牙科/眼科/医美）的市场负责人",
+            "小型律所与财税代账机构的合伙人",
+            "连锁门店的区域市场经理"
+          ],
+          "entryMode": "product",
+          "window": "6–9 个月",
+          "summary_tokens": [
+            "AI 搜索可见度",
+            "本地门店",
+            "按月监测",
+            "竞品引用"
+          ],
+          "cheap_test": "两周内花 200 美元：手动用 30 条本地问诊话术在 ChatGPT/Perplexity/豆包各问一遍，给 5 家本地牙科诊所做一份免费 PDF 可见度报告，投到本地商家社群和诊所老板微信群，看有几家主动问「多少钱、能不能每月发」。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "dageno.ai",
+              "origin_id": "dageno.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "AI 搜索可见性（GEO/AEO）需求已被验证：Dageno 靠 12K+ 品类页与免费工具三个月做到 56,665 月访问、环比 +32%，说明「品牌在 AI 回答里被不被提到」是有人主动找的问题。"
+            },
+            {
+              "board": "tools",
+              "ref": "searchatlas.com",
+              "origin_id": "searchatlas.com",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "Searchatlas 月收入信号约 129 万美元、客单 199 美元，说明 AI 答案可见性这一层已经能收到钱，但它的买家是 SEO 从业者与代理商，本地门店不在它的服务半径里。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-search-visibility-audit",
+              "origin_id": "ai-search-visibility-audit",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "趋势榜上「AI 可见性审计」的搜索意图已经具体到「抓站点、模拟买家 prompt、出评分与改写清单」，是一份可标准化的一次性交付物，不是概念词。"
+            },
+            {
+              "board": "models",
+              "ref": "sonar",
+              "origin_id": "sonar",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "Perplexity 的 sonar 模型按 1/1 美元每百万计价，让「每天用 30 条话术跑一遍多家 AI」的边际成本低到可以放进按月订阅里。"
+            },
+            {
+              "board": "tools",
+              "ref": "dageno.ai",
+              "origin_id": "dageno.ai",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "同一站点 12K+ 品类页的规模说明这类监测的护城河在「词表与地域覆盖」而非模型能力，一人公司可以先把一个城市的词表做厚。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "面向企业 IT 部门做采购审批的 GEO 平台采购方，以及需要覆盖全国 200 个城市的大型连锁——他们要走招标与定制交付，不在这个切口的服务半径内。",
+            "task": "给本地诊所的市场负责人按月监测 AI 回答里是否提到自家门店，并整理成可转给老板的竞品对比月报",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "2026-09 至 2026-11，Dageno 月访问从约 4.2 万涨到 56,665（环比 +32%），同期 Searchatlas 的 AI 答案可见性产品线客单 199 美元已跑出约 129 万美元月收入信号——「品牌在 AI 回答里被不被提到」从概念词变成了可计价的服务。"
+            },
+            "falsifier": "如果给 5 家本地诊所做完免费报告后，两周内没有一家主动问价，或者问价后普遍回答「我们自己搜一下就行、不用按月付费」，说明本地门店对这件事的付费意愿不成立，判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "本地诊所与小型律所的市场负责人——他们既不是 SEO 从业者，也买不起 199 美元/月的代理商工具，但患者已经开始在 ChatGPT 里问「附近哪家牙科」。"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "现有 GEO 工具输出的是站点技术与内容改写清单，需要有人懂 SEO 才能看；本地门店要的是「这个月我被提到几次、竞品被提到几次」，中间这一步没人接。"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "Searchatlas 一类工具按 199 美元/月卖给代理商，一家门店用不起也不需要全功能；按门店按年收 588 美元（约 49 美元/月）正好落在个人决策线以内。"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "手动在 ChatGPT 里搜一遍自家店名"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "本地商家老板微信群 / 大众点评商家社群 / 城市牙科诊所交流群",
+                  "scale": "单群 200–500 人，一个城市可触达 30+ 家诊所",
+                  "reason": "这些群里的人是门店老板本人，不是市场部，看到「AI 里搜不到你家」会直接问价。"
+                },
+                "how": {
+                  "ref": "免费可见度报告 + 本地行业公众号投稿",
+                  "scale": "一份报告 30 分钟可生成，投 5 家换 1 家付费",
+                  "reason": "报告本身就是销售物料，不需要销售团队，靠免费样张换付费转化。"
+                },
+                "affordable": {
+                  "ref": "本地商家社群投放与公众号软文",
+                  "scale": "单次 50–200 美元",
+                  "reason": "一人公司首月预算内可承担，且不依赖投放规模。"
+                }
+              }
+            },
+            "facet": {
+              "category": "AI 搜索可见度监测服务",
+              "audience": "本地诊所与小型律所的市场负责人",
+              "entryPoint": "免费可见度报告",
+              "pricing": "按门店按年订阅，588 美元/年"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "一个城市的本地问诊话术词表 + 已积累的月度历史数据（门店能看到趋势，换工具就断档）",
+                "channel": "本地商家社群与行业公众号",
+                "audienceSource": "诊所老板微信群、大众点评商家社群、本地牙科/医美行业公众号读者",
+                "hypothesis": "门店老板在群里看到「AI 搜不到你家」的具体截图，会主动索取报告并问价。",
+                "cheapTest": "两周内花 200 美元：手动跑 30 条本地问诊话术，给 5 家诊所做免费 PDF 报告，投到本地商家群，统计主动问价数。"
+              },
+              "frequency": "monthly",
+              "priceUsd": 588,
+              "onlyWayToSurvive": "只做单个城市、单个品类的词表与历史数据，把「每月一份可转给老板的竞品对比月报」做成门店离不开的固定动作；一旦扩到全国通用平台，就会被 Dageno/Searchatlas 这类有内容与 SEO 护城河的玩家正面碾过。"
+            }
+          },
+          "batch": "2026-12-25",
+          "scoringVersion": "v2.3",
+          "V": 58,
+          "e": 8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "Dageno 月访问从约 4.2 万涨到 56,665、环比 +32%，说明「品牌在 AI 回答里被不被提到」已经从概念词变成有人主动查的需求。",
+            "gap": "Searchatlas 客单 199 美元/月卖给代理商，一家本地门店用不起全功能，中间「这个月我被提到几次、竞品被提到几次」这一层没人接。",
+            "monetize": "Searchatlas 的 AI 答案可见性产品线已跑出约 129 万美元月收入信号、客单 199 美元，说明这类监测已经可计价。",
+            "timing": "2026-09 至 2026-11 这三个月里 Dageno 访问量涨了 32%，患者已经开始在 ChatGPT 里问「附近哪家牙科」，本地门店的窗口就在这个季度。"
+          },
+          "solo": {
+            "budget": "首月约 200 美元（社群投放与公众号软文 50–200 美元 + 模型调用）· 稳定期 ≤ 150 美元/月（模型调用与报告生成）",
+            "channels": [
+              "本地商家老板微信群与诊所老板交流群",
+              "大众点评商家社群",
+              "本地牙科/医美行业公众号投稿"
+            ],
+            "firstWeek": [
+              "固定 30 条本地问诊话术，在 ChatGPT、Perplexity、豆包各问一遍，手工记录品牌是否被引用、竞品排第几",
+              "给 5 家本地牙科诊所各做一份免费 PDF 可见度报告",
+              "把报告截图投到 2 个本地商家群，统计主动问价数"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "588 美元/年（约 49 美元/月），按门店按年收，不卖席位",
+            "payer": "本地诊所（牙科/眼科/医美）的市场负责人、小型律所与财税代账机构的合伙人、连锁门店的区域市场经理",
+            "first10": "先从免费报告换来的 5 家诊所里转化 1–2 家，再靠这批客户转介绍同城同行，配合本地商家群与公众号投稿逐月补量"
+          },
+          "thesis": {
+            "where": "缺口在「站点技术与内容改写清单」和「门店老板能看懂的竞品对比月报」之间这一层，现有 GEO 工具要求使用者懂 SEO，本地门店要的是被提到几次、竞品排第几。",
+            "whyNow": "2026-09 至 2026-11 Dageno 月访问涨到 56,665、环比 +32%，Searchatlas 客单 199 美元已跑出约 129 万美元月收入信号，患者开始直接问 AI 找本地诊所。",
+            "dont": "不要做全国通用 GEO 平台，不要卖席位，不要输出需要 SEO 知识才能读的技术清单，不要扩到需要招标与定制交付的大型连锁。"
+          },
+          "build": {
+            "form": "按月跑的监测服务：固定 30 条本地问诊话术，每天在各家 AI 里问一遍，输出一份可转给老板的竞品对比月报（PDF）",
+            "mvpScope": [
+              "单个城市、单个品类（先做牙科）的 30 条本地问诊话术词表",
+              "每天在 ChatGPT、Perplexity、豆包各跑一遍并记录品牌是否被引用、被引到哪一页、竞品排第几",
+              "月度 PDF 报告生成：被提到次数、竞品对比、趋势变化",
+              "门店历史数据留存，换工具会断档"
+            ],
+            "stack": [
+              "Python 定时任务",
+              "ChatGPT / Perplexity / 豆包 API 调用",
+              "SQLite 存历史记录",
+              "PDF 报告生成模板"
+            ],
+            "leverage": [
+              {
+                "kind": "model",
+                "ref": "sonar",
+                "how": "用 Perplexity 的 sonar 模型做回答采集，价格 1/1 美元每百万，成本可控"
+              },
+              {
+                "kind": "reference",
+                "ref": "dageno.ai",
+                "how": "参考其品类页与免费工具的做法，确定本地方言话术词表与报告字段"
+              },
+              {
+                "kind": "reference",
+                "ref": "searchatlas.com",
+                "how": "参考其 AI 答案可见性产品的定价与指标口径，把 199 美元/月的代理商功能裁剪成门店能看的月报"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "固定 30 条本地问诊话术，在 ChatGPT、Perplexity、豆包各问一遍并手工记录",
+                "给 5 家本地牙科诊所做免费 PDF 可见度报告",
+                "投到本地商家社群和诊所老板微信群，统计主动问价数"
+              ],
+              "deliverable": "5 份免费可见度报告 + 问价统计表",
+              "gate": "两周内至少 1 家主动问价且不认为「自己搜一下就行」，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把 30 条话术的每日采集脚本化，跑通三家 AI 的调用与记录",
+                "做月度 PDF 报告模板，包含被提到次数、竞品对比、趋势",
+                "签下前 2–3 家付费门店，按 588 美元/年收"
+              ],
+              "deliverable": "可自动跑的采集脚本 + 月报模板 + 首批付费门店",
+              "gate": "有 3 家门店愿意按年付费，才继续扩品类"
+            },
+            {
+              "phase": "2",
+              "name": "同城复制",
+              "weeks": "4–8 周",
+              "actions": [
+                "把牙科词表复制到眼科或医美，验证单城市多品类",
+                "靠首批客户转介绍同城同行",
+                "把历史数据做成门店看趋势的固定动作"
+              ],
+              "deliverable": "同城 10 家付费门店 + 第二品类词表",
+              "gate": "同城付费门店到 10 家且续费意愿明确，才考虑第二城市"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "免费报告转付费率",
+                "value": "5 份免费报告换 1 家付费（20%）"
+              },
+              {
+                "metric": "单城市付费门店数",
+                "value": "首季度 10 家"
+              },
+              {
+                "metric": "年费续费意愿",
+                "value": "首批客户明确表示第二年继续"
+              }
+            ],
+            "ceiling": "588 美元/年 × 单城市可触达 30+ 家诊所（一个城市按 30 家算约 1.76 万美元/年）；扩到 10 个城市约 17.6 万美元/年，再往上就会被 Dageno/Searchatlas 这类有内容与 SEO 护城河的玩家正面碾过。",
+            "reality": "如果给 5 家本地诊所做完免费报告后，两周内没有一家主动问价，或者问价后普遍回答「我们自己搜一下就行、不用按月付费」，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "门店老板认为自己手动在 ChatGPT 里搜一遍自家店名就够了，不愿按月付费",
+              "mitigation": "免费报告直接给出竞品被提到几次、自家被提到几次的对比截图，把「自己搜一下」看不到的月度趋势与竞品差距摆出来"
+            },
+            {
+              "risk": "Dageno/Searchatlas 这类有内容与 SEO 护城河的玩家下沉做本地门店版本",
+              "mitigation": "只做单城市单品类的本地问诊话术词表与历史数据，门店换工具就断档，这是通用平台不会做的"
+            },
+            {
+              "risk": "AI 回答本身波动大，月报里品牌被提到次数忽高忽低，门店质疑数据可信度",
+              "mitigation": "固定 30 条话术、每天各问一遍，报告里给出采样次数与波动区间，不把单次结果当结论"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 71,
+            "monetize": 70,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "kdp-audiobook-ai-narration-disclosure",
+          "title": "给有声书独立作者用的 AI 配音声明工具，上架前把平台要的参与度记录一次备齐",
+          "oneLiner": "AI 旁白让 KDP 独立作者把有声书成本压到几十美元，但 Audible/Spotify 开始要作者声明哪些环节由 AI 参与、哪些是人声。这个工具按章节记录配音环节、生成平台要求的声明文档与留痕，按年订阅。",
+          "audience": [
+            "KDP 有声书独立作者",
+            "小型有声书制作工作室"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "有声书",
+            "AI 配音声明",
+            "上架留痕"
+          ],
+          "cheap_test": "两周内花 100 美元在 r/selfpublish 与 KDP 作者社群发一份「AI 旁白声明清单」PDF，收集 30 个邮箱，看是否有人主动问「能不能帮我生成」。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "ai-music-copyright",
+              "origin_id": "ai-music-copyright",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "AI 参与创作的版权与平台申报问题已有真实搜索需求，说明「AI 参与度留痕」不是伪需求。"
+            },
+            {
+              "board": "tools",
+              "ref": "talefy.ai",
+              "origin_id": "talefy.ai",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "AI 互动小说等 AI 内容创作工具已跑出付费信号，说明独立创作者愿意为 AI 内容生产链付费。"
+            },
+            {
+              "board": "models",
+              "ref": "stepaudio-3-chat",
+              "origin_id": "stepaudio-3-chat",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "低价多模态语音模型（0.40/3.28 美元每百万）让单人做整本有声书旁白成为可行成本结构。"
+            },
+            {
+              "board": "github",
+              "ref": "xszyou/Fay",
+              "origin_id": "xszyou/Fay",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "开源数字人/语音交互框架成熟，说明语音合成与角色化旁白的工程件已可复用。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要真人配音演员合同与版税分成的传统有声书制作公司",
+            "task": "帮有声书独立作者按章节记录 AI 配音参与环节并生成平台要求的声明文档",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年 Audible 与 Spotify 对 AI 旁白有声书要求作者主动声明参与环节，而低价语音模型把单人制作成本压到 100 美元以内，声明与留痕成为上架前置动作"
+            },
+            "falsifier": "如果 KDP 与 Audible 在 2027 年上半年取消 AI 参与度声明要求，或把声明合并进现有元数据表单且不要求留痕，这条机会的付费点消失。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "用 AI 旁白做有声书的 KDP 独立作者，没有法务与制作团队"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "现有工具只做配音不做声明，平台表单要求逐章说明参与环节，作者只能手写"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "有声书制作服务按小时收费 200 美元以上，个人作者只需要一次声明与留痕，愿意付年费 129 美元"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/selfpublish 与 KDP 作者 Facebook 群",
+                  "scale": "r/selfpublish 约 20 万成员",
+                  "reason": "KDP 作者在社群集中讨论上架合规问题，声明要求会被反复提问"
+                },
+                "how": {
+                  "ref": "社群问答 + 免费声明清单 PDF",
+                  "scale": "单帖可触达数千作者",
+                  "reason": "作者在准备上架时会主动搜索声明模板，内容可自然引流"
+                },
+                "affordable": {
+                  "ref": "Reddit 与社群自然发帖",
+                  "scale": "0 美元",
+                  "reason": "无需投放，靠模板与清单内容获客"
+                }
+              }
+            },
+            "facet": {
+              "category": "有声书上架合规声明工具",
+              "audience": "KDP 有声书独立作者",
+              "entryPoint": "上架前的声明与留痕",
+              "pricing": "年费订阅 129 美元"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "KDP 作者社群中的模板口碑与平台规则更新速度",
+                "channel": "Reddit 作者社群 + 免费声明清单",
+                "audienceSource": "准备上架有声书的 KDP 作者",
+                "hypothesis": "作者在上架前会搜索「AI 旁白声明怎么写」，模板内容能直接带来试用",
+                "cheapTest": "两周内花 100 美元在 r/selfpublish 发声明清单并收集邮箱，看是否有人问价"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做声明与留痕这一件事，紧跟 Audible/Spotify 规则更新，靠作者社群口碑获客，不做配音生成正面竞争。"
+            }
+          },
+          "batch": "2026-12-25",
+          "scoringVersion": "v2.3",
+          "V": 57.9,
+          "e": 7.7,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "r/selfpublish 约 20 万成员，KDP 作者在上架前反复提问 AI 旁白声明怎么写，属于有具体场景的搜索需求。",
+            "gap": "现有配音工具只做合成不做声明，平台表单要求逐章说明参与环节，作者只能手写；有声书制作服务按小时收费 200 美元以上，没有人做几十到一百美元档的声明与留痕。",
+            "monetize": "个人作者只需要一次声明与留痕，愿意付年费 129 美元，付费点明确落在上架前置动作上。",
+            "timing": "2026 年 Audible 与 Spotify 开始要求作者主动声明 AI 参与环节，同时低价语音模型把单人制作成本压到 100 美元以内，声明与留痕成为上架前置动作。"
+          },
+          "solo": {
+            "budget": "首月 100 美元（社群发帖与清单 PDF 制作）· 稳定期 ≤ 60 美元/月（域名、邮件、文档存储）",
+            "channels": [
+              "r/selfpublish 社群问答与免费声明清单 PDF",
+              "KDP 作者 Facebook 群",
+              "上架准备类关键词的搜索落地页"
+            ],
+            "firstWeek": [
+              "在 r/selfpublish 与 KDP 作者群发一份「AI 旁白声明清单」PDF，收集邮箱并统计主动问价的人数",
+              "整理 Audible 与 Spotify 当前声明表单的逐章字段，确认留痕要求是否真的存在",
+              "找 5 位准备上架的作者做一次手工代写声明，记录他们愿意付的价格"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元/年",
+            "payer": "用 AI 旁白制作有声书、准备上架 KDP 的独立作者，以及接单的小型有声书制作工作室",
+            "first10": "从社群清单 PDF 收集的邮箱里挑出已在上架流程中的作者，先手工代做声明再转成年费；前 10 个来自 r/selfpublish 与 KDP 作者群的自然问价"
+          },
+          "thesis": {
+            "where": "缺口在配音之后的声明与留痕这一层：工具只做合成，平台表单要求逐章说明参与环节，作者没有可复用的记录与文档。",
+            "whyNow": "2026 年 Audible 与 Spotify 对 AI 旁白有声书要求主动声明参与环节，而低价语音模型把单人制作成本压到 100 美元以内，上架前的声明动作刚变成硬性前置。",
+            "dont": "不要做配音生成与语音模型正面竞争，不要接真人配音演员合同与版税分成，也不要把产品扩成通用版权登记工具。"
+          },
+          "build": {
+            "form": "网页应用：按章节记录配音环节（文本、语音、后期、人工校对），一键生成平台声明文档与可导出的留痕记录",
+            "mvpScope": [
+              "按章节录入 AI 参与环节与人工介入点",
+              "生成符合 Audible/Spotify 表单字段的声明文档",
+              "导出留痕记录（时间戳、环节、责任人）",
+              "项目与章节的简单管理，支持多本书"
+            ],
+            "stack": [
+              "Next.js",
+              "PostgreSQL",
+              "对象存储（声明 PDF 与留痕导出）",
+              "邮件发送（清单引流与提醒）"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "xszyou/Fay",
+                "how": "参考其本地知识库与表单对接的结构，复用配置与文档生成的组织方式，不做数字人交互部分"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 r/selfpublish 与 KDP 作者群发声明清单 PDF，收集邮箱",
+                "手工为 5 位作者代写声明文档，记录字段与耗时",
+                "核对 Audible 与 Spotify 当前表单要求，确认留痕是否为硬性"
+              ],
+              "deliverable": "30 个邮箱、5 份手工声明文档、一份字段对照表",
+              "gate": "至少 3 人主动问「能不能帮我生成」并接受 129 美元年费报价，才继续做产品"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "实现按章节录入参与环节与声明文档生成",
+                "实现留痕记录导出与项目多书管理",
+                "接入邮件提醒与清单引流落地页"
+              ],
+              "deliverable": "可用的声明生成网页应用，支持导出 PDF 与留痕记录",
+              "gate": "有 10 个付费用户完成真实上架前的声明生成，且无字段被平台退回"
+            },
+            {
+              "phase": "2",
+              "name": "规则跟进与口碑",
+              "weeks": "6–10 周",
+              "actions": [
+                "建立平台规则变更的跟踪与字段更新流程",
+                "在社群沉淀模板口碑与作者案例",
+                "补上小型工作室的多项目协作"
+              ],
+              "deliverable": "规则更新机制与稳定年费续订",
+              "gate": "续订率与自然引流占比达到可维持水平，才投入更多开发"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费用户数",
+                "value": "首年 300 个年费用户"
+              },
+              {
+                "metric": "社群引流占比",
+                "value": "自然引流占新增付费 60% 以上"
+              },
+              {
+                "metric": "声明文档生成量",
+                "value": "累计 1000 份"
+              },
+              {
+                "metric": "续订率",
+                "value": "第二年续订 50% 以上"
+              }
+            ],
+            "ceiling": "129 美元 × 可触达客户数：r/selfpublish 约 20 万成员中准备上架有声书的作者按 1%–2% 估算约 2000–4000 人，年费口径天花板约 26 万–52 万美元，加上小型工作室后量级有限，属于单人可维护的小生意。",
+            "reality": "如果 KDP 与 Audible 在 2027 年上半年取消 AI 参与度声明要求，或把声明合并进现有元数据表单且不要求留痕，付费点消失，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "平台规则变化导致声明要求取消或并入元数据表单，付费点消失",
+              "mitigation": "只做声明与留痕这一件事，紧跟 Audible/Spotify 规则更新；同时把留痕记录做成对作者自证有用的资产，降低对单一表单的依赖"
+            },
+            {
+              "risk": "平台官方直接提供表单内声明，作者不再需要第三方工具",
+              "mitigation": "把价值放在跨章节留痕与可导出记录上，覆盖官方表单不做的存档与多书管理"
+            },
+            {
+              "risk": "年费定价对个人作者偏高，社群问价多但付费少",
+              "mitigation": "先用手工代写验证真实付费意愿，再决定是否拆出单本书的一次性低价档"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 68,
+            "monetize": 72,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "tiktok-shop-competitor-video-weekly-report",
+          "title": "给 TikTok Shop 卖家做的竞品视频拆解周报，每周把对手的新爆款讲透",
+          "oneLiner": "TikTok Shop 卖家每周想知道对手又发了什么视频、哪条在涨、为什么涨。这个工具按店铺订阅，自动抓取竞品近 7 天新发视频，用多模态模型拆出前 3 秒钩子、卖点顺序、字幕结构、口播话术和评论区高频疑问，生成一页可执行的周报，标出可以直接抄的脚本骨架和不能抄的雷区，按店铺数收年费。",
+          "audience": [
+            "TikTok Shop 跨境卖家",
+            "东南亚/美区 DTC 小团队",
+            "TikTok 带货操盘手"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "TikTok Shop",
+            "竞品视频",
+            "周报",
+            "脚本拆解"
+          ],
+          "cheap_test": "两周内花 100 美元，在 3 个 TikTok Shop 卖家微信群和 1 个 Discord 手动给 10 家店铺做周报，看是否有 3 家愿意预付 99 美元/年。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "oriane.xyz",
+              "origin_id": "oriane.xyz",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "AI 读视频索引的需求已被验证，月访问 15,683、MoM +169.9%，且 $25–$249/月定价已落地，说明卖家愿意为视频拆解付费。"
+            },
+            {
+              "board": "tools",
+              "ref": "flova.ai",
+              "origin_id": "flova.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "东南亚电商带货短片已有月收入信号 $593,164、转化率 2.5%，证明该人群有持续的内容生产预算。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-video-generator-from-text",
+              "origin_id": "ai-video-generator-from-text",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "文生视频供给极度拥挤，但「看对手视频并拆解」的逆向需求没有对应产品，缺口在分析侧而非生成侧。"
+            },
+            {
+              "board": "models",
+              "ref": "claude-sonnet-5-6",
+              "origin_id": "claude-sonnet-5-6",
+              "layer": "L0",
+              "claims": [
+                "C3",
+                "C5"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "多模态长上下文模型价格降到 2/10 美元每百万，单条视频拆解成本可压到几分钱，使周报订阅在经济上成立。"
+            },
+            {
+              "board": "github",
+              "ref": "sansan0/TrendRadar",
+              "origin_id": "sansan0/TrendRadar",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "开源热点监测流水线已成熟，抓取+聚类+推送的工程骨架可直接复用，降低单人交付成本。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要品牌级舆情监测或企业采购流程的大品牌市场部；以及只想买现成爆款脚本、不愿自己拍的纯搬运号。",
+            "task": "给 TikTok Shop 卖家每周抓取竞品新发视频并拆解成可执行的脚本周报",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-11 至 2026-12：多模态模型单价降至 2/10 美元每百万（claude-sonnet-5-6），单条短视频拆解成本从约 0.3 美元降到 0.02 美元以下，使按店铺周更的订阅模式首次有毛利。"
+            },
+            "falsifier": "如果连续 4 周手动周报的 10 家测试卖家中，愿意预付年费的比例低于 20%，或周报打开率低于 30%，说明卖家并不为「看对手视频拆解」付费，判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 76,
+              "gap": {
+                "user": {
+                  "score": 72,
+                  "who": "月销 1–10 万美元、没有专职内容分析岗的 TikTok Shop 小卖家"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "卖家只能靠人工刷对手主页，看完记不住、比不了、也无法回溯哪条在涨，拆解动作断在「看完到写成脚本」之间"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "现有 AI 视频工具按生成量收费（$25–$249/月），没有按「监控店铺数」收费的分析型订阅，小卖家被生成套餐挡住"
+                }
+              },
+              "monetize": 74,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "手动刷 TikTok 主页",
+                "第三方达人榜免费版"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.8,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "TikTok Shop 卖家微信群 / r/TikTokshop",
+                  "scale": "r/TikTokshop 约 12 万成员，中文卖家群单群 200–500 人",
+                  "reason": "这些群里每周都有人问「对手这条为什么爆」，问题出现频率高于任何其他内容话题"
+                },
+                "how": {
+                  "ref": "卖家群内免费发 3 期公开周报 + 私信邀约",
+                  "scale": "每期公开周报可触达 500–1000 人",
+                  "reason": "周报本身是可展示的交付物，看到拆解质量后转化路径短"
+                },
+                "affordable": {
+                  "ref": "微信群与 Discord 直发",
+                  "scale": "单次 0 美元，人力 2 小时",
+                  "reason": "不依赖投放，获客成本只有时间"
+                }
+              }
+            },
+            "facet": {
+              "category": "竞品视频拆解周报",
+              "audience": "TikTok Shop 跨境小卖家",
+              "entryPoint": "按店铺订阅的周报邮件 + 网页",
+              "pricing": "按监控店铺数年费，$129/店/年起"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "TikTok Shop 小卖家聚集在卖家微信群和 r/TikTokshop，痛点每周复发，公开周报样本可直接引发询价",
+                "cheapTest": "两周内花 100 美元，在 3 个卖家微信群和 1 个 Discord 手动交付 10 份周报，统计预付意向"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「按店铺订阅的周报」这一种交付形态，把拆解模板固定成可复制的评分卡，靠卖家群里持续公开样本获客，不做生成、不做投放、不做定制咨询。"
+            }
+          },
+          "batch": "2026-12-25",
+          "scoringVersion": "v2.3",
+          "V": 60.1,
+          "e": 11.1,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：oriane.xyz 月访问 15,683、环比 +169.9%，说明卖家已经在主动找「看视频、读视频」类工具，而不是被动接受内容。",
+            "gap": "依据：oriane.xyz 定价 $25~$249/月 按生成量收费，没有按监控店铺数收费的分析型订阅，小卖家被生成套餐挡住。",
+            "monetize": "依据：flova.ai 月收入信号 $593,164、转化率 2.5%、AOV $70，证明卖家愿为视频相关工具付钱，但付的是生成不是拆解。",
+            "timing": "依据：claude-sonnet-5-6 价格降到 2/10 美元每百万，单条短视频拆解成本从约 0.3 美元降到 0.02 美元以下，周更订阅首次有毛利。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 100 美元（模型调用 + 10 份手动周报的素材与人力）· 稳定期 ≤ 80 美元/月（模型调用按 20 家店铺周更估算）",
+            "channels": [
+              "TikTok Shop 卖家微信群（单群 200–500 人，群内公开周报样本）",
+              "r/TikTokshop（约 12 万成员，发拆解案例帖）",
+              "卖家 Discord 社区（私信邀约 10 家店铺做免费周报）"
+            ],
+            "firstWeek": [
+              "在 3 个卖家微信群和 1 个 Discord 里发一条「免费给 10 家店铺做一周竞品视频拆解」的邀约，记录响应数",
+              "手动完成 3 家店铺的周报样本，确认拆解模板（前 3 秒钩子、卖点顺序、字幕结构、口播话术、评论区高频疑问）能稳定产出",
+              "向拿到样本的卖家直接问「$129/店/年 你愿不愿意预付」，记录明确意向与拒绝理由"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "$129/店/年，按监控店铺数计费，单店起订",
+            "payer": "月销 1–10 万美元、没有专职内容分析岗的 TikTok Shop 小卖家老板或操盘手，自己掏钱、不走采购流程",
+            "first10": "从 3 个卖家微信群和 1 个 Discord 里手动交付的 10 家测试店铺转化，先给免费周报样本，再收 $99/年 预付"
+          },
+          "thesis": {
+            "where": "缺口在「看完到写成脚本」之间：卖家能刷到对手视频，但记不住、比不了、无法回溯哪条在涨，也没有按店铺数收费的分析型订阅",
+            "whyNow": "多模态模型单价降到 2/10 美元每百万，单条短视频拆解成本从约 0.3 美元降到 0.02 美元以下，按店铺周更的订阅模式第一次有毛利",
+            "dont": "不要做视频生成、不要做投放、不要做定制咨询、不要接需要品牌级舆情监测或企业采购流程的大品牌市场部"
+          },
+          "build": {
+            "form": "按店铺订阅的周报邮件 + 网页，每周自动抓取竞品近 7 天新发视频并输出一页可执行拆解",
+            "mvpScope": [
+              "输入竞品店铺链接，抓取近 7 天新发视频列表与播放/点赞/评论数据",
+              "用多模态模型拆出前 3 秒钩子、卖点顺序、字幕结构、口播话术、评论区高频疑问",
+              "生成一页周报，标出可直接抄的脚本骨架与不能抄的雷区",
+              "按店铺数计费与订阅管理，邮件周更推送"
+            ],
+            "stack": [
+              "Python 抓取脚本 + 定时任务",
+              "claude-sonnet-5-6 多模态接口做视频拆解",
+              "Postgres 存店铺与视频快照",
+              "简单 Web 控制台 + 邮件发送"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "sansan0/TrendRadar",
+                "how": "复用它的抓取—聚类—推送流水线结构，把「全网热点」改成「竞品店铺新发视频」，周报推送直接沿用"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手动周报验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个卖家微信群和 1 个 Discord 招募 10 家测试店铺",
+                "手动为每家店铺做一周竞品视频拆解周报",
+                "统计预付意向、周报打开率与拒绝理由"
+              ],
+              "deliverable": "10 份手动周报 + 预付意向记录",
+              "gate": "10 家测试卖家中愿意预付年费的比例不低于 20%，且周报打开率不低于 30%，否则停止"
+            },
+            {
+              "phase": "1",
+              "name": "最小自动化版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把抓取与多模态拆解做成定时任务，替代手动环节",
+                "固定拆解模板与评分卡，保证每周输出结构一致",
+                "接入订阅计费与邮件周更推送"
+              ],
+              "deliverable": "可自动出周报的 MVP，支持按店铺数订阅",
+              "gate": "连续 2 周自动生成的周报质量不低于手动样本，且单店周更成本低于 0.5 美元才继续"
+            },
+            {
+              "phase": "2",
+              "name": "公开样本获客",
+              "weeks": "4–8 周",
+              "actions": [
+                "在卖家群和 r/TikTokshop 每期公开 1 份脱敏周报样本",
+                "私信邀约看过样本的卖家试用一周",
+                "把前 10 个付费用户跑完，记录续费意愿"
+              ],
+              "deliverable": "前 10 个付费店铺 + 公开样本帖",
+              "gate": "付费店铺数达到 10 家且至少 1 家明确表示次年续费才继续扩量"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费店铺数",
+                "value": "首季度 10 家，半年 30 家"
+              },
+              {
+                "metric": "周报打开率",
+                "value": "≥ 40%"
+              },
+              {
+                "metric": "单店周更模型成本",
+                "value": "≤ 0.5 美元"
+              },
+              {
+                "metric": "年费续费率",
+                "value": "≥ 50%"
+              }
+            ],
+            "ceiling": "天花板按 $129/店/年 × 可触达的 TikTok Shop 跨境小卖家店铺数估算：卖家微信群与 r/TikTokshop 能触达的活跃小卖家约数千家，按 3% 渗透率算，年收入在数十万美元量级，属于单人可维护的细分生意而非平台级市场",
+            "reality": "如果连续 4 周手动周报的 10 家测试卖家中，愿意预付年费的比例低于 20%，或周报打开率低于 30%，说明卖家并不为「看对手视频拆解」付费，这条机会不成立；此外若 TikTok 收紧视频数据抓取或平台方推出同类原生分析功能，按店铺订阅的模式也会被压掉"
+          },
+          "risks": [
+            {
+              "risk": "卖家不为「看对手视频拆解」付费，免费替代（手动刷主页、第三方达人榜免费版）已经够用",
+              "mitigation": "先用 10 家手动周报测预付意向，低于 20% 就停；周报只交付「能直接抄的脚本骨架」，不卖信息本身"
+            },
+            {
+              "risk": "TikTok 视频数据抓取受限或接口变动，导致周更断供",
+              "mitigation": "只抓公开可见的店铺视频列表与互动数据，不做登录态抓取；保留人工补录通道，断供周用人工兜底"
+            },
+            {
+              "risk": "平台方或大厂推出原生竞品分析功能，把按店铺订阅的形态直接覆盖",
+              "mitigation": "把拆解模板和评分卡做成可复制的交付标准，靠卖家群里的公开样本获客，不依赖单一数据源，也不做生成功能"
+            }
+          ],
+          "scores": {
+            "demand": 76,
+            "gap": 70,
+            "monetize": 74,
+            "timing": 76
+          }
+        },
+        {
+          "slug": "mcp-tool-call-audit-log",
+          "title": "给接多个 MCP 的小团队做调用审计日志，出事时能查清是哪条工具乱动",
+          "oneLiner": "企业把 MCP server 接进业务后，工具调用没有统一留痕，出问题只能翻聊天记录。这个产品用一份 YAML 声明每个工具能碰什么、金额和权限边界，本地拦截并落审计日志，再按调用量收托管看板月费。",
+          "audience": [
+            "接了多个 MCP 的两人工程团队",
+            "做内部 AI 平台的独立开发者"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "MCP",
+            "工具调用审计",
+            "权限边界",
+            "YAML 策略"
+          ],
+          "cheap_test": "两周内花 0 元，在 MCP 相关 GitHub 讨论区和 r/mcp 发一篇「工具调用留痕」的对比贴，看是否有 5 个人主动问能不能接他们的 server",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "mcp-server-gateway",
+              "origin_id": "mcp-server-gateway",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "搜索端已出现「聚合多个 MCP、按工具授权、记录调用」的明确诉求"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-governance",
+              "origin_id": "ai-agent-governance",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "agent 能干什么、干了什么可追溯，是上生产前必须回答的问题"
+            },
+            {
+              "board": "github",
+              "ref": "thesongzhu/Friday",
+              "origin_id": "thesongzhu/Friday",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "仓库以接口密钥加审批流跑任务，说明「按审批留痕」的形态已有开源实现可参考"
+            },
+            {
+              "board": "github",
+              "ref": "lmnr-ai/lmnr",
+              "origin_id": "lmnr-ai/lmnr",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-25",
+              "note": "trace/span 的采集与归档已是成熟工程件，审计层可以复用它而不是重造"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要企业级合规认证（SOC2、等保）或要求驻场部署的大公司",
+            "task": "给接了多个 MCP server 的小团队把每次工具调用与返回抓取、归档成可检索的审计日志",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 搜索端同时出现 mcp-server-gateway 与 ai-agent-governance 两个诉求词，且 MCP 网关类开源仓库在近两周持续更新"
+            },
+            "falsifier": "如果两周内 MCP 官方或主流客户端（Claude Desktop、Cursor）自带工具调用审计导出，且无需第三方网关，这条判断即失效",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "接了 3 个以上 MCP server、没有专职平台的两人工程团队"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "调用日志散落在各 server 的控制台与聊天记录里，出事时无法按工具、金额、时间回溯"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "现有网关类产品按企业席位报价，个人与小团队没有自助档"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "开源 MCP 网关自带基础日志"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/mcp 与 MCP GitHub Discussions",
+                  "scale": "MCP 相关讨论区近月活跃帖数百条",
+                  "reason": "接多个 MCP 的开发者会在这两个地方问鉴权与日志问题"
+                },
+                "how": {
+                  "ref": "开源核心 + 托管看板",
+                  "scale": "仓库 star 与 issue 是最直接的线索来源",
+                  "reason": "工具类基础设施靠开源仓库自然获客，不需要投放"
+                },
+                "affordable": {
+                  "ref": "GitHub issue 回复与文档站",
+                  "scale": "单次成本 0 元",
+                  "reason": "获客完全来自搜索与开源仓库，无付费渠道"
+                }
+              }
+            },
+            "facet": {
+              "category": "MCP 工具调用审计日志",
+              "audience": "接多个 MCP server 的两人工程团队",
+              "entryPoint": "开源网关 + 托管审计看板",
+              "pricing": "按调用量月费，年付 129 美元起"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "人在 MCP 相关 GitHub 讨论区和 r/mcp 找鉴权与日志方案，看到「能直接接现有 server」就会点进来",
+                "cheapTest": "两周内花 0 元，在 r/mcp 与一个 MCP GitHub Discussion 发对比贴，统计主动问接入的人数"
+              },
+              "frequency": "daily",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「策略声明 + 调用留痕」这一层，不碰编排与模型路由，靠开源核心拿到默认入口，再向需要长期留存与检索的团队收托管费"
+            }
+          },
+          "batch": "2026-12-25",
+          "scoringVersion": "v2.3",
+          "V": 57.9,
+          "e": 5.1,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：2026-12 搜索端同时出现 mcp-server-gateway 与 ai-agent-governance 两个诉求词，说明「统一入口 + 调用留痕」已是接多个 MCP 团队的主动检索需求。",
+            "gap": "依据：现有网关类产品按企业席位报价，个人与小团队没有自助档，两人工程团队找不到能直接接现有 server 的留痕方案。",
+            "monetize": "依据：按调用量月费、年付 129 美元起，参照网关类产品已跑通的企业席位报价，小团队可接受的自助价位明显低于企业档。",
+            "timing": "依据：MCP 网关类开源仓库近两周持续更新，协议边上的鉴权与审计工具刚开始出现，主流客户端尚未自带工具调用审计导出。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（本地开发 + GitHub 讨论区发帖）· 稳定期 ≤ 60 美元/月（一台托管看板小实例 + 对象存储）",
+            "channels": [
+              "r/mcp 与 MCP GitHub Discussions 发对比贴",
+              "开源仓库 README 与 issue 回复",
+              "文档站上的接入指南"
+            ],
+            "firstWeek": [
+              "在 r/mcp 和一个 MCP GitHub Discussion 发「工具调用留痕」对比贴，统计主动问能不能接自己 server 的人数",
+              "找 3 个已接 3 个以上 MCP server 的团队做 20 分钟访谈，确认出事时他们实际怎么回溯",
+              "把 YAML 策略声明的最小样例写出来，确认能覆盖金额与权限边界两类拦截"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "年付 129 美元起，按调用量分档；月付档位按年付折算",
+            "payer": "接了 3 个以上 MCP server、没有专职平台的两人工程团队负责人，以及做内部 AI 平台的独立开发者",
+            "first10": "从 r/mcp 与 MCP GitHub Discussions 对比贴里主动问接入的人中筛出，先给 14 天试用，试用期结束按年付 129 美元转正"
+          },
+          "thesis": {
+            "where": "缺口在「策略声明 + 调用留痕」这一层：网关类产品按企业席位卖，开源网关只带基础日志，没人给小团队做可检索的审计归档。",
+            "whyNow": "MCP 网关类开源仓库近两周持续更新，搜索端同时出现 mcp-server-gateway 与 ai-agent-governance 两个诉求词，协议边上的治理工具正在形成需求。",
+            "dont": "不要做编排与模型路由，不要碰企业级合规认证（SOC2、等保）和驻场部署，不要为了大客户改按席位报价。"
+          },
+          "build": {
+            "form": "单二进制开源网关 + 托管审计看板",
+            "mvpScope": [
+              "用一份 YAML 声明每个工具可调用的范围、金额上限与权限边界",
+              "本地拦截越界调用并落结构化审计日志",
+              "把每次工具调用与返回归档成可按工具、金额、时间检索的日志",
+              "托管看板展示调用列表与基础筛选"
+            ],
+            "stack": [
+              "Go 或 TypeScript 单二进制网关",
+              "SQLite 本地落盘 + 托管端 Postgres",
+              "托管看板用轻量前端框架"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "mcp-server-gateway",
+                "how": "复用其聚合多个上游 server、按用户和工具级别授权、记录调用与返回的能力，省掉网关接入层"
+              },
+              {
+                "kind": "open-source",
+                "ref": "ai-agent-governance",
+                "how": "复用其 YAML 策略声明与本地拦截、落审计日志的思路，作为策略层的起点"
+              },
+              {
+                "kind": "open-source",
+                "ref": "lmnr-ai/lmnr",
+                "how": "参考其 trace 与 span 的归档结构，设计审计事件的存储与检索字段"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 r/mcp 与一个 MCP GitHub Discussion 发对比贴，统计主动问接入的人数",
+                "访谈 3 个已接多个 MCP server 的团队，确认回溯场景与可接受的价位",
+                "写出 YAML 策略声明的最小样例并手工跑通一次拦截"
+              ],
+              "deliverable": "一份访谈记录 + 对比贴回复名单 + 可运行的策略样例",
+              "gate": "至少 5 个人主动问能不能接他们的 server，且至少 2 人愿意留联系方式，才继续做最小版本"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "实现单二进制网关：聚合上游 server、按工具授权、记录调用与返回",
+                "实现 YAML 策略声明与越界拦截",
+                "把日志归档成可按工具、金额、时间检索的托管看板"
+              ],
+              "deliverable": "可安装的开源网关 + 托管看板试用环境",
+              "gate": "有 3 个团队把网关接进自己的 server 并连续跑满一周，才开放付费"
+            },
+            {
+              "phase": "2",
+              "name": "付费转化",
+              "weeks": "6–8 周",
+              "actions": [
+                "给试用团队开 14 天试用并收集检索需求",
+                "按调用量分档上线年付 129 美元起的自助付费",
+                "在 GitHub issue 与文档站补接入指南"
+              ],
+              "deliverable": "自助付费页面 + 前 10 个付费用户",
+              "gate": "两周内出现 5 个主动问接入的人并完成首笔付费，否则回到需求验证"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "主动问接入的人数（两周内）",
+                "value": "≥ 5 人"
+              },
+              {
+                "metric": "接入并连续运行一周的团队数",
+                "value": "≥ 3 个"
+              },
+              {
+                "metric": "前 10 个付费用户",
+                "value": "8 周内完成"
+              }
+            ],
+            "ceiling": "年付 129 美元 × 可触达的接多个 MCP 的两人团队数；MCP 相关讨论区近月活跃帖数百条，能触达的团队在数百到上千量级，对应年收入十万美元量级。",
+            "reality": "如果两周内 MCP 官方或主流客户端（Claude Desktop、Cursor）自带工具调用审计导出且无需第三方网关，这条机会不成立；如果访谈中团队普遍认为开源网关自带的基础日志已够用，也不成立。"
+          },
+          "risks": [
+            {
+              "risk": "主流客户端或 MCP 官方自带审计导出，直接消掉第三方网关的必要性",
+              "mitigation": "只做策略声明与留痕这一层，保持可被客户端调用的单二进制形态；一旦官方出导出能力，转向跨多个 server 的汇总与检索"
+            },
+            {
+              "risk": "开源网关自带基础日志已够用，小团队不愿为托管看板付费",
+              "mitigation": "把付费点放在长期留存、跨工具检索与金额边界告警上，而不是基础日志本身；试用期先验证检索需求"
+            },
+            {
+              "risk": "企业席位报价的现有网关降价到小团队可接受价位",
+              "mitigation": "靠开源仓库拿到默认入口，价格档位按调用量而非席位，避免与其正面比价"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 70,
+            "timing": 73
+          }
+        }
+      ],
+      "cost": {
+        "calls": 13,
+        "judgeCalls": 8,
+        "composeCalls": 5,
+        "ms": 166084,
+        "accepted": 5
+      }
     }
   },
   "rejections": [],
@@ -20379,7 +21910,10 @@
       "ai-governance-software",
       "ai-pricing-calculator",
       "ai-video-generator",
-      "ai-inventory-management"
+      "ai-inventory-management",
+      "ai-website-generator",
+      "ai-search-visibility-audit",
+      "ai-video-generator-from-text"
     ],
     "tools": [
       "tavily.com",
@@ -20461,7 +21995,12 @@
       "fastrouter.ai",
       "diffusion.studio",
       "tactiq.io",
-      "trevorai.com"
+      "trevorai.com",
+      "coverdesignai.com",
+      "dageno.ai",
+      "searchatlas.com",
+      "oriane.xyz",
+      "flova.ai"
     ],
     "github": [
       "qdrant/fastembed",
@@ -20537,7 +22076,12 @@
       "spec-kitty/spec-kitty",
       "ChristopherKahler/paul",
       "hatchet-dev/hatchet",
-      "QwenAudio/SenseVoice"
+      "QwenAudio/SenseVoice",
+      "Nutlope/hallmark",
+      "xszyou/Fay",
+      "sansan0/TrendRadar",
+      "thesongzhu/Friday",
+      "lmnr-ai/lmnr"
     ],
     "models": [
       "glm-5-3-flash",
@@ -20588,7 +22132,10 @@
       "qwen3-32b",
       "glm-5-3-flashx",
       "qwen3-6-27b",
-      "gpt-6-luna"
+      "gpt-6-luna",
+      "sonar",
+      "stepaudio-3-chat",
+      "claude-sonnet-5-6"
     ]
   }
 }
