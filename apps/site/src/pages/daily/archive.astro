@@ -1,0 +1,168 @@
+---
+/**
+ * 每日情报 · 往期归档。
+ *
+ * 详情页一次只能看一期，这里按月份列出全部期数：期号、日期、头条标题和条数，
+ * 每张卡整块可点。列表按时间倒序，最新一期打「最新」标记；顶部保留月份跳转，
+ * 期数继续增长时也不用一路往下滚。
+ */
+import Base from "../../layouts/Base.astro";
+import { digests, digestCounts, formatDate, issueLabel, type Digest } from "../../lib/digest";
+
+const latest = digests[0] ?? null;
+const totalItems = digests.reduce((sum, d) => sum + digestCounts(d), 0);
+
+interface ArchiveItem {
+  digest: Digest;
+  count: number;
+  headline: string;
+}
+
+const groups: Array<{ month: string; label: string; items: ArchiveItem[] }> = [];
+for (const d of digests) {
+  const month = d.date.slice(0, 7);
+  const first =
+    d.modules.find((m) => m.key === "headline")?.items[0] ??
+    d.modules.find((m) => m.items.length > 0)?.items[0];
+  const item: ArchiveItem = {
+    digest: d,
+    count: digestCounts(d),
+    headline: first?.headline ?? first?.title ?? d.brief?.lead ?? `${issueLabel(d.date)} 每日情报`,
+  };
+  const last = groups[groups.length - 1];
+  if (last?.month === month) {
+    last.items.push(item);
+  } else {
+    groups.push({
+      month,
+      label: `${month.slice(0, 4)} 年 ${Number(month.slice(5, 7))} 月`,
+      items: [item],
+    });
+  }
+}
+
+const title = "每日情报 · 往期归档 · Horizons";
+const description = `Horizons 每日情报往期归档：共 ${digests.length} 期、${totalItems} 条 AI 情报，按时间倒序浏览，每条都能点回原始出处。`;
+---
+
+<Base {title} {description} tone="daily">
+  <div class="wrap-std px-4 pb-20 pt-8 sm:px-6">
+    <nav class="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted" aria-label="每日情报导航">
+      <a
+        href="/daily"
+        class="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >← 每日情报</a>
+      {
+        latest && (
+          <a
+            href={`/daily/${latest.date}`}
+            class="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-2.5 font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >读最新一期 →</a>
+        )
+      }
+    </nav>
+
+    <header class="mt-8 border-b border-border pb-8">
+      <p class="text-[11px] font-semibold tracking-[0.22em] text-primary">DAILY INTELLIGENCE</p>
+      <div class="mt-2.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">往期归档</h1>
+          <p class="mt-2 max-w-xl text-sm leading-[1.75] text-ink-secondary">
+            每天一期，按时间倒序。挑一期想看的日子，或从最新一期开始读。
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-ink-muted tabular-nums">
+          <span class="rounded-full border border-border bg-surface px-2.5 py-1">共 {digests.length} 期</span>
+          <span class="rounded-full border border-border bg-surface px-2.5 py-1">{totalItems} 条情报</span>
+        </div>
+      </div>
+    </header>
+
+    {
+      groups.length > 1 && (
+        <div class="mt-6 flex flex-wrap items-center gap-1.5">
+          <span class="mr-1 text-[11px] text-ink-muted">按月份</span>
+          {groups.map((group) => (
+            <a
+              href={`#month-${group.month}`}
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] text-ink-secondary transition hover:border-border-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              {group.label}
+              <span class="text-ink-muted tabular-nums">{group.items.length}</span>
+            </a>
+          ))}
+        </div>
+      )
+    }
+
+    {
+      groups.length === 0 ? (
+        <div class="mt-10 rounded-2xl border border-dashed border-border-strong px-6 py-16 text-center">
+          <p class="text-sm font-medium text-ink">还没有可浏览的往期</p>
+          <p class="mt-1.5 text-xs text-ink-muted">第一期发布后会自动出现在这里。</p>
+        </div>
+      ) : (
+        <div class="mt-8 space-y-10">
+          {groups.map((group) => (
+            <section id={`month-${group.month}`} class="scroll-mt-24" aria-labelledby={`month-${group.month}-title`}>
+              <div class="mb-4 flex items-baseline justify-between gap-3 border-b border-border pb-2.5">
+                <h2 id={`month-${group.month}-title`} class="text-sm font-semibold text-ink">
+                  {group.label}
+                </h2>
+                <span class="text-[11px] text-ink-muted tabular-nums">{group.items.length} 期</span>
+              </div>
+
+              <div class="grid gap-3 sm:grid-cols-2">
+                {group.items.map(({ digest: d, count, headline }) => (
+                  <a
+                    href={`/daily/${d.date}`}
+                    class="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-[0_10px_30px_-24px_rgba(12,31,80,0.5)] transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_18px_40px_-24px_rgba(8,102,250,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transform-none motion-reduce:transition-none sm:p-5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="flex min-w-0 items-center gap-2">
+                        <span class="rounded-md bg-primary-soft px-2 py-1 font-mono text-[11px] font-semibold text-primary tabular-nums">
+                          {issueLabel(d.date)}
+                        </span>
+                        {d.date === latest?.date && (
+                          <span class="rounded-md bg-success-soft px-2 py-0.5 text-[10px] font-semibold text-success">
+                            最新
+                          </span>
+                        )}
+                      </span>
+                      <time datetime={d.date} class="shrink-0 font-mono text-xs text-ink-muted tabular-nums">
+                        {formatDate(d.date)}
+                      </time>
+                    </div>
+
+                    <h3 class="line-clamp-2 min-h-[3rem] text-[15px] font-semibold leading-[1.55] tracking-tight text-ink transition group-hover:text-primary">
+                      {headline}
+                    </h3>
+
+                    <div class="mt-auto flex items-center justify-between gap-3 pt-1 text-[11px] text-ink-muted">
+                      <span class="tabular-nums">{d.modules.length} 个模块 · {count} 条</span>
+                      <span class="inline-flex shrink-0 items-center gap-1 font-medium text-ink-secondary transition group-hover:text-primary">
+                        阅读本期
+                        <svg
+                          class="h-3.5 w-3.5 transition group-hover:translate-x-0.5 motion-reduce:transition-none"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M5 12h14M13 6l6 6-6 6"></path>
+                        </svg>
+                      </span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</Base>

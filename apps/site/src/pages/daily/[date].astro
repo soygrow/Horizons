@@ -8,6 +8,7 @@
  */
 import Base from "../../layouts/Base.astro";
 import IntelCard from "../../components/IntelCard.astro";
+import DailyIssuePicker from "../../components/DailyIssuePicker.astro";
 import {
   digests,
   digestCounts,
@@ -66,13 +67,31 @@ const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，�
   -->
   <div hidden data-digest-rev={digest.generatedAt}></div>
 
-  <article class="wrap-read px-4 pb-16 pt-8 sm:px-6">
+  <article class="wrap-std px-4 pb-16 pt-8 sm:px-6">
     <!-- 刊头 -->
-    <nav class="flex items-center justify-between gap-3 text-xs text-ink-muted">
-      <a href="/daily" class="inline-flex items-center gap-1.5 transition hover:text-ink">← 每日情报</a>
-      <div class="flex items-center gap-4">
-        {newer && <a href={`/daily/${newer.date}`} class="transition hover:text-ink">较新一期 →</a>}
-        {older && <a href={`/daily/${older.date}`} class="transition hover:text-ink">较早一期</a>}
+    <nav class="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted" aria-label="往期导航">
+      <a
+        href="/daily"
+        class="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >← 每日情报</a>
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+        {/* 移动端把选择器放最后：下拉面板右对齐，贴齐右边缘才不会溢出屏幕 */}
+        <div class="order-last sm:order-first">
+          <DailyIssuePicker currentDate={digest.date} />
+        </div>
+        <span class="mx-0.5 hidden h-4 w-px bg-border sm:block" aria-hidden="true"></span>
+        {newer && (
+          <a
+            href={`/daily/${newer.date}`}
+            class="inline-flex h-9 items-center rounded-lg px-2.5 transition hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >较新一期 →</a>
+        )}
+        {older && (
+          <a
+            href={`/daily/${older.date}`}
+            class="inline-flex h-9 items-center rounded-lg px-2.5 transition hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >较早一期</a>
+        )}
       </div>
     </nav>
 

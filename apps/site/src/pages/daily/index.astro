@@ -184,7 +184,10 @@ const sources = [
         <div class="mt-4 rounded-2xl border border-border bg-surface p-5">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h3 class="text-sm font-semibold text-ink">往期</h3>
-            <span class="text-[11px] text-ink-muted tabular-nums">共 {digests.length} 期</span>
+            <a
+              href="/daily/archive"
+              class="inline-flex items-center gap-1 text-[11px] font-medium text-primary transition hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >全部 {digests.length} 期 →</a>
           </div>
           <ul class="mt-3 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
             {archive.map((d) => (
