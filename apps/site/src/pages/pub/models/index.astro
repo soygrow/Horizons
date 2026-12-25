@@ -7,16 +7,26 @@
  */
 import Base from "../../../layouts/Base.astro";
 import BoardHead from "../../../components/BoardHead.astro";
+import BoardIntro from "../../../components/BoardIntro.astro";
 import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import ModelRowCompact from "../../../components/ModelRowCompact.astro";
+import ModelTodayPanel from "../../../components/ModelTodayPanel.astro";
 import { resolveFeatured } from "../../../lib/featured";
 import { MODEL_HOME_COLUMNS } from "../../../lib/home-columns";
 import { MODEL_HOME_GRID } from "../../../lib/row-html";
-import { modelRows } from "../../../lib/dataset";
+import { modelFilters, modelRows } from "../../../lib/dataset";
 
 const picks = resolveFeatured("models", modelRows, (m) => m.slug);
 const total = modelRows.length;
+const today = modelFilters.today;
+const openCount = modelRows.filter((r) => r.open).length;
+const profile = {
+  open: openCount,
+  closed: total - openCount,
+  multimodal: modelRows.filter((r) => r.modality === "multimodal").length,
+  free: modelRows.filter((r) => r.hasFree).length,
+};
 ---
 
 <Base
@@ -25,19 +35,34 @@ const total = modelRows.length;
   canonicalPath="/models"
 >
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 模型榜</h1>
-      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-        能力、价格与性价比放在一起看：上下文、每百万 token 的输入输出价一目了然，选型不用再跳十几个定价页。共
-        {total} 个模型，公开版展示编辑精选的 {picks.rows.length} 条。
-      </p>
-    </header>
+    {/*
+      顶区左右两栏：左栏页头 + 检索栏，右栏今日速览卡（与页头顶部对齐）；
+      表格仍在下方独占整宽，避免被右栏挤窄后横向滚动。
+      桌面端卡片统一 320×232，与其余四榜同一尺寸、同一高度。
+    */}
+    <div class="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div class="min-w-0">
+        <BoardIntro
+          title="AI 模型榜"
+          desc="能力、价格与性价比放在一起看：上下文、每百万 token 的输入输出价一目了然，选型不用再跳十几个定价页。"
+          total={total}
+          shown={picks.rows.length}
+          unit="个模型"
+        />
 
-    <LockedFilterBar
-      placeholder="搜索模型 / 厂商 / 简介"
-      groups={[]}
-      selects={["模态", "类型", "价格", "免费", "厂商", "上新"]}
-    />
+        <div class="mt-5">
+          <LockedFilterBar
+            class="mt-0"
+            placeholder="搜索模型 / 厂商 / 简介"
+            groups={[]}
+            selects={["模态", "类型", "价格", "免费", "厂商", "上新"]}
+          />
+        </div>
+      </div>
+
+      {/* 与会员版同一张「今日速览」卡：公开版不挂 /models/ 链接 */}
+      {today && <ModelTodayPanel today={today} profile={profile} />}
+    </div>
 
     {
       picks.rows.length > 0 ? (

@@ -1,10 +1,13 @@
 ---
 /**
- * 榜单页右上角的「今日速览」。
+ * 榜单页右上角的「今日速览」（趋势词榜）。
  *
  * 会员版与公开版渲染的是同一份数据、同一个组件 —— 数据本身不做门，
  * 差别只在链接：公开版只有精选词有详情页，其余词点了会退回榜单首页，
  * 所以那一侧只给精选词挂链接，其余显示成纯文本。
+ *
+ * 与其余四张卡同一套骨架：标题行 / 主指标 + 7 天柱状 / 四格指标一行 / 脚注，
+ * 桌面端统一高度（232px）并靠右上角与页头顶部对齐。
  */
 import type { TrendToday } from "../lib/trends-today";
 import { barHeight } from "../lib/trends-today";
@@ -39,6 +42,7 @@ const maxCount = Math.max(...today.daily.map((d) => d.count), 1);
 const canLink = (slug: string) => member || featured.includes(slug);
 const fastestHref = fastest && canLink(fastest.slug) ? `/trends/${fastest.slug}` : null;
 const showLastHint = today.hasLog && today.today === 0 && today.lastAt !== null;
+const hint = showLastHint ? `上次 ${today.lastAt?.slice(5)} 新增 ${today.lastCount} 个` : null;
 
 /*
  * 页头原来那排胶囊（共 N 个关键词 / 正在爆发 / 持续增长 / 新词观察 /
@@ -49,6 +53,7 @@ const showLastHint = today.hasLog && today.today === 0 && today.lastAt !== null;
  * 「那我要不要避开」，占一格却没有可执行的判断。筛选里的「热度回落」
  * 还在，要按它筛照样能筛。
  * 「高可信度」是置信度而不是阶段，点了没法落到 status 上，所以不做链接。
+ * 一行四格，与其余四榜统一。
  */
 const cells = [
   { key: "breaking", label: "正在爆发", status: "breaking", count: counts.breaking, dot: "bg-rose-400" },
@@ -59,7 +64,7 @@ const cells = [
 ---
 
 <aside
-  class="w-full rounded-2xl border border-border bg-surface p-4 lg:w-[320px]"
+  class="order-2 flex w-full flex-col justify-between rounded-2xl border border-border bg-surface p-5 lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[232px] lg:w-[320px]"
   aria-label="今日趋势词速览"
 >
   <div class="flex items-center justify-between gap-2">
@@ -76,31 +81,25 @@ const cells = [
     </time>
   </div>
 
-  <div class="mt-3 flex items-end justify-between gap-4">
+  <div class="flex items-end justify-between gap-4">
     <div class="min-w-0">
       <div class="flex items-baseline gap-1">
-        <span class="text-3xl font-semibold leading-none tabular-nums text-ink">
+        <span class="text-2xl font-semibold leading-none tabular-nums text-ink">
           {today.today ?? "—"}
         </span>
         <span class="text-[11px] text-ink-muted">个</span>
       </div>
       <div class="mt-1 text-xs text-ink-secondary">今日新增</div>
-      {
-        showLastHint && (
-          <div class="mt-0.5 text-[11px] text-ink-muted">
-            上次 {today.lastAt?.slice(5)} 新增 {today.lastCount} 个
-          </div>
-        )
-      }
+      {hint && <div class="mt-0.5 truncate text-[11px] text-ink-muted">{hint}</div>}
     </div>
 
     {
       today.hasLog ? (
         <div class="shrink-0 text-right">
-          <div class="flex h-9 items-end gap-[3px]" aria-hidden="true">
+          <div class="flex h-10 items-end gap-1" aria-hidden="true">
             {today.daily.map((d, i) => (
               <span
-                class={`w-[5px] rounded-[1px] ${
+                class={`w-1.5 rounded-[1px] ${
                   d.count > 0 ? (i === today.daily.length - 1 ? "bg-primary" : "bg-primary/35") : "bg-border"
                 }`}
                 style={`height:${barHeight(d.count, maxCount)}%`}
@@ -111,9 +110,9 @@ const cells = [
           <div class="mt-1 text-[11px] text-ink-muted">近 7 天 {today.week}</div>
         </div>
       ) : (
-        <div class="shrink-0 pb-1 text-right">
-          <div class="flex h-9 items-end gap-[3px]" aria-hidden="true">
-            {today.daily.map(() => <span class="h-[8%] w-[5px] rounded-[1px] bg-border" />)}
+        <div class="shrink-0 text-right">
+          <div class="flex h-10 items-end gap-1" aria-hidden="true">
+            {today.daily.map(() => <span class="h-[8%] w-1.5 rounded-[1px] bg-border" />)}
           </div>
           <div class="mt-1 text-[11px] text-ink-muted">统计中</div>
         </div>
@@ -121,29 +120,28 @@ const cells = [
     }
   </div>
 
-  {/* 一行四格：四项都是一句话能读完的计数，拆成两行只会把卡片撑高 */}
-  <div class="mt-3 grid grid-cols-4 gap-x-2 border-t border-border pt-3">
+  <div class="grid grid-cols-4 gap-x-3 border-t border-border pt-3">
     {
       cells.map((cell) =>
         member && cell.status ? (
           <a
             href="#"
             data-link-status={cell.status}
-            class="group flex flex-col gap-0.5 transition hover:opacity-80"
+            class="group flex min-w-0 flex-col gap-0.5 transition hover:opacity-80"
           >
-            <span class="flex items-center gap-1 text-sm font-medium tabular-nums text-ink">
-              <span class={`h-1 w-1 rounded-full ${cell.dot}`} />
-              {cell.count}
+            <span class="flex min-w-0 items-center gap-1 text-sm font-medium leading-5 tabular-nums text-ink">
+              <span class={`h-1 w-1 shrink-0 rounded-full ${cell.dot}`} />
+              <span class="truncate">{cell.count}</span>
             </span>
-            <span class="text-[11px] text-ink-muted">{cell.label}</span>
+            <span class="truncate text-[11px] leading-4 text-ink-muted">{cell.label}</span>
           </a>
         ) : (
-          <div class="flex flex-col gap-0.5">
-            <span class="flex items-center gap-1 text-sm font-medium tabular-nums text-ink">
-              <span class={`h-1 w-1 rounded-full ${cell.dot}`} />
-              {cell.count}
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <span class="flex min-w-0 items-center gap-1 text-sm font-medium leading-5 tabular-nums text-ink">
+              <span class={`h-1 w-1 shrink-0 rounded-full ${cell.dot}`} />
+              <span class="truncate">{cell.count}</span>
             </span>
-            <span class="text-[11px] text-ink-muted">{cell.label}</span>
+            <span class="truncate text-[11px] leading-4 text-ink-muted">{cell.label}</span>
           </div>
         ),
       )
@@ -151,25 +149,23 @@ const cells = [
   </div>
 
   {
-    fastest && (
-      <div class="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-        <span class="shrink-0 text-[11px] text-ink-muted">近 7 天涨最快</span>
+    fastest ? (
+      <p class="truncate text-[11px] text-ink-muted" title={fastest.keyword}>
+        近 7 天涨最快{" "}
         {fastestHref ? (
           <a
             href={fastestHref}
-            class="flex min-w-0 items-center gap-1 text-xs font-medium text-ink transition hover:text-primary"
-            title={fastest.keyword}
+            class="text-ink-secondary transition hover:text-primary"
           >
-            <span class="truncate">{fastest.keyword}</span>
-            <span class="shrink-0 tabular-nums text-emerald-500">{fastest.growthText}</span>
+            {fastest.keyword}
           </a>
         ) : (
-          <span class="flex min-w-0 items-center gap-1 text-xs font-medium text-ink-secondary" title={fastest.keyword}>
-            <span class="truncate">{fastest.keyword}</span>
-            <span class="shrink-0 tabular-nums text-emerald-500">{fastest.growthText}</span>
-          </span>
+          <span class="text-ink-secondary">{fastest.keyword}</span>
         )}
-      </div>
+        <span class="tabular-nums text-emerald-500"> {fastest.growthText}</span>
+      </p>
+    ) : (
+      <p class="truncate text-[11px] text-ink-muted">按各阶段涨速与可信度综合排序。</p>
     )
   }
 </aside>

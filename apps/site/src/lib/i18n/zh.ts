@@ -257,6 +257,7 @@ export const zh = {
     scoreLabel: "机会评分",
     scoreOf: "/ 100",
     verdicts: { "值得入场": "值得入场", "谨慎": "谨慎", "别碰": "别碰" },
+    entryAngle: "唯一机会",
     dimensions: "分项拆解",
     dimensionsHint: "5 个维度均为机会分，分数越高越值得入场",
     monetization: "变现蓝图",

@@ -8,6 +8,9 @@
  * 文案不再提「(x% 之外的 N 条)」这类折算数字 —— 读者关心的是「还差多少条」，
  * 不是我们自己的收录比例。要看具体某条，卖点是「条件检索」，所以标题与
  * 描述都可以由页面覆盖。
+ *
+ * 版式：淡主色渐变卡片 + 展示进度条（已展示 shown / 共 total）+ 主按钮，
+ * 把「现在只有这么多 / 解锁后全量可搜」一次说清。
  */
 interface Props {
   /** 榜单身，如「AI 工具榜」 */
@@ -26,22 +29,66 @@ const {
   board,
   shown,
   total,
-  headline = `解锁全部 ${total} 条${board}`,
-  blurb = `免费仅展示编辑精选的 ${shown} 条；升级后可查看完整榜单数据与条件检索，按需筛出你想看的条目。`,
+  headline = `解锁${board}全部 ${new Intl.NumberFormat("zh-CN").format(total)} 条`,
+  blurb = "升级后可查看完整榜单数据与条件检索，按需筛出你想看的条目。",
 } = Astro.props;
+
+const nf = new Intl.NumberFormat("zh-CN");
+const pct = total > 0 ? Math.min(100, Math.max((shown / total) * 100, 3)) : 0;
 ---
 
-<section class="mt-8 overflow-hidden rounded-2xl border border-border bg-surface">
-  <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
-    <div class="min-w-0">
-      <p class="text-[15px] font-semibold text-ink">{headline}</p>
-      <p class="mt-1 text-[13px] leading-relaxed text-ink-secondary">{blurb}</p>
+<section
+  class="relative mt-8 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary-soft via-primary-soft/60 to-transparent px-5 py-6 sm:px-7"
+>
+  <div
+    class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl"
+    aria-hidden="true"
+  >
+  </div>
+
+  <div class="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+    <div class="min-w-0 flex-1">
+      <p class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-primary">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path
+            d="M8 1a3.5 3.5 0 00-3.5 3.5V6H4a1.5 1.5 0 00-1.5 1.5v5A1.5 1.5 0 004 14h8a1.5 1.5 0 001.5-1.5v-5A1.5 1.5 0 0012 6h-.5V4.5A3.5 3.5 0 008 1zm2 5H6V4.5a2 2 0 114 0V6z"
+          ></path>
+        </svg>
+        HORIZONS PRO
+      </p>
+      <h2 class="mt-2 text-lg font-bold tracking-tight text-ink sm:text-xl">{headline}</h2>
+      <p class="mt-2 max-w-xl text-[13px] leading-relaxed text-ink-secondary">{blurb}</p>
+
+      {/* 展示进度：直观看「现在只有多少、还差多少」 */}
+      <div class="mt-4 max-w-xs">
+        <div class="flex items-center justify-between text-[11px] text-ink-muted">
+          <span>当前展示</span>
+          <span class="tabular-nums">
+            <span class="font-semibold text-ink-secondary">{nf.format(shown)}</span> / {nf.format(total)}
+          </span>
+        </div>
+        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary/10">
+          <div class="h-full rounded-full bg-primary" style={`width:${pct.toFixed(1)}%`}></div>
+        </div>
+      </div>
     </div>
-    <a
-      href="/pricing"
-      class="shrink-0 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-primary-hover"
-    >
-      查看订阅方案 →
-    </a>
+
+    <div class="flex shrink-0 flex-col items-stretch gap-2 lg:items-end">
+      <a
+        href="/pricing"
+        class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-14px_rgba(8,102,250,0.7)] transition hover:bg-primary-hover"
+      >
+        查看订阅方案
+        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
+            clip-rule="evenodd"></path>
+        </svg>
+      </a>
+      <p class="text-center text-[11px] text-ink-muted lg:text-right">
+        月付 / 年付 / 一次性买断均可
+      </p>
+    </div>
   </div>
 </section>

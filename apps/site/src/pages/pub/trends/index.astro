@@ -7,8 +7,8 @@
  */
 import Base from "../../../layouts/Base.astro";
 import BoardHead from "../../../components/BoardHead.astro";
+import BoardIntro from "../../../components/BoardIntro.astro";
 import LockedFilterBar from "../../../components/LockedFilterBar.astro";
-import LockedSearchField from "../../../components/LockedSearchField.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import TrendRowCompact from "../../../components/TrendRowCompact.astro";
 import TrendTodayPanel from "../../../components/TrendTodayPanel.astro";
@@ -53,48 +53,50 @@ const FRESH_LABELS: Record<string, string> = { today: "今日", "3d": "3 天内"
 >
   <div class="wrap-wide px-4 py-10 sm:px-6">
     {/*
-      与会员版同一套头部骨架：左列「标题 → 描述 → 锁定搜索框 → 锁定筛选组」
-      一列到底，速览卡绝对定位在右上角。卡片一旦参与这一行的高度计算，
-      搜索框在上在下都会空出一块（见 pages/trends/index.astro 的注释）。
+      顶区左右两栏：左栏页头 + 检索栏，右栏今日速览卡（与页头顶部对齐）；
+      表格仍在下方独占整宽，避免被右栏挤窄后横向滚动。
+      桌面端卡片统一 320×232，与其余四榜同一尺寸、同一高度。
     */}
-    <div class="relative lg:pr-[352px]">
-      <header class="min-w-0">
-        <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 趋势词榜单</h1>
+    <div class="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div class="min-w-0">
         {/* 描述与会员版逐字相同：门只该关在「逐条词条」上，不该关在介绍上 */}
-        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
-          不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。
-        </p>
-      </header>
-
-      <div class="mt-5 lg:absolute lg:right-0 lg:top-0 lg:mt-0 lg:w-[320px]">
-        <TrendTodayPanel
-          today={trendToday}
-          counts={todayCounts}
-          fastest={fastest}
-          featured={featuredSlugs}
+        <BoardIntro
+          title="AI 趋势词榜单"
+          desc="不是告诉你「什么正在流行」，而是告诉你「什么正在升温、为什么升温、现在可以做什么」。 每个词都能追溯到搜索热度证据、事件来源与可执行的机会方向。"
+          total={total}
+          shown={picks.rows.length}
+          unit="个趋势词"
         />
+
+        <div class="mt-5">
+          <LockedFilterBar
+            class="mt-0"
+            placeholder="搜索关键词 / 意图 / 关联词"
+            groups={[
+              {
+                title: "类别",
+                options: ["全部", ...trendFilters.categories.map((c) => catLabelOf(c.value))],
+              },
+              {
+                title: "阶段",
+                options: ["全部", ...trendFilters.statuses.map((s) => statusLabelOf(s.value))],
+              },
+              { title: "可信度", options: ["全部", "高", "中", "低"] },
+              {
+                title: "上新",
+                options: ["全部", ...trendFilters.freshness.map((f) => FRESH_LABELS[f.value] ?? f.value)],
+              },
+            ]}
+            selects={[]}
+          />
+        </div>
       </div>
 
-      <LockedSearchField placeholder="搜索关键词 / 意图 / 关联词" />
-
-      <LockedFilterBar
-        showSearch={false}
-        groups={[
-          {
-            title: "类别",
-            options: ["全部", ...trendFilters.categories.map((c) => catLabelOf(c.value))],
-          },
-          {
-            title: "阶段",
-            options: ["全部", ...trendFilters.statuses.map((s) => statusLabelOf(s.value))],
-          },
-          { title: "可信度", options: ["全部", "高", "中", "低"] },
-          {
-            title: "上新",
-            options: ["全部", ...trendFilters.freshness.map((f) => FRESH_LABELS[f.value] ?? f.value)],
-          },
-        ]}
-        selects={[]}
+      <TrendTodayPanel
+        today={trendToday}
+        counts={todayCounts}
+        fastest={fastest}
+        featured={featuredSlugs}
       />
     </div>
 

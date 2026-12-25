@@ -33,7 +33,7 @@ import { normalizeHistory } from "../field-collect/mapping";
 import { applyFields } from "./apply-fields";
 import { readTrafficMonths, saveTrafficMonths } from "./collect-store";
 import { readWorkspace, syncCandidates, type ItemStatus } from "../admin/board-items";
-import { createD1Client, d1Configured } from "../admin/d1-client";
+import { createD1Client, d1Configured, type D1Client } from "../admin/d1-client";
 
 /**
  * 单站增强管线：为指定域名的工具补齐 V5/V6 详情页数据（自建爬虫 + field-collect + PH + LLM）。
@@ -43,6 +43,105 @@ import { createD1Client, d1Configured } from "../admin/d1-client";
 /** --staging：对后台待发布队列（D1 的 board_items）做富化，不碰线上数据 */
 const USE_STAGING = process.argv.includes("--staging");
 const TOOLS_PATH = path.resolve(process.cwd(), "content/aitools.json");
+
+/*
+ * 命令行开关统一在模块顶层解析：单站（--domain）与全量（--all）共用同一批，
+ * 这样 runAll 的并发循环里不需要再逐条判断 argv。
+ */
+/** 只补免费字段：跳过付费采集（vortex/SERP）与 LLM，仅做页面抓取 + 体检 */
+const ARG_FREE_ONLY = process.argv.includes("--free-only");
+const ARG_DRY = process.argv.includes("--dry");
+/** 只补 AI 解读（aiInsight + 关键词/竞争两模块 + 流量解密），跳过基础标签与创业洞察，省 token */
+const ARG_INSIGHT_ONLY = process.argv.includes("--insight-only");
+/** 只补创业洞察（performanceInsight / opportunity 等），跳过基础标签与解读 */
+const ARG_OPP_ONLY = process.argv.includes("--opp-only");
+/** 只补基础档（中文简介 / 分类 / 标签），跳过两段分析与所有采集 */
+const ARG_BASIC_ONLY = process.argv.includes("--basic-only");
+/** 只采集、不重跑文案（三段 LLM 全跳过），用于「刷新截图/流量但文案已定稿」 */
+const ARG_NO_LLM = process.argv.includes("--no-llm");
+/** 强制重采：field-collect 对同域名有一个月缓存，后台点更新时一律带 --force */
+const ARG_FORCE = process.argv.includes("--force");
+/** 全量批处理：遍历 loadTools 全部条目逐一富化，配合 --staging 写待发布队列；--limit 限条数 */
+const ARG_ALL = process.argv.includes("--all");
+/** --listed：对线上榜单真源（D1 的 board_listed + board_listed_details 当前 version）富化，原地更新不新开 version */
+const ARG_LISTED = process.argv.includes("--listed");
+/** 不采集、只重写文案；--all 隐含 analysis-only（批量重跑存量文案不应重采付费数据） */
+const ARG_ANALYSIS_ONLY =
+  process.argv.includes("--analysis-only") ||
+  ARG_INSIGHT_ONLY ||
+  ARG_OPP_ONLY ||
+  ARG_BASIC_ONLY ||
+  ARG_ALL;
+
+function argNum(flag: string, fallback: number): number {
+  const i = process.argv.indexOf(flag);
+  const v = i >= 0 ? Number(process.argv[i + 1]) : NaN;
+  return Number.isFinite(v) && v > 0 ? v : fallback;
+}
+
+/* ============================== --listed：线上榜单真源 ============================== */
+/** 重跑 insight+opp 后会产生变化的 10 个字段（与 processTool 的写回一一对应） */
+const LISTED_FIELDS = [
+  "aiInsight",
+  "moduleInsights",
+  "observations",
+  "trafficDecrypt",
+  "opportunity",
+  "monetizationBlueprint",
+  "growthPlaybook",
+  "buildBlueprint",
+  "ideaSparks",
+  "performanceInsight",
+] as const;
+
+let listedClient: D1Client | undefined;
+let listedVersion: string | undefined;
+
+function listedD1(): D1Client {
+  if (!listedClient) listedClient = createD1Client();
+  return listedClient;
+}
+
+async function resolveListedVersion(): Promise<string> {
+  if (listedVersion) return listedVersion;
+  const r = await listedD1().query<{ val: string }>(
+    "SELECT val FROM app_config WHERE key='config.current_version'",
+    [],
+  );
+  listedVersion = r.results[0]?.val;
+  if (!listedVersion) throw new Error("[enrich-site] 读不到 config.current_version");
+  return listedVersion;
+}
+
+/**
+ * 写回线上榜单：card（前台列表读）+ detail（详情页读）两处一起改。
+ * 用 json_set 字段级更新，只动 LISTED_FIELDS，其余（rank/metrics/pageStructure…）原样保留。
+ */
+async function saveListed(domain: string, tool: AITool): Promise<void> {
+  const version = await resolveListedVersion();
+  const setSql: string[] = [];
+  const params: unknown[] = [];
+  for (const f of LISTED_FIELDS) {
+    const v = (tool as Record<string, unknown>)[f];
+    if (v === undefined || v === null) continue;
+    // json(?) 把 JSON 文本解析回对象/数组再写入：直接传字符串会被 json_set
+    // 存成「JSON 字符串值」，写进去后字段变成字符串、Object.keys 全是字符索引
+    setSql.push(`'$.${f}', json(?)`);
+    params.push(JSON.stringify(v));
+  }
+  if (setSql.length === 0) return;
+  const set = setSql.join(", ");
+  await listedD1().batch([
+    {
+      sql: `UPDATE board_listed_details SET detail = json_set(detail, ${set}) WHERE board='tools' AND version=? AND item_key=?`,
+      params: [...params, version, domain],
+    },
+    {
+      sql: `UPDATE board_listed SET card = json_set(card, ${set}) WHERE board='tools' AND version=? AND item_key=?`,
+      params: [...params, version, domain],
+    },
+  ]);
+}
 const CATEGORIES = [
   "AI Chat", "Image Gen", "Video", "Voice & Audio", "Writing", "Coding",
   "Automation", "Marketing", "Productivity", "Data & Analytics", "Other",
@@ -60,6 +159,14 @@ function parseDomain(): string {
 }
 
 async function loadTools(): Promise<AITool[]> {
+  if (ARG_LISTED) {
+    const version = await resolveListedVersion();
+    const r = await listedD1().query<{ detail: string | null }>(
+      `SELECT detail FROM board_listed_details WHERE board='tools' AND version=?`,
+      [version],
+    );
+    return r.results.flatMap((x) => (x.detail ? [JSON.parse(x.detail) as AITool] : []));
+  }
   if (USE_STAGING) {
     const { items } = await readWorkspace<AITool>("tools");
     return items;
@@ -74,17 +181,20 @@ async function loadTools(): Promise<AITool[]> {
   }
 }
 
-async function saveTools(tools: AITool[]): Promise<void> {
+async function saveTool(
+  domain: string,
+  tool: AITool & { stage?: string; kind?: string },
+  tools: AITool[],
+): Promise<void> {
+  if (ARG_LISTED) {
+    await saveListed(domain, tool);
+    return;
+  }
   if (!USE_STAGING) {
     fs.writeFileSync(TOOLS_PATH, JSON.stringify(tools, null, 2) + "\n", "utf-8");
     return;
   }
   // 候选池在 D1：只回写当前这一条。整队列重灌会覆盖后台刚做的确认/拒绝
-  const domain = parseDomain();
-  const tool = tools.find((t) => t.domain === domain) as
-    | (AITool & { stage?: string; kind?: string })
-    | undefined;
-  if (!tool) return;
   await syncCandidates("tools", [
     {
       itemKey: domain,
@@ -235,36 +345,50 @@ const SYSTEM_INSIGHT = `你是面向个人开发者创业者的 AI 产品分析�
 - moduleInsights: {keywords:{analysis,soWhat},competition:{analysis,soWhat}}
   只写「关键词需求」与「竞争格局」两个模块（分别对应 03 流量板块的两块卡片）；analysis 是客观解读（引用具体数字），soWhat 是一句「这对创业者意味着什么」的结论（30 字内）。
   不再输出 performance / growth：产品表现与增长趋势已由 01 板块的 7 格指标和 performanceInsight 覆盖，再解读一遍只是把同样的话说第三次。
-  **收入信号口径**：inputData 里的 revenueSignal 是收入榜统一计算的「相对量级指数」（signal 量级 / tier 档位 / percentile 同类百分位），不代表真实收入、不等于金额。revenueSignal 为 null 表示还没进收入榜，不要编造任何收入数字；有值时只复述量级与档位，禁止换算成美元/月流水/月入/营收金额，禁止出现货币符号或「美元」字样。
+  **收入信号口径**：inputData 里的 revenueSignal 是收入榜统一计算的「相对量级指数」（signal 量级 / tier 档位 / percentile 同类百分位），不代表真实收入、不等于金额。revenueSignal 为 null 表示还没进收入榜，不要编造任何收入数字；有值时只复述百分位（如「同类前 30%」），禁止出现「T1~T5 / 第几档 / 档位」分箱表述，禁止换算成美元/月流水/月入/营收金额，禁止出现货币符号或「美元」字样。
+  **术语与语言（写给「想抄的人」，不是分析师报告）**：
+  1. 数据口径与商业概念一律用中文：paidSearch→付费搜索、organicSearch→自然搜索、direct→直接访问、social→社交、CPC→每次点击成本、CPA→单次获客成本、AOV→客单价、LTV→生命周期价值、organicShare→自然搜索占比、bounceRate→跳出率、monthlyVisits→月访问量。
+  2. 产品专有名词（套餐名 Credits/Brands/Unlimited 等）与第三方服务（Stripe/Paddle/Similarweb）、模型名（ChatGPT 等）保留原文；套餐名首次出现用括号注释，如 Credits（积分额度）。
+  3. 禁止把 JSON 内部字段名裸露到正文：revenueSignal、tier、percentile、members_only、organicShare、paidSearch 都是键名；说人话（「收入信号量级」「同类前 30%」「自然搜索占比」）。
+  4. 收入信号只写百分位/量级，禁止出现「T1~T5 / 第 X 档 / 档位」这类内部分箱表述（读者不知道 T2 是什么，只说「同类前 X%」）。
+  5. 金额（CPC / AOV / 套餐价）必须带货币单位，写「12.15 美元」而非「12.15」；收入信号不是金额，不要带货币。
 只输出 JSON。`;
 
 const SYSTEM_OPPORTUNITY = `你是面向个人开发者创业者的创业顾问。基于给定数据，输出「这个赛道/产品值不值得入场」的行动建议。输出 JSON：
-- opportunity: {score:0~100, verdict:"值得入场"|"谨慎"|"别碰", reason:一句话结论, dimensions:[{label,score:0~100,note}×5]}，5 个维度固定为「竞争度」「变现成熟度」「增长可复制性」「技术门槛」「启动成本」。要求：每个 note 必须引用给定数据里的具体数值（如流量、关键词数、外链数、注册时间、技术栈、收入信号），给出准确、可验证的判断，不要泛泛而谈。verdict 三档必须与 score 及 reason 自洽：值得入场（score≈70~100，需求真、竞争可打、变现可行）、谨慎（score≈40~69，正面竞争有风险但细分/垂直/差异化有机会）、别碰（score≈0~39，需求伪/赛道死/垄断或合规雷，连细分都不值得做）。
+- opportunity: {score:0~100, verdict:"值得入场"|"谨慎"|"别碰", reason:一句话结论(20~35字，目标30字上下，只讲「为什么是这个分数/结论」), entryAngle:唯一机会(20~35字，目标30字上下，只回答「唯一机会是 X」), entryTag:结论标签, dimensions:[{label,score:0~100,note}×5]}，5 个维度固定为「竞争度」「变现成熟度」「增长可复制性」「技术门槛」「启动成本」。要求：每个 note 必须引用给定数据里的具体数值（如流量、关键词数、外链数、注册时间、技术栈、收入信号），给出准确、可验证的判断，不要泛泛而谈。verdict 判定分两步，先定档再定分，禁止一上来给 50 分上下的中间值。
+
+第一步定档——只回答一个问题：一个个人/小团队开发者，今天能不能讲清「第一个可执行的切入动作 + 第一批用户从哪来」，且需求是真实的、不是伪命题？
+- 能讲清 → 值得入场；
+- 讲不清（正面被巨头/海量玩家占据，只能差异化硬挤、成不成看运气）→ 谨慎；
+- 需求本身是伪命题 / 赛道已死 / 纯大厂平台垄断到个人零机会 / 合规雷 → 别碰。
+
+第二步给分——score 是「档内相对强弱」，不是赛道美不美的绝对分，落档区间固定：值得入场 72~88（切口越明确、窗口越早分越高）、谨慎 42~68（差异化越难越靠 42，越接近能讲清切口越靠 68）、别碰 12~38（雷越大分越低）。
+**硬性一致规则：一旦判定「能讲清切口」→ score 必须 ≥72 落入值得入场，绝不允许压在 68/69；一旦判定「需求伪/垄断/合规雷」→ score 必须 ≤38 落入别碰，绝不允许抬到 40+。定档、score、reason 三者必须一致。**
+
+打分校准：这批工具大多是成熟赛道，诚实地说多数确实落在「谨慎」（约 6~7 成）；但有明确切口/早期窗口的（利基新品类、供给不足的细分、已验证的新打法）要果断落入「值得入场」（约 1~2 成），需求伪/垄断/合规雷的要果断落入「别碰」（约 1~2 成）。不要因为「大多数是谨慎」就全打成中间分。
+  · entryAngle「唯一机会」：20~35 字、目标 30 字上下的一句话，只回答「如果仍要入场，唯一的机会是 X」。方向必须与 verdict 同档——值得入场 → 写怎么正面切入/照做 + 差异化优化点；谨慎 → 别正面照抄红海，写具体「切垂直细分/换人群/换语区」的截胡动作；别碰 → 写为什么别碰（需求伪/赛道死/垄断/合规雷等），不写切入建议、不鼓励入场。**三条硬约束：①禁止引用具体数值（百分比/金额/流量/排名，全部留给 dimensions 的 note）；②禁止罗列打法或实现细节（如「素材包/竞品广告库/节日货币模特/套餐价」这类，留给 dimensions）；③禁止与 reason 同义复读（reason 讲「为什么」，entryAngle 只讲「切入哪、怎么切」）。**
+  · entryTag「结论标签」：2~8 字，必须与 verdict 同档、且与 entryAngle 正文互相印证——值得入场 → 「值得入场」「值得入场·可照做」；谨慎 → 「谨慎·切细分」「可切细分」「避开正面·切细分」等，点明「细分可做、正面别碰」，禁止「强烈推荐」；别碰 → 「别碰」「不建议入场」，禁止出现「切细分」「推荐」等鼓励措辞。
 - monetizationBlueprint: {model,tiers[string],paymentDetected[string],pricingAdvice}
 - growthPlaybook: {coldStart,channels[string],copyable[string 值得借鉴，用「借鉴/参考/沿用/复用」等表述，禁止出现「抄」字],avoid[string 是坑别踩]}
 - buildBlueprint: {techStack[string],thirdParty[string 依赖的API/模型],mvpScope,devTime,monthlyCost}
 - ideaSparks: [{title,angle,why,source}×6]，angle 从「换场景/换人群/换商业模式/换语区/换收费/换技术路线」中取，6 条的角度必须互不重复，每个给创业者一个可落地的变体点子。若该产品确实凑不出第 6 个真正有差异的方向，宁可只给 5 条，也绝不能为凑数而重复角度或写空话——质量优先于数量。source 是「灵感来源」，说明这个点子是基于哪个数据点或竞品特征得来的（如「源自它的多语言页面打法」）。
-- performanceInsight: {overview:{what,pain,can,trait},wedge,model,moat,trafficTruth,growthEdge,newPlayerEntry,entryTag}
+- performanceInsight: {overview:{what,pain,can,trait},moat,trafficTruth,growthEdge}
   · overview：顶部高光结论「产品画像四要素」，把产品讲清楚，不写反差口号、不写营销腔，各字段 20~50 字：
     - what「是什么」：一句话定义产品定位（做什么、给谁用、什么形态）；
     - pain「解决什么痛点」：目标人群苦于什么、它如何解决；
     - can「能干什么」：核心功能 / 能力清单（2~4 项）；
     - trait「特点」：差异化卖点或壁垒信号（如聚合多模型、免费额度、多语言）。
-  · wedge：切入点（解决什么），产品形态帮谁解决什么；
-  · model：商业模式与卖点（怎么赚钱），靠什么打动用户、怎么收钱；
   · moat：业务数据匹配度（护城河），结合自然搜索占比 / 直接访问占比 / 关键词采样排名 与 域名注册时间判断是真技术还是早期红利；不要引用域名权重（数据源已下线）。注意 registeredAt 是「域名首次注册」时间，老域名常被新产品收购（1999 年注册的域名可能对应 2024 年才上线的产品），不能直接当作产品年龄或团队资历，除非另有迹象支持；
   · trafficTruth：流量结构真相（用户从哪来），对比自然搜索与直接访问定性来源；
   · growthEdge：增长势能与软肋（生死局），结合访问量与增长率看爆发点与天花板；
-  · newPlayerEntry：新玩家切入点（行动指南），方向必须与 opportunity.verdict 同档：
-      - 值得入场 → 写怎么正面切入 / 照做 + 差异化优化点；
-      - 谨慎 → 别正面照抄红海，写具体「切垂直细分 / 换人群 / 换语区」的截胡动作；
-      - 别碰 → 写为什么别碰（需求伪、赛道死、垄断、合规雷等），不写切入建议、不鼓励入场。
-  · entryTag：2~8 字结论标签，必须与 opportunity.verdict 同档、且与 newPlayerEntry 正文互相印证：
-      - 值得入场 → 「值得入场」「值得入场·可照做」；
-      - 谨慎 → 「谨慎·切细分」「可切细分」「避开正面·切细分」等，点明「细分可做、正面别碰」，禁止「强烈推荐」；
-      - 别碰 → 「别碰」「不建议入场」，禁止出现「切细分」「推荐」等鼓励措辞。
   除 overview 外各字段 40~80 字，必须引用给定数据中的具体数值；全文禁止出现「抄」字。
-  **收入信号口径**：inputData 里的 revenueSignal 是收入榜统一计算的「相对量级指数」（signal 量级 / tier 档位 / percentile 同类百分位），只用于横向比较，不代表真实收入、不等于金额。引用收入时只能复述量级与档位（如「收入信号处于 T4 档、同类前 30%」），禁止换算成美元/月流水/月入/营收金额，禁止出现货币符号或「美元」字样。revenueSignal 为 null 表示该工具还没进收入榜：此时不要编造任何收入数字，变现只做定性判断（有没有付费入口、收费方式、定价档位高低）；官网套餐标价可以引用，但要说「套餐标价」，不能说成收入。
+  **收入信号口径**：inputData 里的 revenueSignal 是收入榜统一计算的「相对量级指数」（signal 量级 / tier 档位 / percentile 同类百分位），只用于横向比较，不代表真实收入、不等于金额。引用收入时只能复述百分位（如「收入信号同类前 30%」），禁止出现「T1~T5 / 第 X 档 / 档位」分箱表述，禁止换算成美元/月流水/月入/营收金额，禁止出现货币符号或「美元」字样。revenueSignal 为 null 表示该工具还没进收入榜：此时不要编造任何收入数字，变现只做定性判断（有没有付费入口、收费方式、定价档位高低）；官网套餐标价可以引用，但要说「套餐标价」，不能说成收入。
+  **术语与语言（写给「想抄的人」，不是分析师报告）**：
+  1. 数据口径与商业概念一律用中文：paidSearch→付费搜索、organicSearch→自然搜索、direct→直接访问、social→社交、CPC→每次点击成本、CPA→单次获客成本、AOV→客单价、LTV→生命周期价值、organicShare→自然搜索占比、bounceRate→跳出率、monthlyVisits→月访问量。
+  2. 产品专有名词（套餐名 Credits/Brands/Unlimited 等）与第三方服务（Stripe/Paddle/Similarweb）、模型名（ChatGPT 等）保留原文；套餐名首次出现用括号注释，如 Credits（积分额度）。
+  3. 禁止把 JSON 内部字段名裸露到正文：revenueSignal、tier、percentile、members_only、organicShare、paidSearch 都是键名；说人话（「收入信号量级」「同类前 30%」「自然搜索占比」）。
+  4. 收入信号只写百分位/量级，禁止出现「T1~T5 / 第 X 档 / 档位」这类内部分箱表述（读者不知道 T2 是什么，只说「同类前 X%」）。
+  5. 金额（CPC / AOV / 套餐价）必须带货币单位，写「12.15 美元」而非「12.15」；收入信号不是金额，不要带货币。
 只输出 JSON。`;
 
 /* ------------------------------ 标签字段清洗 ------------------------------ */
@@ -329,39 +453,32 @@ function lastPeriod(): string {
 
 async function main(): Promise<void> {
   const domain = parseDomain();
-  /** 只补免费字段：跳过付费采集（vortex/SERP）与 LLM，仅做页面抓取 + 体检 */
-  const freeOnly = process.argv.includes("--free-only");
-  const dry = process.argv.includes("--dry");
-  /** 只补 AI 解读（aiInsight + 关键词/竞争两模块 + 流量解密），跳过基础标签与创业洞察，省 token */
-  const insightOnly = process.argv.includes("--insight-only");
-  /** 只补创业洞察（performanceInsight / opportunity 等），跳过基础标签与解读 */
-  const oppOnly = process.argv.includes("--opp-only");
-  /**
-   * 只补基础档（中文简介 / 分类 / 标签），跳过两段分析与所有采集。
-   *
-   * 存在的理由：简介是文案里最容易「存量坏了要批量重写」的一块（占位「XX 官网」、
-   * 老句式、被截断），而重跑整条管线会连带重采（付费）和重写解读（贵且没必要）。
-   */
-  const basicOnly = process.argv.includes("--basic-only");
-  /** 只采集、不重跑文案（三段 LLM 全跳过），用于「刷新截图/流量但文案已定稿」 */
-  const noLlm = process.argv.includes("--no-llm");
-  /**
-   * 强制重采：field-collect 对同域名有一个月缓存（数据源月更，重复买没意义）。
-   * 但「线上更新」要的正是把上个月的数据换成这个月，命中缓存等于跑了个寂寞 ——
-   * 所以后台点更新时一律带 --force。
-   */
-  const force = process.argv.includes("--force");
-  // 这四个开关的共同点：不采集、只重写文案。basicOnly 也算 —— 简介重写不需要再买一次数据
-  const analysisOnly =
-    process.argv.includes("--analysis-only") || insightOnly || oppOnly || basicOnly;
-  console.log(`[enrich-site] 目标：${domain}${dry ? "（dry-run）" : ""}`);
+  console.log(`[enrich-site] 目标：${ARG_ALL ? "全量" : domain}${ARG_DRY ? "（dry-run）" : ""}`);
 
   const tools = await loadTools();
+  if (ARG_ALL) {
+    await runAll(tools);
+    return;
+  }
+
   const tool = tools.find((t) => t.domain === domain);
   if (!tool) {
     console.error(`[enrich-site] 未找到 ${domain}，请先收录该工具`);
     process.exit(1);
   }
+  await processTool(tool, domain, tools);
+}
+
+async function processTool(tool: AITool, domain: string, tools: AITool[]): Promise<void> {
+  // 命令行开关已上提为模块级 ARG_*，这里起短别名让单站处理体的引用写法保持不变
+  const dry = ARG_DRY;
+  const force = ARG_FORCE;
+  const freeOnly = ARG_FREE_ONLY;
+  const insightOnly = ARG_INSIGHT_ONLY;
+  const oppOnly = ARG_OPP_ONLY;
+  const basicOnly = ARG_BASIC_ONLY;
+  const noLlm = ARG_NO_LLM;
+  const analysisOnly = ARG_ANALYSIS_ONLY;
 
   // 抓取相关变量（analysis-only 时保留 tool 中的最新值，供输入 LLM）
   let pageStructure = tool.pageStructure;
@@ -621,7 +738,7 @@ async function main(): Promise<void> {
     if (dry) {
       console.log(`[enrich-site] ${domain}：dry-run，免费字段未写入`);
     } else {
-      await saveTools(tools);
+      await saveTool(domain, tool, tools);
       console.log(`[enrich-site] ${domain}：免费字段已写回`);
     }
     return;
@@ -867,7 +984,16 @@ async function main(): Promise<void> {
     if (opp.growthPlaybook) tool.growthPlaybook = opp.growthPlaybook;
     if (opp.buildBlueprint) tool.buildBlueprint = opp.buildBlueprint;
     if (opp.ideaSparks?.length) tool.ideaSparks = opp.ideaSparks;
-    if (opp.performanceInsight?.overview?.what || opp.performanceInsight?.wedge) tool.performanceInsight = opp.performanceInsight;
+    if (opp.performanceInsight?.moat || opp.performanceInsight?.overview?.what) tool.performanceInsight = opp.performanceInsight;
+    if (dry) {
+      console.log(
+        `[enrich-site][dry] ${domain} verdict=${opp.opportunity?.verdict} score=${opp.opportunity?.score}`,
+      );
+      console.log(
+        "[enrich-site][dry] performanceInsight keys =",
+        Object.keys(opp.performanceInsight ?? {}).join(","),
+      );
+    }
     console.log("[enrich-site] LLM#3 创业洞察完成");
   }
 
@@ -884,7 +1010,7 @@ async function main(): Promise<void> {
     if (dry) {
       console.log("[enrich-site] dry-run，未写入");
     } else {
-      await saveTools(tools);
+      await saveTool(domain, tool, tools);
       console.log(`[enrich-site] 已写入 ${domain}（仅分析文本）`);
     }
     return;
@@ -931,8 +1057,64 @@ async function main(): Promise<void> {
   if (dry) {
     console.log("[enrich-site] dry-run，未写入");
   } else {
-    await saveTools(tools);
+    await saveTool(domain, tool, tools);
     console.log(`[enrich-site] 已写入 ${domain}`);
+  }
+}
+
+/**
+ * 全量富化：遍历 loadTools 全部条目，逐条跑 analysis-only（insight+opp），
+ * 写回线上榜单真源 board_listed + board_listed_details（--listed 逐条 json_set）。
+ *
+ * 为什么逐条写而不是批量：saveListed 用 json_set 只更新本条的 10 个富化字段，
+ * 每条处理完立刻写回，失败重跑也幂等（同 version 同 item_key 覆盖）。
+ */
+async function runAll(tools: AITool[]): Promise<void> {
+  if (!ARG_LISTED) {
+    console.error("[enrich-site] --all 需要配合 --listed（写线上榜单 board_listed 当前 version）");
+    process.exit(1);
+  }
+
+  // 只处理已富化过的条目（有 opportunity），否则 buildInput 缺数据、LLM 输出残缺
+  const queue = tools.filter((t) => t.domain && t.opportunity);
+  const limit = argNum("--limit", queue.length);
+  const targets = queue.slice(0, limit);
+  const concurrency = Math.min(Math.max(argNum("--concurrency", 4), 1), 8);
+
+  console.log(
+    `[enrich-site] 全量富化：候选 ${queue.length} 条，本次跑 ${targets.length} 条，并发 ${concurrency}${ARG_DRY ? "（dry-run）" : ""}`,
+  );
+
+  let done = 0;
+  let failed = 0;
+  const failedList: string[] = [];
+  let cursor = 0;
+
+  const worker = async (): Promise<void> => {
+    while (true) {
+      const index = cursor++;
+      if (index >= targets.length) return;
+      const tool = targets[index];
+      const domain = tool.domain as string;
+      try {
+        await processTool(tool, domain, tools);
+        done++;
+        if (done % 10 === 0 || done === targets.length) {
+          console.log(`[enrich-site] 全量进度：${done}/${targets.length}（失败 ${failed}）`);
+        }
+      } catch (e) {
+        failed++;
+        failedList.push(domain);
+        console.warn(`[enrich-site] ${domain} 失败：${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+  console.log(`[enrich-site] 全量完成：成功 ${done} / 失败 ${failed}`);
+  if (failedList.length) {
+    console.log(`[enrich-site] 失败清单（可重跑）：\n${failedList.join("\n")}`);
   }
 }
 

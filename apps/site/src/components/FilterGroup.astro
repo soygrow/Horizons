@@ -21,7 +21,7 @@ const { title, param, options, current = "All" } = Astro.props;
 ---
 <div class={CHIP_ROW}>
   <span class={CHIP_GROUP_LABEL}>{title}</span>
-  <div class="flex shrink-0 items-center gap-2 sm:contents">
+  <div class="flex shrink-0 items-center gap-1.5 sm:contents">
     {
       options.map((o) => (
         <a

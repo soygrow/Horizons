@@ -11,10 +11,12 @@
  * canonical 指向 /tools：读者在线上看到的地址就是 /tools，/__pub 只是投递路径。
  */
 import Base from "../../../layouts/Base.astro";
+import BoardIntro from "../../../components/BoardIntro.astro";
 import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import ToolHomeHead from "../../../components/ToolHomeHead.astro";
 import ToolRowCompact from "../../../components/ToolRowCompact.astro";
+import ToolsUpdatePanel from "../../../components/ToolsUpdatePanel.astro";
 import { resolveFeatured } from "../../../lib/featured";
 import { categoryLabel } from "../../../lib/labels";
 import { toolFilters, toolRows } from "../../../lib/dataset";
@@ -30,19 +32,37 @@ const shown = picks.rows.length;
   canonicalPath="/tools"
 >
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 工具站榜单</h1>
-      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-        按综合得分排序：热度、流量、增长与付费能力加权，每条都能追到数据来源与采集日期。全榜共 {total}
-        个工具，免费可看编辑精选的 {shown} 个。
-      </p>
-    </header>
+    {/*
+      顶区左右两栏：左栏页头 + 检索栏，右栏数据速览卡（与页头顶部对齐）；
+      表格仍在下方独占整宽，避免被右栏挤窄后横向滚动。
+      桌面端卡片统一 320×232，与其余四榜同一尺寸、同一高度。
+    */}
+    <div class="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div class="min-w-0">
+        <BoardIntro
+          title="AI 工具站榜单"
+          desc="按综合得分排序：热度、流量、增长与付费能力加权，每条都能追到数据来源与采集日期。"
+          total={total}
+          shown={shown}
+          unit="个工具"
+        />
 
-    <LockedFilterBar
-      groups={[
-        { title: "分类", options: ["全部", ...toolFilters.categories.map((c) => categoryLabel(c.value))] },
-      ]}
-    />
+        <div class="mt-5">
+          <LockedFilterBar
+            class="mt-0"
+            groups={[
+              {
+                title: "分类",
+                options: ["全部", ...toolFilters.categories.map((c) => categoryLabel(c.value))],
+              },
+            ]}
+          />
+        </div>
+      </div>
+
+      {/* 数据速览：和 github / trends / models 同一视觉语言，让读者看到采集在跑 */}
+      <ToolsUpdatePanel />
+    </div>
 
     {/* 表头照常显示：读者要先看懂每列是什么，才知道自己缺的是哪部分数据 */}
     {

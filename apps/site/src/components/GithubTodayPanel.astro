@@ -8,6 +8,9 @@
  * 会员与非会员看到的内容完全一致：这里不接收 member / featured，
  * 也不挂任何链接。趋势词那侧靠「精选词才有详情页」做链接分流，
  * GitHub 详情页本身公开，没有可分流的东西 —— 加个 member 开关只会制造两份行为。
+ *
+ * 与其余四张卡同一套骨架：标题行 / 主指标 + 7 天柱状 / 四格指标一行 / 脚注，
+ * 桌面端统一高度（232px）并靠右上角与页头顶部对齐。
  */
 import type { GithubToday } from "../lib/github-today";
 import { shortStars } from "../lib/github-today";
@@ -33,9 +36,16 @@ const showLastHint = today.hasLog && today.today === 0 && today.lastAt !== null;
 /** 只展示最近新进的第一个：卡片宽度放不下四个，多了就变成列表 */
 const latest = today.recent[0] ?? null;
 
+const hint = latest
+  ? `最近进榜 ${latest.fullName}${latest.stars > 0 ? ` · ${shortStars(latest.stars)}★` : ""}`
+  : showLastHint
+    ? `上次 ${today.lastAt?.slice(5)} 新进 ${today.lastCount} 个`
+    : null;
+
 /*
  * 列表顶部那排 pill（共 1500 个可开发项目 / S/A 级 196 个 / 可商用 / 低难度 /
  * 平均综合得分）整排删掉，四个数搬到这里：口径不变，会员与非会员同源。
+ * 一行四格，与其余四榜统一。
  */
 const cells = [
   { label: "S/A 级", count: String(today.profile.sa), dot: "bg-emerald-500" },
@@ -46,7 +56,7 @@ const cells = [
 ---
 
 <aside
-  class="w-full rounded-2xl border border-border bg-surface p-4 lg:w-[320px]"
+  class="order-2 flex w-full flex-col justify-between rounded-2xl border border-border bg-surface p-5 lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[232px] lg:w-[320px]"
   aria-label="今日 GitHub 榜速览"
 >
   <div class="flex items-center justify-between gap-2">
@@ -63,31 +73,25 @@ const cells = [
     </time>
   </div>
 
-  <div class="mt-3 flex items-end justify-between gap-4">
+  <div class="flex items-end justify-between gap-4">
     <div class="min-w-0">
       <div class="flex items-baseline gap-1">
-        <span class="text-3xl font-semibold leading-none tabular-nums text-ink">
+        <span class="text-2xl font-semibold leading-none tabular-nums text-ink">
           {today.today ?? "—"}
         </span>
         <span class="text-[11px] text-ink-muted">个</span>
       </div>
       <div class="mt-1 text-xs text-ink-secondary">今日新进榜</div>
-      {
-        showLastHint && (
-          <div class="mt-0.5 text-[11px] text-ink-muted">
-            上次 {today.lastAt?.slice(5)} 新进 {today.lastCount} 个
-          </div>
-        )
-      }
+      {hint && <div class="mt-0.5 truncate text-[11px] text-ink-muted" title={hint}>{hint}</div>}
     </div>
 
     {
       today.hasLog ? (
         <div class="shrink-0 text-right">
-          <div class="flex h-9 items-end gap-[3px]" aria-hidden="true">
+          <div class="flex h-10 items-end gap-1" aria-hidden="true">
             {today.daily.map((d, i) => (
               <span
-                class={`w-[5px] rounded-[1px] ${
+                class={`w-1.5 rounded-[1px] ${
                   d.count > 0 ? (i === today.daily.length - 1 ? "bg-primary" : "bg-primary/35") : "bg-border"
                 }`}
                 style={`height:${barHeight(d.count, maxCount)}%`}
@@ -98,9 +102,9 @@ const cells = [
           <div class="mt-1 text-[11px] text-ink-muted">近 7 天 {today.week}</div>
         </div>
       ) : (
-        <div class="shrink-0 pb-1 text-right">
-          <div class="flex h-9 items-end gap-[3px]" aria-hidden="true">
-            {today.daily.map(() => <span class="h-[8%] w-[5px] rounded-[1px] bg-border" />)}
+        <div class="shrink-0 text-right">
+          <div class="flex h-10 items-end gap-1" aria-hidden="true">
+            {today.daily.map(() => <span class="h-[8%] w-1.5 rounded-[1px] bg-border" />)}
           </div>
           <div class="mt-1 text-[11px] text-ink-muted">统计中</div>
         </div>
@@ -108,44 +112,32 @@ const cells = [
     }
   </div>
 
-  {
-    latest && (
-      <div class="mt-2 truncate text-[11px] text-ink-muted">
-        最近进榜 <span class="text-ink-secondary">{latest.fullName}</span>
-        {latest.stars > 0 && <span class="tabular-nums"> · {shortStars(latest.stars)}★</span>}
-      </div>
-    )
-  }
-
-  {/* 四格两行：一句标签最多 6 个字，三列会挤成两行字 */}
-  <div class="mt-3 grid grid-cols-2 gap-x-2 gap-y-2.5 border-t border-border pt-3">
+  <div class="grid grid-cols-4 gap-x-3 border-t border-border pt-3">
     {
       cells.map((cell) => (
-        <div class="flex flex-col gap-0.5">
-          <span class="flex items-center gap-1 text-sm font-medium tabular-nums text-ink">
-            <span class={`h-1 w-1 rounded-full ${cell.dot}`} />
-            {cell.count}
+        <div class="flex min-w-0 flex-col gap-0.5">
+          <span class="flex min-w-0 items-center gap-1 text-sm font-medium leading-5 tabular-nums text-ink">
+            <span class={`h-1 w-1 shrink-0 rounded-full ${cell.dot}`} />
+            <span class="truncate">{cell.count}</span>
           </span>
-          <span class="text-[11px] text-ink-muted">{cell.label}</span>
+          <span class="truncate text-[11px] leading-4 text-ink-muted">{cell.label}</span>
         </div>
       ))
     }
   </div>
 
   {
-    today.fastest && (
-      <div class="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-        <span class="shrink-0 text-[11px] text-ink-muted">周均星标最多</span>
-        <span
-          class="flex min-w-0 items-center gap-1 text-xs font-medium text-ink-secondary"
-          title={today.fastest.fullName}
-        >
-          <span class="truncate">{today.fastest.fullName}</span>
-          <span class="shrink-0 tabular-nums text-emerald-500">
-            +{shortStars(Math.round(today.fastest.perWeek))}/周
-          </span>
+    today.fastest ? (
+      <p class="truncate text-[11px] text-ink-muted" title={today.fastest.fullName}>
+        周均星标最多{" "}
+        <span class="text-ink-secondary">{today.fastest.fullName}</span>
+        <span class="tabular-nums text-emerald-500">
+          {" "}
+          +{shortStars(Math.round(today.fastest.perWeek))}/周
         </span>
-      </div>
+      </p>
+    ) : (
+      <p class="truncate text-[11px] text-ink-muted">排名按周均星标与活跃度综合计算。</p>
     )
   }
 </aside>

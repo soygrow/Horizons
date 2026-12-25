@@ -2,6 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import ToolFilterBar from "../../components/ToolFilterBar.astro";
 import ToolList from "../../components/ToolList.astro";
+import ToolsUpdatePanel from "../../components/ToolsUpdatePanel.astro";
 import { toolRows, toolFilters, PAGE_SIZE, sortByScore, totalPages } from "../../lib/dataset";
 
 const rows = sortByScore(toolRows);
@@ -15,14 +16,27 @@ const description =
 
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 工具站榜单</h1>
-      <p class="mt-2 max-w-2xl text-sm text-ink-secondary">
-        按可追溯信号排序的高密度榜单，实时追踪值得关注的 AI 工具。
-      </p>
-    </header>
+    {/*
+      顶区左右两栏：左栏页头 + 检索栏，右栏数据速览卡（与页头顶部对齐）；
+      表格仍在下方独占整宽，避免被右栏挤窄后横向滚动。
+      桌面端卡片统一 320×232，与其余四榜同一尺寸、同一高度。
+    */}
+    <div class="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div class="min-w-0">
+        <header>
+          <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">AI 工具站榜单</h1>
+          <p class="mt-2 max-w-2xl text-sm text-ink-secondary">
+            按可追溯信号排序的高密度榜单，实时追踪值得关注的 AI 工具。
+          </p>
+        </header>
 
-    <ToolFilterBar filters={toolFilters} />
+        <div class="mt-5">
+          <ToolFilterBar filters={toolFilters} />
+        </div>
+      </div>
+
+      <ToolsUpdatePanel />
+    </div>
 
     <ToolList rows={pageRows} page={1} totalItems={rows.length} totalPages={tp} basePath="/tools" pageSize={PAGE_SIZE} />
   </div>

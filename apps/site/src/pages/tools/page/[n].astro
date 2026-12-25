@@ -31,7 +31,9 @@ const description = "按可追溯信号排序的高密度榜单，实时追踪�
       </p>
     </header>
 
-    <ToolFilterBar filters={toolFilters} />
+    <div class="mt-5">
+      <ToolFilterBar filters={toolFilters} />
+    </div>
 
     <ToolList rows={pageRows} page={page} totalItems={rows.length} totalPages={tp} basePath="/tools" pageSize={PAGE_SIZE} />
   </div>

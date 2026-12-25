@@ -172,8 +172,10 @@ export function initToolsFilter(): void {
 
   const setParam = (key: string, value: string): void => {
     const p = new URLSearchParams(location.search);
-    if (!value || value === "all" || value === "All") p.delete(key);
-    else p.set(key, value);
+    // 默认排序不写进 URL：?sort=heat 与不带 sort 是同一个结果，避免脏链接
+    if (!value || value === "all" || value === "All" || (key === "sort" && value === "heat")) {
+      p.delete(key);
+    } else p.set(key, value);
     p.delete("page");
     writeUrl(p);
     void render();

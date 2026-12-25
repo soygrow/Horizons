@@ -1,0 +1,138 @@
+---
+/**
+ * 榜单页右上角的「数据速览」（收入信号榜）。
+ *
+ * 收入榜是批次发布制（`revenue/index.json` 的 `publishedAt` + `stats`）：
+ * 卡里只放已发布的批次口径 —— 本批新增 / 变化 / 退出、规模榜与增长榜条数、
+ * 收款入口抽检核实数 —— 让读者一眼看出这不是一份静态快照，每批发布后都在重算。
+ *
+ * 与其余四张卡同一套骨架：标题行 / 主指标 + 右侧小指标 / 四格指标一行 / 脚注，
+ * 桌面端统一高度（232px）并靠右上角与页头顶部对齐。
+ * 口径与页面一致：只讲相对大小，不出现任何金额或「月入 / 营收」字样。
+ * 会员版与公开版同源同样子：卡片里不挂任何 `/revenue/…` 链接。
+ */
+import { formatDate } from "../lib/format";
+import type { RevenueIndex } from "../lib/types";
+
+interface Props {
+  index: RevenueIndex;
+}
+
+const { index } = Astro.props;
+
+const nf = new Intl.NumberFormat("zh-CN");
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const CN_OFFSET = 8 * 3600 * 1000;
+
+const asNum = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
+const toCnDate = (t: number | null): string | null =>
+  t && Number.isFinite(t) ? new Date(t + CN_OFFSET).toISOString().slice(0, 10) : null;
+const weekday = (d: string) => WEEKDAYS[new Date(`${d}T00:00:00Z`).getUTCDay()] ?? "";
+
+const stats = index.stats ?? {};
+const diff = (stats.diff ?? {}) as Record<string, unknown>;
+const payments = (stats.payments ?? {}) as Record<string, unknown>;
+
+const pubDate = toCnDate(index.publishedAt);
+const added = asNum(diff.addedCount);
+const changed = asNum(diff.changedCount);
+const dropped = asNum(diff.droppedCount);
+const baseDate =
+  typeof diff.base === "string" && !Number.isNaN(Date.parse(diff.base))
+    ? toCnDate(Date.parse(diff.base))
+    : null;
+
+const checked = asNum(payments.checked);
+const withProvider = asNum(payments.withProvider);
+const scaleCount = asNum(stats.scale) ?? index.scale.length;
+const growthCount = asNum(stats.growth) ?? index.growth.length;
+
+const deltaRows = [
+  { label: "变化", value: changed, tone: "text-ink-secondary" },
+  { label: "退出", value: dropped, tone: "text-ink-muted" },
+].filter((r) => r.value !== null);
+
+const cells = [
+  { label: "规模榜", count: nf.format(scaleCount), dot: "bg-primary" },
+  { label: "增长榜", count: nf.format(growthCount), dot: "bg-emerald-500" },
+  { label: "抽检站点", count: checked === null ? "—" : nf.format(checked), dot: "bg-sky-400" },
+  {
+    label: "已核实收款",
+    count: withProvider === null ? "—" : nf.format(withProvider),
+    dot: "bg-ink-muted",
+  },
+];
+---
+
+<aside
+  class="order-2 flex w-full flex-col justify-between rounded-2xl border border-border bg-surface p-5 lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[232px] lg:w-[320px]"
+  aria-label="收入信号榜数据速览"
+>
+  <div class="flex items-center justify-between gap-2">
+    <span class="flex items-center gap-1.5 text-xs font-medium text-ink">
+      <span class="relative flex h-1.5 w-1.5">
+        <span
+          class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"
+        ></span>
+        <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+      </span>
+      数据速览
+    </span>
+    {
+      pubDate && (
+        <time class="font-mono text-[11px] tabular-nums text-ink-muted" datetime={pubDate}>
+          {pubDate} {weekday(pubDate)}
+        </time>
+      )
+    }
+  </div>
+
+  <div class="flex items-end justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex items-baseline gap-1">
+        <span class="text-2xl font-semibold leading-none tabular-nums text-ink">
+          {added === null ? "—" : nf.format(added)}
+        </span>
+        <span class="text-[11px] text-ink-muted">个</span>
+      </div>
+      <div class="mt-1 text-xs text-ink-secondary">本批新增站点</div>
+      {baseDate && <div class="mt-0.5 truncate text-[11px] text-ink-muted">对比上一批 {baseDate.slice(5)}</div>}
+    </div>
+
+    {
+      deltaRows.length > 0 && (
+        <div class="shrink-0 space-y-1 text-right">
+          {deltaRows.map((r) => (
+            <div class="flex items-baseline justify-end gap-1.5 text-[11px] text-ink-muted">
+              <span>{r.label}</span>
+              <span class={`font-medium tabular-nums ${r.tone}`}>{nf.format(r.value as number)}</span>
+            </div>
+          ))}
+        </div>
+      )
+    }
+  </div>
+
+  <div class="grid grid-cols-4 gap-x-3 border-t border-border pt-3">
+    {
+      cells.map((cell) => (
+        <div class="flex min-w-0 flex-col gap-0.5">
+          <span class="flex min-w-0 items-center gap-1 text-sm font-medium leading-5 tabular-nums text-ink">
+            <span class={`h-1 w-1 shrink-0 rounded-full ${cell.dot}`} />
+            <span class="truncate">{cell.count}</span>
+          </span>
+          <span class="truncate text-[11px] leading-4 text-ink-muted">{cell.label}</span>
+        </div>
+      ))
+    }
+  </div>
+
+  <p class="truncate text-[11px] text-ink-muted">
+    {
+      pubDate
+        ? `数据发布于 ${formatDate(pubDate)}，每批发布后自动重算榜单。`
+        : "新一批收入信号发布后自动更新。"
+    }
+  </p>
+</aside>

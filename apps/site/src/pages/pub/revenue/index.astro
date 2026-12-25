@@ -11,9 +11,11 @@
  */
 import Base from "../../../layouts/Base.astro";
 import BoardHead from "../../../components/BoardHead.astro";
+import BoardIntro from "../../../components/BoardIntro.astro";
 import LockedFilterBar from "../../../components/LockedFilterBar.astro";
 import PublicCta from "../../../components/PublicCta.astro";
 import RevenueRowCompact from "../../../components/RevenueRowCompact.astro";
+import RevenueUpdatePanel from "../../../components/RevenueUpdatePanel.astro";
 import { categoryLabel } from "../../../lib/labels";
 import { resolveFeatured } from "../../../lib/featured";
 import { REVENUE_HOME_COLUMNS } from "../../../lib/home-columns";
@@ -30,24 +32,39 @@ const total = revenueScale.length;
   canonicalPath="/revenue"
 >
   <div class="wrap-wide px-4 py-10 sm:px-6">
-    <header>
-      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
-      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-        按收入信号排序：从流量、增长、定价与收款入口反推商业化成熟度。信号反映相对大小，不是真实收入金额。共
-        {total} 个站点，公开版展示编辑精选的 {picks.rows.length} 条。
-      </p>
-    </header>
+    {/*
+      顶区左右两栏：左栏页头 + 检索栏，右栏数据速览卡（与页头顶部对齐）；
+      榜单仍在下方独占整宽，避免被右栏挤窄后横向滚动。
+      桌面端卡片统一 320×232，与其余四榜同一尺寸、同一高度。
+    */}
+    <div class="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div class="min-w-0">
+        <BoardIntro
+          title="收入信号榜"
+          desc="按收入信号排序：从流量、增长、定价与收款入口反推商业化成熟度。信号反映相对大小，不是真实收入金额。"
+          total={total}
+          shown={picks.rows.length}
+          unit="个站点"
+        />
 
-    <LockedFilterBar
-      placeholder="搜索站名或域名"
-      groups={[
-        {
-          title: "分类",
-          options: ["全部", ...revenueIndex.filters.categories.map((c) => categoryLabel(c.value))],
-        },
-      ]}
-      selects={["信号档位", "付费方式", "收款方式", "月访问量"]}
-    />
+        <div class="mt-5">
+          <LockedFilterBar
+            class="mt-0"
+            placeholder="搜索站名或域名"
+            groups={[
+              {
+                title: "分类",
+                options: ["全部", ...revenueIndex.filters.categories.map((c) => categoryLabel(c.value))],
+              },
+            ]}
+            selects={["信号档位", "付费方式", "收款方式", "月访问量"]}
+          />
+        </div>
+      </div>
+
+      {/* 数据速览：批次发布与变化，和其余四榜同一视觉语言 */}
+      <RevenueUpdatePanel index={revenueIndex} />
+    </div>
 
     {
       picks.rows.length > 0 ? (

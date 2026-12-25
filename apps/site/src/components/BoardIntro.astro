@@ -1,0 +1,46 @@
+---
+/**
+ * 公开版五榜统一的页头：标题 + 「公开版」徽标 → 一句口径 → 收录 / 本期精选数字。
+ *
+ * 只给公开版用：数字把「这张榜总共多少条、你现在看到几条」说清楚，
+ * 读者不用在描述里找，也不必点进定价页才明白差多少。
+ * GitHub / 趋势词两榜有右上角速览卡，把本组件放进左列即可，样式一致。
+ */
+interface Props {
+  title: string;
+  desc: string;
+  /** 该榜全量条数 */
+  total: number;
+  /** 本页展示的精选条数 */
+  shown: number;
+  /** 量词短语，如「个工具」「个模型」「个站点」 */
+  unit?: string;
+}
+
+const { title, desc, total, shown, unit = "条" } = Astro.props;
+const nf = new Intl.NumberFormat("zh-CN");
+---
+
+<header class="min-w-0">
+  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+    <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
+    <span
+      class="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink-muted"
+    >
+      公开版 · 编辑精选
+    </span>
+  </div>
+  <p class="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-secondary">{desc}</p>
+  <dl class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
+    <div class="flex items-baseline gap-1.5">
+      <dt class="text-ink-muted">收录</dt>
+      <dd class="font-semibold tabular-nums text-ink">{nf.format(total)}</dd>
+      <span class="text-ink-muted">{unit}</span>
+    </div>
+    <div class="flex items-baseline gap-1.5">
+      <dt class="text-ink-muted">本期精选</dt>
+      <dd class="font-semibold tabular-nums text-primary">{nf.format(shown)}</dd>
+      <span class="text-ink-muted">{unit}</span>
+    </div>
+  </dl>
+</header>

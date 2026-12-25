@@ -1,0 +1,153 @@
+---
+/**
+ * 榜单页右上角的「今日速览」卡片（模型榜）。
+ *
+ * 会员版与公开版共用同一张卡、同一套口径：
+ *  - 会员版：入榜模型挂 `/models/…` 链接；
+ *  - 公开版：不挂任何 `/models/…` 链接 —— 公开版只对精选条目开放详情页，
+ *    paywall-audit 会校验页面上 `href="/models/…"` 的集合必须与精选一致。
+ *
+ * 卡片与其余四个榜同一套骨架：标题行 / 主指标 + 7 天柱状 / 四格指标一行 / 脚注，
+ * 桌面端统一高度（232px）并靠右上角与页头顶部对齐；`today` 由 `lib/models-today.ts` 算好。
+ */
+import { barHeight } from "../lib/trends-today";
+import type { ModelToday } from "../lib/models-today";
+
+interface Props {
+  today: ModelToday;
+  /** 榜单画像四格：与会员版页头胶囊、公开版口径一致 */
+  profile: { open: number; closed: number; multimodal: number; free: number };
+  /** 是否渲染入榜模型的详情链接（只有会员页为 true） */
+  member?: boolean;
+}
+
+const { today, profile, member = false } = Astro.props;
+
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const weekday = (d: string) => WEEKDAYS[new Date(`${d}T00:00:00Z`).getUTCDay()] ?? "";
+
+const nf = new Intl.NumberFormat("zh-CN");
+const series = today.series;
+const maxSeries = Math.max(1, ...series.map((d) => d.count));
+const addedList = today.added.slice(0, 3);
+
+const short = (d: string) => d.slice(5);
+const addedNames = addedList.map((m) => m.name).join(" · ");
+
+const hint =
+  today.hasLog && today.addedToday === 0 && today.lastEnteredAt
+    ? `上次 ${short(today.lastEnteredAt)} 入榜 ${today.lastEnteredCount} 个`
+    : today.hasLog
+      ? `更新于 ${short(today.updatedAt)}`
+      : null;
+
+const cells = [
+  { label: "开源", count: nf.format(profile.open), dot: "bg-primary" },
+  { label: "闭源", count: nf.format(profile.closed), dot: "bg-ink-muted" },
+  { label: "多模态", count: nf.format(profile.multimodal), dot: "bg-sky-400" },
+  { label: "免费", count: nf.format(profile.free), dot: "bg-emerald-500" },
+];
+---
+
+<aside
+  class="order-2 flex w-full flex-col justify-between rounded-2xl border border-border bg-surface p-5 lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[232px] lg:w-[320px]"
+  aria-label="今日模型榜速览"
+>
+  <div class="flex items-center justify-between gap-2">
+    <span class="flex items-center gap-1.5 text-xs font-medium text-ink">
+      <span class="relative flex h-1.5 w-1.5">
+        <span
+          class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"
+        ></span>
+        <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+      </span>
+      今日速览
+    </span>
+    <time class="font-mono text-[11px] tabular-nums text-ink-muted" datetime={today.date}>
+      {today.date} {weekday(today.date)}
+    </time>
+  </div>
+
+  <div class="flex items-end justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex items-baseline gap-1">
+        <span class="text-2xl font-semibold leading-none tabular-nums text-ink">
+          {today.addedToday === null ? "—" : today.addedToday}
+        </span>
+        {today.addedToday !== null && <span class="text-[11px] text-ink-muted">个</span>}
+      </div>
+      <div class="mt-1 text-xs text-ink-secondary">今日入榜</div>
+      {hint && <div class="mt-0.5 truncate text-[11px] text-ink-muted">{hint}</div>}
+    </div>
+
+    {
+      series.length > 0 ? (
+        <div class="shrink-0 text-right">
+          <div class="flex h-10 items-end gap-1" aria-hidden="true">
+            {series.map((d) => (
+              <span
+                class={`w-1.5 rounded-[1px] ${d.count > 0 ? "bg-primary" : "bg-primary/25"}`}
+                style={`height:${barHeight(d.count, maxSeries)}%`}
+                title={`${d.date}：${d.count} 个`}
+              />
+            ))}
+          </div>
+          <div class="mt-1 text-[11px] text-ink-muted">近 7 天 {today.added7d ?? "—"}</div>
+        </div>
+      ) : (
+        <div class="shrink-0 text-right">
+          <div class="flex h-10 items-end gap-1" aria-hidden="true">
+            {Array.from({ length: 7 }).map(() => (
+              <span class="h-[8%] w-1.5 rounded-[1px] bg-border" />
+            ))}
+          </div>
+          <div class="mt-1 text-[11px] text-ink-muted">统计中</div>
+        </div>
+      )
+    }
+  </div>
+
+  <div class="grid grid-cols-4 gap-x-3 border-t border-border pt-3">
+    {
+      cells.map((cell) => (
+        <div class="flex min-w-0 flex-col gap-0.5">
+          <span class="flex min-w-0 items-center gap-1 text-sm font-medium leading-5 tabular-nums text-ink">
+            <span class={`h-1 w-1 shrink-0 rounded-full ${cell.dot}`} />
+            <span class="truncate">{cell.count}</span>
+          </span>
+          <span class="truncate text-[11px] leading-4 text-ink-muted">{cell.label}</span>
+        </div>
+      ))
+    }
+  </div>
+
+  <p
+    class="truncate text-[11px] text-ink-muted"
+    title={
+      addedList.length > 0
+        ? `最近入榜：${addedNames}`
+        : `数据更新于 ${short(today.updatedAt)}，每天 04:20 自动采集。`
+    }
+  >
+    {addedList.length > 0 ? "最近入榜 " : ""}{
+      addedList.length > 0 ? (
+        member ? (
+          addedList.map((m, i) => (
+            <>
+              {i > 0 && " · "}
+              <a href={`/models/${m.slug}`} class="text-ink-secondary transition hover:text-primary">
+                {m.name}
+              </a>
+            </>
+          ))
+        ) : (
+          <span class="text-ink-secondary">{addedNames}</span>
+        )
+      ) : !today.hasLog ? (
+        "发布流水从这一版开始记录，明天的「今日入榜」就会有数。"
+      ) : (
+        `数据更新于 ${short(today.updatedAt)}，每天 04:20 自动采集。`
+      )
+    }
+  </p>
+</aside>

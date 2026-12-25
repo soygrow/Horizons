@@ -17,6 +17,7 @@ import Pagination from "../Pagination.astro";
 import SearchInput from "../SearchInput.astro";
 import FilterGroup from "../FilterGroup.astro";
 import FilterSelect from "../FilterSelect.astro";
+import RevenueUpdatePanel from "../RevenueUpdatePanel.astro";
 import { categoryLabel } from "../../lib/labels";
 import {
   FILTER_BAR,
@@ -97,35 +98,59 @@ const visitOptions = [
 ---
 
 {scale.length === 0 && growth.length === 0 ? (
-  <div class="mt-10 rounded-2xl border border-border bg-surface px-6 py-16 text-center">
-    <p class="text-sm font-medium text-ink">榜单正在生成</p>
-    <p class="mx-auto mt-2 max-w-md text-xs leading-relaxed text-ink-muted">
-      这一期还没有发布。稍后再来看看，或者先看看
-      <a href="/tools" class="text-primary underline underline-offset-2">AI 工具榜</a>。
-    </p>
-  </div>
+  <>
+    <header class="min-w-0">
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
+      <p class="mt-2 max-w-2xl text-sm text-ink-secondary">
+        按收入信号排序：从流量、增长、定价与收款入口反推商业化成熟度。信号反映相对大小，不是真实收入金额。
+      </p>
+    </header>
+    <div class="mt-10 rounded-2xl border border-border bg-surface px-6 py-16 text-center">
+      <p class="text-sm font-medium text-ink">榜单正在生成</p>
+      <p class="mx-auto mt-2 max-w-md text-xs leading-relaxed text-ink-muted">
+        这一期还没有发布。稍后再来看看，或者先看看
+        <a href="/tools" class="text-primary underline underline-offset-2">AI 工具榜</a>。
+      </p>
+    </div>
+  </>
 ) : (
   <>
     {/*
-      检索栏：与其余四榜同一套骨架（搜索 → chips → 下拉 + 重置）。
+      顶区左右两栏：左栏页头 + 检索栏，右栏数据速览卡（与页头顶部对齐）；
+      榜单仍在下方独占整宽，避免被右栏挤窄后横向滚动。
+      桌面端卡片统一 320×232，与其余四榜同一尺寸、同一高度。
+      检索栏与其余四榜同一套骨架（搜索 → chips → 下拉 + 重置），
       全部是客户端控件，不发请求、不改 URL 参数名。
     */}
-    <div class={FILTER_BAR} data-revenue-filters>
-      <div class={SEARCH_ROW}>
-        <div class={SEARCH_BOX}>
-          <SearchInput action="/revenue" local fluid placeholder="搜索站名或域名" />
+    <div class="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+      <div class="min-w-0">
+        <header class="min-w-0">
+          <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">收入信号榜</h1>
+          <p class="mt-2 max-w-2xl text-sm text-ink-secondary">
+            按收入信号排序：从流量、增长、定价与收款入口反推商业化成熟度。信号反映相对大小，不是真实收入金额。
+          </p>
+        </header>
+
+        <div class:list={[FILTER_BAR, "mt-5 min-w-0"]} data-revenue-filters>
+          <div class={SEARCH_ROW}>
+            <div class={SEARCH_BOX}>
+              <SearchInput action="/revenue" local fluid placeholder="搜索站名或域名" />
+            </div>
+            <button type="button" data-reset class:list={["hidden", RESET_BTN]}>重置筛选</button>
+          </div>
+
+          <FilterGroup title="分类" param="cat" options={catOptions} current={CAT_ALL} />
+
+          <div class={SELECTS_ROW}>
+            <FilterSelect title="信号档位" param="tier" options={tierOptions} current="" />
+            <FilterSelect title="付费方式" param="models" options={modelOptions} current="" />
+            <FilterSelect title="收款方式" param="pay" options={payOptions} current="" />
+            <FilterSelect title="月访问量" param="visits" options={visitOptions} current="" />
+          </div>
         </div>
-        <button type="button" data-reset class:list={["hidden", RESET_BTN]}>重置筛选</button>
       </div>
 
-      <FilterGroup title="分类" param="cat" options={catOptions} current={CAT_ALL} />
-
-      <div class={SELECTS_ROW}>
-        <FilterSelect title="信号档位" param="tier" options={tierOptions} current="" />
-        <FilterSelect title="付费方式" param="models" options={modelOptions} current="" />
-        <FilterSelect title="收款方式" param="pay" options={payOptions} current="" />
-        <FilterSelect title="月访问量" param="visits" options={visitOptions} current="" />
-      </div>
+      <RevenueUpdatePanel index={index} />
     </div>
 
     <div class="mt-6">

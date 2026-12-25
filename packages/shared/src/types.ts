@@ -320,6 +320,10 @@ export interface OpportunityScore {
   score: number;                    // 综合分 0~100
   verdict: "值得入场" | "谨慎" | "别碰";
   reason: string;                   // 一句话结论（so-what）
+  /** 唯一机会：如果仍要入场，唯一的机会是什么（方向与 verdict 同档） */
+  entryAngle?: string;
+  /** 结论标签（2~8 字，与 verdict 同档，原 PerformanceInsight.entryTag 上移） */
+  entryTag?: string;
   dimensions: {
     label: string;                  // 竞争度 / 变现成熟度 / 增长可复制性 / 技术门槛 / 启动成本
     score: number;                  // 0~100
@@ -380,13 +384,17 @@ export interface ProductOverview {
 /** 产品表现：结构化分析（顶部高光结论 + 六宫格洞察） */
 export interface PerformanceInsight {
   overview?: ProductOverview; // 顶部高光结论（产品画像四要素）
-  wedge: string;              // 切入点（解决什么）：产品形态，帮谁解决什么
-  model: string;              // 商业模式与卖点（怎么赚钱）：靠什么打动用户、怎么收钱
+  /** @deprecated 字段已停用（01 板块不再渲染「切入点」），仅历史数据 */
+  wedge?: string;
+  /** @deprecated 字段已停用，商业模型归 monetizationBlueprint.model，仅历史数据 */
+  model?: string;
   moat: string;               // 业务数据匹配度（护城河）：结合 DR 与站龄判断壁垒
   trafficTruth: string;       // 流量结构真相（用户从哪来）：自然搜索 vs 直接访问
   growthEdge: string;         // 增长势能与软肋（生死局）：访问量 × 增长率
-  newPlayerEntry: string;     // 新玩家切入点（行动指南）：截胡 / 平替建议
-  entryTag?: string;          // 结论标签，如「强烈推荐·可切细分」
+  /** @deprecated 已上移到 OpportunityScore.entryAngle，仅历史数据 */
+  newPlayerEntry?: string;
+  /** @deprecated 已上移到 OpportunityScore.entryTag，仅历史数据 */
+  entryTag?: string;
 }
 
 /** 各数据模块的分析结论 + 「这对你意味着什么」so-what */

@@ -1,0 +1,168 @@
+---
+/**
+ * 榜单页右上角的「数据速览」（AI 工具榜）。
+ *
+ * 工具榜没有发布流水，采集节奏藏在每行的 `collectedAt` 里：
+ * 按北京时间归日，取最近一个采集日（当前是 12-22）当天的更新条数与近 7 天更新柱状，
+ * 再给出数据覆盖（流量 / 环比 / 自然搜索 / 走势）与最近新收录 —— 读者能直接看出
+ * 这不是一份静态快照，榜单在跟着采集在动。
+ *
+ * 与其余四张卡同一套骨架：标题行 / 主指标 + 7 天柱状 / 四格指标一行 / 脚注，
+ * 桌面端统一高度（232px）并靠右上角与页头顶部对齐。
+ * 会员版与公开版同源同样子：卡片里不挂任何 `/tools/…` 链接，公开版无需额外脱敏。
+ */
+import { toolRows } from "../lib/dataset";
+import { formatDate } from "../lib/format";
+import { barHeight } from "../lib/trends-today";
+
+const DAY = 86400000;
+const CN_OFFSET = 8 * 3600 * 1000;
+const nf = new Intl.NumberFormat("zh-CN");
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+
+/** ISO 时间 → 北京时间日期 YYYY-MM-DD；坏值返回 null */
+const cnDate = (iso: string | null | undefined): string | null => {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? null : new Date(t + CN_OFFSET).toISOString().slice(0, 10);
+};
+const weekday = (d: string) => WEEKDAYS[new Date(`${d}T00:00:00Z`).getUTCDay()] ?? "";
+
+const collected = new Map<string, number>();
+const firstSeen = new Map<string, number>();
+for (const r of toolRows) {
+  const d = cnDate(r.collectedAt);
+  if (d) collected.set(d, (collected.get(d) ?? 0) + 1);
+  const f = cnDate(r.firstSeenAt);
+  if (f) firstSeen.set(f, (firstSeen.get(f) ?? 0) + 1);
+}
+
+const collectedDates = [...collected.keys()].sort();
+const latestDate = collectedDates[collectedDates.length - 1] ?? null;
+const latestCount = latestDate ? (collected.get(latestDate) ?? 0) : 0;
+const prevDate = latestDate ? (collectedDates.filter((d) => d < latestDate).pop() ?? null) : null;
+const prevCount = prevDate ? (collected.get(prevDate) ?? 0) : 0;
+
+/** 近 7 天（以最近采集日为终点，旧 → 新）；没有采集的日子补 0，柱子显示空态 */
+const daily: { date: string; count: number }[] = [];
+if (latestDate) {
+  const end = new Date(`${latestDate}T00:00:00Z`).getTime();
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date(end - i * DAY).toISOString().slice(0, 10);
+    daily.push({ date, count: collected.get(date) ?? 0 });
+  }
+}
+const maxDaily = Math.max(1, ...daily.map((d) => d.count));
+const weekCount = daily.reduce((sum, d) => sum + d.count, 0);
+
+const firstSeenDates = [...firstSeen.keys()].sort();
+const latestFirstDate = firstSeenDates[firstSeenDates.length - 1] ?? null;
+const latestFirstCount = latestFirstDate ? (firstSeen.get(latestFirstDate) ?? 0) : 0;
+
+const visitsCount = toolRows.filter((r) => typeof r.visits === "number" && r.visits > 0).length;
+const momCount = toolRows.filter((r) => r.mom !== null && r.mom !== undefined).length;
+const orgCount = toolRows.filter((r) => typeof r.org === "number" && r.org > 0).length;
+const sparkCount = toolRows.filter((r) => Array.isArray(r.spark) && r.spark.length > 0).length;
+
+const cells = [
+  { label: "有流量", count: visitsCount, dot: "bg-primary" },
+  { label: "有环比", count: momCount, dot: "bg-emerald-500" },
+  { label: "有自然搜索", count: orgCount, dot: "bg-sky-400" },
+  { label: "有走势", count: sparkCount, dot: "bg-ink-muted" },
+];
+---
+
+<aside
+  class="order-2 flex w-full flex-col justify-between rounded-2xl border border-border bg-surface p-5 lg:order-none lg:col-start-2 lg:row-start-1 lg:h-[232px] lg:w-[320px]"
+  aria-label="AI 工具榜数据速览"
+>
+  <div class="flex items-center justify-between gap-2">
+    <span class="flex items-center gap-1.5 text-xs font-medium text-ink">
+      <span class="relative flex h-1.5 w-1.5">
+        <span
+          class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"
+        ></span>
+        <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+      </span>
+      数据速览
+    </span>
+    {
+      latestDate && (
+        <time class="font-mono text-[11px] tabular-nums text-ink-muted" datetime={latestDate}>
+          {latestDate} {weekday(latestDate)}
+        </time>
+      )
+    }
+  </div>
+
+  <div class="flex items-end justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex items-baseline gap-1">
+        <span class="text-2xl font-semibold leading-none tabular-nums text-ink">
+          {nf.format(latestCount)}
+        </span>
+        <span class="text-[11px] text-ink-muted">个</span>
+      </div>
+      <div class="mt-1 text-xs text-ink-secondary">最近一次更新</div>
+      {
+        prevDate && (
+          <div class="mt-0.5 truncate text-[11px] text-ink-muted">
+            上次 {prevDate.slice(5)} 更新 {nf.format(prevCount)} 个
+          </div>
+        )
+      }
+    </div>
+
+    {
+      daily.length > 0 ? (
+        <div class="shrink-0 text-right">
+          <div class="flex h-10 items-end gap-1" aria-hidden="true">
+            {daily.map((d, i) => (
+              <span
+                class={`w-1.5 rounded-[1px] ${
+                  d.count > 0 ? (i === daily.length - 1 ? "bg-primary" : "bg-primary/35") : "bg-border"
+                }`}
+                style={`height:${barHeight(d.count, maxDaily)}%`}
+                title={`${d.date}：${d.count} 个`}
+              />
+            ))}
+          </div>
+          <div class="mt-1 text-[11px] text-ink-muted">近 7 天 {nf.format(weekCount)}</div>
+        </div>
+      ) : (
+        <div class="shrink-0 text-right">
+          <div class="flex h-10 items-end gap-1" aria-hidden="true">
+            {Array.from({ length: 7 }).map(() => (
+              <span class="h-[8%] w-1.5 rounded-[1px] bg-border" />
+            ))}
+          </div>
+          <div class="mt-1 text-[11px] text-ink-muted">统计中</div>
+        </div>
+      )
+    }
+  </div>
+
+  <div class="grid grid-cols-4 gap-x-3 border-t border-border pt-3">
+    {
+      cells.map((cell) => (
+        <div class="flex min-w-0 flex-col gap-0.5">
+          <span class="flex min-w-0 items-center gap-1 text-sm font-medium leading-5 tabular-nums text-ink">
+            <span class={`h-1 w-1 shrink-0 rounded-full ${cell.dot}`} />
+            <span class="truncate">{nf.format(cell.count)}</span>
+          </span>
+          <span class="truncate text-[11px] leading-4 text-ink-muted">{cell.label}</span>
+        </div>
+      ))
+    }
+  </div>
+
+  <p class="truncate text-[11px] text-ink-muted">
+    {
+      latestFirstDate
+        ? `最近新收录 ${latestFirstDate.slice(5)} · ${nf.format(latestFirstCount)} 个`
+        : "最近新收录 统计中"
+    }
+    <span class="text-ink-muted/70"> · </span>
+    {latestDate ? `采集于 ${formatDate(latestDate)}` : "采集数据整理中"}
+  </p>
+</aside>

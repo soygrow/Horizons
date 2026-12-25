@@ -1,6 +1,6 @@
 ---
 /**
- * AI 工具榜的检索栏：分类 chips + 四个条件下拉。
+ * AI 工具榜的检索栏：分类 chips + 条件下拉 + 排序下拉。
  *
  * 版式与其余四榜共用 BoardFilterBar，这里只负责把数据翻成选项，
  * 不再自己拼 max-w / spacing —— 那些统一在 lib/filter-styles.ts。
@@ -18,6 +18,7 @@ interface Props {
     growth?: string;
     org?: string;
     reg?: string;
+    sort?: string;
   };
 }
 
@@ -57,6 +58,10 @@ const regOptions = [
   { value: "1y", label: "近 1 年" },
   { value: "gt1y", label: "1 年以上" },
 ];
+const sortOptions = [
+  { value: "heat", label: "综合排序" },
+  { value: "recent", label: "最新收录" },
+];
 ---
 
 <BoardFilterBar
@@ -74,5 +79,6 @@ const regOptions = [
       current: current.org ?? "all",
     },
     { title: "上线时间", param: "reg", options: regOptions, current: current.reg ?? "all" },
+    { title: "排序", param: "sort", options: sortOptions, current: current.sort ?? "heat" },
   ]}
 />

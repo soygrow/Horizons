@@ -44,6 +44,17 @@ const VERDICT_STYLE: Record<string, string> = {
               <p class="min-w-[14rem] flex-1 text-sm leading-relaxed text-ink-secondary">{opp.reason}</p>
             ) : null}
           </div>
+          {opp.entryAngle ? (
+            <div class="mt-5 rounded-xl border-l-4 border-primary bg-surface-2 px-4 py-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-ink-muted">{t.entryAngle}</span>
+                {opp.entryTag ? (
+                  <span class="inline-flex items-center rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-ink-secondary">{opp.entryTag}</span>
+                ) : null}
+              </div>
+              <p class="mt-1 text-sm leading-relaxed text-ink">{opp.entryAngle}</p>
+            </div>
+          ) : null}
           <div class="mt-7 flex flex-col gap-1">
             <h4 class="text-sm font-semibold text-ink">{t.dimensions}</h4>
             <p class="text-xs text-ink-muted">{t.dimensionsHint}</p>

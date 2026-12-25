@@ -1,0 +1,230 @@
+---
+import Base from "../../layouts/Base.astro";
+
+/**
+ * AI 文案修正预览（单工具演示：adcreative.ai）
+ *
+ * 目的：把上一轮审查发现的 AI 文案问题，在这个工具上先修一遍、逐字段标出变化，
+ * 让评审者一眼看到「改了什么 / 为什么改」，再决定要不要对 1416 条存量整体重跑。
+ *
+ * 本页不覆盖任何现有数据与路由：原文案直接内嵌对照，线上详情页 /tools/adcreative.ai 不受影响。
+ *
+ * 红 = 删除的原文（问题表述）；绿 = 修正后的文案。
+ */
+
+interface Fix {
+  section: string;
+  field: string;
+  issue: string;
+  tone: "danger" | "warning" | "primary";
+  before: string;
+  after: string;
+}
+
+const fixes: Fix[] = [
+  {
+    section: "02 值不值得做",
+    field: "opportunity.reason（一句话结论）",
+    issue: "收入口径污染",
+    tone: "danger",
+    before:
+      "需求与付费都已验证（月访问41.7万、收入信号约$325,565、AOV $39），但55.49%流量靠付费搜索、自然搜索仅9.09%，对手是Canva/Adobe，独立开发者正面拼预算必输，只能切垂直细分。",
+    after:
+      "需求与付费都已验证（月访问 41.7 万、收入信号 32.6 万、同类前 30%），但 55.49% 流量靠付费搜索、自然搜索仅 9.09%，对手是 Canva/Adobe，独立开发者正面拼预算必输，只能切垂直细分。",
+  },
+  {
+    section: "02 值不值得做",
+    field: "opportunity.dimensions · 变现成熟度.note",
+    issue: "收入口径污染 + 假设当事实",
+    tone: "danger",
+    before:
+      "月收入信号 $325,565 = 417,391 访问 × 2% 转化率 × $39 AOV，定价线索 $35/$39/$89 加 Enterprise 档位齐全，配合 FAQ 专门解释 Credits/Brands/Unlimited，付费模型已被跑通。",
+    after:
+      "收入信号 32.6 万、同类前 30%，付费模型已被跑通；定价线索 $35/$39/$89 加 Enterprise 档位齐全，配合 FAQ 专门解释 Credits/Brands/Unlimited，变现结构完整。",
+  },
+  {
+    section: "04 这门生意",
+    field: "monetizationBlueprint.pricingAdvice（起步定价建议）",
+    issue: "假设当事实",
+    tone: "warning",
+    before:
+      "AOV $39、转化率 2%，而品牌词 CPC 已达 $12.15，单个付费用户的首月收入几乎被一次点击吃掉，必须把 LTV 拉长：入门档定 $29~$39 做低门槛试用，专业档 $89 捆绑竞品洞察与视频生成，主推年付（省 2 个月）与按量 Credits 包，把 2% 的转化率提升到 3% 比降价更有效。",
+    after:
+      "品牌词获客成本高（点击贵），必须把 LTV 拉长：入门档定 $29~$39 做低门槛试用，专业档 $89 捆绑竞品洞察与视频生成，主推年付（省 2 个月）与按量 Credits 包，用加售提升客单比降价更有效。",
+  },
+  {
+    section: "04 这门生意",
+    field: "growthPlaybook.avoid（第 5 条）",
+    issue: "假设当事实",
+    tone: "warning",
+    before: "别忽视 2% 低转化 + $39 低 AOV 的组合，没有年付与 Credits 加售就撑不住获客成本",
+    after: "别忽视转化率与客单都偏低的组合，没有年付与 Credits 加售就撑不住获客成本",
+  },
+  {
+    section: "04 这门生意",
+    field: "monetizationBlueprint.paymentDetected（收款渠道）",
+    issue: "字段语义污染",
+    tone: "warning",
+    before:
+      '["数据中 paymentDetected 为空数组：落地页未暴露 Stripe/Paddle 等支付脚本标识，结合页面内出站域名 app.adcreative.ai 判断，注册与收银被放在独立 App 子域而非营销页"]\n\n—— 把一段「分析说明」写进了本应只存收款平台名的 string[] 字段。',
+    after:
+      "[]\n\n—— 确实没检测到支付脚本，就存空数组；说明文字不属于这个字段，应交给文案字段（要么删除，要么写进 pricingAdvice）。",
+  },
+  {
+    section: "03 流量情况",
+    field: "trafficDecrypt.sections[].title（三处标题）",
+    issue: "格式混入数据",
+    tone: "primary",
+    before:
+      "📊 1. 流量趋势与结构（它是怎么活下来的？）\n🌍 2. 地域分布（它在赚谁的钱？）\n🔍 3. 搜索与排名（它的命门在哪？）",
+    after:
+      "1. 流量趋势与结构（它是怎么活下来的？）\n2. 地域分布（它在赚谁的钱？）\n3. 搜索与排名（它的命门在哪？）\n\n—— emoji 属于展示层，不该写进数据里的标题。",
+  },
+  {
+    section: "01 + 03 + 04",
+    field: "跨字段复用「CPC $12.15」",
+    issue: "同义反复 / 信息冗余",
+    tone: "warning",
+    before:
+      "同一事实「品牌词 CPC $12.15」在三个分别渲染的字段里各复述一遍：\n· growthEdge：「……天花板是 $12.15 的 CPC 与 Canva/Adobe 的挤压」\n· moduleInsights.keywords：「adcreative ai 搜索量 5,100，但 CPC 12.15，商业意图强、点击贵」\n· pricingAdvice：「品牌词 CPC 已达 $12.15，单个付费用户首月收入几乎被一次点击吃掉」\n\n同一个 $12.15 一页重复 3 次。",
+    after:
+      "数值只在 moduleInsights.keywords（关键词分析，最原始出处）保留一处：\n· moduleInsights.keywords：「adcreative ai 搜索量 5,100、CPC 12.15，商业意图强但点击贵」——不变\n· growthEdge：「……天花板受获客成本与 Canva/Adobe 挤压」——删具体数，定性承接\n· pricingAdvice：「品牌词获客成本高，必须把 LTV 拉长……」——删具体数，定性承接\n\n原则：每个原始事实只在最贴切的字段出现一次，其余字段讲结论、不重复报数。",
+  },
+  {
+    section: "01 产品表现",
+    field: "performanceInsight.model",
+    issue: "字段重复所有者",
+    tone: "warning",
+    before:
+      "「靠订阅 + Credits 收钱：$35/$39/$89 三档……AOV $39、转化率 2% 撑起约 $325,565 的月收入信号，卖点是……」\n\n—— 与 04 区 monetizationBlueprint.model 讲的是同一件事（商业模式），且本字段页面不渲染、还带美元污染。",
+    after:
+      "删除本字段的生成（≈停止输出）：商业模式 / 定价的唯一所有者是 04 区 monetizationBlueprint，01 区不再各写一遍，省 token 也避免口径分叉。",
+  },
+];
+
+const issueCount = new Set(fixes.map((f) => f.issue)).size;
+const toneClass: Record<Fix["tone"], string> = {
+  danger: "border-danger/30 bg-danger-soft text-danger",
+  warning: "border-warning/30 bg-warning-soft text-warning",
+  primary: "border-primary/30 bg-primary-soft text-primary",
+};
+---
+
+<Base title="adcreative.ai · AI 解读修正预览" noindex>
+  <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+    <header class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="rounded-md border border-border bg-surface px-2 py-0.5 text-xs font-medium text-ink-secondary">
+          单工具演示
+        </span>
+        <a
+          href="/tools/adcreative.ai"
+          class="text-xs text-primary hover:underline"
+          >线上原文案 ↗</a
+        >
+      </div>
+      <h1 class="text-2xl font-semibold tracking-tight text-ink">
+        adcreative.ai · AI 解读修正预览
+      </h1>
+      <p class="max-w-2xl text-sm leading-relaxed text-ink-secondary">
+        把上一轮审查发现的 AI 文案问题（收入口径污染、假设当事实、字段语义污染、emoji
+        入数据、同义反复、字段重复所有者）在这个工具上先修一遍，逐字段标出变化。本页不覆盖任何现有数据与路由。
+      </p>
+    </header>
+
+    <div
+      class="mt-6 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm leading-relaxed text-ink"
+    >
+      <span class="font-semibold text-warning">「档位」改成「数值」的原因：</span>
+      原来的「T4 档」是离散分箱，读者得额外记住 T1–T5 各档定义，孤立的
+      <strong>T4 没有信息量</strong>；改成「32.6 万（同类前 30%）」后，裸数值 + 百分位能直接和站内
+      收入榜卡片（同款裸数值）对齐，横向比较更直观。下方「32.6 万」是<strong>演示占位值</strong>，
+      按旧文案 32.5 万量级估算；真正重跑富化时会从收入榜
+      <code class="text-[13px]">revenue_items</code> 读入真实
+      <code class="text-[13px]">signal / percentile</code>（当前线上该站为
+      <code class="text-[13px]">members_only</code>，未登录拿不到真实值）。
+    </div>
+
+    <div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs text-ink-muted">
+      <span>共改动 <strong class="text-ink-secondary">{fixes.length}</strong> 个字段</span>
+      <span>覆盖 <strong class="text-ink-secondary">{issueCount}</strong> 类问题</span>
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block h-3 w-3 rounded bg-danger-soft ring-1 ring-danger/40" aria-hidden="true" />
+        删除原文
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block h-3 w-3 rounded bg-success-soft ring-1 ring-success/40" aria-hidden="true" />
+        修正后
+      </span>
+    </div>
+
+    <div class="mt-6 flex flex-col gap-5">
+      {
+        fixes.map((f, i) => (
+          <article class="rounded-2xl border border-border bg-surface p-5">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="rounded-md bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                {f.section}
+              </span>
+              <span class="text-[11px] text-ink-muted">{i + 1} · {f.field}</span>
+              <span
+                class:list={[
+                  "rounded-md border px-2 py-0.5 text-[11px] font-medium",
+                  toneClass[f.tone],
+                ]}
+              >
+                {f.issue}
+              </span>
+            </div>
+            <div class="mt-4 flex flex-col gap-3">
+              <div class="rounded-xl border border-danger/20 bg-danger-soft/60 px-4 py-3">
+                <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-danger">
+                  原文
+                </div>
+                <p class="text-sm leading-relaxed text-ink-secondary line-through decoration-danger/40 whitespace-pre-line">
+                  {f.before}
+                </p>
+              </div>
+              <div class="rounded-xl border border-success/25 bg-success-soft/60 px-4 py-3">
+                <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-success">
+                  修正后
+                </div>
+                <p class="text-sm leading-relaxed text-ink whitespace-pre-line">{f.after}</p>
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <section class="mt-8 rounded-2xl border border-border bg-surface p-5">
+      <h2 class="text-sm font-semibold text-ink">顺带发现：其余不渲染字段仍建议停止生成</h2>
+      <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+        下面这些字段详情页同样没有渲染位，却仍在生成、且部分还带旧口径。它们不是
+        「页面 AI 解读」的一部分（仅供站内 site-markdown 复用），建议在下次重跑时停止输出、省 token：
+      </p>
+      <ul class="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-ink-secondary">
+        <li class="rounded-lg bg-surface-2 px-3 py-2">
+          <code class="text-[12px]">aiInsight.willingness.reason</code>
+          ：<span class="text-ink">「…已有 $35/$39/$89 价格锚点和 32.5 万级月收入信号…」</span>
+          —— 整块 <code class="text-[12px]">aiInsight</code> 无渲染位，同样带旧收入信号。
+        </li>
+        <li class="rounded-lg bg-surface-2 px-3 py-2">
+          <code class="text-[12px]">moduleInsights.performance / growth</code>
+          ：01 区曾渲染、历史瘦身时已删渲染位（代码注释明确「别再补渲染位」）。
+        </li>
+        <li class="rounded-lg bg-surface-2 px-3 py-2">
+          <code class="text-[12px]">performanceInsight.wedge / newPlayerEntry / entryTag</code>
+          ：属于 02 / 04 板块的判断结论，01 区不再渲染。
+        </li>
+      </ul>
+    </section>
+
+    <footer class="mt-8 flex flex-col gap-4 border-t border-border pt-6 text-sm text-ink-secondary">
+      <p class="leading-relaxed">
+        以上「修正后」的文案，逻辑上等价于对 1416 条存量数据重跑一次富化（用已改好的新
+        prompt，收入改为读收入榜 signal）。<strong>认可这个方向后，即可对全量数据整体重跑</strong>。
+      </p>
+    </footer>
+  </div>
+</Base>

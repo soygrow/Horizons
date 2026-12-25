@@ -7,6 +7,7 @@
 import Base from "../../layouts/Base.astro";
 import BoardFilterBar from "../../components/BoardFilterBar.astro";
 import ModelListHead from "../../components/ModelListHead.astro";
+import ModelTodayPanel from "../../components/ModelTodayPanel.astro";
 import { modelRows, modelFilters, buildStamp, PAGE_SIZE } from "../../lib/dataset";
 import { chipClass, SORT_ROW } from "../../lib/filter-styles";
 import { pagerHtml } from "../../lib/pager";
@@ -71,7 +72,6 @@ const freshOptions = [
 
 /** 今日速览：全部由发布流水在构建期算好，页面不做二次计算 */
 const today = modelFilters.today;
-const maxSeries = Math.max(1, ...(today?.series ?? []).map((d) => d.count));
 
 /**
  * 条件下拉：与脚本的 [data-filter] 一一对应，可用 URL 参数预选。
@@ -99,107 +99,74 @@ const description =
 <Base title={title} description={description}>
   <div class="wrap-wide px-4 py-10 sm:px-6">
     {/*
-      与 GitHub / 趋势榜同一套头部骨架：左列「标题 → 描述 → 统计 pill → 检索栏」
-      一列到底，速览卡绝对定位在右上角。卡片一旦参与这一行的高度计算，
-      检索栏上面就会空出「卡片高 − 左列高」那一块（这里曾空出 100px 以上）。
-      lg:pr-[352px] 是卡片的 320px + 间距 32px。
+      顶区左右两栏：左栏页头 + 检索栏，右栏今日速览卡（与页头顶部对齐）；
+      表格仍在下方独占整宽，避免被右栏挤窄后横向滚动。
+      桌面端卡片统一 320×232，与其余四榜同一尺寸、同一高度。
     */}
-    <div class="relative lg:pr-[352px]">
-      <header class="min-w-0">
-      <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 模型榜</h1>
-      <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
-        不是又一个模型参数表，而是把<strong class="font-medium text-ink">能力、价格与性价比</strong>放在一起看：
-        上下文、最大输出、缓存价、每百万 token 的输入与输出价格全部列出，选型时不用再跳十几个定价页。
-      </p>
+    <div
+      class:list={[
+        "grid gap-x-6 gap-y-5 lg:items-start",
+        today ? "lg:grid-cols-[minmax(0,1fr)_320px]" : "",
+      ]}
+    >
+      <div class="min-w-0">
+        <header class="min-w-0">
+          <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">AI 模型榜</h1>
+          <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
+            不是又一个模型参数表，而是把<strong class="font-medium text-ink">能力、价格与性价比</strong>放在一起看：
+            上下文、最大输出、缓存价、每百万 token 的输入与输出价格全部列出，选型时不用再跳十几个定价页。
+          </p>
 
-      <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-          共 {modelRows.length} 个模型
-        </span>
-        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-          {providerCount} 家厂商
-        </span>
-        <span class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-500">
-          开源 {openCount}
-        </span>
-        <span class="rounded-full border border-border bg-surface-2 px-2.5 py-1 text-ink-muted">
-          闭源 {closedCount}
-        </span>
-        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-          多模态 {multimodalCount}
-        </span>
-        {freeCount > 0 && (
-          <span class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-500">
-            有免费变体 {freeCount}
-          </span>
-        )}
-        {minInput !== null && (
-          <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
-            最低输入价 {priceText(minInput)} /1M
-          </span>
-        )}
-        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-muted">
-          快照 {formatDateShort(modelFilters.updatedAt)}
-        </span>
+          <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+            <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+              共 {modelRows.length} 个模型
+            </span>
+            <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+              {providerCount} 家厂商
+            </span>
+            <span class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-500">
+              开源 {openCount}
+            </span>
+            <span class="rounded-full border border-border bg-surface-2 px-2.5 py-1 text-ink-muted">
+              闭源 {closedCount}
+            </span>
+            <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+              多模态 {multimodalCount}
+            </span>
+            {freeCount > 0 && (
+              <span class="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-500">
+                有免费变体 {freeCount}
+              </span>
+            )}
+            {minInput !== null && (
+              <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+                最低输入价 {priceText(minInput)} /1M
+              </span>
+            )}
+            <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-muted">
+              快照 {formatDateShort(modelFilters.updatedAt)}
+            </span>
+          </div>
+        </header>
+
+        <div class="mt-5">
+          <BoardFilterBar action="/models" placeholder="搜索模型 / 厂商 / 简介" selects={filterSelects} />
+        </div>
       </div>
 
-      </header>
-
-      <!-- 今日速览：只吃发布流水，整块都是「今天真的发生了什么」 -->
-      <aside class="mt-5 rounded-2xl border border-border bg-surface p-4 lg:absolute lg:right-0 lg:top-0 lg:mt-0 lg:w-[320px]">
-        <div class="flex items-baseline justify-between">
-          <h2 class="text-xs font-semibold tracking-wide text-ink">今日速览</h2>
-          <span class="font-mono text-[11px] text-ink-muted">{formatDateShort(today.date)}</span>
-        </div>
-
-        <dl class="mt-3 space-y-2.5 text-xs">
-          <div class="flex items-baseline justify-between gap-3">
-            <dt class="shrink-0 text-ink-muted">今日入榜</dt>
-            <dd class="font-mono tabular-nums text-ink">
-              {today.addedToday === null ? "统计中" : `${today.addedToday} 个`}
-            </dd>
-          </div>
-          {today.added.length > 0 && (
-            <div class="space-y-1 rounded-lg border border-border bg-surface-2/60 p-2">
-              {today.added.map((m) => (
-                <a
-                  href={`/models/${m.slug}`}
-                  class="flex items-baseline justify-between gap-2 text-ink-secondary transition hover:text-primary"
-                >
-                  <span class="truncate">{m.name}</span>
-                  <span class="shrink-0 text-[11px] text-ink-muted">{m.provider}</span>
-                </a>
-              ))}
-            </div>
-          )}
-        </dl>
-
-        <div class="mt-3 border-t border-border pt-2.5">
-          <div class="flex items-center justify-between text-[11px] text-ink-muted">
-            <span>近 7 天新增</span>
-            <span class="font-mono tabular-nums text-ink">{today.added7d ?? "—"}</span>
-          </div>
-          <div class="mt-2 flex h-8 items-end gap-1">
-            {today.series.map((d) => (
-              <div
-                class="flex-1 rounded-sm bg-primary/70"
-                style={`height:${Math.max(8, Math.round((d.count / maxSeries) * 100))}%`}
-                title={`${d.date}：${d.count} 个`}
-              />
-            ))}
-          </div>
-        </div>
-
-        <p class="mt-3 text-[11px] leading-relaxed text-ink-muted">
-          {!today.hasLog
-            ? "发布流水从这一版开始记录，明天的「今日入榜」就会有数。"
-            : today.addedToday === 0 && today.lastEnteredAt
-              ? `今日暂无新模型，最近上新 ${formatDateShort(today.lastEnteredAt)}（${today.lastEnteredCount} 个）。`
-              : `数据更新于 ${formatDateShort(today.updatedAt)}，每天 04:20 自动采集。`}
-        </p>
-      </aside>
-
-      <BoardFilterBar action="/models" placeholder="搜索模型 / 厂商 / 简介" selects={filterSelects} />
+      {/* 今日速览：只吃发布流水，整块都是「今天真的发生了什么」 */}
+      {today && (
+        <ModelTodayPanel
+          today={today}
+          profile={{
+            open: openCount,
+            closed: closedCount,
+            multimodal: multimodalCount,
+            free: freeCount,
+          }}
+          member
+        />
+      )}
     </div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
