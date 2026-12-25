@@ -191,7 +191,13 @@ function shiftMonthKey(key: string, delta: number): string {
 }
 
 /**
- * 用当月访问量合成一条 6 个月趋势：只有快照那个月有值，其余补 0 并标 collected:false。
+ * 详情页流量趋势的展示月数（UI 趋势图 + 复制数据 Markdown 共用），仅影响前端展示。
+ * 当前先展示近 3 个月；数据攒满 6 个月后把它改成 6 即可统一切回近 6 个月。
+ */
+export const DISPLAY_TREND_MONTHS = 3;
+
+/**
+ * 用当月访问量合成一条趋势（默认 6 个月）：只有快照那个月有值，其余补 0 并标 collected:false。
  *
  * 兜的是这一类坏数据：`traffic_history` 里没写成的月份被补 0 后整段覆盖过 trend，
  * 结果一个真实点都不剩，详情页只能显示「暂无历史数据」。

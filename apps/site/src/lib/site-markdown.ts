@@ -10,6 +10,7 @@ import {
   getMonthlyVisits,
   getOrganicShare,
   getOrganicVisits,
+  DISPLAY_TREND_MONTHS,
   pendingTrendFlags,
   toPercent,
   trendFromMetrics,
@@ -81,9 +82,11 @@ export function buildSiteMarkdown(tool: AITool): string {
   // 与详情页同源：整段补 0 时用当月访问量合成，不制造「暂无」的差异
   const rawTrend = tool.trend ?? [];
   const trend = (() => {
-    const flags = pendingTrendFlags(rawTrend);
-    const hasReal = rawTrend.some((p, i) => !flags[i] && (p.total ?? 0) > 0);
-    return hasReal ? rawTrend : trendFromMetrics(tool, 6);
+    // 只取最近 DISPLAY_TREND_MONTHS 个月，与详情页趋势图口径一致；库里可能已存了 6 个月
+    const recent = rawTrend.slice(-DISPLAY_TREND_MONTHS);
+    const flags = pendingTrendFlags(recent);
+    const hasReal = recent.some((p, i) => !flags[i] && (p.total ?? 0) > 0);
+    return hasReal ? recent : trendFromMetrics(tool, DISPLAY_TREND_MONTHS);
   })();
   if (trend.length) {
     // 补 0 的月份不进表：写一行「0」会被当成「当月零访问」，

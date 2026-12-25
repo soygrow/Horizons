@@ -10,7 +10,7 @@ import Pending from "../Pending.astro";
 import TrafficTrendChart from "../TrafficTrendChart.astro";
 import { getDict, format as tf } from "../../../lib/i18n";
 import { formatNum } from "../../../lib/format";
-import { channelSharesPct, countryLabel, pendingTrendFlags, toPercent, trendFromMetrics } from "../../../lib/tool-fields";
+import { channelSharesPct, countryLabel, DISPLAY_TREND_MONTHS, pendingTrendFlags, toPercent, trendFromMetrics } from "../../../lib/tool-fields";
 
 interface Props {
   tool: Record<string, any>;
@@ -59,15 +59,13 @@ const keywordCount: number | undefined =
   typeof tool.keywordCount === "number" ? tool.keywordCount : undefined;
 
 /**
- * 流量趋势展示月数（仅前端 UI 展示，不改数据）。
- *
- * 数据侧已按 6 个月采集存储，但当前先只展示近 3 个月；待数据攒满 6 个月后，
- * 把这里改成 6 即可切回近 6 个月展示。
+ * 流量趋势展示月数（仅前端 UI 展示，不改数据）：统一由 tool-fields 的
+ * DISPLAY_TREND_MONTHS 控制，改一处即可同步切回 6 个月。
  *
  * 缺的月份由 pendingTrendFlags 识别（新数据看 collected，存量数据看首尾连续的 0），
  * 页面按它提示待累积月份，趋势图按同一套判定跳过着色与标签，不会画出掉到 0 的假断崖。
  */
-const TREND_MONTHS = 3;
+const TREND_MONTHS = DISPLAY_TREND_MONTHS;
 /*
  * 库里可能存着「整段补 0」的 trend：traffic_history 没写成的月份被补 0 后
  * 整段覆盖过真实值，一个真实点都不剩，这里只能显示「暂无历史数据」。
