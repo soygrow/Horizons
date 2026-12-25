@@ -47,6 +47,17 @@ const pickMode = moduleKey === "pick";
 const pickSample = pickMode ? sampleLine(item) : "";
 /** 今日推荐的站点域名：同样是标题的一部分，读者一眼看到这个站在哪 */
 const pickDomainName = pickMode ? pickDomain(item) : "";
+/**
+ * 今日推荐标题拆成「产品名 + 钩子」：域名紧跟产品名放前面（OpenLLM（openllm.sh）：…），
+ * 而不是拖在整句标题末尾；老期没有「：」时整句原样保留。
+ */
+const pickHeadline = (() => {
+  const raw = item.headline ?? item.title;
+  if (!pickMode || !pickDomainName) return { name: raw, hook: "" };
+  const i = raw.search(/[：:]/);
+  if (i <= 0) return { name: raw, hook: "" };
+  return { name: raw.slice(0, i).trim(), hook: raw.slice(i + 1).trim() };
+})();
 const signals = pickMode ? [] : signalText(item);
 /**
  * 关键数据里也撤掉同样的三块（规模 / 增长 / 上线时间）。
@@ -134,29 +145,13 @@ const DETAIL_FIELDS: Array<{ key: keyof IntelDetail; label: string }> = [
           <h3 class="mt-2.5 font-bold leading-snug tracking-tight text-ink text-base sm:text-lg">
             {/* 「立即行动」的标题就是那句动作；why.action 为空时退回 headline（说清做什么），
                 不再退回 opportunity —— 那是「机会洞察」，读者看不出要行动什么 */}
-            <span>{actionMode ? (why.action || (item.headline ?? item.title)) : (item.headline ?? item.title)}</span>
-            {/* 今日推荐的域名也是正式标题的一部分：与标题同字号、同字重、同颜色，
-                只在 hover 时出下划线提示可点；链接是 interactive content，
-                点它不会触发 summary 的展开/收起 */}
-            {pickMode && pickDomainName && (
-              <>
-                {" "}
-                <a
-                  href={`https://${pickDomainName}`}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  class="hover:underline hover:decoration-primary hover:underline-offset-2"
-                >
-                  {pickDomainName}
-                </a>
-              </>
-            )}
-            {/* 今日推荐的规模数字同样作为正式标题的一部分，样式与标题一致，
+            {pickMode ? <span><span>{pickHeadline.name}</span>{pickDomainName && <span>（<a href={`https://${pickDomainName}`} target="_blank" rel="noopener noreferrer nofollow" class="hover:underline hover:decoration-primary hover:underline-offset-2">{pickDomainName}</a>）</span>}{pickHeadline.hook && <span>：{pickHeadline.hook}</span>}</span> : <span>{actionMode ? (why.action || (item.headline ?? item.title)) : (item.headline ?? item.title)}</span>}
+            {/* 今日推荐的规模数字同样作为正式标题的一部分，用括号括起来，
                 只保留 tabular-nums 让数字列对齐、不跳动 */}
             {pickMode && pickSample && (
               <>
                 {" "}
-                <span class="tabular-nums">{pickSample}</span>
+                <span class="tabular-nums">（{pickSample}）</span>
               </>
             )}
             <svg class="ml-1.5 inline-block h-4 w-4 shrink-0 -translate-y-px align-middle text-ink-muted/50 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
