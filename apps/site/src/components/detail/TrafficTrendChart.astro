@@ -113,7 +113,7 @@ const x = (i: number) => PAD.left + (points.length === 1 ? plotW / 2 : (i * plot
 const y = (v: number) => H - PAD.bottom - (Math.max(0, v) / yMax) * plotH;
 
 /**
- * 折线连续画满 6 格，缺口月份按 0 经过。
+ * 折线连续画满横轴所有月份，缺口月份按 0 经过。
  *
  * 以前缺口处会断开，理由是「避免读成暴涨/归零」；但断开的曲线本身也像
  * 数据坏了，横轴上留着空格反而更难读。现在统一走一条连续曲线：

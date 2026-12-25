@@ -59,27 +59,27 @@ const keywordCount: number | undefined =
   typeof tool.keywordCount === "number" ? tool.keywordCount : undefined;
 
 /**
- * 趋势固定画 6 个月。
+ * 流量趋势展示月数（仅前端 UI 展示，不改数据）。
  *
- * 不按「实际有几个月」缩横轴：vortex 第一次只给 3 个月，
- * 缩成 3 格会让新站看起来和老站一样完整。缺的月份补 0 摆在那里，
- * 读者能直接看出「数据还在累积」，两个月后就自然填满了。
+ * 数据侧已按 6 个月采集存储，但当前先只展示近 3 个月；待数据攒满 6 个月后，
+ * 把这里改成 6 即可切回近 6 个月展示。
  *
- * 「哪一格是补的」统一交给 pendingTrendFlags 判断（新数据看 collected，
- * 存量数据看首尾连续的 0），页面按它提示「N 个月待累积」，
- * 趋势图按同一套判定跳过着色与标签，不会画出掉到 0 的假断崖。
+ * 缺的月份由 pendingTrendFlags 识别（新数据看 collected，存量数据看首尾连续的 0），
+ * 页面按它提示待累积月份，趋势图按同一套判定跳过着色与标签，不会画出掉到 0 的假断崖。
  */
-const TREND_MONTHS = 6;
+const TREND_MONTHS = 3;
 /*
  * 库里可能存着「整段补 0」的 trend：traffic_history 没写成的月份被补 0 后
  * 整段覆盖过真实值，一个真实点都不剩，这里只能显示「暂无历史数据」。
- * 这类数据用当月访问量合成 6 格再画——只有一个月的数据也画得出来，
+ * 这类数据用当月访问量合成 TREND_MONTHS 格再画——只有一个月的数据也画得出来，
  * 其余月份落回基线，读者能看出「这个月才起量」，不用等半年才凑齐曲线。
  */
 const trend: any[] = (() => {
-  const flags = pendingTrendFlags(rawTrend);
-  const hasReal = rawTrend.some((p, i) => !flags[i] && (p.total ?? 0) > 0);
-  return hasReal ? rawTrend : trendFromMetrics(tool as never, TREND_MONTHS);
+  // 只截取最近 TREND_MONTHS 个月展示；库里可能已有 6 个月，这里仅做前端截取
+  const recent = rawTrend.slice(-TREND_MONTHS);
+  const flags = pendingTrendFlags(recent);
+  const hasReal = recent.some((p, i) => !flags[i] && (p.total ?? 0) > 0);
+  return hasReal ? recent : trendFromMetrics(tool as never, TREND_MONTHS);
 })();
 const pendingFlags = pendingTrendFlags(trend);
 const collectedPoints = trend.filter((_, i) => !pendingFlags[i] && (trend[i]?.total ?? 0) > 0);
