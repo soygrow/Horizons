@@ -2,7 +2,8 @@
  * 后台兑换码管理：生成 / 列表 / 撤销。
  *
  * 挂载在 admin.ts 的登录态与 CSRF 中间件之后，这里只做参数校验与业务。
- * 明文码只在生成响应里返回一次（不落库），列表只显示前缀；撤销只能删未使用的码。
+ * 明文码落库（code 列）供后台列表查看/复制；兑换校验仍走 sha256(code_hash)。
+ * 撤销只能删未使用的码。
  */
 import { Hono } from "hono";
 import type { Env } from "../env";
@@ -81,7 +82,7 @@ function cleanText(raw: unknown, maxLen: number): string {
     .slice(0, maxLen);
 }
 
-/** POST /api/admin/redemptions —— 生成一批码，明文只返回这一次 */
+/** POST /api/admin/redemptions —— 生成一批码，明文落库并返回给后台 */
 adminRedemptions.post("/", async (c) => {
   let body: Record<string, unknown>;
   try {
@@ -111,10 +112,11 @@ adminRedemptions.post("/", async (c) => {
     codes.push(display);
     stmts.push(
       c.env.DB.prepare(
-        `INSERT INTO redemption_codes (id, code_hash, prefix, days, campaign, note, expires_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO redemption_codes (id, code, code_hash, prefix, days, campaign, note, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         crypto.randomUUID(),
+        display,
         codeHash,
         display.slice(0, 8),
         days,
@@ -144,7 +146,7 @@ adminRedemptions.get("/", async (c) => {
   const [listRes, statRes] = await Promise.all([
     db
       .prepare(
-        `SELECT c.id, c.prefix, c.days, c.campaign, c.note, c.expires_at, c.created_at,
+        `SELECT c.id, c.code, c.prefix, c.days, c.campaign, c.note, c.expires_at, c.created_at,
                 c.used_by, c.used_at, u.email AS used_by_email, u.name AS used_by_name
            FROM redemption_codes c
            LEFT JOIN users u ON u.id = c.used_by
@@ -154,6 +156,7 @@ adminRedemptions.get("/", async (c) => {
       .bind(MAX_LIST)
       .all<{
         id: string;
+        code: string | null;
         prefix: string;
         days: number;
         campaign: string;
@@ -179,6 +182,7 @@ adminRedemptions.get("/", async (c) => {
 
   const items = (listRes.results ?? []).map((r) => ({
     id: r.id,
+    code: r.code,
     prefix: r.prefix,
     days: r.days,
     campaign: r.campaign,

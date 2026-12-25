@@ -1,10 +1,11 @@
 /**
- * 后台「兑换码」页签：生成一批码（明文只显示一次）、看最近列表与统计、撤销未使用的码。
+ * 后台「兑换码」页签：生成一批码、看最近列表与统计、快速复制、撤销未使用的码。
  */
 import { $, esc, fmtTime, apiGet, apiPost, apiDelete } from "./admin-shared";
 
 interface RedemptionItem {
   id: string;
+  code: string | null;
   prefix: string;
   days: number;
   campaign: string;
@@ -41,12 +42,54 @@ const STATUS_CLASS: Record<RedemptionItem["status"], string> = {
 };
 
 let bound = false;
+let lastBatch: string[] = [];
 
 function showFormMsg(text: string, bad: boolean): void {
   const msg = $("rd-form-msg");
   msg.textContent = text;
   msg.className = `mt-3 text-xs leading-relaxed ${bad ? "text-danger" : "text-ink-secondary"}`;
   msg.classList.remove("hidden");
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
+
+function flashCopied(btn: HTMLButtonElement): void {
+  const orig = btn.textContent;
+  btn.textContent = "已复制";
+  window.setTimeout(() => {
+    btn.textContent = orig;
+  }, 1200);
+}
+
+function copyBtn(code: string): string {
+  return `<button type="button" data-copy="${esc(code)}" class="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-ink-secondary transition hover:border-primary hover:text-primary">复制</button>`;
+}
+
+function renderBatch(codes: string[]): void {
+  const box = $("rd-codes");
+  box.innerHTML = codes
+    .map(
+      (code) => `<div class="flex items-center justify-between gap-2 py-0.5">
+        <code class="font-mono text-[11px] text-ink">${esc(code)}</code>
+        ${copyBtn(code)}
+      </div>`,
+    )
+    .join("");
 }
 
 function renderList(res: ListResponse): void {
@@ -67,12 +110,19 @@ function renderList(res: ListResponse): void {
         : "—";
       const when = it.usedAt ? `<span class="block text-[10px] text-ink-muted">${fmtTime(it.usedAt)}</span>` : "";
       const note = it.note ? `<span class="block text-[10px] text-ink-muted">${esc(it.note)}</span>` : "";
+      const codeCell = it.code
+        ? `<div class="flex items-center gap-2">
+             <code class="font-mono text-[11px] text-ink">${esc(it.code)}</code>
+             ${copyBtn(it.code)}
+           </div>`
+        : `<span class="font-mono text-[11px] text-ink">${esc(it.prefix)}…</span>
+           <span class="block text-[10px] text-ink-muted">旧码未保存明文</span>`;
       const action =
         it.status === "unused"
           ? `<button type="button" data-revoke="${esc(it.id)}" data-prefix="${esc(it.prefix)}" class="rounded border border-border px-2 py-0.5 text-[11px] text-ink-secondary transition hover:border-danger/50 hover:text-danger disabled:opacity-50">撤销</button>`
           : "";
       return `<tr class="border-b border-border/60 last:border-0">
-        <td class="px-5 py-2 align-top font-mono text-[11px] text-ink">${esc(it.prefix)}…<span class="block font-sans text-[10px] text-ink-muted">${fmtTime(it.createdAt)} 创建</span></td>
+        <td class="px-5 py-2 align-top">${codeCell}<span class="mt-0.5 block font-sans text-[10px] text-ink-muted">${fmtTime(it.createdAt)} 创建</span></td>
         <td class="px-5 py-2 align-top text-ink-secondary">${it.campaign ? esc(it.campaign) : "—"}${note}</td>
         <td class="px-5 py-2 align-top text-ink-secondary">+${it.days} 天</td>
         <td class="px-5 py-2 align-top">${badge}</td>
@@ -87,7 +137,7 @@ function renderList(res: ListResponse): void {
     <table class="w-full text-left text-xs">
       <thead class="border-b border-border text-[11px] text-ink-muted">
         <tr>
-          <th class="px-5 py-2 font-medium">前缀</th>
+          <th class="px-5 py-2 font-medium">兑换码</th>
           <th class="px-5 py-2 font-medium">活动 / 备注</th>
           <th class="px-5 py-2 font-medium">时长</th>
           <th class="px-5 py-2 font-medium">状态</th>
@@ -151,11 +201,12 @@ function bindForm(): void {
         campaign,
         note,
       });
-      $<HTMLTextAreaElement>("rd-codes").value = res.codes.join("\n");
+      lastBatch = res.codes;
+      renderBatch(res.codes);
       $("rd-result").hidden = false;
       $("rd-result-note").textContent =
         `共 ${res.meta.count} 个 · 会员 +${res.meta.days} 天 · 码有效期至 ${fmtTime(res.meta.expiresAt)}` +
-        `${res.meta.campaign ? ` · 活动 ${res.meta.campaign}` : ""}。明文只在这里显示一次，离开后无法再查看，请立刻复制。`;
+        `${res.meta.campaign ? ` · 活动 ${res.meta.campaign}` : ""}。完整兑换码也会保留在左侧列表，可随时复制。`;
       showFormMsg(`已生成 ${res.meta.count} 个兑换码。`, false);
       await loadList();
     } catch (err) {
@@ -168,25 +219,35 @@ function bindForm(): void {
 }
 
 function bindCopy(): void {
+  $("rd-codes").addEventListener("click", async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy]");
+    if (!btn) return;
+    const code = btn.dataset.copy || "";
+    if (!code) return;
+    if (await copyText(code)) flashCopied(btn);
+  });
+
   const btn = $<HTMLButtonElement>("rd-copy");
   btn.addEventListener("click", async () => {
-    const ta = $<HTMLTextAreaElement>("rd-codes");
-    if (!ta.value) return;
-    try {
-      await navigator.clipboard.writeText(ta.value);
-    } catch {
-      ta.select();
-      document.execCommand("copy");
+    if (!lastBatch.length) return;
+    if (await copyText(lastBatch.join("\n"))) {
+      btn.textContent = "已复制";
+      window.setTimeout(() => {
+        btn.textContent = "复制全部";
+      }, 1500);
     }
-    btn.textContent = "已复制";
-    window.setTimeout(() => {
-      btn.textContent = "复制全部";
-    }, 1500);
   });
 }
 
 function bindList(): void {
   $("rd-list").addEventListener("click", async (e) => {
+    const copy = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy]");
+    if (copy) {
+      const code = copy.dataset.copy || "";
+      if (code && (await copyText(code))) flashCopied(copy);
+      return;
+    }
+
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-revoke]");
     if (!btn || btn.disabled) return;
     const id = btn.dataset.revoke || "";

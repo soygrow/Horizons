@@ -3222,8 +3222,8 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
           </div>
         </section>
 
-        <!-- 兑换码：推广赠送用，一码一用。明文只在生成响应里返回一次（不落库），
-             列表只显示前缀；撤销只能删未使用的码。用户侧在账户页「兑换会员码」。 -->
+        <!-- 兑换码：推广赠送用，一码一用。完整兑换码在列表展示并可一键复制；
+             撤销只能删未使用的码。用户侧在账户页「兑换会员码」。 -->
         <section id="tab-redeem" hidden class="space-y-4">
           <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div class="min-w-0">
@@ -3232,7 +3232,7 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
                   <div class="min-w-0">
                     <h2 class="text-sm font-semibold">兑换码列表</h2>
                     <p class="mt-1 text-xs leading-relaxed text-ink-muted">
-                      明文只在生成时显示一次，这里只看到前缀。未使用的码可以撤销；已使用的不能撤销。
+                      完整兑换码可直接复制后私信发送。未使用的码可以撤销；已使用的不能撤销。
                     </p>
                   </div>
                   <button
@@ -3332,13 +3332,10 @@ wrangler secret put GITHUB_REPO    # 例如 yourname/horizons</pre>
               <article id="rd-result" hidden class="rounded-2xl border border-border bg-surface p-4">
                 <h2 class="text-sm font-semibold">本批兑换码</h2>
                 <p id="rd-result-note" class="mt-1 text-[11px] leading-relaxed text-ink-muted"></p>
-                <textarea
+                <div
                   id="rd-codes"
-                  readonly
-                  rows="10"
-                  spellcheck="false"
-                  class="mt-2 w-full rounded-lg border border-border bg-surface-2 p-2 font-mono text-[11px] leading-relaxed text-ink outline-none"
-                ></textarea>
+                  class="mt-2 max-h-72 overflow-y-auto rounded-lg border border-border bg-surface-2 p-2"
+                ></div>
                 <button
                   id="rd-copy"
                   type="button"
