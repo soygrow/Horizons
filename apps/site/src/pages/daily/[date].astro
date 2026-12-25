@@ -57,7 +57,7 @@ const title = `每日情报 ${digest.date} · Horizons`;
 const description = `${formatDate(digest.date)} 的 AI 情报：${total} 条，每条都能点回原始出处。`;
 ---
 
-<Base {title} {description}>
+<Base {title} {description} tone="daily">
   <!--
     版本戳：推送脚本据此判断「线上这一版 = 刚生成的那一版」（见 scripts/fetch/daily/page-ready.ts）。
     只用 200 判断不够 —— 重跑当天已经发过的一期时页面早就在线，探测会立刻通过，

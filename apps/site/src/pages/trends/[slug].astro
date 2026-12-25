@@ -21,6 +21,7 @@ const related = getRelatedTrends(trend, 4);
   title={`${trend.normalizedName} 趋势分析`}
   description={`「${trend.keyword}」的搜索趋势证据、升温原因、搜索意图与可执行的机会方向。`}
   canonicalPath={trend.variantOf ? `/trends/${trend.variantOf}` : undefined}
+  tone="trends"
 >
   <TrendBody trend={trend} related={related} dataMode={trendDataMode} />
 </Base>

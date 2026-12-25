@@ -46,7 +46,7 @@ const title = `${c.name} 收入信号 ${formatCount(item.signal)} · 收入榜�
 const description = `${c.name}（${item.domain}）的收入信号为 ${formatCount(item.signal)}，${item.tier} 分档，在 ${categoryListLabel(item.category)} 分类中${percentileLabel(c.percentile as number | undefined) || "位居前列"}。查看增长信号、流量结构与变现方式。`;
 ---
 
-<Base title={title} description={description} noindex={true}>
+<Base title={title} description={description} noindex={true} tone="revenue">
   <RevenueDetailView
     item={item}
     growth={growth}

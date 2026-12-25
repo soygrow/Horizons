@@ -24,7 +24,7 @@ const { tool } = Astro.props as { tool: Record<string, any> };
 const markdown = buildSiteMarkdown(tool as never);
 ---
 
-<Base title={`${tool.domain} - 值不值得做`} description={tool.description}>
+<Base title={`${tool.domain} - 值不值得做`} description={tool.description} tone="tools">
   <div class="flex flex-col">
     <ToolHero tool={tool} markdown={markdown} />
 

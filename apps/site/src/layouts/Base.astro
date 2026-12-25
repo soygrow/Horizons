@@ -11,6 +11,19 @@ interface Props {
   noindex?: boolean;
   /** 覆盖 canonical 的路径：同义别名页指向代表词，避免被判重复内容 */
   canonicalPath?: string;
+  /** 页面底色主题：每个频道用不同色相的光晕，不传则为纯白画布 */
+  tone?:
+    | "tools"
+    | "models"
+    | "github"
+    | "trends"
+    | "revenue"
+    | "opportunity"
+    | "daily"
+    | "membership"
+    | "account"
+    | "welcome"
+    | "notfound";
 }
 
 const {
@@ -18,6 +31,7 @@ const {
   description = "用可追溯的信号，追踪值得关注的 AI 工具榜单——热度、定价、趋势，一目了然。",
   noindex = false,
   canonicalPath,
+  tone,
 } = Astro.props;
 
 // 站点 URL 统一无尾斜杠：/tools/ → /tools，根路径保持 /
@@ -66,7 +80,7 @@ const themeInit = `(function(){try{var t=localStorage.getItem("theme")||"light";
     <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
     <script is:inline set:html={themeInit} />
   </head>
-  <body class="antialiased">
+  <body class:list={["antialiased", tone && `page-bg-${tone}`]}>
     <div class="flex min-h-screen flex-col">
       <NavBar />
       <main class="flex-1"><slot /></main>

@@ -51,7 +51,7 @@ const { tool, shown } = Astro.props as { tool: Record<string, any>; shown: numbe
 const path = `/tools/${tool.domain}`;
 ---
 
-<Base title={`${tool.name} · AI 工具榜`} description={tool.description} canonicalPath={path} noindex>
+<Base title={`${tool.name} · AI 工具榜`} description={tool.description} canonicalPath={path} noindex tone="tools">
   <div class="flex flex-col">
     {/* 不传 markdown / actions：精选详情免费看，但「收藏」「复制数据」是账户功能 */}
     <ToolHero tool={tool} actions={false} />

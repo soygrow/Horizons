@@ -45,6 +45,7 @@ const path = `/trends/${trend.slug}`;
   description={`「${trend.keyword}」的搜索趋势证据、升温原因、搜索意图与可执行的机会方向。`}
   canonicalPath={path}
   noindex
+  tone="trends"
 >
   <TrendBody trend={trend} related={related} dataMode={trendDataMode} />
 

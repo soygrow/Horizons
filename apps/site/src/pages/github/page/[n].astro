@@ -21,7 +21,7 @@ const title = `GitHub 榜 第 ${page} 页 · Horizons`;
 const description = "给想做产品却没想法的人：这些开源项目能被做成什么、怎么做、能带来什么效果。";
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} tone="github">
   <div class="wrap-wide px-4 py-10 sm:px-6">
     <GithubList rows={pageRows} page={page} totalItems={ranked.length} totalPages={tp} pageSize={PAGE_SIZE} />
   </div>

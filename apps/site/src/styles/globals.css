@@ -197,6 +197,166 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ---------------------------------------------------------------------------
+ * 页面底色：全站统一使用品牌蓝 / 紫这一组色相，避免每页换一种颜色显得杂乱；
+ * 页面之间靠光晕落点、面积和蓝紫配比来区分，底色仍是同一族冷白。
+ * 卡片与表格仍是 bg-surface 纯白，背景只负责托底和区分频道。
+ * 光晕尺寸用 px，保证长榜单页也不会被拉成均匀的染色。
+ * ------------------------------------------------------------------------- */
+.page-bg-tools {
+  background-color: #fafcff;
+  background-image:
+    radial-gradient(920px 540px at 10% -140px, rgba(8, 102, 250, 0.13), transparent 70%),
+    radial-gradient(760px 440px at 92% -60px, rgba(112, 63, 244, 0.05), transparent 72%);
+}
+
+.page-bg-models {
+  background-color: #fbfaff;
+  background-image:
+    radial-gradient(880px 520px at 86% -140px, rgba(112, 63, 244, 0.12), transparent 70%),
+    radial-gradient(760px 440px at 12% -80px, rgba(8, 102, 250, 0.07), transparent 72%);
+}
+
+.page-bg-github {
+  background-color: #fafbfe;
+  background-image:
+    radial-gradient(980px 560px at 50% -160px, rgba(8, 102, 250, 0.10), transparent 70%),
+    radial-gradient(720px 420px at 94% 100px, rgba(112, 63, 244, 0.055), transparent 72%);
+}
+
+.page-bg-trends {
+  background-color: #f9fbff;
+  background-image:
+    radial-gradient(900px 520px at 72% -140px, rgba(8, 102, 250, 0.11), transparent 70%),
+    radial-gradient(760px 440px at 6% -30px, rgba(112, 63, 244, 0.065), transparent 72%);
+}
+
+.page-bg-revenue {
+  background-color: #fafbff;
+  background-image:
+    radial-gradient(900px 540px at 90% -150px, rgba(112, 63, 244, 0.12), transparent 70%),
+    radial-gradient(780px 440px at 8% -70px, rgba(8, 102, 250, 0.085), transparent 72%);
+}
+
+.page-bg-opportunity {
+  background-color: #f9fbff;
+  background-image:
+    radial-gradient(960px 560px at 16% -160px, rgba(8, 102, 250, 0.13), transparent 70%),
+    radial-gradient(780px 460px at 92% -50px, rgba(112, 63, 244, 0.11), transparent 72%);
+}
+
+.page-bg-daily {
+  background-color: #fbfcff;
+  background-image:
+    radial-gradient(900px 520px at 24% -140px, rgba(8, 102, 250, 0.085), transparent 70%),
+    radial-gradient(780px 450px at 90% -70px, rgba(112, 63, 244, 0.08), transparent 72%);
+}
+
+.page-bg-membership {
+  background-color: #fafaff;
+  background-image:
+    radial-gradient(860px 500px at 50% -160px, rgba(112, 63, 244, 0.11), transparent 70%),
+    radial-gradient(700px 420px at 88% 0px, rgba(8, 102, 250, 0.06), transparent 72%);
+}
+
+.page-bg-account {
+  background-color: #f9fbfe;
+  background-image:
+    radial-gradient(860px 500px at 76% -140px, rgba(8, 102, 250, 0.10), transparent 70%),
+    radial-gradient(700px 400px at 14% -60px, rgba(112, 63, 244, 0.06), transparent 72%);
+}
+
+.page-bg-welcome {
+  background-color: #fafbff;
+  background-image:
+    radial-gradient(880px 520px at 50% -160px, rgba(8, 102, 250, 0.10), transparent 70%),
+    radial-gradient(760px 440px at 86% 20px, rgba(112, 63, 244, 0.10), transparent 72%);
+}
+
+.page-bg-notfound {
+  background-color: #fafbfe;
+  background-image:
+    radial-gradient(840px 480px at 50% -140px, rgba(8, 102, 250, 0.075), transparent 70%),
+    radial-gradient(640px 380px at 18% 0px, rgba(112, 63, 244, 0.04), transparent 72%);
+}
+
+.dark .page-bg-tools {
+  background-color: #090c13;
+  background-image:
+    radial-gradient(920px 540px at 10% -140px, rgba(77, 140, 255, 0.18), transparent 70%),
+    radial-gradient(760px 440px at 92% -60px, rgba(140, 100, 255, 0.07), transparent 72%);
+}
+
+.dark .page-bg-models {
+  background-color: #0b0914;
+  background-image:
+    radial-gradient(880px 520px at 86% -140px, rgba(140, 100, 255, 0.17), transparent 70%),
+    radial-gradient(760px 440px at 12% -80px, rgba(77, 140, 255, 0.09), transparent 72%);
+}
+
+.dark .page-bg-github {
+  background-color: #0a0b11;
+  background-image:
+    radial-gradient(980px 560px at 50% -160px, rgba(77, 140, 255, 0.14), transparent 70%),
+    radial-gradient(720px 420px at 94% 100px, rgba(140, 100, 255, 0.08), transparent 72%);
+}
+
+.dark .page-bg-trends {
+  background-color: #090b13;
+  background-image:
+    radial-gradient(900px 520px at 72% -140px, rgba(77, 140, 255, 0.15), transparent 70%),
+    radial-gradient(760px 440px at 6% -30px, rgba(140, 100, 255, 0.09), transparent 72%);
+}
+
+.dark .page-bg-revenue {
+  background-color: #0a0b13;
+  background-image:
+    radial-gradient(900px 540px at 90% -150px, rgba(140, 100, 255, 0.16), transparent 70%),
+    radial-gradient(780px 440px at 8% -70px, rgba(77, 140, 255, 0.11), transparent 72%);
+}
+
+.dark .page-bg-opportunity {
+  background-color: #090c15;
+  background-image:
+    radial-gradient(960px 560px at 16% -160px, rgba(77, 140, 255, 0.18), transparent 70%),
+    radial-gradient(780px 460px at 92% -50px, rgba(140, 100, 255, 0.15), transparent 72%);
+}
+
+.dark .page-bg-daily {
+  background-color: #090b12;
+  background-image:
+    radial-gradient(900px 520px at 24% -140px, rgba(77, 140, 255, 0.12), transparent 70%),
+    radial-gradient(780px 450px at 90% -70px, rgba(140, 100, 255, 0.11), transparent 72%);
+}
+
+.dark .page-bg-membership {
+  background-color: #0b0914;
+  background-image:
+    radial-gradient(860px 500px at 50% -160px, rgba(140, 100, 255, 0.15), transparent 70%),
+    radial-gradient(700px 420px at 88% 0px, rgba(77, 140, 255, 0.09), transparent 72%);
+}
+
+.dark .page-bg-account {
+  background-color: #090c12;
+  background-image:
+    radial-gradient(860px 500px at 76% -140px, rgba(77, 140, 255, 0.13), transparent 70%),
+    radial-gradient(700px 400px at 14% -60px, rgba(140, 100, 255, 0.08), transparent 72%);
+}
+
+.dark .page-bg-welcome {
+  background-color: #090c13;
+  background-image:
+    radial-gradient(880px 520px at 50% -160px, rgba(77, 140, 255, 0.14), transparent 70%),
+    radial-gradient(760px 440px at 86% 20px, rgba(140, 100, 255, 0.13), transparent 72%);
+}
+
+.dark .page-bg-notfound {
+  background-color: #0a0b11;
+  background-image:
+    radial-gradient(840px 480px at 50% -140px, rgba(77, 140, 255, 0.10), transparent 70%),
+    radial-gradient(640px 380px at 18% 0px, rgba(140, 100, 255, 0.05), transparent 72%);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

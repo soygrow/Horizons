@@ -25,6 +25,7 @@ const modelDesc: string = model.descZh ?? model.desc ?? "";
       ? `${model.provider} ${model.name}：${modelDesc}`
       : `${model.provider} ${model.name} 的定价、上下文窗口、开源协议、能力分与性价比，以及与同类模型的价格对比。`
   }
+  tone="models"
 >
   <ModelDetailView model={model} row={row} />
 </Base>

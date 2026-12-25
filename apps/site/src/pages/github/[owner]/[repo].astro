@@ -19,6 +19,6 @@ const { repo, derived } = Astro.props as {
 };
 ---
 
-<Base title={`${repo.fullName} · GitHub 榜`} description={derived.intro}>
+<Base title={`${repo.fullName} · GitHub 榜`} description={derived.intro} tone="github">
   <RepoDetailView repo={repo} derived={derived} />
 </Base>
