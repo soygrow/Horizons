@@ -890,6 +890,8 @@ async function main(): Promise<void> {
       elapsedMs: Date.now() - startedAt,
     },
     lastPublish: prevStaging?.lastPublish,
+    /* 发布流水必须原样带过来：整份重建 staging 时漏掉会把「今日速览」清空 */
+    boardLog: prevStaging?.boardLog,
   };
 
   console.log(

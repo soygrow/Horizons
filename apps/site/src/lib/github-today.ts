@@ -124,11 +124,10 @@ export function computeGithubToday(
   }
 
   /*
-   * 「有没有历史」看的是有没有真的进过仓库，而不是有没有流水条目：
-   * 纯数值刷新不写流水，写了空记录时整站还是 0，
-   * 显示「—/统计中」比「0 / 上周 0」更像话。
+   * 只要榜上已有条目，就算流水为空（历史丢失 / 刚上线）也按 0 展示，
+   * 不再显示「—/统计中」——当天确实没有新进时，0 就是真实结果。
    */
-  const hasLog = dayTotals.size > 0;
+  const hasLog = dayTotals.size > 0 || rows.length > 0;
 
   const lastAt = [...dayTotals.keys()].sort((a, b) => b.localeCompare(a))[0] ?? null;
   const lastCount = lastAt ? (dayTotals.get(lastAt) ?? 0) : 0;
