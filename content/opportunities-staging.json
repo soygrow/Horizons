@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T03:19:30.410Z",
+  "updatedAt": "2026-12-26T03:14:50.970Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -21818,6 +21818,1552 @@
         "ms": 166084,
         "accepted": 5
       }
+    },
+    "2026-12-26": {
+      "generatedAt": "2026-12-26T03:14:50.969Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "vibe-coding-deploy-rollback",
+          "title": "给非技术创始人的 vibe coding 部署层，一键接上数据库、域名和回滚",
+          "oneLiner": "Lovable / Bolt 生成的站点缺数据库、域名和回滚，非技术创始人卡在最后一步。做一个托管部署层：连 GitHub 仓库，一键接 Supabase 数据库、绑域名、每次改动留可回滚快照，按项目月费收钱。",
+          "audience": [
+            "非技术创始人",
+            "产品经理",
+            "独立开发者"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "vibe coding",
+            "一键部署",
+            "数据库",
+            "域名",
+            "回滚"
+          ],
+          "cheap_test": "两周内花 200 元在 X 和 Indie Hackers 发一条「Lovable 做完站怎么上线」的帖子，收集 20 个回复并约 5 人做 30 分钟访谈，看是否有人主动问价。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "vibe-coding",
+              "origin_id": "vibe-coding",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "搜索端已出现「Lovable/Bolt 产物怎么接数据库、域名和回滚」的具体诉求，说明痛点落在部署环节而非生成环节。"
+            },
+            {
+              "board": "tools",
+              "ref": "shipfa.st",
+              "origin_id": "shipfa.st",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "Next.js 启动模板月访问连跌至 35,200，说明模板层已被 AI 建站挤压，价值正在从「生成」转向「上线」。",
+              "claims_note": "该站公开定价页与流量快照可复核。"
+            },
+            {
+              "board": "github",
+              "ref": "EtienneLescot/n8n-as-code",
+              "origin_id": "EtienneLescot/n8n-as-code",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "仓库元数据显示非技术运营团队已在用 AI 生成可上线工作流，部署与回滚是必经环节。"
+            },
+            {
+              "board": "models",
+              "ref": "kimi-k3-2-flash",
+              "origin_id": "kimi-k3-2-flash",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "低价长上下文模型把「读整个仓库生成部署配置」的成本压到可忽略，个人可承担。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已有工程团队、自己能写 CI/CD 的技术型创始人",
+            "task": "帮非技术创始人把 vibe coding 生成的站点一键接上数据库、域名和回滚快照",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "2026-12 趋势词 vibe-coding 进入搜索榜，同时 shipfa.st 月访问连跌三月至 35,200，生成端供给过剩、上线端缺口显现"
+            },
+            "falsifier": "如果 Lovable/Bolt 官方在 6 个月内原生提供数据库、域名与一键回滚，且免费，则这条判断不成立。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 76,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "不会写代码、用 Lovable/Bolt 做完站却卡在上线的非技术创始人"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "生成完成后到真正可访问之间，数据库、域名、环境变量、回滚四步都要手工配置"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "现有部署平台按开发者席位收费，非技术创始人只需要一个项目一个价"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Vercel 免费版",
+                "Netlify 免费版"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "X 上的 #vibecoding 话题与 Indie Hackers 社区",
+                  "scale": "话题日均数百条讨论，社区成员数万",
+                  "reason": "非技术创始人在这些地方公开求助上线问题，帖子可直接触达"
+                },
+                "how": {
+                  "ref": "在 Lovable / Bolt 相关帖子下提供「免费帮你上线一次」",
+                  "scale": "每周可触达 50–100 条求助帖",
+                  "reason": "求助帖自带明确需求，转化路径短"
+                },
+                "affordable": {
+                  "ref": "X 与 Indie Hackers 自然发帖",
+                  "scale": "单次成本 0 元",
+                  "reason": "不依赖付费投放，靠求助帖回复获客"
+                }
+              }
+            },
+            "facet": {
+              "category": "部署托管层",
+              "audience": "非技术创始人",
+              "entryPoint": "Lovable/Bolt 产物一键上线",
+              "pricing": "按项目月费"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "非技术创始人在 X 和 Indie Hackers 发求助帖，看到「免费帮你上线一次」会点进来",
+                "cheapTest": "两周内花 200 元在 X 和 Indie Hackers 发帖并回复 50 条求助，约 5 人访谈，看是否有人主动问价"
+              },
+              "frequency": "yearly",
+              "priceUsd": 149,
+              "onlyWayToSurvive": "只做 Lovable/Bolt 产物到可访问站点之间的最后一步，把数据库、域名、回滚做成一个按钮，不碰生成环节。"
+            }
+          },
+          "batch": "2026-12-26",
+          "scoringVersion": "v2.3",
+          "V": 59.7,
+          "e": 7.8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：vibe-coding 在 2026-12 进入趋势搜索榜，X 的 #vibecoding 话题日均数百条讨论，求助帖集中在「做完站怎么上线」。",
+            "gap": "依据：shipfa.st 月访问量连跌三月至 35,200，生成端供给过剩，而 Lovable/Bolt 产物到可访问站点之间的数据库、域名、回滚四步仍要手工配置。",
+            "monetize": "依据：现有部署平台按开发者席位收费，非技术创始人只需要一个项目一个价，按 149 美元/项目/月定价有空间。",
+            "timing": "依据：2026-12 vibe-coding 刚进入搜索榜，生成端工具已成熟但上线层未补齐，窗口在 6 个月内。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 200 元（X 与 Indie Hackers 发帖与访谈成本）· 稳定期 ≤ 60 美元/月（域名、Supabase 免费额度、Vercel 免费版与一台小规格托管机）",
+            "channels": [
+              "X 的 #vibecoding 话题下回复求助帖",
+              "Indie Hackers 社区发「免费帮你上线一次」帖",
+              "Lovable / Bolt 相关帖子的评论区私信"
+            ],
+            "firstWeek": [
+              "回复 50 条 Lovable/Bolt 上线求助帖，记录卡点分布",
+              "约 5 位非技术创始人做 30 分钟访谈，问清他们愿不愿为「一键上线」按月付钱",
+              "手工帮 2 个真实项目完成数据库、域名、回滚配置，记录每一步耗时"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "149 美元/项目/月（含数据库、域名绑定、回滚快照）",
+            "payer": "用 Lovable/Bolt 做完站、没有工程团队的非技术创始人",
+            "first10": "从 X 与 Indie Hackers 的求助帖里筛出已上线意愿明确的人，先免费帮上线一次，交付后当场问是否转月费"
+          },
+          "thesis": {
+            "where": "缺口在生成完成到真正可访问之间的最后一层：数据库、域名、环境变量、回滚四步都要手工配置。",
+            "whyNow": "2026-12 vibe-coding 进入搜索榜，生成端工具供给过剩（shipfa.st 月访问连跌三月至 35,200），上线端缺口刚显现。",
+            "dont": "不要碰生成环节，不要做通用 PaaS，不要按开发者席位收费，不要服务已有工程团队的技术型创始人。"
+          },
+          "build": {
+            "form": "托管部署层 Web 应用：连 GitHub 仓库，一键接 Supabase 数据库、绑域名、每次改动留可回滚快照",
+            "mvpScope": [
+              "GitHub 仓库 OAuth 连接与项目导入",
+              "一键创建并绑定 Supabase 数据库，自动写入环境变量",
+              "自定义域名绑定与 HTTPS 自动签发",
+              "每次部署生成快照，支持一键回滚到上一版本",
+              "项目级月费订阅与用量页"
+            ],
+            "stack": [
+              "Next.js",
+              "Supabase",
+              "Vercel / Netlify API",
+              "GitHub App",
+              "Stripe"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "EtienneLescot/n8n-as-code",
+                "how": "参考其把 AI 产物转成可上线工作流的封装方式，复用仓库连接与部署触发部分的思路"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 X 与 Indie Hackers 回复 50 条求助帖，约 5 人访谈",
+                "手工帮 2 个项目完成数据库、域名、回滚配置",
+                "记录每一步耗时与卡点，确认是否有人主动问价"
+              ],
+              "deliverable": "访谈记录与 2 个手工上线案例",
+              "gate": "至少 3 人明确问价或愿意付定金，才继续做产品"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "实现 GitHub 连接、Supabase 一键绑定、域名绑定、快照回滚四个功能",
+                "接入 Stripe 项目级月费订阅",
+                "给前 5 个用户免费上线并收集回滚使用记录"
+              ],
+              "deliverable": "可自助完成一键上线的 MVP 与 5 个真实项目",
+              "gate": "5 个项目里至少 3 个在两周内完成付费转化，才继续扩量"
+            },
+            {
+              "phase": "2",
+              "name": "扩量与留存",
+              "weeks": "7–12 周",
+              "actions": [
+                "把求助帖回复流程固化为每周 50–100 条触达",
+                "补上环境变量管理与多环境快照",
+                "统计回滚使用频次与续费率"
+              ],
+              "deliverable": "10 个付费项目与稳定的获客流程",
+              "gate": "月续费率不低于 70%，且获客不依赖付费投放，才继续投入"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费项目数",
+                "value": "12 周内 10 个"
+              },
+              {
+                "metric": "月续费率",
+                "value": "≥ 70%"
+              },
+              {
+                "metric": "单项目上线耗时",
+                "value": "从手工 2 小时降到 10 分钟内"
+              }
+            ],
+            "ceiling": "天花板 = 149 美元/项目/月 × 可触达的非技术创始人项目数；按 X 与 Indie Hackers 每周可触达 50–100 条求助帖估算，一年可触达数千个项目，取 1% 转化约数十个项目，月收入在数千美元量级。",
+            "reality": "如果 Lovable/Bolt 官方在 6 个月内原生提供数据库、域名与一键回滚且免费，这条机会不成立；如果访谈中无人主动问价，也不成立。"
+          },
+          "risks": [
+            {
+              "risk": "Lovable/Bolt 官方原生补齐数据库、域名与回滚，直接吃掉这一层。",
+              "mitigation": "只做官方不做的跨平台与回滚快照，把多项目统一管理做成留存点，6 个月内跑出付费验证。"
+            },
+            {
+              "risk": "Vercel、Netlify 免费版已覆盖部分需求，非技术创始人觉得手工配置也能忍。",
+              "mitigation": "用「免费帮你上线一次」先交付结果，把价值锚定在省下的 2 小时与回滚保障上，而不是功能对比。"
+            },
+            {
+              "risk": "非技术创始人付费意愿低，访谈里问价但不掏钱。",
+              "mitigation": "第一周就要求定金或预付，未出现真实付款就停止开发。"
+            }
+          ],
+          "scores": {
+            "demand": 76,
+            "gap": 71,
+            "monetize": 72,
+            "timing": 73
+          }
+        },
+        {
+          "slug": "unanswered-call-recovery-line",
+          "title": "给本地到店商家的未接来电挽回机器人，漏接的电话当天回拨成预约",
+          "oneLiner": "美甲、汽修、牙科这类单店每天漏接十几个电话，客人转身就找下一家。它把未接来电自动回拨、按店铺话术问清需求、直接写进预约日历，商家只需要看一眼确认。按月订阅，不按坐席卖。",
+          "audience": [
+            "单店或两三家门店的本地到店商家",
+            "没雇前台、老板自己接电话的店主",
+            "做本地商家代运营的一人工作室"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "未接来电",
+            "回拨",
+            "预约日历",
+            "本地到店商家"
+          ],
+          "cheap_test": "两周内花不超过 200 美元，在 3 家本地商家（美甲店、汽修店、牙科诊所各一家）装一个 Twilio 号码转发，统计一周内漏接电话数量，并人工回拨其中 20 通，看有多少通愿意在电话里定下时间。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "ai-customer-support-agent",
+              "origin_id": "ai-customer-support-agent",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C5"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "搜索端有人在找只做一个渠道加一个品类的客服 agent，说明需求已从泛客服收敛到具体场景。"
+            },
+            {
+              "board": "tools",
+              "ref": "tryestera.com",
+              "origin_id": "tryestera.com",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "英语区语音前台已被资本玩家占满，本地语言加 WhatsApp 接单几乎没人做，说明切口在语区与渠道而非能力。"
+            },
+            {
+              "board": "tools",
+              "ref": "syllable.ai",
+              "origin_id": "syllable.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "通用平台竞争过热，非英语本地商户语音接待细分供给不足，个人可低成本切入。"
+            },
+            {
+              "board": "github",
+              "ref": "amd/gaia",
+              "origin_id": "amd/gaia",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "本地代理装进垂直行业工具、卖隐私与离线的路径已被验证，语音工单类代理有现成底座。"
+            },
+            {
+              "board": "models",
+              "ref": "hy4-1-flash",
+              "origin_id": "hy4-1-flash",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "开源多模态模型单价低到每百万 token 0.035 美元，一通三分钟电话的转写与理解成本可压到分币级。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "有专职前台或呼叫中心的中大型连锁、需要接入企业电话交换机和工单系统的机构",
+            "task": "给没雇前台的本地到店商家，把漏接的电话自动回拨并整理成预约条目写进日历",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 开源多模态模型单价降到 0.035 美元/百万 token，单通电话转写加理解成本从约 0.3 美元降到 0.02 美元以下，使按店月费 29 美元的模型成立"
+            },
+            "falsifier": "在三家门店连续两周的试点中，漏接电话里愿意接受自动回拨并当场定时间的比例低于 15%，或商家认为漏接电话不构成损失、不愿为此付费。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "单店老板和两三家门店的店主，接电话的人同时在剪头发、修车、看诊"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "电话响到第三声没人接就断，客人不留言也不回拨，直接找下一家；现有语音前台按坐席卖给连锁，单店装不起"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "同类语音前台按坐席 99–299 美元/月卖给多门店，单店只愿意付 29–49 美元/月，中间这档没人做"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "运营商自带的未接来电短信提醒",
+                "Google Business Profile 的自动回复"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "本地商家店主社区与本地服务类关键词搜索",
+                  "scale": "单店老板自发聚集的社群与「missed call」类长尾搜索",
+                  "reason": "店主已经在主动搜索漏接电话怎么办，说明问题被自己识别出来了"
+                },
+                "how": {
+                  "ref": "本地商家代运营工作室与美甲/汽修行业群",
+                  "scale": "一个代运营工作室手上通常有 10–30 家门店",
+                  "reason": "代运营工作室是现成的分销节点，装一家能复制到它手上其余门店"
+                },
+                "affordable": {
+                  "ref": "行业社群与本地商家论坛的定向发帖",
+                  "scale": "单次投入低于 100 美元",
+                  "reason": "不投广告，靠店主社群和代运营工作室转介绍，获客成本可压到单店月费以内"
+                }
+              }
+            },
+            "facet": {
+              "category": "未接来电回拨与预约机器人",
+              "audience": "单店本地到店商家",
+              "entryPoint": "漏接电话自动回拨",
+              "pricing": "按门店月订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "stronghold": "按行业预置的话术与预约规则库，以及代运营工作室的转介绍关系",
+                "channel": "本地商家代运营工作室 + 行业店主社群",
+                "audienceSource": "从代运营工作室手上已有的门店名单开始，一家装完复制到其余门店",
+                "hypothesis": "店主在营业时间被电话打断是每天发生的事，只要装一次号码转发就能看到漏接数量，看到数字就会问价",
+                "cheapTest": "两周内花 200 美元在 3 家门店装号码转发，统计漏接数量并人工回拨 20 通，看有多少通能当场定下时间"
+              },
+              "frequency": "weekly",
+              "priceUsd": 348,
+              "onlyWayToSurvive": "只做单店、只做回拨这一段，不碰完整呼叫中心和工单系统；靠代运营工作室批量装店，把单店获客成本压到月费以内，否则会被按坐席卖的语音前台用价格战拖死。"
+            }
+          },
+          "batch": "2026-12-26",
+          "scoringVersion": "v2.3",
+          "V": 58.4,
+          "e": 11.1,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：代运营工作室手上通常有 10–30 家门店，店主已在主动搜索「missed call」类长尾词，说明漏接电话被自己识别成损失。",
+            "gap": "依据：同类语音前台按坐席 99–299 美元/月卖给多门店，单店只愿付 29–49 美元/月，中间这档没人做。",
+            "monetize": "依据：按店月费 29 美元，单通电话转写加理解成本已降到 0.02 美元以下，一店每月几十通电话的模型成本可压在月费的一成以内。",
+            "timing": "依据：2026-12 开源多模态模型单价降到 0.035 美元/百万 token，单通成本从约 0.3 美元降到 0.02 美元以下，按店月费 29 美元的模型才成立。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 200 美元（3 家门店的号码转发与人工回拨验证） · 稳定期 ≤ 60 美元/月（模型调用 + 号码转发 + 一台小服务器）",
+            "channels": [
+              "本地商家代运营工作室（一家手上 10–30 家门店，装一家复制其余）",
+              "美甲、汽修、牙科行业店主社群与本地商家论坛定向发帖",
+              "「missed call」类长尾关键词的搜索落地页"
+            ],
+            "firstWeek": [
+              "找 3 家门店（美甲、汽修、牙科各一家）装 Twilio 号码转发，统计一周漏接电话数量",
+              "人工回拨其中 20 通，记录有多少通愿意在电话里当场定下时间",
+              "问店主两个问题：漏接电话一个月大概损失多少单、愿不愿意为回拨付 29 美元/月"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "29 美元/门店/月（年付 290 美元）",
+            "payer": "单店老板或两三家门店的店主自己掏钱；代运营工作室替手上门店统一付，再向门店收",
+            "first10": "从 1–2 家代运营工作室的现有门店名单里出：先免费装 3 家跑两周，拿到漏接数量和当场定时间的比例，再让工作室把其余门店按 29 美元/月批量装上"
+          },
+          "thesis": {
+            "where": "缺口在「按坐席卖给连锁」和「单店装不起」之间：现有语音前台按坐席 99–299 美元/月，单店只需要回拨加写日历这一段，不需要呼叫中心和工单系统。",
+            "whyNow": "2026-12 开源多模态模型单价降到 0.035 美元/百万 token，单通电话转写加理解成本从约 0.3 美元降到 0.02 美元以下，29 美元/店的月费才有毛利。",
+            "dont": "不要做完整呼叫中心、工单系统、企业电话交换机对接；不要按坐席卖；不要接有专职前台的中大型连锁。"
+          },
+          "build": {
+            "form": "号码转发 + 自动回拨 + 话术问答 + 预约日历写入的轻量 SaaS，商家只需在手机上看一眼确认",
+            "mvpScope": [
+              "号码转发与漏接事件捕获",
+              "未接来电 5 分钟内自动回拨，按行业预置话术问清需求",
+              "把通话结果写成一条预约条目，推给店主确认",
+              "按行业预置的话术与预约规则库（美甲、汽修、牙科三套起步）",
+              "漏接数量与回拨成功率的简单统计页"
+            ],
+            "stack": [
+              "Twilio（号码转发与回拨）",
+              "hy4-1-flash（通话转写与意图理解）",
+              "轻量后端 + 定时任务",
+              "Google Calendar / 商家现有日历的写入接口"
+            ],
+            "leverage": [
+              {
+                "kind": "model",
+                "ref": "hy4-1-flash",
+                "how": "用 0.035 美元/百万 token 的开源多模态模型做通话转写与需求理解，把单通成本压到 0.02 美元以下"
+              },
+              {
+                "kind": "open-source",
+                "ref": "amd/gaia",
+                "how": "参考其把本地 AI 代理装进垂直行业工具的做法，复用代理编排与结构化输出的思路，减少自己搭调度层的工时"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在美甲、汽修、牙科各找 1 家门店装 Twilio 号码转发，统计一周漏接电话数量",
+                "人工回拨其中 20 通，记录当场定下时间的比例",
+                "向店主确认漏接损失和 29 美元/月的付费意愿"
+              ],
+              "deliverable": "3 家门店的漏接数量统计 + 20 通回拨的当场成单比例 + 付费意愿记录",
+              "gate": "漏接电话里愿意接受自动回拨并当场定时间的比例不低于 15%，且至少 1 家店主明确表示愿意付 29 美元/月，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "做号码转发、自动回拨、行业话术问答、日历写入四段主流程",
+                "预置美甲、汽修、牙科三套话术与预约规则",
+                "在 3 家试点门店上线，店主只需确认日历条目"
+              ],
+              "deliverable": "可自助装号码转发的 MVP，覆盖 3 家门店",
+              "gate": "连续两周内自动回拨的当场定时间比例不低于人工回拨的八成，且店主每天确认动作不超过 2 分钟，才继续"
+            },
+            {
+              "phase": "2",
+              "name": "代运营复制",
+              "weeks": "7–10 周",
+              "actions": [
+                "签下 1–2 家代运营工作室，把单店安装流程压到 15 分钟内",
+                "给工作室一个批量装店与查看漏接统计的入口",
+                "把前 10 家付费门店跑满一个月"
+              ],
+              "deliverable": "10 家付费门店 + 1 家代运营工作室的批量安装记录",
+              "gate": "10 家门店里月流失不超过 1 家，单店获客成本低于 29 美元，才继续扩行业"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "自动回拨当场定时间比例",
+                "value": "≥ 15%（不低于试点人工回拨的八成）"
+              },
+              {
+                "metric": "付费门店数（第 10 周）",
+                "value": "10 家，月流失 ≤ 1 家"
+              },
+              {
+                "metric": "单店获客成本",
+                "value": "≤ 29 美元，即不超过一个月月费"
+              }
+            ],
+            "ceiling": "29 美元/店/月 × 可触达单店数：先按代运营工作室手上 10–30 家门店计，签下 50 家工作室约 500–1500 家门店，对应 1.5–4.3 万美元/月；再往上是美甲、汽修、牙科三个行业各自的长尾单店，量级到数千家门店，天花板在十万美元/月以内。",
+            "reality": "如果三家门店连续两周试点中，漏接电话里愿意接受自动回拨并当场定时间的比例低于 15%，或店主认为漏接电话不构成损失、不愿为此付费，这条机会不成立；另外若 Twilio 类号码转发在目标地区的合规或接通率出问题，同样不成立。"
+          },
+          "risks": [
+            {
+              "risk": "店主不认为漏接电话是损失，装完看到数字也不问价，付费意愿停留在嘴上",
+              "mitigation": "试点阶段先免费装 3 家，把漏接数量和当场定时间的比例做成一张对照表给店主看；付费意愿只在明确说出 29 美元/月之后才计入验证结果"
+            },
+            {
+              "risk": "按坐席卖的语音前台厂商向下压价做单店版，用价格战拖死",
+              "mitigation": "只做回拨加写日历这一段，不做呼叫中心和工单；靠代运营工作室批量装店把单店获客成本压到月费以内，用行业话术与预约规则库形成切换成本"
+            },
+            {
+              "risk": "自动回拨被当成骚扰电话，接通率低或触发号码合规问题",
+              "mitigation": "只在漏接后 5 分钟内回拨一次，不重复拨打；回拨话术开头明确说明是店铺回拨；按目标地区要求做号码登记与退订"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 68,
+            "monetize": 72,
+            "timing": 73
+          }
+        },
+        {
+          "slug": "vet-clinic-soap-note",
+          "title": "给兽医诊所的 SOAP 病历整理工具，问诊时口述、下班前自动成稿",
+          "oneLiner": "兽医一天看十几只宠物，问诊时手写 SOAP 病历、下班后再补录到诊所系统，常常漏掉用药剂量和复诊时间。这个工具让医生在诊室口述，按 S/O/A/P 四段整理成结构化病历，导出可直接粘贴进诊所管理系统的文本。按月订阅，按医生席位收费。",
+          "audience": [
+            "单店或两店宠物诊所的执业兽医",
+            "诊所前台兼病历管理员"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "兽医",
+            "SOAP 病历",
+            "口述转结构化",
+            "诊所管理系统"
+          ],
+          "cheap_test": "两周内找 10 家本地宠物诊所，免费帮他们整理一周的口述病历，观察是否有人主动问「能不能按月买」。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "s10.ai",
+              "origin_id": "s10.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "医疗文书记录类产品有付费市场，但通用医疗被 HIPAA 与 EHR 对接门槛挡住，兽医是绕开这两道门槛的窄口。"
+            },
+            {
+              "board": "tools",
+              "ref": "speechmatics.com",
+              "origin_id": "speechmatics.com",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "语音转写底座已是资本战场，个人只能在上面做垂直行业的成品交付，兽医病历是尚未被占的垂直。"
+            },
+            {
+              "board": "github",
+              "ref": "SciSharp/LLamaSharp",
+              "origin_id": "SciSharp/LLamaSharp",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "本地模型可在诊所 PC 上跑，病历不出诊所，绕开宠物主人对数据外传的顾虑。"
+            },
+            {
+              "board": "models",
+              "ref": "glm-4-5",
+              "origin_id": "glm-4-5",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "开源模型价格已低到每百万 token 0.6 美元，单次问诊转写整理成本可压到几分钱。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-email-client",
+              "origin_id": "ai-email-client",
+              "layer": "L1",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "「先做侧边插件验证留存再扩产品」的路径在文书类工具上被反复验证，兽医病历可先做粘贴框版本。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要对接医院 HIS/EHR 系统的大型连锁宠物医院和需要 HIPAA 合规的机构",
+            "task": "给宠物诊所的执业兽医把问诊口述整理成结构化 SOAP 病历",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年开源模型价格降到每百万 token 0.6 美元以下，单次问诊转写整理成本从 0.3 美元降到 0.02 美元，使按席位月费覆盖成本成为可能"
+            },
+            "falsifier": "如果访谈的 10 家诊所里，超过 6 家表示已经在用诊所管理系统自带的语音录入，或明确说「病历必须手写签名才算数」，这条判断就错了。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 68,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "单店宠物诊所的执业兽医，一天 10–15 个病例，没有专职病历员"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "问诊时手写草稿，下班后凭记忆补录进诊所系统，漏掉剂量与复诊时间"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "通用医疗文书工具按医院年费卖，个人诊所被价格与合规门槛挡住"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "诊所管理系统自带的文本框",
+                "通用语音转写 App"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "宠物医生微信群 / 兽医继续教育社群",
+                  "scale": "单群 300–800 人，全国兽医执业者约 10 万",
+                  "reason": "兽医在群里互相问「你们病历怎么记」，是明确的求助场景"
+                },
+                "how": {
+                  "ref": "诊所管理系统插件市场与兽医公众号投稿",
+                  "scale": "头部兽医公众号单篇阅读 3000–8000",
+                  "reason": "兽医获取工具的渠道集中在少数公众号与行业群，不依赖销售"
+                },
+                "affordable": {
+                  "ref": "公众号投稿 + 群内免费试用",
+                  "scale": "单次投稿 500–2000 元",
+                  "reason": "一人公司可承担，且一次投稿可覆盖数百家诊所"
+                }
+              }
+            },
+            "facet": {
+              "category": "兽医 SOAP 病历口述整理工具",
+              "audience": "单店宠物诊所执业兽医",
+              "entryPoint": "诊室口述后粘贴进诊所系统",
+              "pricing": "按医生席位月费，19 美元/月"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "兽医在行业群和公众号里找「病历怎么写快一点」的答案，看到口述转 SOAP 的演示会点进来",
+                "cheapTest": "两周内花 1000 元在 2 个兽医公众号投软文 + 3 个群发免费试用，看是否拿到 20 个试用申请"
+              },
+              "frequency": "daily",
+              "priceUsd": 228,
+              "onlyWayToSurvive": "只做「口述 → SOAP 结构化文本」这一件事，输出格式严格对齐诊所系统的粘贴框，不做诊所管理系统的替代品，靠医生每天用一次形成习惯。"
+            }
+          },
+          "batch": "2026-12-26",
+          "scoringVersion": "v2.3",
+          "V": 56.3,
+          "e": 8.5,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：全国兽医执业者约 10 万，头部兽医公众号单篇阅读 3000–8000，兽医在群里互相问「你们病历怎么记」是明确的求助场景。",
+            "gap": "依据：s10.ai 月访问环比 -20.3%，同类竞品集中在通用医疗文书与合规机构，单店诊所的口述转 SOAP 场景未被占。",
+            "monetize": "依据：按医生席位 19 美元/月，年化 228 美元，单次问诊转写整理成本已降到 0.02 美元，月费可覆盖成本。",
+            "timing": "依据：glm-4-5 开源模型价格 0.6/2.2 美元每百万 token，单次问诊成本从 0.3 美元降到 0.02 美元，才使按席位月费成立。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 100 美元（模型调用 + 域名 + 少量公众号投稿测试）· 稳定期 ≤ 60 美元/月",
+            "channels": [
+              "宠物医生微信群（单群 300–800 人）",
+              "兽医公众号投稿（单篇 3000–8000 阅读）",
+              "诊所管理系统插件市场"
+            ],
+            "firstWeek": [
+              "找 10 家本地宠物诊所，免费帮他们整理一周的口述病历，观察是否有人主动问「能不能按月买」",
+              "在 3 个兽医群发口述转 SOAP 的演示视频，统计试用申请数",
+              "访谈 10 家诊所，确认是否已在用系统自带语音录入或坚持手写签名"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "19 美元/月/医生席位（年化 228 美元）",
+            "payer": "单店宠物诊所的执业兽医本人，或诊所前台兼病历管理员代为采购",
+            "first10": "从免费帮整理一周病历的 10 家本地诊所里转化，再通过 3 个兽医群的试用申请与 2 篇公众号软文补足"
+          },
+          "thesis": {
+            "where": "缺口在「口述 → 结构化 SOAP 文本」这一层，输出严格对齐诊所系统粘贴框，不做诊所管理系统替代品，也不碰 HIPAA 与 HIS/EHR 对接。",
+            "whyNow": "开源模型价格降到 0.6 美元每百万 token，单次问诊转写整理成本从 0.3 美元降到 0.02 美元，按席位月费才覆盖得住成本。",
+            "dont": "不要做诊所管理系统、不要做合规认证、不要做多科室通用医疗文书，只做兽医 SOAP 这一件事。"
+          },
+          "build": {
+            "form": "网页端 + 手机录音上传，口述音频转 SOAP 四段结构化文本，一键复制粘贴进诊所系统",
+            "mvpScope": [
+              "录音上传与实时转写",
+              "按 S/O/A/P 四段生成结构化文本，含用药剂量与复诊时间字段",
+              "一键复制为纯文本，格式对齐诊所系统粘贴框",
+              "医生席位账号与月度订阅计费"
+            ],
+            "stack": [
+              "Next.js + TypeScript",
+              "glm-4-5 开源模型做转写后整理",
+              "PostgreSQL 存病历草稿与席位订阅",
+              "Stripe 订阅计费"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "SciSharp/LLamaSharp",
+                "how": "复用其在 .NET 里本地跑大模型的封装思路，为后续诊所内网离线部署留路径"
+              },
+              {
+                "kind": "model",
+                "ref": "glm-4-5",
+                "how": "用 0.6/2.2 美元每百万 token 的开源模型做口述转写后的 SOAP 结构化整理，压住单次 0.02 美元成本"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "找 10 家本地宠物诊所，免费帮整理一周口述病历",
+                "在 3 个兽医群发演示，统计试用申请",
+                "访谈 10 家诊所确认语音录入与手写签名现状"
+              ],
+              "deliverable": "10 家诊所的整理记录与是否主动问价的反馈清单",
+              "gate": "过了这道门才继续：10 家诊所里不超过 6 家已在用系统自带语音录入或坚持手写签名，且有至少 3 家主动问「能不能按月买」"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "做录音上传、SOAP 四段生成、一键复制三个核心功能",
+                "接 glm-4-5 做整理，控制单次成本在 0.02 美元量级",
+                "上线医生席位订阅与 14 天试用"
+              ],
+              "deliverable": "可用的口述转 SOAP 网页工具与订阅页",
+              "gate": "过了这道门才继续：两周内拿到 20 个试用申请，且试用医生里有人连续 5 个工作日使用"
+            },
+            {
+              "phase": "2",
+              "name": "渠道放量",
+              "weeks": "6–10 周",
+              "actions": [
+                "在 2 个兽医公众号投软文（单次 500–2000 元）",
+                "进 3 个兽医群做免费试用招募",
+                "把输出模板按诊所系统粘贴框做适配"
+              ],
+              "deliverable": "首批 10 个付费医生席位与留存数据",
+              "gate": "过了这道门才继续：付费席位达到 10 个且月流失不超过 2 个"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费医生席位",
+                "value": "首 3 个月 10 个，第 6 个月 50 个"
+              },
+              {
+                "metric": "试用转付费率",
+                "value": "≥ 30%"
+              },
+              {
+                "metric": "单次问诊整理成本",
+                "value": "≤ 0.02 美元"
+              }
+            ],
+            "ceiling": "天花板 = 19 美元/月 × 可触达诊所医生数。全国兽医执业者约 10 万，按单店诊所医生占 30%、其中 5% 愿为病历整理付费估算，约 1500 个席位，对应约 2.85 万美元/月；这是行业群与公众号渠道能触达的量级，不是全行业规模。",
+            "reality": "如果访谈的 10 家诊所里超过 6 家已在用诊所管理系统自带的语音录入，或明确说「病历必须手写签名才算数」，这条机会不成立；另外若诊所系统厂商把口述转 SOAP 做成内置功能，价格与渠道优势会同时消失。"
+          },
+          "risks": [
+            {
+              "risk": "诊所管理系统厂商把口述转 SOAP 做成内置功能，免费捆绑",
+              "mitigation": "只做粘贴框输出的单一环节，把模板适配做到比系统自带更细，靠医生每天用一次形成习惯，不在功能面上与系统正面竞争"
+            },
+            {
+              "risk": "兽医坚持手写签名，口述稿不被认作正式病历",
+              "mitigation": "定位为草稿与补录辅助，输出文本仍需医生确认签名，不宣称替代正式病历"
+            },
+            {
+              "risk": "按席位月费在单店诊所里付费意愿不足，试用后不续费",
+              "mitigation": "用两周内 20 个试用申请与连续 5 个工作日使用做前置门槛，未过门不投入公众号投放"
+            }
+          ],
+          "scores": {
+            "demand": 68,
+            "gap": 67,
+            "monetize": 72,
+            "timing": 73
+          }
+        },
+        {
+          "slug": "vet-clinic-dental-charting-voice",
+          "title": "给宠物牙科门诊的牙位记录工具，洁牙时口述、术后自动出牙周图",
+          "oneLiner": "宠物洁牙时医生双手都在口腔里，牙位和牙周袋深度只能靠助理事后回忆补写，漏记和写错很常见。这个工具让医生边操作边口述牙位，术后自动生成带牙位图的牙周记录，可直接打印给宠主或存档。按诊所年费订阅，单店每月不到一杯咖啡钱。",
+          "audience": [
+            "单店宠物诊所执业兽医",
+            "宠物牙科门诊助理"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "牙位记录",
+            "口述转结构化",
+            "宠物牙科",
+            "术后出图"
+          ],
+          "cheap_test": "两周内找 5 家本地宠物诊所，用一份纸质牙位表加手机录音做人工转写，收 50 美元/次，看有几家愿意为「术后当天出牙位图」付钱并复购。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "s10.ai",
+              "origin_id": "s10.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "兽医病历记录方向被采集端标为可切细分，说明该人群的临床记录数字化需求真实存在。"
+            },
+            {
+              "board": "tools",
+              "ref": "speechmatics.com",
+              "origin_id": "speechmatics.com",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "底层转写模型已是资本战场，个人只能在垂直行业做上层拼装，牙科口述记录正属此类。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-customer-support-agent",
+              "origin_id": "ai-customer-support-agent",
+              "layer": "L1",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "垂直单渠道 agent 的付费意愿已被验证，说明按诊所年费订阅的窄场景产品有先例。"
+            },
+            {
+              "board": "models",
+              "ref": "hy4-1-flash",
+              "origin_id": "hy4-1-flash",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "低价长上下文模型把口述转写与结构化成本压到每诊所每月几美元，使小诊所订阅价成立。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "不服务连锁宠物医院和需要对接 HIS/PIMS 的机构客户，也不服务只做美容洗护、不做牙科操作的诊所。",
+            "task": "给宠物牙科门诊的执业兽医把洁牙时的口述牙位记录整理成带牙周袋深度的牙位图",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 低价长上下文模型（hy4-1-flash 0.035 美元/百万）使单次洁牙口述转写成本降到 0.01 美元以下，此前人工补写一份牙位记录需 8–12 分钟"
+            },
+            "falsifier": "如果 10 家受访诊所中超过 7 家表示现有 PIMS 已自带牙位图且他们每周使用超过 3 次，则说明缺口不存在。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 62,
+              "gap": {
+                "user": {
+                  "score": 66,
+                  "who": "单店宠物诊所里做洁牙的兽医和助理，术后要手写牙位图给宠主"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "洁牙过程中双手在口腔内无法记录，术后凭记忆补写，牙位和袋深容易错漏"
+                },
+                "biz": {
+                  "score": 58,
+                  "pricingGap": "通用兽医病历软件按年 300–800 美元但牙位图功能弱，独立牙科记录工具几乎空白"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "纸质牙位表",
+                "PIMS 自带简单牙位图"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "兽医牙科 Facebook 群组与本地诊所名录",
+                  "scale": "约 2 万成员",
+                  "reason": "兽医在群组里主动讨论牙科操作流程和记录工具"
+                },
+                "how": {
+                  "ref": "本地诊所上门演示 + 兽医社群口碑",
+                  "scale": "单店年费 240 美元",
+                  "reason": "诊所决策人就是执业兽医本人，不需要采购流程"
+                },
+                "affordable": {
+                  "ref": "社群发帖与本地拜访",
+                  "scale": "单次成本 0–20 美元",
+                  "reason": "一人公司可用时间换渠道，无需投放预算"
+                }
+              }
+            },
+            "facet": {
+              "category": "牙位口述记录工具",
+              "audience": "单店宠物诊所执业兽医",
+              "entryPoint": "洁牙操作时的语音口述",
+              "pricing": "按诊所年费 240 美元"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "兽医在牙科操作后需要一份可交给宠主的牙位图，现有 PIMS 功能弱，他们会在兽医社群和本地同行推荐中寻找工具",
+                "cheapTest": "两周内找 5 家本地诊所做人工转写试单，收 50 美元/次，看复购意愿"
+              },
+              "frequency": "weekly",
+              "priceUsd": 240,
+              "onlyWayToSurvive": "只做牙科这一个操作场景的语音到牙位图闭环，绑定诊所的牙位模板和历史记录，让换工具意味着丢失全部病历图。"
+            }
+          },
+          "batch": "2026-12-26",
+          "scoringVersion": "v2.3",
+          "V": 53.7,
+          "e": 8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：兽医牙科 Facebook 群组约 2 万成员，群内主动讨论牙科操作流程与记录工具，说明单店诊所兽医有公开表达记录痛点的行为。",
+            "gap": "依据：通用兽医病历软件年费 300–800 美元但牙位图功能弱，独立牙科记录工具几乎空白；现有替代只有纸质牙位表和 PIMS 自带简单牙位图。",
+            "monetize": "依据：单店年费定 240 美元，低于通用兽医病历软件 300–800 美元的年费区间，诊所决策人就是执业兽医本人，无需采购流程。",
+            "timing": "依据：2026-12 低价长上下文模型 hy4-1-flash 价格 0.035 美元/百万，使单次洁牙口述转写成本降到 0.01 美元以下，而此前人工补写一份牙位记录需 8–12 分钟。"
+          },
+          "solo": {
+            "budget": "首月 0–20 美元（社群发帖与本地拜访单次成本 0–20 美元）· 稳定期 ≤ 60 美元/月（模型调用按单次 0.01 美元以下计，加域名与存储）",
+            "channels": [
+              "兽医牙科 Facebook 群组（约 2 万成员）发帖与口碑",
+              "本地诊所上门演示，直接找执业兽医本人",
+              "本地同行推荐转介绍"
+            ],
+            "firstWeek": [
+              "在兽医牙科群组发帖，收集 10 家诊所对现有牙位记录方式的回答，核实是否有超过 7 家每周使用 PIMS 牙位图超过 3 次",
+              "找 5 家本地诊所做人工转写试单，收 50 美元/次，记录术后当天出图是否被接受",
+              "用手机录音加纸质牙位表跑通一次完整口述到牙位图的转写，确认袋深与牙位编号的识别准确率"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "240 美元/年（单店年费，折合约 20 美元/月）",
+            "payer": "单店宠物诊所的执业兽医本人，自己决定是否订阅",
+            "first10": "从本地 5 家人工转写试单诊所中转化，再由这 5 家在兽医牙科 Facebook 群组和本地同行中推荐，前 10 家全部来自社群与转介绍，不做投放。"
+          },
+          "thesis": {
+            "where": "缺口在洁牙操作过程中的记录环节：医生双手在口腔内无法记录，术后凭记忆补写牙位和袋深，通用 PIMS 的牙位图功能弱且不接语音口述。",
+            "whyNow": "2026-12 低价长上下文模型 hy4-1-flash 价格 0.035 美元/百万，把单次洁牙口述转写成本压到 0.01 美元以下，此前人工补写一份牙位记录需 8–12 分钟，成本结构第一次允许一人公司做这个场景。",
+            "dont": "不要做连锁宠物医院和需要对接 HIS/PIMS 的机构客户，不要服务只做美容洗护不做牙科操作的诊所，也不要把功能扩到全科病历。"
+          },
+          "build": {
+            "form": "诊所端网页工具：洁牙时手机或平板录音口述牙位与袋深，术后自动生成带牙位图的牙周记录，可打印给宠主或存档。",
+            "mvpScope": [
+              "语音口述转写为结构化牙位与牙周袋深度",
+              "按犬猫牙位编号生成牙位图并标注袋深",
+              "生成可打印的 PDF 记录与诊所历史存档",
+              "诊所级牙位模板与历史记录绑定"
+            ],
+            "stack": [
+              "前端：React + 移动端录音组件",
+              "转写与结构化：hy4-1-flash 长上下文模型",
+              "后端：轻量 API + 对象存储保存录音与 PDF",
+              "牙位图渲染：SVG 模板按犬猫牙位编号绘制"
+            ],
+            "leverage": [
+              {
+                "kind": "model",
+                "ref": "hy4-1-flash",
+                "how": "用其长上下文与 0.035 美元/百万的低价做口述转写和牙位结构化，单次洁牙成本控制在 0.01 美元以下。"
+              },
+              {
+                "kind": "open-source",
+                "ref": "speechmatics.com",
+                "how": "参考其垂直行业谈话转写工单机的上层拼装思路，不自研底层语音模型，只做牙科场景的字段映射。"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "人工转写验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "找 5 家本地宠物诊所，用纸质牙位表加手机录音做人工转写，收 50 美元/次",
+                "记录每家诊所术后当天出图是否被接受、是否复购",
+                "向 10 家诊所核实现有 PIMS 牙位图的使用频率"
+              ],
+              "deliverable": "5 家诊所的试单记录与复购意愿结论",
+              "gate": "5 家中至少 3 家愿意为术后当天出牙位图付费并复购，且核实后不超过 7 家每周使用 PIMS 牙位图超过 3 次，才继续。"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "搭口述转写到牙位图的网页工具，支持犬猫牙位编号与袋深标注",
+                "生成可打印 PDF 并保存诊所历史记录",
+                "让试单诊所实际使用两周，记录转写准确率与补写次数"
+              ],
+              "deliverable": "可用的牙位记录工具与 5 家诊所的试用反馈",
+              "gate": "转写准确率达到诊所可接受水平、试单诊所愿意按 240 美元/年订阅，才继续做订阅与推广。"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费诊所数",
+                "value": "首年 20 家单店诊所"
+              },
+              {
+                "metric": "单次洁牙转写成本",
+                "value": "≤ 0.01 美元"
+              },
+              {
+                "metric": "牙位与袋深转写准确率",
+                "value": "≥ 95%"
+              }
+            ],
+            "ceiling": "天花板 = 240 美元/年 × 可触达单店诊所数；按兽医牙科 Facebook 群组约 2 万成员中可触达的单店诊所估算，年收入量级在数万美元，属于一人公司可维护的规模，不做连锁与机构客户。",
+            "reality": "如果 10 家受访诊所中超过 7 家表示现有 PIMS 已自带牙位图且每周使用超过 3 次，缺口不存在；或者试单诊所不愿为术后当天出图付费，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "现有 PIMS 供应商把牙位图功能补齐，免费替代品覆盖掉这个切口。",
+              "mitigation": "只做牙科语音到牙位图这一层，绑定诊所牙位模板和历史记录，让换工具意味着丢失全部病历图。"
+            },
+            {
+              "risk": "口述转写在真实洁牙环境（噪音、口音、专业缩写）下准确率不足，诊所不愿用。",
+              "mitigation": "先用人工转写试单验证需求，再逐步引入模型；保留人工校对入口，把准确率作为过门条件。"
+            },
+            {
+              "risk": "单店诊所付费意愿未经验证，240 美元/年可能高于其心理价位。",
+              "mitigation": "用 50 美元/次的试单先测真实付费行为，再定年费；首年可先按诊所实际使用频率调整报价。"
+            }
+          ],
+          "scores": {
+            "demand": 62,
+            "gap": 65,
+            "monetize": 64,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "vet-clinic-discharge-summary-builder",
+          "title": "给宠物诊所前台把术后医嘱整理成主人看得懂的出院小结",
+          "oneLiner": "宠物诊所每天做完手术和输液，医生只丢一句「回去别洗澡、三天后来复查」，前台要手写成主人版医嘱，经常漏掉用药频次和复查时间。这个工具把医生口述的要点转成带时间轴、用药表和复查提醒的中文出院小结，微信发出去主人能照着做，诊所少接一半追问电话。按月订阅，单店自助开通。",
+          "audience": [
+            "单店宠物诊所的前台与执业兽医",
+            "2–5 人小型宠物医院"
+          ],
+          "entryMode": "product",
+          "window": "4–8 个月",
+          "summary_tokens": [
+            "出院小结",
+            "宠物诊所",
+            "术后医嘱",
+            "复查提醒"
+          ],
+          "cheap_test": "两周内在 3 个宠物兽医微信群（合计约 800 人）发一份手工做的出院小结模板 PDF，留表单收集「想不想自动生成」，看是否有 10 家诊所留下微信并愿意付 99 元试用。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "s10.ai",
+              "origin_id": "s10.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "兽医病历记录赛道被资本竞品挤压但细分仍空，说明兽医端文档类需求存在且供给集中在录音转写层"
+            },
+            {
+              "board": "tools",
+              "ref": "speechmatics.com",
+              "origin_id": "speechmatics.com",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "底层转写属资本战场，个人只能做上层垂直拼装，指向把转写结果加工成具体交付物的切口"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-customer-support-agent",
+              "origin_id": "ai-customer-support-agent",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "垂直品类加单渠道的客服 agent 有明确买家与预算，诊所术后追问属于同一类高频问答场景"
+            },
+            {
+              "board": "github",
+              "ref": "SemiAnalysisAI/InferenceX",
+              "origin_id": "SemiAnalysisAI/InferenceX",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "低价小模型推理成本下降，使按诊所订阅的低频文档生成在经济上成立"
+            },
+            {
+              "board": "models",
+              "ref": "glm-4-5",
+              "origin_id": "glm-4-5",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-26",
+              "note": "0.6/2.2 美元每百万的开源中文模型足以承担医嘱改写任务，单店月成本可控"
+            }
+          ],
+          "draft": {
+            "excluded_group": "连锁宠物医院集团、需要对接 HIS/EMR 系统的机构客户、以及要求 7×24 人工客服的诊所",
+            "task": "给宠物诊所前台把医生口述的术后医嘱整理成主人看得懂的中文出院小结",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 中文开源模型单价降到 0.6/2.2 美元每百万，单次出院小结生成成本低于 0.01 美元，使按店月费 99 元的自助订阅首次可行"
+            },
+            "falsifier": "若在 3 个兽医社群连续两周推广后，留下联系方式的诊所少于 5 家，或没有一家愿意为模板付 99 元，则说明前台并不认为手写医嘱是痛点，判断错误。",
+            "missing": [
+              "Q1:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 70,
+              "gap": {
+                "user": {
+                  "score": 68,
+                  "who": "单店宠物诊所里既要接电话又要写医嘱的前台，以及术后没时间逐条解释的兽医"
+                },
+                "flow": {
+                  "score": 72,
+                  "breakPoint": "医生口述的要点停在一张手写便签，前台要转成主人能执行的语言，这一步没有工具承接，常漏用药频次和复查时间"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "现有兽医 EMR 按年授权卖给连锁，单店买不起也用不上，个人版按店月费 99 元是空白价位"
+                }
+              },
+              "monetize": 65,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "诊所现用微信手打或 Word 模板"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "宠物兽医微信社群与小动物诊疗论坛",
+                  "scale": "3 个群合计约 800 人",
+                  "reason": "诊所前台和年轻兽医在这些群里天天讨论排班和病历模板，会为省事工具停留"
+                },
+                "how": {
+                  "ref": "社群内发模板 PDF 加表单收集",
+                  "scale": "两周内目标 10 家留资",
+                  "reason": "模板本身可立即使用，留资门槛低，能直接验证是否有人愿意付费"
+                },
+                "affordable": {
+                  "ref": "社群直发与表单工具",
+                  "scale": "单次成本 0 元",
+                  "reason": "一人公司无投放预算，只能靠免费模板换联系方式"
+                }
+              }
+            },
+            "facet": {
+              "category": "出院小结生成工具",
+              "audience": "单店宠物诊所前台与执业兽医",
+              "entryPoint": "兽医社群免费模板换留资",
+              "pricing": "按店月费 99 元，自助订阅"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "诊所前台在兽医微信群里找可直接套用的病历与医嘱模板，看到能自动生成会点进来",
+                "cheapTest": "两周内在 3 个兽医群发手工模板 PDF 加表单，目标 10 家留资、3 家愿付 99 元试用"
+              },
+              "frequency": "weekly",
+              "priceUsd": 1188,
+              "onlyWayToSurvive": "只做单店宠物诊所的出院小结这一张纸，把中文医嘱的用药频次与复查时间轴做到前台不用改就能发，靠社群口碑按店月费续订，不碰 EMR 对接和连锁客户。"
+            }
+          },
+          "batch": "2026-12-26",
+          "scoringVersion": "v2.3",
+          "V": 56,
+          "e": 10.7,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：3 个兽医微信群合计约 800 人，群内日常讨论排班和病历模板，说明前台对省事的医嘱整理有真实停留。",
+            "gap": "依据：现有兽医 EMR 按年授权卖给连锁，单店买不起也用不上，99 元/月的按店价位是空白。",
+            "monetize": "依据：判断层给出按店月费 99 元、自助订阅的定价假设，两周内目标 10 家留资、3 家愿付 99 元试用。",
+            "timing": "依据：2026-12 中文开源模型单价降到 0.6/2.2 美元每百万，单次出院小结生成成本低于 0.01 美元，月费 99 元的自助订阅才成立。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（社群直发与表单工具单次成本 0 元）· 稳定期 ≤ 60 美元/月（模型调用与表单工具）",
+            "channels": [
+              "3 个宠物兽医微信群（合计约 800 人）直发模板 PDF 加表单",
+              "小动物诊疗论坛发帖留模板下载入口",
+              "诊所前台之间的转介绍（老客户带新店）"
+            ],
+            "firstWeek": [
+              "手工做一份含时间轴、用药表、复查提醒的出院小结模板 PDF，在 3 个群各发一次",
+              "用表单收集「想不想自动生成」与诊所名称、微信，目标两周 10 家留资",
+              "对留资诊所逐个问一句：现在手写一张医嘱要多久、漏过什么，确认痛点是否成立"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "99 元/月/店，自助订阅",
+            "payer": "单店宠物诊所的前台或老板（诊所经营支出）",
+            "first10": "从 3 个兽医群表单留资的诊所里筛，先给 3 家愿付 99 元试用的做手工版出院小结，跑顺后转为自助订阅，再靠这 3 家在前台群里转介绍"
+          },
+          "thesis": {
+            "where": "缺口在医生口述要点到主人可执行医嘱之间的那一层：手写便签转成主人版语言没有工具承接，常漏用药频次和复查时间。",
+            "whyNow": "2026-12 中文开源模型单价降到 0.6/2.2 美元每百万，单次生成成本低于 0.01 美元，按店月费 99 元的自助订阅首次可行。",
+            "dont": "不要做 HIS/EMR 对接、不要接连锁宠物医院集团、不要承诺 7×24 人工客服，也不要把产品扩成通用病历系统。"
+          },
+          "build": {
+            "form": "微信内打开的网页工具：前台粘贴或口述医生要点，生成带时间轴、用药表、复查提醒的中文出院小结，可导出图片或 PDF 发微信",
+            "mvpScope": [
+              "医生要点输入（文本粘贴 + 语音转文字）",
+              "生成固定结构的出院小结：用药表（药名、频次、天数）、时间轴、复查时间、禁忌事项",
+              "模板可编辑，前台改完再导出图片/PDF",
+              "按店账号与订阅状态，单店自助开通"
+            ],
+            "stack": [
+              "Next.js + Tailwind 前端",
+              "GLM-4.5 开源模型 API 做结构化生成",
+              "微信内 H5 打开，导出图片/PDF",
+              "表单工具收集留资，简单账号与订阅状态表"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "glm-4-5",
+                "how": "用其 0.6/2.2 美元每百万的单价做医嘱要点到结构化小结的生成，单次成本低于 0.01 美元"
+              },
+              {
+                "kind": "open-source",
+                "ref": "SemiAnalysisAI/InferenceX",
+                "how": "参考其每百万 token 成本测算方式，核算单店月调用量下的模型成本上限"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "手工做出院小结模板 PDF，在 3 个兽医群各发一次",
+                "表单收集留资与付费意愿，目标 10 家留资、3 家愿付 99 元试用",
+                "对留资诊所做 5 次简短访谈，确认漏用药频次和复查时间是否真实发生"
+              ],
+              "deliverable": "一份模板 PDF、一份留资表、5 条访谈记录",
+              "gate": "过了这道门才继续：两周内留资诊所不少于 5 家，且有至少 1 家愿付 99 元试用"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "做微信内 H5：要点输入、生成结构化小结、导出图片/PDF",
+                "给 3 家试用诊所开通账号，前台实际用一周并回收修改记录",
+                "按前台改得最多的字段调整模板结构"
+              ],
+              "deliverable": "可自助开通的最小版本，3 家诊所实际使用",
+              "gate": "过了这道门才继续：3 家试用诊所中至少 2 家连续两周每周生成不少于 5 份，且愿意续付 99 元/月"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "两周内留资诊所数",
+                "value": "10 家"
+              },
+              {
+                "metric": "愿付 99 元试用的诊所数",
+                "value": "3 家"
+              },
+              {
+                "metric": "单店月生成出院小结份数",
+                "value": "20 份以上"
+              },
+              {
+                "metric": "付费诊所月续订率",
+                "value": "80% 以上"
+              }
+            ],
+            "ceiling": "天花板按单价 × 可触达客户数算：99 元/月 × 单店宠物诊所可触达数（从 800 人社群起步，靠口碑扩散到数千家单店），年收入量级在几十万元，属于一人公司可维护的生意，不是规模化赛道。",
+            "reality": "若 3 个兽医社群连续两周推广后留联系方式诊所少于 5 家，或没有一家愿意为模板付 99 元，则说明前台并不认为手写医嘱是痛点，判断不成立；若诊所坚持用微信手打和 Word 模板且不肯为省事付费，同样不成立。"
+          },
+          "risks": [
+            {
+              "risk": "前台觉得微信手打和 Word 模板够用，不愿为 99 元/月付费",
+              "mitigation": "先用手工模板换留资验证付费意愿，3 家不愿付就停，不投入开发"
+            },
+            {
+              "risk": "生成的医嘱出现用药频次或剂量错误，诊所不敢用",
+              "mitigation": "MVP 只做结构化整理不做医学判断，输出保留医生原话字段，前台导出前必须确认，并在页面标注需执业兽医核对"
+            },
+            {
+              "risk": "诊所规模太小、每月生成份数少，续订意愿低",
+              "mitigation": "按店月费定价不按份计费，把复查提醒和主人追问记录一并纳入，提高每周使用频次"
+            }
+          ],
+          "scores": {
+            "demand": 70,
+            "gap": 69,
+            "monetize": 65,
+            "timing": 64
+          }
+        }
+      ],
+      "cost": {
+        "calls": 13,
+        "judgeCalls": 8,
+        "composeCalls": 5,
+        "ms": 151120,
+        "accepted": 5
+      }
     }
   },
   "rejections": [],
@@ -21913,7 +23459,10 @@
       "ai-inventory-management",
       "ai-website-generator",
       "ai-search-visibility-audit",
-      "ai-video-generator-from-text"
+      "ai-video-generator-from-text",
+      "vibe-coding",
+      "ai-customer-support-agent",
+      "ai-email-client"
     ],
     "tools": [
       "tavily.com",
@@ -22000,7 +23549,10 @@
       "dageno.ai",
       "searchatlas.com",
       "oriane.xyz",
-      "flova.ai"
+      "flova.ai",
+      "shipfa.st",
+      "s10.ai",
+      "speechmatics.com"
     ],
     "github": [
       "qdrant/fastembed",
@@ -22081,7 +23633,11 @@
       "xszyou/Fay",
       "sansan0/TrendRadar",
       "thesongzhu/Friday",
-      "lmnr-ai/lmnr"
+      "lmnr-ai/lmnr",
+      "EtienneLescot/n8n-as-code",
+      "amd/gaia",
+      "SciSharp/LLamaSharp",
+      "SemiAnalysisAI/InferenceX"
     ],
     "models": [
       "glm-5-3-flash",
@@ -22135,7 +23691,10 @@
       "gpt-6-luna",
       "sonar",
       "stepaudio-3-chat",
-      "claude-sonnet-5-6"
+      "claude-sonnet-5-6",
+      "kimi-k3-2-flash",
+      "hy4-1-flash",
+      "glm-4-5"
     ]
   }
 }
