@@ -2,7 +2,7 @@
 /**
  * 01 产品表现
  *
- * 这一块只回答「它现在多大、增长多快」：7 格指标 + 四要素画像 + 3 张判断卡。
+ * 这一块只回答「它现在多大、增长多快」：6 格指标 + 四要素画像 + 3 张判断卡。
  *
  * 曾经这里还渲染 aiInsight（875px）与 moduleInsights.performance/growth（219px），
  * 三套 AI 文案讲的是同一批主题（增长 / 获客 / 壁垒 / 变现），占本板块 83% 的高度，
@@ -23,7 +23,6 @@ import {
   isLaunchPlausible,
 } from "../../../lib/format";
 import {
-  countryLabel,
   getChannelVisits,
   getLaunchedAt,
   getOrganicShare,
@@ -39,14 +38,13 @@ const { tool } = Astro.props;
 
 const m = tool.metrics;
 const tm = tool.trafficMetrics;
-const ranks = tool.ranks;
 const pi = tool.performanceInsight;
 const ds = tool.dataSnapshot;
 const collectedAt = tool.collectedAt;
 const fmtTime = (s?: string) => (s ? s.slice(0, 19).replace("T", " ") : "");
 
 /*
- * 7 格指标统一走 lib/data 的口径函数。
+ * 6 格指标统一走 lib/data 的口径函数。
  * 原先手写 `m.organicVisits` / `m.countryName` / `tool.launchedAt`，
  * 而采集链路实际写的是 `trafficMetrics.organicSearchVisits` / `geoDistribution` /
  * `metrics.registeredAt` —— 键名对不上，数据齐了也显示「—」。
@@ -65,11 +63,6 @@ const organicShare =
  */
 const directVisits =
   getChannelVisits(tool as never, "direct") ?? (tm?.directVisits as number | undefined);
-
-/** 所属国家：ISO 码转中文（ID → 印度尼西亚），无代码时回退采集到的国名 */
-const country =
-  countryLabel(m?.country ?? (tool.geoDistribution?.[0]?.country as string | undefined)) ??
-  m?.countryName;
 
 /**
  * 上线时间统一只显示到月（2026 年 9 月）：证据只支撑到月，精确到天就是编造，
@@ -107,7 +100,7 @@ const launchedAt = isLaunchPlausible(launchedRaw) ? launchedRaw : undefined;
     )
   }
 
-  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
     <Stat
       label={dict.metrics.monthlyVisits}
       value={visits !== undefined ? formatCount(visits) : undefined}
@@ -135,15 +128,6 @@ const launchedAt = isLaunchPlausible(launchedRaw) ? launchedRaw : undefined;
       label={dict.metrics.directVisits}
       value={directVisits !== undefined ? formatCount(directVisits) : undefined}
       title={directVisits !== undefined ? formatNum(directVisits) : undefined}
-    />
-    <Stat
-      label={dict.metrics.country}
-      value={country}
-      hint={
-        ranks?.country
-          ? `${dict.traffic.countryRank} #${formatNum(ranks.country)}`
-          : "Similarweb 判定的主要流量来源国家"
-      }
     />
     <Stat
       label={dict.metrics.launchedAt}

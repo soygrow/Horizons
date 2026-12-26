@@ -23,7 +23,6 @@ import RevenueTrendChart from "./RevenueTrendChart.astro";
 import { categoryListLabel } from "../../lib/labels";
 import { formatCount, formatLaunchDate, formatNum, isLaunchPlausible } from "../../lib/format";
 import {
-  countryLabel,
   getLaunchedAt,
   getOrganicShare,
   getOrganicVisits,
@@ -118,7 +117,7 @@ const momPoints = history
   .filter((p): p is { label: string; value: number; display: string } => p !== null);
 
 /**
- * 01 的 8 个指标。
+ * 01 的 7 个指标。
  * 流量类字段按工具榜同一套口径函数取（trafficMetrics 优先、metrics 兜底），
  * 与 /tools/[domain] 的「产品表现」显示同一个数。
  */
@@ -132,20 +131,16 @@ const organicShare =
   organicShareRaw !== undefined && Number.isFinite(organicShareRaw)
     ? Math.round(organicShareRaw * 10) / 10
     : null;
-const country: string | undefined = tool
-  ? (countryLabel(mt?.country ?? (tool.geoDistribution?.[0]?.country as string | undefined)) ??
-    mt?.countryName)
-  : undefined;
 const launchedRaw = tool ? getLaunchedAt(tool as never) : undefined;
 const launchedAt = isLaunchPlausible(launchedRaw) ? launchedRaw : undefined;
 
 /**
- * 01 的 8 个指标，形式与 AI 工具详情页的 Stat 卡一致：只有名称 + 数值。
+ * 01 的 7 个指标，形式与 AI 工具详情页的 Stat 卡一致：只有名称 + 数值。
  * 原先每格下面还有一行说明（「自然搜索访问量」「主要流量来源」…），
- * 8 列时那行字比数值还长、把卡片撑高又挤，已全部去掉，
+ * 多列时那行字比数值还长、把卡片撑高又挤，已全部去掉，
  * 少数真正有信息量的补充（分档、名次、全量数字、估算说明）挪到 title 里悬停可见。
  */
-const stats8: { label: string; value?: string; title?: string; tone?: string }[] = [
+const stats7: { label: string; value?: string; title?: string; tone?: string }[] = [
   {
     label: "收入信号",
     value: formatCount(item.signal),
@@ -179,11 +174,6 @@ const stats8: { label: string; value?: string; title?: string; tone?: string }[]
     title: "自然搜索 ÷ 总访问",
   },
   {
-    label: "所属国家",
-    value: country,
-    title: "主要流量来源",
-  },
-  {
     label: "上线时间",
     value: launchedAt ? formatLaunchDate(launchedAt, "month") : undefined,
   },
@@ -214,13 +204,13 @@ const stats8: { label: string; value?: string; title?: string; tone?: string }[]
       desc="收入信号有多大、涨得多快，以及在同赛道里的位置。信号是相对量级的指数，不代表真实营收。"
     />
 
-    {/* 8 个指标一行排开：大屏 8 列，平板 4 列，手机 2 列 */}
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+    {/* 7 个指标一行排开：大屏 7 列，平板 4 列，手机 2 列 */}
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
       {
-        stats8.map((s) => (
+        stats7.map((s) => (
           /*
             与 components/detail/Stat.astro 同构：名称在上、数值在下，没有第三行。
-            字号按 8 列宽度收一档（xl 起回到 18px），保证「2024-01-01」这类长值不折行。
+            字号按 7 列宽度收一档（xl 起回到 18px），保证「2024-01-01」这类长值不折行。
           */
           <div class="flex flex-col gap-1 rounded-lg border border-border p-3">
             <span class="truncate text-xs text-ink-muted" title={s.label}>

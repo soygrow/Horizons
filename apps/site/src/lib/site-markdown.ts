@@ -1,6 +1,6 @@
 import type { AITool } from "@horizons/shared";
 import { formatLaunchDate, formatMom, formatNum } from "./format";
-// 别名避免与本文件里的局部变量 countryLabel（国名文本）撞名
+// 用于把地域分布里的 ISO 码转成可读国名
 import {
   channelSharesPct,
   countryLabel as regionName,
@@ -42,7 +42,6 @@ const CHANNEL_LABELS: [string, string][] = [
  */
 export function buildSiteMarkdown(tool: AITool): string {
   const L: string[] = [];
-  const m = tool.metrics;
   const tm = tool.trafficMetrics;
   const eng = tool.engagement;
 
@@ -55,7 +54,7 @@ export function buildSiteMarkdown(tool: AITool): string {
     L.push(`- 主分类及二级分类: ${[tool.categoryTags[0], ...tool.categoryTags.slice(1)].join("、")}`);
   L.push("");
 
-  /* 核心指标：与详情页 7 格指标一一对应，统一走 lib/tool-fields 的口径函数 */
+  /* 核心指标：与详情页 6 格指标一一对应，统一走 lib/tool-fields 的口径函数 */
   L.push("## 核心指标");
   L.push("");
   const visits = getMonthlyVisits(tool);
@@ -69,10 +68,6 @@ export function buildSiteMarkdown(tool: AITool): string {
     L.push(`- 自然搜索占比: ${Math.round(organicShare * 10) / 10}%`);
   const directVisits = getChannelVisits(tool, "direct") ?? (tm?.directVisits as number | undefined);
   if (directVisits !== undefined) L.push(`- 直接访问量: ${formatNum(directVisits)}`);
-  const countryLabel =
-    regionName(m?.country ?? (tool.geoDistribution?.[0]?.country as string | undefined)) ??
-    m?.countryName;
-  if (countryLabel) L.push(`- 所属国家: ${countryLabel}`);
   const launchedAt = getLaunchedAt(tool);
   if (launchedAt) L.push(`- 上线时间: ${formatLaunchDate(launchedAt, "month")}`);
   if (tool.dataSnapshot?.period) L.push(`- 数据快照: ${tool.dataSnapshot.period}`);
