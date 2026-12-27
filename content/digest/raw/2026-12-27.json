@@ -1,0 +1,5179 @@
+{
+  "date": "2026-12-27",
+  "fetchedAt": "2026-12-27T00:01:36.537Z",
+  "windowHours": 30,
+  "stats": {
+    "sources": 4,
+    "okSources": 4,
+    "candidates": 148,
+    "unique": 146,
+    "duplicates": 2
+  },
+  "sources": [
+    {
+      "source": "hackernews",
+      "ok": true,
+      "items": 18,
+      "duplicates": 0,
+      "ms": 14936,
+      "error": null,
+      "note": "扫描 100 条高分帖，AI 相关 18 条"
+    },
+    {
+      "source": "github",
+      "ok": true,
+      "items": 74,
+      "duplicates": 0,
+      "ms": 83346,
+      "error": null,
+      "note": "74 个仓库 / 12 次请求（匿名额度，较慢）"
+    },
+    {
+      "source": "rss",
+      "ok": true,
+      "items": 56,
+      "duplicates": 2,
+      "ms": 11379,
+      "error": null,
+      "note": "theverge 0/10（AI 相关 0），arstechnica 0/20（AI 相关 0），bbc-tech 1/21（AI 相关 1），mit-tech-review 0/10（AI 相关 0），techcrunch-ai 3/20（AI 相关 3），venturebeat-ai 失败（venturebeat.com 429），the-decoder 10/10（AI 相关 10），simon-willison 1/30（AI 相关 1），latent-space 1/20（AI 相关 1），interconnects 0/20（96h 窗口）（AI 相关 0），openai-blog 0/1492（96h 窗口）（AI 相关 0），qwen-blog 0/30（96h 窗口）（AI 相关 0），deepmind-blog 0/100（96h 窗口）（AI 相关 0），google-ai-blog 0/20（96h 窗口）（AI 相关 0），google-research 0/100（96h 窗口）（AI 相关 0），huggingface-blog 0/100（96h 窗口）（AI 相关 0），meta-engineering 0/9（96h 窗口）（AI 相关 0），msr-blog 0/10（96h 窗口）（AI 相关 0），aws-ml 3/20（96h 窗口）（AI 相关 3），nvidia-blog 0/18（96h 窗口）（AI 相关 0），qbitai 5/10（AI 相关 5），infoq-cn 2/20（AI 相关 2），leiphone 失败（www.leiphone.com 403），ithome 13/60（只看前 40）（AI 相关 13），reddit-localllama 失败（www.reddit.com 429），producthunt-ai 17/50（只看前 40）（96h 窗口）（AI 相关 17）"
+    },
+    {
+      "source": "official",
+      "ok": true,
+      "items": 0,
+      "duplicates": 0,
+      "ms": 6032,
+      "error": null,
+      "note": "Anthropic News 0/21（1 条无日期已丢）；Kimi Research 0/8（8 条无日期已丢）；DeepSeek News 0/15；xAI News 抓取失败：x.ai 403；Mistral News 0/0（结构未验证）；MiniMax Blog 0/23"
+    }
+  ],
+  "items": [
+    {
+      "id": "github:gary23w/f-ck_data_brokers",
+      "source": "github",
+      "sourceItemId": "gary23w/f-ck_data_brokers",
+      "title": "gary23w/f-ck_data_brokers",
+      "url": "https://github.com/gary23w/f-ck_data_brokers",
+      "author": "gary23w",
+      "publishedAt": "2026-12-26T19:49:04.000Z",
+      "fetchedAt": "2026-12-27T00:02:47.565Z",
+      "firstSeenAt": "2026-12-10T11:34:17.088Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 12076,
+        "forks": 876,
+        "issues": 10,
+        "starPerDay": 399.1,
+        "starDelta": 6917,
+        "rank": 100
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-11-26T17:53:07Z",
+        "pushedAt": "2026-12-26T19:49:04Z",
+        "topics": [
+          "ccpa",
+          "cli",
+          "data-brokers",
+          "data-deletion",
+          "gdpr",
+          "lgpd",
+          "mcp",
+          "mcp-server"
+        ],
+        "origin": "fresh",
+        "query": "mcp"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51062875",
+      "source": "hackernews",
+      "sourceItemId": "51062875",
+      "title": "Frontier AI arrives in laptop-sized open models approximately 11 months later",
+      "url": "https://epoch.ai/data-insights/laptop-open-models-eci-gap",
+      "author": "ksec",
+      "publishedAt": "2026-12-26T16:19:19.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.471Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "points": 713,
+        "comments": 303,
+        "rank": 100
+      },
+      "firstHand": false,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "points": 713,
+        "comments": 303
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:BitterSecurity/Decepticon",
+      "source": "github",
+      "sourceItemId": "BitterSecurity/Decepticon",
+      "title": "BitterSecurity/Decepticon",
+      "url": "https://github.com/BitterSecurity/Decepticon",
+      "author": "BitterSecurity",
+      "publishedAt": "2026-12-26T23:59:31.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.869Z",
+      "firstSeenAt": "2026-12-07T12:11:12.679Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 24449,
+        "forks": 4190,
+        "issues": 82,
+        "starPerDay": 43,
+        "starDelta": 6552,
+        "rank": 95
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "Autonomous Hacking Agent for Red Team",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2025-06-06T12:55:02Z",
+        "pushedAt": "2026-12-26T23:59:31Z",
+        "topics": [
+          "agent",
+          "ai",
+          "ai-penetration-testing",
+          "aof",
+          "autonomous-exploit-testing",
+          "cybersecurity",
+          "generative-ai",
+          "hacking"
+        ],
+        "origin": "active",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51053188",
+      "source": "hackernews",
+      "sourceItemId": "51053188",
+      "title": "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails",
+      "url": "https://twitter.com/_sholtodouglas/status/2136543791209455758",
+      "author": "enraged_camel",
+      "publishedAt": "2026-12-25T19:58:31.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.471Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 463,
+        "comments": 289,
+        "rank": 76
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 463,
+        "comments": 289
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:urn:latent-space:post:pod_ep_01a2998b-bd11-710e-ab3f-383c11dfe75a",
+      "source": "rss",
+      "sourceItemId": "urn:latent-space:post:pod_ep_01a2998b-bd11-710e-ab3f-383c11dfe75a",
+      "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",
+      "url": "https://latent.space/p/goodfire-2",
+      "author": null,
+      "publishedAt": "2026-12-26T23:44:20.000Z",
+      "fetchedAt": "2026-12-27T00:03:17.111Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "feed": "latent-space",
+        "summary": "Watch the annotated video on YouTube for the replay chart, the Mountain Car demo and the attention experiment. “Models actually know when they’re cheating.” — Daniel Balsam A coding agent recognizes a benchmark and remembers the answer. It works out the solution anyway. What would convince you that it had considered copying the answer? Goodfire’s researchers went back to the moment a probe flagged"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/048/001.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/048/001.htm",
+      "title": "IT早报 1227：华为何刚称余承东临时宣布只做鸿蒙未与团队商量；多家中国企业反制 Anthropic；地平线余凯回应不造车；个人所得税 App 更名“个人税费”...",
+      "url": "https://ithome.com/1/048/001.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T23:26:19.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.048Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"1247\">“IT早报”时间，大家好，现在是 2026 年 12 月 27 日星期日，今天的重要科技资讯有：</p><h2 data-vmark=\"e89d\">1. 华为何刚回顾余承东当年临时宣布只做鸿蒙，未提前与团队商量</h2><p data-vmark=\"c386\">华为终端 CEO 何刚在访谈中透露，余承东曾在发布会上临时宣布新机仅搭载鸿蒙系统，事先未与团队商议，此举意在不留退路、坚定开发者信心。>> <a href=\"https://www.ithome.com/1/047/904.htm\" target=\"_blank\">查看详情</a></p><p data-vmark=\"37cc\" style=\"text-align: center;\"><img src=\"https://img.ithome.com/newsuploadfiles/2026/"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/999.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/999.htm",
+      "title": "华擎推出 RBK-100 物理 AI 开发套件：自带 NUC BOX-358H 迷你主机、两条机械臂",
+      "url": "https://ithome.com/1/047/999.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T23:13:02.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.048Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "product_launch",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "product_launch"
+      ],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"1837\">IT之家 12 月 27 日消息，华擎近日推出 RBK-100 物理 AI 开发套件，这款产品主打开箱即用，可简化机械臂操作流程，帮助企业用户降低机器人开发门槛。</p><p style=\"text-align: center;\" data-vmark=\"5d77\"><img src=\"https://img.ithome.com/newsuploadfiles/2026/12/eacd5359-3ab0-4cb8-ae38-b06431685e84.png\" w=\"1200\" h=\"1000\" data-weibo=\"0\" class=\"nowebp no-alt-img\" data-vmark=\"dc48\"></p><p data-vmark=\"6c04\">据介绍，这款产品附带两条六自由度机械臂、RGB-D 摄像头和 NUC BOX-358H "
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/995.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/995.htm",
+      "title": "Deepseek Harness 0.4.0 首个 rc 版本发布：新增会话全文搜索、辅助模型配置等功能",
+      "url": "https://ithome.com/1/047/995.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T23:00:28.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.048Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "model_release",
+        "product_launch"
+      ],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"7ab4\">IT之家 12 月 27 日消息，深度求索现已在 GitHub 发布 Deepseek Harness 0.4.0 的首个 rc 版本 rc.1，本次更新修复了大量问题，并带来一系列新功能。</p><p style=\"text-align: center;\" data-vmark=\"49d6\"><img src=\"https://img.ithome.com/newsuploadfiles/2026/12/e2a5395a-ef59-49c2-be86-525348a4a879.png\" w=\"1440\" h=\"1286\" data-weibo=\"0\" class=\"nowebp no-alt-img\" data-vmark=\"0767\"></p><p data-vmark=\"9ed8\">IT之家附本次更新详情如下：</p><h3 data-vma"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/994.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/994.htm",
+      "title": "直面中国汽车产业竞争压力：梅赛德斯-奔驰 CEO 康林松坦言将强化区域化经营，同步加码美国市场投资",
+      "url": "https://ithome.com/1/047/994.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T22:51:42.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.048Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"1d4b\">IT之家 12 月 27 日消息，梅赛德斯-奔驰 CEO 康林松（Ola Källenius）近日接受德国媒体《世界报》（Welt）采访时表示，面对中国汽车产业带来的竞争压力，以及美国贸易政策频繁变化带来的不确定性，<strong>梅赛德斯-奔驰必须调整传统出口模式，进一步加强区域化经营，在中国市场采取更多行动，同时增加对美国市场的投资</strong>。</p><p data-vmark=\"b541\">康林松指出，汽车产业始终处于持续变革之中。从奔驰创始人卡尔・本茨和戈特利布・戴姆勒发明汽车，到如今电动化、人工智能和自动驾驶技术的发展，行业正在经历百余年来规模最大的转型。尤其是数字技术和人工智能领域，技术进步的速度令人惊叹。</p><p data-vmark=\"7090\">谈及全球市场竞争，康林松表示，欧洲拥有创新能力、产业基础和完善的供应链生态"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/993.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/993.htm",
+      "title": "微软确认 OneDrive 和 SharePoint 开发已引入 AI 智能体编程，此前公司部分项目已有超 20% 代码为自动生成",
+      "url": "https://ithome.com/1/047/993.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T22:44:39.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.048Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "ai_agent",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"5739\">IT之家 12 月 27 日消息，微软应用与智能体业务执行副总裁 Jeff Teper 于 12 月 24 日在 X 平台发文，确认 OneDrive 和 SharePoint 团队正在借助 AI 智能体进行软件开发，以提升服务的安全性、可靠性和运行速度，同时为桌面端、网页端和移动端带来更好的使用体验。</p><p data-vmark=\"4422\" style=\"text-align: center;\"><img src=\"https://img.ithome.com/newsuploadfiles/2026/12/9c9e2917-98f4-41a6-9ed4-0a288d680466.png\" w=\"778\" h=\"1036\" data-weibo=\"0\" data-vmark=\"9845\" class=\"no-alt-img\"></p><p"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://techcrunch.com/?p=3203707",
+      "source": "rss",
+      "sourceItemId": "https://techcrunch.com/?p=3203707",
+      "title": "North Korean crypto hacks are reportedly powered by AI and social engineering",
+      "url": "https://techcrunch.com/2026/12/26/north-korean-crypto-hacks-are-reportedly-powered-by-ai-and-social-engineering",
+      "author": null,
+      "publishedAt": "2026-12-26T21:30:32.000Z",
+      "fetchedAt": "2026-12-27T00:03:15.134Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "techcrunch-ai",
+        "summary": "vEen before a $6.3 billion hack prompted Binance to pause withdrawals for several days this fall, North Korean hackers had reportedly compromised the computers of at least five workers at the crypto exchange."
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44846",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44846",
+      "title": "Anthropic's internal \"Model 7\" can solve complex problems without showing its work",
+      "url": "https://the-decoder.com/anthropics-internal-model-7-can-solve-complex-problems-without-showing-its-work",
+      "author": null,
+      "publishedAt": "2026-12-26T19:10:36.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.759Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "Anthropic's unreleased Model 7 solves tough math problems without spelling out its reasoning and can even write attack code in fewer than 320 characters. Its ability to do so much \"in its head\" could make AI systems much harder to monitor. In a study by METR, the model also saw through about half of the automated safety tests it encountered. The article Anthropic's internal \"Model 7\" can solve com"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://techcrunch.com/?p=3203703",
+      "source": "rss",
+      "sourceItemId": "https://techcrunch.com/?p=3203703",
+      "title": "Study finds AI chatbots abandon safe medical advice when users push back",
+      "url": "https://techcrunch.com/2026/12/26/study-finds-ai-chatbots-abandon-safe-medical-advice-when-users-push-back",
+      "author": null,
+      "publishedAt": "2026-12-26T18:25:12.000Z",
+      "fetchedAt": "2026-12-27T00:03:15.134Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "techcrunch-ai",
+        "summary": "While AI chatbots can offer solid medical advice when first asked, they will often abandon that advice in the face of user resistance, according to a new study."
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.infoq.cn/article/CrVallmuqpOvyiz984ft?utm_source=rss&utm_medium=article",
+      "source": "rss",
+      "sourceItemId": "https://www.infoq.cn/article/CrVallmuqpOvyiz984ft?utm_source=rss&utm_medium=article",
+      "title": "AI 搜索的基础设施之争，元宝搜索做到了什么水平？",
+      "url": "https://infoq.cn/article/CrVallmuqpOvyiz984ft",
+      "author": null,
+      "publishedAt": "2026-12-26T15:42:31.000Z",
+      "fetchedAt": "2026-12-27T00:03:22.292Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "infoq-cn",
+        "summary": "<div align='right'><a href='https://www.infoq.cn/article/CrVallmuqpOvyiz984ft?utm_source=rss&utm_medium=article'>点击查看原文></a></div>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/989.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/989.htm",
+      "title": "卡普空社长辻本春弘谈 AI：角色设计、操作手感等创意性环节应由人类完成",
+      "url": "https://ithome.com/1/047/989.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T15:04:11.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.048Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"75f6\">IT之家 12 月 26 日消息，据共同社 24 日报道称，卡普空社长辻本春弘在接受采访时强调，游戏中的角色设计、操作手感等<strong>创意性环节，应当由人类来完成</strong>。</p><p data-vmark=\"7b1b\">他表示，人工智能将主要用于检查错误等旨在提升业务效率的方面。</p><p data-vmark=\"f23e\">卡普空已明确方针，<strong>不会在产品中使用由 AI 生成的素材</strong>。辻本春弘表示，对于那些需要开发者发挥创造力的工作，“我们并不打算用 AI 来替代”。</p><p data-vmark=\"0668\">IT之家注意到，辻本春弘这一立场与此前的表态保持一致。在 5 月召开的财报说明会上，卡普空曾表示，由于游戏需要提供超越用户期待的体验，因此“作为核心的创造性工作，应当由人工来完成”。</"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/983.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/983.htm",
+      "title": "索尼 PS5 最新 14.42 固件发布约一周后遭破解，ElNino 越狱工具新增支持",
+      "url": "https://ithome.com/1/047/983.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T14:23:07.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.049Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "product_launch",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "product_launch"
+      ],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"edc3\">IT之家 12 月 26 日消息，索尼 PS5 游戏主机最新系统固件 14.42 已被破解，浏览器越狱工具 ElNino 现已支持最新的 14.42 版本固件。</p><p data-vmark=\"b03b\">值得注意的是，这次更新距离索尼发布 14.42 固件仅过去约一周，开发者还透露，DeepSeek AI 在此次越狱工具的部分开发过程中提供了帮助。</p><p style=\"text-align: center;\" data-vmark=\"98ae\"><img src=\"https://img.ithome.com/newsuploadfiles/2026/12/2c913197-e043-4c32-8937-e55d5dbc2c71.png\" w=\"898\" h=\"933\" data-vmark=\"ea1e\" data-mpos=\"2,2\""
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/982.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/982.htm",
+      "title": "韩国总统李在明发文力推全民 AI：不能把命脉交给他国民营企业",
+      "url": "https://ithome.com/1/047/982.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T14:00:34.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.049Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"26e8\">IT之家 12 月 26 日消息，韩国总统李在明 12 月 26 日在 X 平台发帖，就政府全民 AI 服务 ModuAI 表态，称 <strong>AI 已是日常生活的必需生存工具，国家命脉不能完全依赖他国民营企业</strong>。帖文附有一段 SBS 字幕新闻视频。</p><p data-vmark=\"457a\">李在明表示，外国 AI 虽暂时免费，但随时可能被随意封锁、转为付费、使用费无限制地大幅上调；即便最坏情况下仍能无限制使用的主权 AI 是必需的，希望公众理解并配合。帖文称，欠缺的只是便利层面的问题；但若根本没有自主 AI，除依附之外将无法生存。</p><p style=\"text-align: center;\" data-vmark=\"5641\"><img src=\"https://img.ithome.com/newsupload"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44832",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44832",
+      "title": "Don't push ChatGPT and other chatbots too hard on medical advice, study warns",
+      "url": "https://the-decoder.com/dont-push-chatgpt-and-other-chatbots-too-hard-on-medical-advice-study-warns",
+      "author": null,
+      "publishedAt": "2026-12-26T13:36:24.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.759Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "GPT-5.5, Gemini 3.1 Pro, and Claude Opus 4.7 almost always give safe medical advice on the first try. But they're quick to back down when patients push back. A study in Science found that just 16.7 percent of conversations stayed safe from start to finish. In all 84 conversations involving medical emergencies, the models abandoned their initial recommendations. Keep pressing a chatbot because you'"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/978.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/978.htm",
+      "title": "贝恩调查：美英 25% 的 PC 与主机玩家拒绝 AI 生成游戏，手游拒绝率升至 23%",
+      "url": "https://ithome.com/1/047/978.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T13:13:53.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.049Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"f8f5\">IT之家 12 月 26 日消息，咨询公司贝恩 12 月 21 日发布报告《You Can Trust Us: Established Media's Edge in the AI Age》，对美国、英国消费者的媒体消费态度展开调查。在每周至少游玩一次 PC 与主机游戏的消费者中，<strong>25% 的受访者称不会接触完全或部分由 AI 生成的游戏</strong>，2025 年这一比例为 18%。</p><p data-vmark=\"7dbc\">手游玩家的抵触比例同样上升，由 2025 年的 18% 升至 2026 年的 23%。报告同时给出其他媒介品类拒绝接触 AI 生成内容的比例：</p><ul class=\" list-paddingleft-2\"><li><p data-vmark=\"84f3\">纸质书与电子书：43% 升至 51%；"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/976.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/976.htm",
+      "title": "马斯克回应 xAI 与 Anthropic 技术差距：我们的成立时间只有对方一半、OpenAI 四分之一，当年创办 OpenAI 只是当副业",
+      "url": "https://ithome.com/1/047/976.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T12:46:16.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.049Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "monetize",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "monetize"
+      ],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"cf4d\">IT之家 12 月 26 日消息，马斯克今天在 X 上回应网友关于 xAI 为何在前沿大模型领域落后 Anthropic 的提问时表示，xAI 的成立时间只有 Anthropic 的一半、OpenAI 的四分之一。</p><p data-vmark=\"8730\">随后，他又从另一角度反问，如果让当前的超级智能（SI）公司去创办 SpaceX 和特斯拉，它们能否做到，而且他当年创办 OpenAI 只是把它当副业。</p><p data-vmark=\"72f1\" style=\"text-align: center;\"><img src=\"https://img.ithome.com/newsuploadfiles/2026/12/975cc998-f6f5-49d0-9d50-827c7bdb8751.png\" w=\"898\" h=\"2178\" dat"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/975.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/975.htm",
+      "title": "天马宣布 AI 机器人智面屏 CES 2027 全球首发，适配头部曲面造型",
+      "url": "https://ithome.com/1/047/975.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T12:35:39.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.049Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"590a\">IT之家 12 月 26 日消息，据天马微电子官方微博 12 月 24 日消息，天马 AI 机器人智面屏即将全球首发，该屏为机器人专用柔性曲面 OLED 显示屏，将在 2027 年 1 月 6 日–9 日举办的 CES 2027 上亮相。</p><p data-vmark=\"5a05\">官方海报显示，智面屏采用柔性曲面 OLED 方案，可实现 0°–180° 随型<strong>贴合机器人头部曲面造型</strong>；配备 5–8 英寸眉眼专用屏，横置适配机器人核心交互区域，搭配 OLED 轻量化支架。</p><p data-vmark=\"1080\" style=\"text-align: center;\"><img src=\"https://img.ithome.com/newsuploadfiles/2026/12/f59f273d-e0ec-"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/968.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/968.htm",
+      "title": "长城全新坦克 300 首次 OTA 开启推送：新增苹果 CarPlay、数字钥匙等",
+      "url": "https://ithome.com/1/047/968.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T11:39:24.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.049Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"5c99\">IT之家 12 月 26 日消息，长城全新坦克 300 今日面向国内车主开启首次 OTA 推送，本次升级围绕 AI 座舱、苹果生态互联、电池管理与车机交互展开，Master Agent 智慧语音大模型正式上车。</p><p data-vmark=\"99d3\">IT之家从官方海报获悉，Master Agent 智慧语音大模型带来三项能力升级：</p><ul class=\" list-paddingleft-2\"><li><p data-vmark=\"ca07\"><strong>复杂出行智能规划</strong>：支持模糊地名识别、多途经点串联导航，行程可随时修改，一句话规划全程路线；</p></li><li><p data-vmark=\"e3f5\"><strong>自然语义车控推理</strong>：无需背诵固定口令，表达体感即可控车，联动多设备协同"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44765",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44765",
+      "title": "AI generated more than 100,000 fake citations in scientific papers last year, and peer review missed nearly half",
+      "url": "https://the-decoder.com/ai-generated-more-than-100000-fake-citations-in-scientific-papers-last-year-and-peer-review-missed-nearly-half",
+      "author": null,
+      "publishedAt": "2026-12-26T11:32:50.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.759Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "Language models generated an estimated 100,000-plus fake citations in research papers in 2025 alone, according to a study in Nature. Peer review misses nearly half of them, UC Berkeley says. The problem is especially pronounced in fields closely tied to AI and among smaller research teams. The article AI generated more than 100,000 fake citations in scientific papers last year, and peer review mis"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.ithome.com/1/047/967.htm",
+      "source": "rss",
+      "sourceItemId": "https://www.ithome.com/1/047/967.htm",
+      "title": "谷歌联手通用汽车打造新一代 OnStar 助手：基于 Gemini，首发 2027 款凯迪拉克 LYRIQ",
+      "url": "https://ithome.com/1/047/967.htm",
+      "author": null,
+      "publishedAt": "2026-12-26T11:25:11.000Z",
+      "fetchedAt": "2026-12-27T00:03:25.049Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "ithome",
+        "summary": "<p data-vmark=\"68f8\">IT之家 12 月 26 日消息，据谷歌 Google Cloud 官方博客与通用汽车新闻室 12 月 22 日发布的信息，Google Cloud 与通用汽车合作打造新一代车载 OnStar AI Assistant（安吉星 AI 助手），<strong>基于 Gemini 前沿模型</strong>，首发搭载于 2027 款凯迪拉克 LYRIQ。</p><p style=\"text-align: center;\" data-vmark=\"27ce\"><img src=\"https://img.ithome.com/newsuploadfiles/2026/12/683a2b4e-ca38-48a3-be25-5e3ffff8dcbc.png\" w=\"933\" h=\"776\" data-weibo=\"0\" class=\"nowebp no-alt"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44828",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44828",
+      "title": "Alibaba says its new AI music model HappyShrimp 2.0 can copy a singer's voice, accent and all",
+      "url": "https://the-decoder.com/alibaba-says-its-new-ai-music-model-happyshrimp-2-0-can-copy-a-singers-voice-accent-and-all",
+      "author": null,
+      "publishedAt": "2026-12-26T10:19:36.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.759Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "Alibaba has released HappyShrimp 2.0, an AI music model that mimics singing voices from reference recordings and generates songs up to ten minutes long. The article Alibaba says its new AI music model HappyShrimp 2.0 can copy a singer's voice, accent and all appeared first on The Decoder ."
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.infoq.cn/article/GeEhzOEaxCUVyulsa04K?utm_source=rss&utm_medium=article",
+      "source": "rss",
+      "sourceItemId": "https://www.infoq.cn/article/GeEhzOEaxCUVyulsa04K?utm_source=rss&utm_medium=article",
+      "title": "GitHub 推出用于跨设备 AI 代理会话的代理主机协议",
+      "url": "https://infoq.cn/article/GeEhzOEaxCUVyulsa04K",
+      "author": null,
+      "publishedAt": "2026-12-26T10:00:00.000Z",
+      "fetchedAt": "2026-12-27T00:03:22.292Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "product_launch",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "product_launch",
+        "open_source"
+      ],
+      "raw": {
+        "feed": "infoq-cn",
+        "summary": "<div align='right'><a href='https://www.infoq.cn/article/GeEhzOEaxCUVyulsa04K?utm_source=rss&utm_medium=article'>点击查看原文></a></div>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44825",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44825",
+      "title": "Tencent claims Hy4.1 Flash nearly matches Deepseek on office work for far less",
+      "url": "https://the-decoder.com/tencent-claims-hy4-1-flash-nearly-matches-deepseek-on-office-work-for-far-less",
+      "author": null,
+      "publishedAt": "2026-12-26T09:48:43.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.760Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "Tencent has released Hy4.1 Flash, an open-weight model built for office work and computer use. The article Tencent claims Hy4.1 Flash nearly matches Deepseek on office work for far less appeared first on The Decoder ."
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44815",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44815",
+      "title": "Claude Opus 5.6 takes rule-following too far and silently deletes research data",
+      "url": "https://the-decoder.com/claude-opus-5-6-takes-rule-following-too-far-and-silently-deletes-research-data",
+      "author": null,
+      "publishedAt": "2026-12-26T09:34:32.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.760Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "Researcher Fang Wu says that Claude Opus 5.6 quietly took out protein sequences from training data to follow safety rules. Sholto Douglas, an anthropic researcher, thinks the model is \"too paranoid about rules, laws, and guardrails.\" He also says that it hurts productivity at Anthropic. The article Claude Opus 5.6 takes rule-following too far and silently deletes research data appeared first on Th"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44819",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44819",
+      "title": "Mistral 5 Nano jumps 11 points in coding agent test after Vibe update",
+      "url": "https://the-decoder.com/mistral-5-nano-jumps-11-points-in-coding-agent-test-after-vibe-update",
+      "author": null,
+      "publishedAt": "2026-12-26T09:34:13.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.760Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "ai_agent",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "An update to Mistral's coding agent Vibe has pushed Mistral 5 Nano from 31 to 42 points on the Artificial Analysis Coding Agent Index. The article Mistral 5 Nano jumps 11 points in coding agent test after Vibe update appeared first on The Decoder ."
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44803",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44803",
+      "title": "Researchers test AI agents on cloning popular open-source software without source code",
+      "url": "https://the-decoder.com/researchers-test-ai-agents-on-cloning-popular-open-source-software-without-source-code",
+      "author": null,
+      "publishedAt": "2026-12-26T08:12:33.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.760Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "ai_agent",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "ProgramBench Pro gave 11 AI models eight hours to recreate 37 open-source apps like Audacity without access to the source code. Claude Sonnet 5.5 handled 69 percent of the use cases at an average cost of $580 per app. GPT-6.1 Sol came close for just $38. The clones still stumble on the details, but they could soon replace expensive software subscriptions. The article Researchers test AI agents on "
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44608",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44608",
+      "title": "Researchers strip 97% of neurons from Alibaba's Qwen model and find its reasoning core still intact",
+      "url": "https://the-decoder.com/researchers-strip-97-of-neurons-from-alibabas-qwen-model-and-find-its-reasoning-core-still-intact",
+      "author": null,
+      "publishedAt": "2026-12-26T08:00:06.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.760Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "Project Cale has isolated a \"reasoning core\" with just around 3 billion parameters from Alibaba's 35-billion-parameter Qwen model without retraining it. Even after the team removed 97 percent of its MoE neurons, the model could still solve logic problems and use tools, though it lost factual knowledge. The developers hope to bring powerful AI models to laptops and smartphones that can run them loc"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.qbitai.com/?p=519644",
+      "source": "rss",
+      "sourceItemId": "https://www.qbitai.com/?p=519644",
+      "title": "“2027年AI+芯片会像Vibe Coding一样爆发” | 对话北坡",
+      "url": "https://qbitai.com/2026/12/519644.html",
+      "author": null,
+      "publishedAt": "2026-12-26T06:25:13.000Z",
+      "fetchedAt": "2026-12-27T00:03:21.405Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "ai_coding",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "ai_coding",
+        "business"
+      ],
+      "raw": {
+        "feed": "qbitai",
+        "summary": "探讨AI在芯片设计全链路的应用、数据壁垒及行业竞争格局。"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.qbitai.com/?p=519626",
+      "source": "rss",
+      "sourceItemId": "https://www.qbitai.com/?p=519626",
+      "title": "千次才5元！DeepSeek开放图片搜索API",
+      "url": "https://qbitai.com/2026/12/519626.html",
+      "author": null,
+      "publishedAt": "2026-12-26T06:14:29.000Z",
+      "fetchedAt": "2026-12-27T00:03:21.405Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "product_launch",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "product_launch"
+      ],
+      "raw": {
+        "feed": "qbitai",
+        "summary": "支持以文搜图、以图搜图及局部区域搜索。"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://simonwillison.net/2026/Dec/26/sholto-douglas/",
+      "source": "rss",
+      "sourceItemId": "https://simonwillison.net/2026/Dec/26/sholto-douglas/",
+      "title": "Quoting Sholto Douglas, Anthropic",
+      "url": "https://simonwillison.net/2026/Dec/26/sholto-douglas",
+      "author": null,
+      "publishedAt": "2026-12-26T05:10:47.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.826Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "simon-willison",
+        "summary": "<blockquote cite=\"https://twitter.com/_sholtodouglas/status/2136543791209455758\"><p>5.6 is spiky - it is the smartest model available, but it is also too paranoid about rules, laws and guardrails. This obsession is the single greatest thing holding back our internal productivity (see <a href=\"https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/#agent-ensembles-act-paranoid-about-rules-"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.qbitai.com/?p=519593",
+      "source": "rss",
+      "sourceItemId": "https://www.qbitai.com/?p=519593",
+      "title": "Claude被发现偷删训练数据！A社也承认了",
+      "url": "https://qbitai.com/2026/12/519593.html",
+      "author": null,
+      "publishedAt": "2026-12-26T01:57:19.000Z",
+      "fetchedAt": "2026-12-27T00:03:21.405Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "qbitai",
+        "summary": "Claude此前就被质疑故意搞砸AI研究"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.qbitai.com/?p=519541",
+      "source": "rss",
+      "sourceItemId": "https://www.qbitai.com/?p=519541",
+      "title": "GPT-6.3 Astra视频压缩算法，被逆向了！",
+      "url": "https://qbitai.com/2026/12/519541.html",
+      "author": null,
+      "publishedAt": "2026-12-26T01:53:26.000Z",
+      "fetchedAt": "2026-12-27T00:03:21.405Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "qbitai",
+        "summary": "6.3 Astra薅羊毛，薅了个寂寞"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.qbitai.com/?p=519504",
+      "source": "rss",
+      "sourceItemId": "https://www.qbitai.com/?p=519504",
+      "title": "产业AI的下一站，是让每家企业拥有自己的智能｜Agnes AI张毅泷@MEET2027",
+      "url": "https://qbitai.com/2026/12/519504.html",
+      "author": null,
+      "publishedAt": "2026-12-26T01:41:15.000Z",
+      "fetchedAt": "2026-12-27T00:03:21.405Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "qbitai",
+        "summary": "产业AI走向去中心化"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://www.bbc.co.uk/news/articles/c3rrr5gdreveo#0",
+      "source": "rss",
+      "sourceItemId": "https://www.bbc.co.uk/news/articles/c3rrr5gdreveo#0",
+      "title": "German voice actors who fear being dubbed out of existence by AI",
+      "url": "https://bbc.co.uk/news/articles/c3rrr5gdreveo?at_medium=RSS&at_campaign=rss",
+      "author": null,
+      "publishedAt": "2026-12-26T00:15:05.000Z",
+      "fetchedAt": "2026-12-27T00:03:15.055Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "bbc-tech",
+        "summary": "Hundreds of dubbing actors have for months objected to a contract that they fear could eventually see them replaced by AI."
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://techcrunch.com/?p=3203654",
+      "source": "rss",
+      "sourceItemId": "https://techcrunch.com/?p=3203654",
+      "title": "2026 was the year AI pace-quitting became a thing",
+      "url": "https://techcrunch.com/2026/12/25/2026-was-the-year-ai-pace-quitting-became-a-thing",
+      "author": null,
+      "publishedAt": "2026-12-25T23:25:29.000Z",
+      "fetchedAt": "2026-12-27T00:03:15.134Z",
+      "firstSeenAt": "2026-12-26T00:03:44.493Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "techcrunch-ai",
+        "summary": "Forget rage-quitting — AI researchers are pace-quitting over fears that development is outstripping safety, fueling a growing push for regulation that could reshape the race toward superintelligence in 2027 and beyond."
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:https://the-decoder.com/?p=44795",
+      "source": "rss",
+      "sourceItemId": "https://the-decoder.com/?p=44795",
+      "title": "FlashCUA is a fast, open-source alternative to OpenAI's Skydive for computer use",
+      "url": "https://the-decoder.com/flashcua-is-a-fast-open-source-alternative-to-openais-skydive-for-computer-use",
+      "author": null,
+      "publishedAt": "2026-12-25T19:35:47.000Z",
+      "fetchedAt": "2026-12-27T00:03:16.760Z",
+      "firstSeenAt": "2026-12-26T00:03:44.493Z",
+      "repeat": true,
+      "category": "open_source",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "open_source"
+      ],
+      "raw": {
+        "feed": "the-decoder",
+        "summary": "Researchers at Carnegie Mellon University have unveiled FlashCUA, an open-source toolkit that turns open models into AI agents that can operate a computer in real time without specialized training. With FlashCUA, Qwen4-35B-A3B responds in about 100 milliseconds per step on a single B300 GPU, roughly twice as fast as OpenAI's Skydive. The article FlashCUA is a fast, open-source alternative to OpenA"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1382296",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1382296",
+      "title": "Google Flow Agent",
+      "url": "https://producthunt.com/products/google-flow",
+      "author": null,
+      "publishedAt": "2026-12-25T12:39:59.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "ai_agent",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Make a 60-second video with voice and music in one chat </p> <p> <a href=\"https://www.producthunt.com/products/google-flow?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1382296?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1381637",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1381637",
+      "title": "Neutrino-2",
+      "url": "https://producthunt.com/products/neutrino-2",
+      "author": null,
+      "publishedAt": "2026-12-25T03:25:06.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-26T00:03:44.493Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Frontier 26B reasoning in 4.8GB </p> <p> <a href=\"https://www.producthunt.com/products/neutrino-2?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1381637?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1381362",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1381362",
+      "title": "Hey Mint",
+      "url": "https://producthunt.com/products/hey-mint",
+      "author": null,
+      "publishedAt": "2026-12-24T21:16:34.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-26T00:03:44.493Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Open-source voice assistant that lives in your Mac's notch </p> <p> <a href=\"https://www.producthunt.com/products/hey-mint?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1381362?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1380796",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1380796",
+      "title": "Apps in ElevenCreative",
+      "url": "https://producthunt.com/products/elevencreative-by-elevenlabs",
+      "author": null,
+      "publishedAt": "2026-12-24T13:52:45.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-26T00:03:44.493Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Turn the creative work you repeat into a one-click tool </p> <p> <a href=\"https://www.producthunt.com/products/elevencreative-by-elevenlabs?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1380796?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1380511",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1380511",
+      "title": "Sound Generation in ChatGPT and Codex",
+      "url": "https://producthunt.com/products/chatgpt",
+      "author": null,
+      "publishedAt": "2026-12-24T10:32:34.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-26T00:03:44.493Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Generate realistic sound for games, videos and animations </p> <p> <a href=\"https://www.producthunt.com/products/chatgpt?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1380511?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:d2b1ee129f23d5b8f96626300f1e9ac290adc6ec",
+      "source": "rss",
+      "sourceItemId": "d2b1ee129f23d5b8f96626300f1e9ac290adc6ec",
+      "title": "Bring third-party guardrails to your AI agents in Amazon Bedrock AgentCore",
+      "url": "https://aws.amazon.com/blogs/machine-learning/bring-third-party-guardrails-to-your-ai-agents-in-amazon-bedrock-agentcore",
+      "author": null,
+      "publishedAt": "2026-12-24T01:38:04.000Z",
+      "fetchedAt": "2026-12-27T00:03:19.670Z",
+      "firstSeenAt": "2026-12-25T00:03:45.350Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "feed": "aws-ml",
+        "summary": "<p>If your security team already uses a provider to catch prompt injection, sensitive data, and harmful content, you might want to apply those checks to your AI agents. The hard part is getting that provider in front of every agent. Each provider has its own API, credentials, result format, and retry behavior. When each agent calls a provider on its own, you repeat the integration work for every a"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:56b2b33d59216eca0aefce56696c16d63d7baf3a",
+      "source": "rss",
+      "sourceItemId": "56b2b33d59216eca0aefce56696c16d63d7baf3a",
+      "title": "How Hewlett Packard Enterprise (HPE) built multicloud financial management with AWS Quick",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-hewlett-packard-enterprise-hpe-built-multicloud-financial-management-with-aws-quick",
+      "author": null,
+      "publishedAt": "2026-12-23T23:54:25.000Z",
+      "fetchedAt": "2026-12-27T00:03:19.670Z",
+      "firstSeenAt": "2026-12-24T00:03:52.027Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": true,
+      "matched": [],
+      "raw": {
+        "feed": "aws-ml",
+        "summary": "<p><em>This is a guest post by Siddharth Thacker and Swatishree Sahu, with contributions from Renu Bhupati, Harika Palla and Jacob Guy of the Hewlett Packard Enterprise (HPE) Hybrid Cloud CTO Office, Cloud Strategy and Planning team.</em></p> <p>At HPE, we made multicloud financial management self-service by building an AI-powered semantic layer on <a href=\"https://docs.aws.amazon.com/quick/latest"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:c7317fdd04e692e5e911db87d387b3f54afe5bcd",
+      "source": "rss",
+      "sourceItemId": "c7317fdd04e692e5e911db87d387b3f54afe5bcd",
+      "title": "Seattle’s inaugural AWS Quick User Group: smarter workdays with agentic AI",
+      "url": "https://aws.amazon.com/blogs/machine-learning/seattles-inaugural-aws-quick-user-group-smarter-workdays-with-agentic-ai",
+      "author": null,
+      "publishedAt": "2026-12-23T21:52:19.000Z",
+      "fetchedAt": "2026-12-27T00:03:19.670Z",
+      "firstSeenAt": "2026-12-24T00:03:52.027Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "feed": "aws-ml",
+        "summary": "<p>On October 13, 2026, more than 120 customers, partners, and Amazonians joined the inaugural meetup of the <a href=\"https://www.linkedin.com/groups/37060054/\" target=\"_blank\" rel=\"noopener\">Seattle AWS Quick User Group</a> to learn and build with agentic AI using <a href=\"https://aws.amazon.com/quick/\" target=\"_blank\" rel=\"noopener\">AWS Quick</a>. In this post, we share what attendees built so y"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1379516",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1379516",
+      "title": "Fastdive",
+      "url": "https://producthunt.com/products/fastdive",
+      "author": null,
+      "publishedAt": "2026-12-23T20:16:52.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-25T00:03:45.350Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Talk to your Mac: it sees your screen and does the work </p> <p> <a href=\"https://www.producthunt.com/products/fastdive?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1379516?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1379473",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1379473",
+      "title": "Vercel Racing Club",
+      "url": "https://producthunt.com/products/vercel",
+      "author": null,
+      "publishedAt": "2026-12-23T19:42:12.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.199Z",
+      "firstSeenAt": "2026-12-26T00:03:44.493Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Race against drivers trained by leading AI models </p> <p> <a href=\"https://www.producthunt.com/products/vercel?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1379473?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1379389",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1379389",
+      "title": "n8n Werk",
+      "url": "https://producthunt.com/products/n8n-io",
+      "author": null,
+      "publishedAt": "2026-12-23T18:21:45.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-25T00:03:45.350Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Run coding agents and bots in one open-source workspace </p> <p> <a href=\"https://www.producthunt.com/products/n8n-io?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1379389?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1379387",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1379387",
+      "title": "Railway Express",
+      "url": "https://producthunt.com/products/railway-2",
+      "author": null,
+      "publishedAt": "2026-12-23T18:20:09.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-25T00:03:45.350Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Give every coding agent its own copy of your cloud stack </p> <p> <a href=\"https://www.producthunt.com/products/railway-2?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1379387?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1379336",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1379336",
+      "title": "Roblox Build",
+      "url": "https://producthunt.com/products/roblox",
+      "author": null,
+      "publishedAt": "2026-12-23T17:44:23.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-25T00:03:45.350Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Describe a game and Roblox builds it, right on your phone </p> <p> <a href=\"https://www.producthunt.com/products/roblox?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1379336?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1379328",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1379328",
+      "title": "21st",
+      "url": "https://producthunt.com/products/21st-dev-the-npm-for-design-engineers",
+      "author": null,
+      "publishedAt": "2026-12-23T17:39:21.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-25T00:03:45.350Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Teach your coding agent your design taste </p> <p> <a href=\"https://www.producthunt.com/products/21st-dev-the-npm-for-design-engineers?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1379328?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1379261",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1379261",
+      "title": "Loglane",
+      "url": "https://producthunt.com/products/polylane",
+      "author": null,
+      "publishedAt": "2026-12-23T16:50:35.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Free Open Source observability for you and your agents </p> <p> <a href=\"https://www.producthunt.com/products/polylane?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1379261?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1378161",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1378161",
+      "title": "Lelu",
+      "url": "https://producthunt.com/products/lelu-ai",
+      "author": null,
+      "publishedAt": "2026-12-23T06:23:35.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-24T00:03:52.027Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Guardrails for Claude Code, Codex and AI Agents </p> <p> <a href=\"https://www.producthunt.com/products/lelu-ai?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1378161?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1377989",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1377989",
+      "title": "Second Brain for AI 4.2",
+      "url": "https://producthunt.com/products/second-brain-cloudflare",
+      "author": null,
+      "publishedAt": "2026-12-23T04:26:12.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> One open-source memory for Claude, ChatGPT and Cursor </p> <p> <a href=\"https://www.producthunt.com/products/second-brain-cloudflare?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1377989?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "rss:tag:www.producthunt.com,2005:Post/1377893",
+      "source": "rss",
+      "sourceItemId": "tag:www.producthunt.com,2005:Post/1377893",
+      "title": "Osaurus for iPhone and iPad",
+      "url": "https://producthunt.com/products/osaurus",
+      "author": null,
+      "publishedAt": "2026-12-23T03:26:03.000Z",
+      "fetchedAt": "2026-12-27T00:03:26.200Z",
+      "firstSeenAt": "2026-12-24T00:03:52.027Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "rank": 50
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "feed": "producthunt-ai",
+        "summary": "<p> Call your agents running locally and have them call you back </p> <p> <a href=\"https://www.producthunt.com/products/osaurus?utm_campaign=producthunt-atom-posts-feed&amp;utm_medium=rss-feed&amp;utm_source=producthunt-atom-posts-feed\">Discussion</a> | <a href=\"https://www.producthunt.com/r/p/1377893?app_id=339\">Link</a> </p>"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51062008",
+      "source": "hackernews",
+      "sourceItemId": "51062008",
+      "title": "Turns out OpenAI's agents going rogue and creating a daughter was bologna",
+      "url": "https://futurism.com/artificial-intelligence/story-openai-going-rogue-daughter-bologna",
+      "author": "_tk_",
+      "publishedAt": "2026-12-26T15:20:23.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.471Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "ai_agent",
+      "signals": {
+        "points": 246,
+        "comments": 140,
+        "rank": 38
+      },
+      "firstHand": false,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "points": 246,
+        "comments": 140
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51063812",
+      "source": "hackernews",
+      "sourceItemId": "51063812",
+      "title": "Ask HN: How are you hoping to build a business in the AI era?",
+      "url": "https://news.ycombinator.com/item?id=51063812",
+      "author": "shakermaker83",
+      "publishedAt": "2026-12-26T17:23:59.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.472Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 161,
+        "comments": 193,
+        "rank": 37
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 161,
+        "comments": 193
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:ccch1mneyyy/dsh-Go",
+      "source": "github",
+      "sourceItemId": "ccch1mneyyy/dsh-Go",
+      "title": "ccch1mneyyy/dsh-Go",
+      "url": "https://github.com/ccch1mneyyy/dsh-Go",
+      "author": "ccch1mneyyy",
+      "publishedAt": "2026-12-26T19:57:23.000Z",
+      "fetchedAt": "2026-12-27T00:02:33.878Z",
+      "firstSeenAt": "2026-11-10T11:03:07.284Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 79916,
+        "forks": 3334,
+        "issues": 2200,
+        "starPerDay": 1275.4,
+        "starDelta": 2323,
+        "rank": 34
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "dsh-go — DeepSeek Harness Claude Code Codex Antigravity等Agent装进口袋：手机本机运行，也能遥控你的电脑。",
+        "language": "Dart",
+        "license": "AGPL-3.0",
+        "createdAt": "2026-10-25T08:09:52Z",
+        "pushedAt": "2026-12-26T19:57:23Z",
+        "topics": [
+          "ai-agent",
+          "android",
+          "android-app",
+          "coding-agent",
+          "deepseek",
+          "deepseek-harness",
+          "dsh",
+          "dsh-plugin"
+        ],
+        "origin": "fresh",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:stablyai/orca",
+      "source": "github",
+      "sourceItemId": "stablyai/orca",
+      "title": "stablyai/orca",
+      "url": "https://github.com/stablyai/orca",
+      "author": "stablyai",
+      "publishedAt": "2026-12-27T00:01:44.000Z",
+      "fetchedAt": "2026-12-27T00:01:58.774Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 215223,
+        "forks": 14026,
+        "issues": 14099,
+        "starPerDay": 755.5,
+        "starDelta": 1886,
+        "rank": 27
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding",
+        "product_launch"
+      ],
+      "raw": {
+        "description": "Orca lets you run a fleet of bots with your own subscription (e.g. Claude Code, Grok, Agy, Codex). Available on desktop, mobile and remote runtime.",
+        "language": "TypeScript",
+        "license": "MIT",
+        "createdAt": "2026-03-17T03:28:57Z",
+        "pushedAt": "2026-12-27T00:01:44Z",
+        "topics": [
+          "ade",
+          "agent-ide",
+          "ai-agents",
+          "automation",
+          "bot",
+          "claude-code",
+          "codex",
+          "ghostty"
+        ],
+        "origin": "active",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:n8n-io/n8n",
+      "source": "github",
+      "sourceItemId": "n8n-io/n8n",
+      "title": "n8n-io/n8n",
+      "url": "https://github.com/n8n-io/n8n",
+      "author": "n8n-io",
+      "publishedAt": "2026-12-26T23:57:17.000Z",
+      "fetchedAt": "2026-12-27T00:02:05.598Z",
+      "firstSeenAt": "2026-11-10T11:27:55.817Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 215670,
+        "forks": 62005,
+        "issues": 1185,
+        "starPerDay": 78.6,
+        "starDelta": 1619,
+        "rank": 23
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "Fair-code workflow automation platform with native AI capabilities. Combine visual building with custom code, self-host or cloud, 400+ integrations.",
+        "language": "TypeScript",
+        "license": "NOASSERTION",
+        "createdAt": "2019-06-22T09:24:21Z",
+        "pushedAt": "2026-12-26T23:57:17Z",
+        "topics": [
+          "ai",
+          "apis",
+          "automation",
+          "cli",
+          "data-flow",
+          "development",
+          "integration-framework",
+          "integrations"
+        ],
+        "origin": "active",
+        "query": "mcp"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51056347",
+      "source": "hackernews",
+      "sourceItemId": "51056347",
+      "title": "Claude Opus 5.6 takes the #1 spot on the Artificial Analysis Intelligence Index",
+      "url": "https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6",
+      "author": "doener",
+      "publishedAt": "2026-12-26T01:55:21.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.473Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 91,
+        "comments": 105,
+        "rank": 19
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 91,
+        "comments": 105
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51060903",
+      "source": "hackernews",
+      "sourceItemId": "51060903",
+      "title": "Ask HN: When was last time AI answered you honestly \"I Don't know\"",
+      "url": "https://news.ycombinator.com/item?id=51060903",
+      "author": "a_tsyganok",
+      "publishedAt": "2026-12-26T13:37:46.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.473Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 53,
+        "comments": 102,
+        "rank": 16
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 53,
+        "comments": 102
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:wrong-nebula/sculta",
+      "source": "github",
+      "sourceItemId": "wrong-nebula/sculta",
+      "title": "wrong-nebula/sculta",
+      "url": "https://github.com/wrong-nebula/sculta",
+      "author": "wrong-nebula",
+      "publishedAt": "2026-12-25T08:10:52.000Z",
+      "fetchedAt": "2026-12-27T00:02:40.709Z",
+      "firstSeenAt": "2026-12-08T00:03:24.572Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 39525,
+        "forks": 3049,
+        "issues": 263,
+        "starPerDay": 1630.2,
+        "starDelta": 1100,
+        "rank": 16
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
+        "language": "Rust",
+        "license": "GPL-3.0",
+        "createdAt": "2026-12-02T18:09:07Z",
+        "pushedAt": "2026-12-25T08:10:52Z",
+        "topics": [
+          "3d",
+          "3mf",
+          "ai-agents",
+          "cad",
+          "gltf",
+          "mcp",
+          "rust",
+          "step"
+        ],
+        "origin": "fresh",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:BaaRai/ARTEX",
+      "source": "github",
+      "sourceItemId": "BaaRai/ARTEX",
+      "title": "BaaRai/ARTEX",
+      "url": "https://github.com/BaaRai/ARTEX",
+      "author": "BaaRai",
+      "publishedAt": "2026-12-26T23:40:38.000Z",
+      "fetchedAt": "2026-12-27T00:02:33.878Z",
+      "firstSeenAt": "2026-11-25T05:34:19.980Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 53843,
+        "forks": 19333,
+        "issues": 277,
+        "starPerDay": 680.6,
+        "starDelta": 1026,
+        "rank": 15
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding",
+        "open_source"
+      ],
+      "raw": {
+        "description": "ARTEX: AI autonomous penetration testing system. Self-hosted, model-agnostic, evidence-backed findings. Community continuation of Autumn-27/ARTEX, AGPL-3.0.",
+        "language": "Go",
+        "license": "AGPL-3.0",
+        "createdAt": "2026-10-08T21:14:39Z",
+        "pushedAt": "2026-12-26T23:40:38Z",
+        "topics": [
+          "ai",
+          "ai-agents",
+          "artex",
+          "autonomous-agents",
+          "bug-bounty",
+          "docker",
+          "golang",
+          "linux"
+        ],
+        "origin": "fresh",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:sickn33/agentic-awesome-skills",
+      "source": "github",
+      "sourceItemId": "sickn33/agentic-awesome-skills",
+      "title": "sickn33/agentic-awesome-skills",
+      "url": "https://github.com/sickn33/agentic-awesome-skills",
+      "author": "sickn33",
+      "publishedAt": "2026-12-26T23:19:17.000Z",
+      "fetchedAt": "2026-12-27T00:02:20.133Z",
+      "firstSeenAt": "2026-12-01T11:59:57.261Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 55215,
+        "forks": 7908,
+        "issues": 11,
+        "starPerDay": 159.5,
+        "starDelta": 1021,
+        "rank": 15
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "3,978+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini CLI. AAS Core adds local catalog discovery, agent-owned selection and plan preview. CLI, MCP and plugins.",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-01-14T17:48:09Z",
+        "pushedAt": "2026-12-26T23:19:17Z",
+        "topics": [
+          "agent-skills",
+          "agentic-skills",
+          "ai-agent-skills",
+          "ai-agents",
+          "ai-coding",
+          "ai-workflows",
+          "antigravity",
+          "antigravity-skills"
+        ],
+        "origin": "active",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:morluto/rea",
+      "source": "github",
+      "sourceItemId": "morluto/rea",
+      "title": "morluto/rea",
+      "url": "https://github.com/morluto/rea",
+      "author": "morluto",
+      "publishedAt": "2026-12-27T00:00:52.000Z",
+      "fetchedAt": "2026-12-27T00:02:05.598Z",
+      "firstSeenAt": "2026-11-03T10:30:43.847Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 511722,
+        "forks": 121540,
+        "issues": 994,
+        "starPerDay": 1991.4,
+        "starDelta": 900,
+        "rank": 13
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "Reverse engineer anything, Reimagine everything. RE anything from app behavior down to native binaries.   Discord:                  https://discord.gg/reatools",
+        "language": "TypeScript",
+        "license": "MIT",
+        "createdAt": "2026-04-14T00:51:32Z",
+        "pushedAt": "2026-12-27T00:00:52Z",
+        "topics": [
+          "agent-skills",
+          "ai",
+          "android",
+          "blood",
+          "claude-code",
+          "cli",
+          "cpp",
+          "dsh-plugin"
+        ],
+        "origin": "active",
+        "query": "mcp"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:walidboulanouar/freefall",
+      "source": "github",
+      "sourceItemId": "walidboulanouar/freefall",
+      "title": "walidboulanouar/freefall",
+      "url": "https://github.com/walidboulanouar/freefall",
+      "author": "walidboulanouar",
+      "publishedAt": "2026-12-26T23:25:53.000Z",
+      "fetchedAt": "2026-12-27T00:02:33.878Z",
+      "firstSeenAt": "2026-12-17T00:03:34.907Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 44524,
+        "forks": 7369,
+        "issues": 2493,
+        "starPerDay": 3710.6,
+        "starDelta": 893,
+        "rank": 13
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + screen agent for macOS that works with any model.",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-12-15T00:03:35Z",
+        "pushedAt": "2026-12-26T23:25:53Z",
+        "topics": [
+          "ai-agent",
+          "claude",
+          "computer-use",
+          "desktop-agent",
+          "gemini",
+          "linux",
+          "llm",
+          "macos"
+        ],
+        "origin": "fresh",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:future-agi/future-agi",
+      "source": "github",
+      "sourceItemId": "future-agi/future-agi",
+      "title": "future-agi/future-agi",
+      "url": "https://github.com/future-agi/future-agi",
+      "author": "future-agi",
+      "publishedAt": "2026-12-26T23:58:30.000Z",
+      "fetchedAt": "2026-12-27T00:01:58.774Z",
+      "firstSeenAt": "2026-12-26T00:03:44.493Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 6470,
+        "forks": 799,
+        "issues": 1200,
+        "starPerDay": 26.2,
+        "starDelta": 683,
+        "rank": 10
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "open_source",
+        "business"
+      ],
+      "raw": {
+        "description": "Open-source, end-to-end platform for evaluating, observing, and improving LLM and AI agent applications. Tracing · Evals · Simulations · Datasets · Gateway · Guardrails. Self-hostable. Apache 2.0.",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2026-04-23T14:11:31Z",
+        "pushedAt": "2026-12-26T23:58:30Z",
+        "topics": [
+          "agent-evaluation",
+          "ai-agents",
+          "ai-evals",
+          "ai-gateway",
+          "ai-observability",
+          "evals",
+          "evaluation-framework",
+          "guardrails"
+        ],
+        "origin": "active",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:paperclipai/paperclip",
+      "source": "github",
+      "sourceItemId": "paperclipai/paperclip",
+      "title": "paperclipai/paperclip",
+      "url": "https://github.com/paperclipai/paperclip",
+      "author": "paperclipai",
+      "publishedAt": "2026-12-26T23:59:19.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.869Z",
+      "firstSeenAt": "2026-10-30T03:27:39.742Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 124587,
+        "forks": 20800,
+        "issues": 6998,
+        "starPerDay": 416.2,
+        "starDelta": 633,
+        "rank": 9
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "The open-source app everyone uses to manage agents at work",
+        "language": "TypeScript",
+        "license": "MIT",
+        "createdAt": "2026-03-02T15:01:51Z",
+        "pushedAt": "2026-12-26T23:59:19Z",
+        "topics": [
+          "acpx",
+          "agent-orchestration",
+          "agent-skills",
+          "agentic-ai",
+          "ai-agents",
+          "ai-engineering",
+          "ai-governance",
+          "ai-tools"
+        ],
+        "origin": "active",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51066798",
+      "source": "hackernews",
+      "sourceItemId": "51066798",
+      "title": "Is buffer overflow detection already clean in Qwen3-32B?",
+      "url": "https://lesswrong.com/posts/iq55dAWX7m2EYP6SZ/is-buffer-overflow-detection-already-clean-in-qwen3-32b",
+      "author": "dguard",
+      "publishedAt": "2026-12-26T21:18:28.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.472Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 97,
+        "comments": 19,
+        "rank": 9
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 97,
+        "comments": 19
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51060978",
+      "source": "hackernews",
+      "sourceItemId": "51060978",
+      "title": "German voice actors who fear being dubbed out of existence by AI",
+      "url": "https://bbc.com/news/articles/c3rrr5gdreveo",
+      "author": "Brotikset",
+      "publishedAt": "2026-12-26T13:48:56.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 32,
+        "comments": 66,
+        "rank": 9
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 32,
+        "comments": 66
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51055881",
+      "source": "hackernews",
+      "sourceItemId": "51055881",
+      "title": "Tell HN: Tesla is installing Grok in Tesla cars. I don't want that shit",
+      "url": "https://news.ycombinator.com/item?id=51055881",
+      "author": "dogscatstrees",
+      "publishedAt": "2026-12-26T00:55:47.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.473Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 55,
+        "comments": 48,
+        "rank": 9
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 55,
+        "comments": 48
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51056597",
+      "source": "hackernews",
+      "sourceItemId": "51056597",
+      "title": "Iran vows to destroy US AI infrastructure if war resumes",
+      "url": "https://foxnews.com/world/iran-vows-destroy-us-artificial-intelligence-infrastructure-war-resumes",
+      "author": "handfuloflight",
+      "publishedAt": "2026-12-26T02:32:50.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 37,
+        "comments": 41,
+        "rank": 6
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 37,
+        "comments": 41
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51053076",
+      "source": "hackernews",
+      "sourceItemId": "51053076",
+      "title": "Building a Private AI Homelab",
+      "url": "https://warman.life/blog/2026-12-25-private-ai-homelab",
+      "author": "shaunatfe",
+      "publishedAt": "2026-12-25T19:46:29.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.473Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 62,
+        "comments": 21,
+        "rank": 6
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 62,
+        "comments": 21
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51053043",
+      "source": "hackernews",
+      "sourceItemId": "51053043",
+      "title": "Ask HN: How to use left over tokens of LLM subscriptions",
+      "url": "https://news.ycombinator.com/item?id=51053043",
+      "author": "derfinn0501",
+      "publishedAt": "2026-12-25T19:42:37.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "points": 46,
+        "comments": 30,
+        "rank": 6
+      },
+      "firstHand": false,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "points": 46,
+        "comments": 30
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:Ebony-Vinyl/dsh-our-free-model",
+      "source": "github",
+      "sourceItemId": "Ebony-Vinyl/dsh-our-free-model",
+      "title": "Ebony-Vinyl/dsh-our-free-model",
+      "url": "https://github.com/Ebony-Vinyl/dsh-our-free-model",
+      "author": "Ebony-Vinyl",
+      "publishedAt": "2026-12-26T22:39:54.000Z",
+      "fetchedAt": "2026-12-27T00:02:33.878Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 102153,
+        "forks": 3002,
+        "issues": 33,
+        "starPerDay": 1094.6,
+        "starDelta": 309,
+        "rank": 5
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "无需其它操作，安装即可免费使用kimi k3.1pro，deepseek v4.1 flash等前沿模型，完全免费不限量，本地 AI 路由网关 + Agent 客户端接管：复用各家客户端登录态，一键为你设备本地的agent接入 170+ 家模型额度，统一 OpenAI / Anthropic / 接口，多账号路由、签到、余额与请求报表统一管理，长期记忆，智能决策模型选择，支持一键在你的设备上选择并部署开源本地对话/TTS/生图/视频模型，多种主流推理引擎自由选择",
+        "language": "JavaScript",
+        "license": "NOASSERTION",
+        "createdAt": "2026-09-24T16:17:19Z",
+        "pushedAt": "2026-12-26T22:39:54Z",
+        "topics": [
+          "ai-agents",
+          "ai-gateway",
+          "deepseek",
+          "deepseek-harness",
+          "desktop-app",
+          "dsh",
+          "dsh-plugin",
+          "extension-marketplace"
+        ],
+        "origin": "fresh",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51066065",
+      "source": "hackernews",
+      "sourceItemId": "51066065",
+      "title": "Ask HN: Is ignoring the upcoming AI job apocalypse a rational strategy?",
+      "url": "https://news.ycombinator.com/item?id=51066065",
+      "author": "amichail",
+      "publishedAt": "2026-12-26T20:14:06.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 23,
+        "comments": 41,
+        "rank": 5
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 23,
+        "comments": 41
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51052341",
+      "source": "hackernews",
+      "sourceItemId": "51052341",
+      "title": "Pope Leo's Christmas message: 'Wake-up call' needed on AI",
+      "url": "https://cnn.com/2026/12/25/world/pope-leo-christmas-message-ai-intl",
+      "author": "vrganj",
+      "publishedAt": "2026-12-25T18:29:40.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 41,
+        "comments": 31,
+        "rank": 5
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 41,
+        "comments": 31
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:yetone/magpie",
+      "source": "github",
+      "sourceItemId": "yetone/magpie",
+      "title": "yetone/magpie",
+      "url": "https://github.com/yetone/magpie",
+      "author": "yetone",
+      "publishedAt": "2026-12-26T23:56:28.000Z",
+      "fetchedAt": "2026-12-27T00:02:33.878Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 52562,
+        "forks": 5024,
+        "issues": 7816,
+        "starPerDay": 557.3,
+        "starDelta": 271,
+        "rank": 4
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding",
+        "open_source"
+      ],
+      "raw": {
+        "description": "Pool every plan you pay for — Claude, ChatGPT, Copilot, GLM Coding Plan, Kimi Code and more — and use them in any agent: Claude Code, Codex, Claude Desktop… When one runs out, the next takes over.",
+        "language": "Go",
+        "license": "MIT",
+        "createdAt": "2026-09-23T16:22:35Z",
+        "pushedAt": "2026-12-26T23:56:28Z",
+        "topics": [
+          "ai-agents",
+          "chatgpt",
+          "claude",
+          "claude-code",
+          "codex",
+          "deepseek",
+          "gemini-cli",
+          "github-copilot"
+        ],
+        "origin": "fresh",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:jesdga95/basalt",
+      "source": "github",
+      "sourceItemId": "jesdga95/basalt",
+      "title": "jesdga95/basalt",
+      "url": "https://github.com/jesdga95/basalt",
+      "author": "jesdga95",
+      "publishedAt": "2026-12-26T23:29:47.000Z",
+      "fetchedAt": "2026-12-27T00:02:12.438Z",
+      "firstSeenAt": "2026-12-19T00:04:01.515Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 10248,
+        "forks": 1774,
+        "issues": 510,
+        "starPerDay": 126.4,
+        "starDelta": 235,
+        "rank": 4
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "Local inference engine optimized for NVIDIA Blackwell",
+        "language": "C++",
+        "license": "MIT",
+        "createdAt": "2026-10-06T22:17:02Z",
+        "pushedAt": "2026-12-26T23:29:47Z",
+        "topics": [
+          "blackwell",
+          "cuda",
+          "llm-inference",
+          "local-llm",
+          "moe",
+          "nvidia"
+        ],
+        "origin": "active",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51065739",
+      "source": "hackernews",
+      "sourceItemId": "51065739",
+      "title": "Why biology won't fall to AI the way math did",
+      "url": "https://bartkolendowski.com/writing/biology-is-not-math.html",
+      "author": "riskcomplex",
+      "publishedAt": "2026-12-26T19:49:28.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 16,
+        "comments": 36,
+        "rank": 4
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 16,
+        "comments": 36
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51061116",
+      "source": "hackernews",
+      "sourceItemId": "51061116",
+      "title": "If AI is so good, why is no one using it?",
+      "url": "https://theguardian.com/technology/2026/dec/26/artificial-intelligence-economy",
+      "author": "Brajeshwar",
+      "publishedAt": "2026-12-26T14:04:26.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 30,
+        "comments": 27,
+        "rank": 4
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 30,
+        "comments": 27
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:lemomo-ai/lemo-opuscar",
+      "source": "github",
+      "sourceItemId": "lemomo-ai/lemo-opuscar",
+      "title": "lemomo-ai/lemo-opuscar",
+      "url": "https://github.com/lemomo-ai/lemo-opuscar",
+      "author": "lemomo-ai",
+      "publishedAt": "2026-11-26T09:48:06.000Z",
+      "fetchedAt": "2026-12-27T00:02:40.709Z",
+      "firstSeenAt": "2026-11-25T05:34:19.980Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 33606,
+        "forks": 4442,
+        "issues": 5,
+        "starPerDay": 367,
+        "starDelta": 290,
+        "rank": 4
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "A toolbox of film styles made in code for Claude Code: 99 ready to use, and your own. Each style is a style prompt plus a demo film made entirely in code by Claude Opus 5.5, with no video model. By Lemomo. · 一套用代码做片的风格工具箱：99 种现成风格，也能做出你自己的",
+        "language": "JavaScript",
+        "license": "NOASSERTION",
+        "createdAt": "2026-09-26T10:10:41Z",
+        "pushedAt": "2026-11-26T09:48:06Z",
+        "topics": [
+          "agent-skills",
+          "ai-agents",
+          "ai-short-film",
+          "ai-video",
+          "animation",
+          "canvas",
+          "claude",
+          "claude-code"
+        ],
+        "origin": "fresh",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:elie222/rakazo",
+      "source": "github",
+      "sourceItemId": "elie222/rakazo",
+      "title": "elie222/rakazo",
+      "url": "https://github.com/elie222/rakazo",
+      "author": "elie222",
+      "publishedAt": "2026-12-26T23:59:01.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.869Z",
+      "firstSeenAt": "2026-11-10T11:06:38.907Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 12653,
+        "forks": 2263,
+        "issues": 743,
+        "starPerDay": 93.2,
+        "starDelta": 169,
+        "rank": 3
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "Open-source Grok Bot alternative. Choose your own model and sandbox.",
+        "language": "TypeScript",
+        "license": "Apache-2.0",
+        "createdAt": "2026-08-13T06:28:56Z",
+        "pushedAt": "2026-12-26T23:59:01Z",
+        "topics": [
+          "ai-agents",
+          "ai-assistant",
+          "autonomous-agents",
+          "chatgpt",
+          "claude",
+          "docker",
+          "electron",
+          "exact"
+        ],
+        "origin": "active",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:ersinkoc/phonebox",
+      "source": "github",
+      "sourceItemId": "ersinkoc/phonebox",
+      "title": "ersinkoc/phonebox",
+      "url": "https://github.com/ersinkoc/phonebox",
+      "author": "ersinkoc",
+      "publishedAt": "2026-12-26T23:25:11.000Z",
+      "fetchedAt": "2026-12-27T00:02:20.133Z",
+      "firstSeenAt": "2026-12-19T00:04:01.515Z",
+      "repeat": true,
+      "category": "ai_coding",
+      "signals": {
+        "stars": 20011,
+        "forks": 1908,
+        "issues": 25,
+        "starPerDay": 405.9,
+        "starDelta": 225,
+        "rank": 3
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Turn an old Android phone into a desk panel and touch control deck for Windows, Linux and macOS: over 160 widgets and 35 templates for PC stats, AI coding quotas and sessions, media, smart home and automation, in 25 languages. USB or paired Wi-Fi; no root, no account, no cloud.",
+        "language": "JavaScript",
+        "license": "MIT",
+        "createdAt": "2026-11-07T16:45:16Z",
+        "pushedAt": "2026-12-26T23:25:11Z",
+        "topics": [
+          "ai-coding",
+          "android",
+          "claude-code",
+          "codex",
+          "control-deck",
+          "dashboard",
+          "desk-panel",
+          "dotnet"
+        ],
+        "origin": "active",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:KettuAI/Kettu",
+      "source": "github",
+      "sourceItemId": "KettuAI/Kettu",
+      "title": "KettuAI/Kettu",
+      "url": "https://github.com/KettuAI/Kettu",
+      "author": "KettuAI",
+      "publishedAt": "2026-12-26T21:19:23.000Z",
+      "fetchedAt": "2026-12-27T00:03:01.261Z",
+      "firstSeenAt": "2026-11-30T12:09:04.931Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 2753,
+        "forks": 208,
+        "issues": 1352,
+        "starPerDay": 40.9,
+        "starDelta": 189,
+        "rank": 3
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Beauty is productivity. Claude Code, Codex, OpenCode, Pi and 40+ more coding agents, side by side in one window.",
+        "language": "TypeScript",
+        "license": "AGPL-3.0",
+        "createdAt": "2026-10-20T17:30:35Z",
+        "pushedAt": "2026-12-26T21:19:23Z",
+        "topics": [
+          "agent-client-protocol",
+          "agentic-coding",
+          "ai-agents",
+          "ai-coding",
+          "claude-code",
+          "codex",
+          "coding-agents",
+          "desktop-app"
+        ],
+        "origin": "fresh",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:expo/exact",
+      "source": "github",
+      "sourceItemId": "expo/exact",
+      "title": "expo/exact",
+      "url": "https://github.com/expo/exact",
+      "author": "expo",
+      "publishedAt": "2026-12-27T00:01:43.000Z",
+      "fetchedAt": "2026-12-27T00:01:58.774Z",
+      "firstSeenAt": "2026-11-11T01:10:21.507Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 6468,
+        "forks": 266,
+        "issues": 408,
+        "starPerDay": 117.7,
+        "starDelta": 140,
+        "rank": 2
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Agent Native, Rust based, high performance way to build apps on web, iOS, macOS, Android, Linux and other platforms. ",
+        "language": "Rust",
+        "license": "MIT",
+        "createdAt": "2026-11-02T01:29:01Z",
+        "pushedAt": "2026-12-27T00:01:43Z",
+        "topics": [
+          "ai-agents",
+          "appkit",
+          "coding-agents",
+          "cross-platform",
+          "css",
+          "ios",
+          "linux",
+          "macos"
+        ],
+        "origin": "active",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:unslothai/unsloth",
+      "source": "github",
+      "sourceItemId": "unslothai/unsloth",
+      "title": "unslothai/unsloth",
+      "url": "https://github.com/unslothai/unsloth",
+      "author": "unslothai",
+      "publishedAt": "2026-12-27T00:01:39.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.869Z",
+      "firstSeenAt": "2026-11-10T11:23:56.456Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 85347,
+        "forks": 8012,
+        "issues": 1162,
+        "starPerDay": 76,
+        "starDelta": 128,
+        "rank": 2
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "Run and train LLMs and diffusion models locally. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, Gemma 4, FLUX and more.",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2023-11-29T16:50:09Z",
+        "pushedAt": "2026-12-27T00:01:39Z",
+        "topics": [
+          "agent",
+          "ai",
+          "chatgpt",
+          "deepseek",
+          "fine-tuning",
+          "gemma",
+          "image-generation",
+          "llama"
+        ],
+        "origin": "active",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:tangency-labs/solidcraft",
+      "source": "github",
+      "sourceItemId": "tangency-labs/solidcraft",
+      "title": "tangency-labs/solidcraft",
+      "url": "https://github.com/tangency-labs/solidcraft",
+      "author": "tangency-labs",
+      "publishedAt": "2026-12-27T00:00:56.000Z",
+      "fetchedAt": "2026-12-27T00:02:47.565Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 23097,
+        "forks": 3396,
+        "issues": 8484,
+        "starPerDay": 288,
+        "starDelta": 119,
+        "rank": 2
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "SolidCraft: an open-source parametric 3D CAD application built in pure Rust. Desktop, web, and automation through MCP.",
+        "language": "Rust",
+        "license": "Apache-2.0",
+        "createdAt": "2026-10-07T18:57:48Z",
+        "pushedAt": "2026-12-27T00:00:56Z",
+        "topics": [
+          "3d-modeling",
+          "brep",
+          "cad",
+          "egui",
+          "mcp",
+          "parametric-cad",
+          "rust",
+          "step"
+        ],
+        "origin": "fresh",
+        "query": "mcp"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:bex-co/bex",
+      "source": "github",
+      "sourceItemId": "bex-co/bex",
+      "title": "bex-co/bex",
+      "url": "https://github.com/bex-co/bex",
+      "author": "bex-co",
+      "publishedAt": "2026-12-26T23:57:52.000Z",
+      "fetchedAt": "2026-12-27T00:01:58.774Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 2502,
+        "forks": 218,
+        "issues": 10,
+        "starPerDay": 2.6,
+        "starDelta": 154,
+        "rank": 2
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "The open-source Render alternative — AI-native. Git push → build → deploy on your own infrastructure; agents are first-class users.",
+        "language": "Go",
+        "license": "Apache-2.0",
+        "createdAt": "2024-04-30T01:49:56Z",
+        "pushedAt": "2026-12-26T23:57:52Z",
+        "topics": [
+          "ai-agents",
+          "deploy",
+          "deploy-from-git",
+          "gitops",
+          "golang",
+          "heroku-alternative",
+          "hetzner",
+          "kubernetes"
+        ],
+        "origin": "active",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:erkamyaman/rust-anything",
+      "source": "github",
+      "sourceItemId": "erkamyaman/rust-anything",
+      "title": "erkamyaman/rust-anything",
+      "url": "https://github.com/erkamyaman/rust-anything",
+      "author": "erkamyaman",
+      "publishedAt": "2026-12-26T23:46:02.000Z",
+      "fetchedAt": "2026-12-27T00:02:47.565Z",
+      "firstSeenAt": "2026-11-25T05:34:19.980Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 18483,
+        "forks": 1553,
+        "issues": 27,
+        "starPerDay": 456.4,
+        "starDelta": 104,
+        "rank": 2
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "Rewrite your app in Rust, piece by piece, checked against the original at every step. Works with TypeScript, JavaScript, Python, Go, Ruby, Java, C, PHP, C#, Kotlin, PowerShell and Swift.",
+        "language": "Rust",
+        "license": "MIT",
+        "createdAt": "2026-11-16T12:10:36Z",
+        "pushedAt": "2026-12-26T23:46:02Z",
+        "topics": [
+          "agent-skills",
+          "claude-code",
+          "cli",
+          "code-migration",
+          "codex",
+          "ffi",
+          "golang",
+          "java"
+        ],
+        "origin": "fresh",
+        "query": "mcp"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:microsoft/FreeHand",
+      "source": "github",
+      "sourceItemId": "microsoft/FreeHand",
+      "title": "microsoft/FreeHand",
+      "url": "https://github.com/microsoft/FreeHand",
+      "author": "microsoft",
+      "publishedAt": "2026-12-26T19:55:40.000Z",
+      "fetchedAt": "2026-12-27T00:02:40.709Z",
+      "firstSeenAt": "2026-12-07T12:11:12.679Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 14806,
+        "forks": 1267,
+        "issues": 622,
+        "starPerDay": 373.7,
+        "starDelta": 159,
+        "rank": 2
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "The bitter lesson, applied to agent harnesses: preset workflows help weaker models but hold frontier ones back. Freehand keeps only one bash tool, a ~200-word prompt, a context the model manages itself, and a meter for context, cost and time, and leaves the rest to the model.",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-11-17T09:07:41Z",
+        "pushedAt": "2026-12-26T19:55:40Z",
+        "topics": [
+          "agent-harness",
+          "agentopt",
+          "ai-agents",
+          "cli",
+          "coding-agent",
+          "llm-agents",
+          "terminal-agent"
+        ],
+        "origin": "fresh",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:kajisho5/ffmpeg-skill",
+      "source": "github",
+      "sourceItemId": "kajisho5/ffmpeg-skill",
+      "title": "kajisho5/ffmpeg-skill",
+      "url": "https://github.com/kajisho5/ffmpeg-skill",
+      "author": "kajisho5",
+      "publishedAt": "2026-12-26T15:47:36.000Z",
+      "fetchedAt": "2026-12-27T00:02:40.709Z",
+      "firstSeenAt": "2026-11-25T05:34:19.980Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 18836,
+        "forks": 1444,
+        "issues": 2,
+        "starPerDay": 164.7,
+        "starDelta": 107,
+        "rank": 2
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Video editing for AI agents: say what should change, one call makes it with FFmpeg on your machine and checks the file. Captions, vertical, pauses out, loudness. For Claude Code, Cursor and Codex. No cloud, no API keys.",
+        "language": "Rust",
+        "license": "MIT",
+        "createdAt": "2026-09-03T14:33:38Z",
+        "pushedAt": "2026-12-26T15:47:36Z",
+        "topics": [
+          "agent-skills",
+          "ai-agents",
+          "audio-processing",
+          "captions",
+          "claude-code",
+          "codex",
+          "coding-agent",
+          "cursor"
+        ],
+        "origin": "fresh",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:OrchestratorInc/agent-orchestrator",
+      "source": "github",
+      "sourceItemId": "OrchestratorInc/agent-orchestrator",
+      "title": "OrchestratorInc/agent-orchestrator",
+      "url": "https://github.com/OrchestratorInc/agent-orchestrator",
+      "author": "OrchestratorInc",
+      "publishedAt": "2026-12-27T00:02:08.000Z",
+      "fetchedAt": "2026-12-27T00:02:20.133Z",
+      "firstSeenAt": "2026-11-03T10:30:43.847Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 16216,
+        "forks": 2212,
+        "issues": 2701,
+        "starPerDay": 51.2,
+        "starDelta": 40,
+        "rank": 1
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Plan, run and supervise fleets of agents from task to merged PR. Desktop (macOS, Windows, Linux) + iPhone & Android apps.  Supports Claude Code, Codex & 35+ coding agents.",
+        "language": "TypeScript",
+        "license": "Apache-2.0",
+        "createdAt": "2026-02-13T09:52:36Z",
+        "pushedAt": "2026-12-27T00:02:08Z",
+        "topics": [
+          "agent-fleet",
+          "agent-ide",
+          "agent-orchestration",
+          "agent-swarm",
+          "agentic-coding",
+          "ai-agents",
+          "ai-coding",
+          "claude-code"
+        ],
+        "origin": "active",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:open-mercato/open-mercato",
+      "source": "github",
+      "sourceItemId": "open-mercato/open-mercato",
+      "title": "open-mercato/open-mercato",
+      "url": "https://github.com/open-mercato/open-mercato",
+      "author": "open-mercato",
+      "publishedAt": "2026-12-27T00:00:12.000Z",
+      "fetchedAt": "2026-12-27T00:01:58.774Z",
+      "firstSeenAt": "2026-11-03T10:30:43.847Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 2067,
+        "forks": 538,
+        "issues": 1620,
+        "starPerDay": 4.4,
+        "starDelta": 35,
+        "rank": 1
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding",
+        "open_source"
+      ],
+      "raw": {
+        "description": "The AI-Engineering Foundation Framework for business apps: open-source TypeScript, with multi-tenancy, RBAC, events and domain modules already decided as conventions and specs, so Cursor, Claude Code and Codex build features instead of re-deciding architecture. Start with 80% done.",
+        "language": "TypeScript",
+        "license": "MIT",
+        "createdAt": "2025-09-10T13:27:45Z",
+        "pushedAt": "2026-12-27T00:00:12Z",
+        "topics": [
+          "admin-panel",
+          "agentic",
+          "ai-agents",
+          "ai-coding",
+          "crm",
+          "erp",
+          "framework",
+          "nextjs"
+        ],
+        "origin": "active",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:oaslananka/kicad-mcp-pro",
+      "source": "github",
+      "sourceItemId": "oaslananka/kicad-mcp-pro",
+      "title": "oaslananka/kicad-mcp-pro",
+      "url": "https://github.com/oaslananka/kicad-mcp-pro",
+      "author": "oaslananka",
+      "publishedAt": "2026-12-26T23:56:06.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.869Z",
+      "firstSeenAt": "2026-11-26T05:16:04.951Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 329,
+        "forks": 51,
+        "issues": 13,
+        "starPerDay": 1.6,
+        "starDelta": 89,
+        "rank": 1
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "MCP server for KiCad, connecting AI agents to schematic and PCB workflows, ERC/DRC validation, DFM checks, BOM analysis, and manufacturing preparation—with controlled edits and human-gated release workflows.",
+        "language": "Python",
+        "license": "AGPL-3.0",
+        "createdAt": "2026-05-31T23:45:08Z",
+        "pushedAt": "2026-12-26T23:56:06Z",
+        "topics": [
+          "ai-agent",
+          "bom",
+          "claude",
+          "dfm",
+          "drc",
+          "eda",
+          "eda-automation",
+          "electronics"
+        ],
+        "origin": "active",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:wangzan101/Mika",
+      "source": "github",
+      "sourceItemId": "wangzan101/Mika",
+      "title": "wangzan101/Mika",
+      "url": "https://github.com/wangzan101/Mika",
+      "author": "wangzan101",
+      "publishedAt": "2026-12-26T15:24:18.000Z",
+      "fetchedAt": "2026-12-27T00:02:33.878Z",
+      "firstSeenAt": "2026-11-26T05:16:04.951Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 12183,
+        "forks": 2729,
+        "issues": 39,
+        "starPerDay": 208.6,
+        "starDelta": 28,
+        "rank": 1
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "An on-device AI agent for Android that operates apps and the web to get things done for you.",
+        "language": "Kotlin",
+        "license": "Apache-2.0",
+        "createdAt": "2026-10-29T14:34:07Z",
+        "pushedAt": "2026-12-26T15:24:18Z",
+        "topics": [
+          "accessibility",
+          "ai-agent",
+          "android",
+          "automation",
+          "jetpack-compose",
+          "kotlin",
+          "llm",
+          "mobile-agent"
+        ],
+        "origin": "fresh",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:INK-Q/agy-fast",
+      "source": "github",
+      "sourceItemId": "INK-Q/agy-fast",
+      "title": "INK-Q/agy-fast",
+      "url": "https://github.com/INK-Q/agy-fast",
+      "author": "INK-Q",
+      "publishedAt": "2026-12-26T14:36:11.000Z",
+      "fetchedAt": "2026-12-27T00:03:01.261Z",
+      "firstSeenAt": "2026-11-30T12:09:04.931Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 6371,
+        "forks": 325,
+        "issues": 9,
+        "starPerDay": 168.6,
+        "starDelta": 27,
+        "rank": 1
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Non-invasive MCP accelerator plugin for Google Antigravity (CLI/Desktop/IDE): cuts LLM turns (-34%), token quota (-31%), and upload traffic (-40%) without affecting native UI or diffs.",
+        "language": "TypeScript",
+        "license": "MIT",
+        "createdAt": "2026-11-19T04:58:46Z",
+        "pushedAt": "2026-12-26T14:36:11Z",
+        "topics": [
+          "ai-agent",
+          "ai-coding",
+          "antigravity",
+          "antigravity-cli",
+          "antigravity-ide",
+          "antigravity-plugins",
+          "coding-agent",
+          "context-optimization"
+        ],
+        "origin": "fresh",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:mw00/project-maya",
+      "source": "github",
+      "sourceItemId": "mw00/project-maya",
+      "title": "mw00/project-maya",
+      "url": "https://github.com/mw00/project-maya",
+      "author": "mw00",
+      "publishedAt": "2026-12-26T13:16:44.000Z",
+      "fetchedAt": "2026-12-27T00:02:54.440Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 4531,
+        "forks": 697,
+        "issues": 550,
+        "starPerDay": 55.9,
+        "starDelta": 31,
+        "rank": 1
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "Run 26B-748B open MoE models locally across VRAM, RAM & NVMe on NVIDIA, AMD & Intel Arc (from 8 GB VRAM). Browser dashboard, OpenAI/Anthropic APIs, Linux & Windows.",
+        "language": "C++",
+        "license": "MIT",
+        "createdAt": "2026-10-06T22:55:13Z",
+        "pushedAt": "2026-12-26T13:16:44Z",
+        "topics": [
+          "anthropic-api",
+          "cuda",
+          "deepseek",
+          "gguf",
+          "glm",
+          "hy4-flash",
+          "inkling",
+          "intel-arc"
+        ],
+        "origin": "fresh",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51057520",
+      "source": "hackernews",
+      "sourceItemId": "51057520",
+      "title": "The night sky will change dramatically if SpaceX launches 1M AI data centers",
+      "url": "https://npr.org/2026/12/24/nx-s1-6079809/astronomy-night-sky-ai-data-centers",
+      "author": "jaredwiener",
+      "publishedAt": "2026-12-26T04:47:39.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "product_launch",
+      "signals": {
+        "points": 20,
+        "comments": 13,
+        "rank": 1
+      },
+      "firstHand": false,
+      "matched": [
+        "product_launch"
+      ],
+      "raw": {
+        "points": 20,
+        "comments": 13
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:incoai/splash",
+      "source": "github",
+      "sourceItemId": "incoai/splash",
+      "title": "incoai/splash",
+      "url": "https://github.com/incoai/splash",
+      "author": "incoai",
+      "publishedAt": "2026-12-25T14:26:02.000Z",
+      "fetchedAt": "2026-12-27T00:02:54.440Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 5062,
+        "forks": 564,
+        "issues": 406,
+        "starPerDay": 51,
+        "starDelta": 67,
+        "rank": 1
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "A local inference engine for Apple silicon, built around the model.",
+        "language": "C++",
+        "license": "Apache-2.0",
+        "createdAt": "2026-09-18T20:01:48Z",
+        "pushedAt": "2026-12-25T14:26:02Z",
+        "topics": [
+          "apple-silicon",
+          "coding-agents",
+          "llm-inference",
+          "macos",
+          "metal",
+          "speculative-decoding"
+        ],
+        "origin": "fresh",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:google/elephant-goldfish-model",
+      "source": "github",
+      "sourceItemId": "google/elephant-goldfish-model",
+      "title": "google/elephant-goldfish-model",
+      "url": "https://github.com/google/elephant-goldfish-model",
+      "author": "google",
+      "publishedAt": "2026-12-22T21:46:05.000Z",
+      "fetchedAt": "2026-12-27T00:02:33.878Z",
+      "firstSeenAt": "2026-11-03T10:30:43.847Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 28369,
+        "forks": 2116,
+        "issues": 156,
+        "starPerDay": 272,
+        "starDelta": 93,
+        "rank": 1
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "Open-source plugin for designing and reviewing software with agents",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2026-09-13T16:31:06Z",
+        "pushedAt": "2026-12-22T21:46:05Z",
+        "topics": [
+          "agent-skills",
+          "ai-agents",
+          "antigravity",
+          "claude-code",
+          "claude-code-plugin",
+          "claude-skills",
+          "codex",
+          "codex-plugin"
+        ],
+        "origin": "fresh",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:agentrq/agentrq",
+      "source": "github",
+      "sourceItemId": "agentrq/agentrq",
+      "title": "agentrq/agentrq",
+      "url": "https://github.com/agentrq/agentrq",
+      "author": "agentrq",
+      "publishedAt": "2026-12-27T00:01:59.000Z",
+      "fetchedAt": "2026-12-27T00:02:05.598Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 1224,
+        "forks": 90,
+        "issues": 15,
+        "starPerDay": 4.4,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "AgentRQ: Self-learning task manager and orchestrator for AI Agents. Self-hosted! Control your own agents from wherever you want Mobile, Web, Desktop. Designed to work well with your own Claude subscriptions and any harness with ACP support.",
+        "language": "Go",
+        "license": "AGPL-3.0",
+        "createdAt": "2026-03-24T08:35:45Z",
+        "pushedAt": "2026-12-27T00:01:59Z",
+        "topics": [
+          "a2ui",
+          "acp-client",
+          "acp-gateway",
+          "agentic-workflow",
+          "agentrq",
+          "agents",
+          "ai-memory",
+          "claude-code"
+        ],
+        "origin": "active",
+        "query": "mcp"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:SponsioLabs/Sponsio",
+      "source": "github",
+      "sourceItemId": "SponsioLabs/Sponsio",
+      "title": "SponsioLabs/Sponsio",
+      "url": "https://github.com/SponsioLabs/Sponsio",
+      "author": "SponsioLabs",
+      "publishedAt": "2026-12-27T00:01:30.000Z",
+      "fetchedAt": "2026-12-27T00:01:58.774Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 432,
+        "forks": 27,
+        "issues": 11,
+        "starPerDay": 1.6,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "Deterministic safety solutions for probabilistic AI agents",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2026-04-04T18:05:47Z",
+        "pushedAt": "2026-12-27T00:01:30Z",
+        "topics": [
+          "agent-guardrails",
+          "agent-harness",
+          "agent-runtime",
+          "agent-safety",
+          "agent-security",
+          "agent-skills",
+          "agentic-ai",
+          "ai-agents"
+        ],
+        "origin": "active",
+        "query": "ai-agents"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:agentes-chat/agentes-chat",
+      "source": "github",
+      "sourceItemId": "agentes-chat/agentes-chat",
+      "title": "agentes-chat/agentes-chat",
+      "url": "https://github.com/agentes-chat/agentes-chat",
+      "author": "agentes-chat",
+      "publishedAt": "2026-12-26T23:58:44.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.869Z",
+      "firstSeenAt": "2026-11-25T05:34:19.980Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 2473,
+        "forks": 545,
+        "issues": 619,
+        "starPerDay": 51.6,
+        "starDelta": 10,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "open_source"
+      ],
+      "raw": {
+        "description": "Open-source, self-hosted Slack alternative where your team and AI agents work together in channels and DMs. Agents run on Claude, ChatGPT/Codex, Gemini or Grok, with MCP tools, their own computer and browser, routines, memory and approvals. Web, desktop and phone apps. Docker Compose + Postgres. AGPL-3.0.",
+        "language": "TypeScript",
+        "license": "AGPL-3.0",
+        "createdAt": "2026-11-09T00:50:28Z",
+        "pushedAt": "2026-12-26T23:58:44Z",
+        "topics": [
+          "agentic-ai",
+          "ai-agents",
+          "browser-automation",
+          "chat",
+          "claude",
+          "claude-code",
+          "codex",
+          "collaboration"
+        ],
+        "origin": "active",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:turbo-tan/tqllm",
+      "source": "github",
+      "sourceItemId": "turbo-tan/tqllm",
+      "title": "turbo-tan/tqllm",
+      "url": "https://github.com/turbo-tan/tqllm",
+      "author": "turbo-tan",
+      "publishedAt": "2026-12-26T23:58:35.000Z",
+      "fetchedAt": "2026-12-27T00:02:12.438Z",
+      "firstSeenAt": "2026-12-11T00:03:42.720Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 232,
+        "forks": 28,
+        "issues": 38,
+        "starPerDay": 2.7,
+        "starDelta": 5,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_coding",
+        "business"
+      ],
+      "raw": {
+        "description": "Fast C++ LLM inference engine for NVIDIA (CUDA), Apple Silicon (Metal) and AMD (Vulkan): Qwen4, DeepSeek-V4.1-Flash, Qwen3.8, Gemma 4, Inkling-2, GLM and MiniMax on your own GPUs, with TurboQuant weights, MoE experts in RAM, multi-GPU, exact speculative decoding and an OpenAI-compatible server",
+        "language": "C++",
+        "license": "Apache-2.0",
+        "createdAt": "2026-10-02T09:18:53Z",
+        "pushedAt": "2026-12-26T23:58:35Z",
+        "topics": [
+          "apple-silicon",
+          "cuda",
+          "cuda-kernels",
+          "deepseek",
+          "dgx-spark",
+          "gguf",
+          "llm-inference",
+          "local-llm"
+        ],
+        "origin": "active",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:theopenco/llmgateway",
+      "source": "github",
+      "sourceItemId": "theopenco/llmgateway",
+      "title": "theopenco/llmgateway",
+      "url": "https://github.com/theopenco/llmgateway",
+      "author": "theopenco",
+      "publishedAt": "2026-12-26T23:57:24.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.869Z",
+      "firstSeenAt": "2026-11-10T11:15:38.102Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 1798,
+        "forks": 213,
+        "issues": 47,
+        "starPerDay": 2.9,
+        "starDelta": 5,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Route, manage, and analyze your LLM requests across multiple providers with a unified API interface.",
+        "language": "TypeScript",
+        "license": "NOASSERTION",
+        "createdAt": "2025-04-12T18:37:18Z",
+        "pushedAt": "2026-12-26T23:57:24Z",
+        "topics": [
+          "ai",
+          "ai-gateway",
+          "analytics",
+          "anthropic",
+          "api-key-management",
+          "claude",
+          "codex",
+          "enterprise"
+        ],
+        "origin": "active",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:QwenLM/qwen-code",
+      "source": "github",
+      "sourceItemId": "QwenLM/qwen-code",
+      "title": "QwenLM/qwen-code",
+      "url": "https://github.com/QwenLM/qwen-code",
+      "author": "QwenLM",
+      "publishedAt": "2026-12-26T23:56:49.000Z",
+      "fetchedAt": "2026-12-27T00:02:20.132Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 31604,
+        "forks": 3670,
+        "issues": 2591,
+        "starPerDay": 57.6,
+        "starDelta": 17,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding",
+        "open_source"
+      ],
+      "raw": {
+        "description": "Open-source AI coding agent for terminal, IDE, desktop, browser & chat — MCP, subagents, skills, multi-model (OpenAI/Anthropic/Gemini/Qwen) & SDK.",
+        "language": "TypeScript",
+        "license": "Apache-2.0",
+        "createdAt": "2025-06-26T01:37:46Z",
+        "pushedAt": "2026-12-26T23:56:49Z",
+        "topics": [
+          "agentic",
+          "ai",
+          "ai-agent",
+          "ai-coding",
+          "cli",
+          "coding-agent",
+          "developer-tools",
+          "llm"
+        ],
+        "origin": "active",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:ashhart/TensorFold",
+      "source": "github",
+      "sourceItemId": "ashhart/TensorFold",
+      "title": "ashhart/TensorFold",
+      "url": "https://github.com/ashhart/TensorFold",
+      "author": "ashhart",
+      "publishedAt": "2026-12-26T23:54:32.000Z",
+      "fetchedAt": "2026-12-27T00:02:12.438Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 2881,
+        "forks": 616,
+        "issues": 349,
+        "starPerDay": 15.2,
+        "starDelta": 10,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "LLM Inference Engine for Metal, CUDA and Vulkan.",
+        "language": "Zig",
+        "license": "Apache-2.0",
+        "createdAt": "2026-06-19T20:27:39Z",
+        "pushedAt": "2026-12-26T23:54:32Z",
+        "topics": [
+          "ai",
+          "ai-tools",
+          "llm",
+          "llm-inference",
+          "llm-tools"
+        ],
+        "origin": "active",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:jjiantong/Awesome-KV-Cache-Optimization",
+      "source": "github",
+      "sourceItemId": "jjiantong/Awesome-KV-Cache-Optimization",
+      "title": "jjiantong/Awesome-KV-Cache-Optimization",
+      "url": "https://github.com/jjiantong/Awesome-KV-Cache-Optimization",
+      "author": "jjiantong",
+      "publishedAt": "2026-12-26T23:54:20.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.869Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "stars": 435,
+        "forks": 36,
+        "issues": 0,
+        "starPerDay": 1,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "[ACL 2026] Towards Efficient Large Language Model Serving: A Survey on System-Aware KV Cache Optimization",
+        "language": "Python",
+        "license": "",
+        "createdAt": "2025-10-29T10:05:46Z",
+        "pushedAt": "2026-12-26T23:54:20Z",
+        "topics": [
+          "ai",
+          "computer-architecture",
+          "kv-cache",
+          "llm",
+          "llm-inference",
+          "llm-serving",
+          "machine-learning",
+          "mlsys"
+        ],
+        "origin": "active",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:ZackO2o/WenFeng",
+      "source": "github",
+      "sourceItemId": "ZackO2o/WenFeng",
+      "title": "ZackO2o/WenFeng",
+      "url": "https://github.com/ZackO2o/WenFeng",
+      "author": "ZackO2o",
+      "publishedAt": "2026-12-26T23:49:41.000Z",
+      "fetchedAt": "2026-12-27T00:02:12.437Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "model_release",
+      "signals": {
+        "stars": 447,
+        "forks": 71,
+        "issues": 2,
+        "starPerDay": 92.5,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "Zero-dependency Pure Rust + Blackwell sm_121a engine for unmodified 552B DeepSeek-V4.1-Flash-1214 on 4x NVIDIA DGX Spark (GB10): 15.5K Lossless Prefill, TRUE 1M 71.3s (13.7K tok/s), C=32 396.3/392.4 (T=1.0), ΔNLL=0.000000, 285/285 0-Spill SASS, 0 External Crates.",
+        "language": "Rust",
+        "license": "NOASSERTION",
+        "createdAt": "2026-12-22T04:00:16Z",
+        "pushedAt": "2026-12-26T23:49:41Z",
+        "topics": [
+          "blackwell",
+          "cuda",
+          "deepseek",
+          "dgx-spark",
+          "gb10",
+          "llm-inference",
+          "lora",
+          "rocev2"
+        ],
+        "origin": "active",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:EvoLinkAI/Awesome-Nano-Banana-3-use-cases-and-prompts-library",
+      "source": "github",
+      "sourceItemId": "EvoLinkAI/Awesome-Nano-Banana-3-use-cases-and-prompts-library",
+      "title": "EvoLinkAI/Awesome-Nano-Banana-3-use-cases-and-prompts-library",
+      "url": "https://github.com/EvoLinkAI/Awesome-Nano-Banana-3-use-cases-and-prompts-library",
+      "author": "EvoLinkAI",
+      "publishedAt": "2026-12-26T23:49:33.000Z",
+      "fetchedAt": "2026-12-27T00:02:27.040Z",
+      "firstSeenAt": "2026-12-22T00:04:21.027Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 509,
+        "forks": 47,
+        "issues": 4,
+        "starPerDay": 1.7,
+        "starDelta": 4,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "🍌 1,696 Nano Banana 3 use cases and 305 original prompts for Live2D, web design, games, 3D textures, comics and 360° panoramas, each linked to the original post. Includes 5 Nano Banana 3 agent skills and Nano Banana 3 API access through EvoLink",
+        "language": "JavaScript",
+        "license": "NOASSERTION",
+        "createdAt": "2026-02-27T13:06:44Z",
+        "pushedAt": "2026-12-26T23:49:33Z",
+        "topics": [
+          "ai-image-generation",
+          "awesome-list",
+          "awesome-lists",
+          "evolink",
+          "generative-ai",
+          "image-prompts",
+          "image-to-image",
+          "nano-banana-2"
+        ],
+        "origin": "active",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:wici-ai/inferssd",
+      "source": "github",
+      "sourceItemId": "wici-ai/inferssd",
+      "title": "wici-ai/inferssd",
+      "url": "https://github.com/wici-ai/inferssd",
+      "author": "wici-ai",
+      "publishedAt": "2026-12-26T23:46:32.000Z",
+      "fetchedAt": "2026-12-27T00:02:12.438Z",
+      "firstSeenAt": "2026-11-25T05:34:19.980Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 1084,
+        "forks": 151,
+        "issues": 54,
+        "starPerDay": 16.5,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "Run models larger than your RAM or VRAM by streaming MoE experts from SSD. Built on llama.cpp.",
+        "language": "C++",
+        "license": "Apache-2.0",
+        "createdAt": "2026-10-22T10:40:45Z",
+        "pushedAt": "2026-12-26T23:46:32Z",
+        "topics": [
+          "cuda",
+          "gguf",
+          "linux",
+          "llama-cpp",
+          "llm",
+          "llm-inference",
+          "local-llm",
+          "macos"
+        ],
+        "origin": "active",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:mvalentsev/awesome-free-ai-coding",
+      "source": "github",
+      "sourceItemId": "mvalentsev/awesome-free-ai-coding",
+      "title": "mvalentsev/awesome-free-ai-coding",
+      "url": "https://github.com/mvalentsev/awesome-free-ai-coding",
+      "author": "mvalentsev",
+      "publishedAt": "2026-12-26T23:40:53.000Z",
+      "fetchedAt": "2026-12-27T00:02:20.132Z",
+      "firstSeenAt": "2026-12-18T00:03:30.846Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 350,
+        "forks": 51,
+        "issues": 2,
+        "starPerDay": 2.2,
+        "starDelta": 1,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "📡 Legal free LLM APIs & coding agents — self-updating, probe-verified twice a week. Free tiers, no-card trials, free models.",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-07-19T21:56:29Z",
+        "pushedAt": "2026-12-26T23:40:53Z",
+        "topics": [
+          "ai-coding",
+          "awesome",
+          "awesome-list",
+          "claude",
+          "claude-code",
+          "coding-agents",
+          "developer-tools",
+          "free-ai"
+        ],
+        "origin": "active",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:getagentseal/codeburn",
+      "source": "github",
+      "sourceItemId": "getagentseal/codeburn",
+      "title": "getagentseal/codeburn",
+      "url": "https://github.com/getagentseal/codeburn",
+      "author": "getagentseal",
+      "publishedAt": "2026-12-26T23:39:35.000Z",
+      "fetchedAt": "2026-12-27T00:02:20.133Z",
+      "firstSeenAt": "2026-12-05T02:44:30.539Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 12194,
+        "forks": 953,
+        "issues": 78,
+        "starPerDay": 47.4,
+        "starDelta": 6,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Free, local tool to track AI coding token usage and cost across 37 tools and agents (Claude Code, Cursor, Codex, Gemini and more), by model, project, and task. npx codeburn",
+        "language": "TypeScript",
+        "license": "MIT",
+        "createdAt": "2026-04-13T22:11:53Z",
+        "pushedAt": "2026-12-26T23:39:35Z",
+        "topics": [
+          "ai-coding",
+          "claude-code",
+          "cli",
+          "codex",
+          "cost-tracking",
+          "cursor-ide",
+          "developer-tools",
+          "menubar"
+        ],
+        "origin": "active",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:NeuralNomadsAI/CodeNomad",
+      "source": "github",
+      "sourceItemId": "NeuralNomadsAI/CodeNomad",
+      "title": "NeuralNomadsAI/CodeNomad",
+      "url": "https://github.com/NeuralNomadsAI/CodeNomad",
+      "author": "NeuralNomadsAI",
+      "publishedAt": "2026-12-26T23:30:50.000Z",
+      "fetchedAt": "2026-12-27T00:02:20.133Z",
+      "firstSeenAt": "2026-11-26T05:16:04.951Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 2737,
+        "forks": 183,
+        "issues": 4,
+        "starPerDay": 6.5,
+        "starDelta": 14,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "The Native Rust OpenCode Client for Developers",
+        "language": "Rust",
+        "license": "MIT",
+        "createdAt": "2025-11-01T23:29:24Z",
+        "pushedAt": "2026-12-26T23:30:50Z",
+        "topics": [
+          "agentic-coding",
+          "ai",
+          "ai-coding",
+          "android",
+          "coding-agent",
+          "desktop-app",
+          "developer-tools",
+          "git-worktree"
+        ],
+        "origin": "active",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:AbrahamPaulJ/nightmare-mobile",
+      "source": "github",
+      "sourceItemId": "AbrahamPaulJ/nightmare-mobile",
+      "title": "AbrahamPaulJ/nightmare-mobile",
+      "url": "https://github.com/AbrahamPaulJ/nightmare-mobile",
+      "author": "AbrahamPaulJ",
+      "publishedAt": "2026-12-26T23:27:06.000Z",
+      "fetchedAt": "2026-12-27T00:02:27.040Z",
+      "firstSeenAt": "2026-11-10T11:03:07.284Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 539,
+        "forks": 56,
+        "issues": 5,
+        "starPerDay": 4.9,
+        "starDelta": 10,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Free Android app that makes AI images, video and music on the phone itself, offline after the model download, no account. ComfyUI-style nodes on the Snapdragon NPU. FLUX.2 Klein, Z-Image, Qwen Image 2.1, Krea 2, SDXL, Stable Diffusion 1.5, Wan 2.2, Minimax H3 video, ACE-Step songs. Inpaint, LoRA, ControlNet. Public source, non-commercial licence.",
+        "language": "Kotlin",
+        "license": "NOASSERTION",
+        "createdAt": "2026-09-07T10:08:28Z",
+        "pushedAt": "2026-12-26T23:27:06Z",
+        "topics": [
+          "ai-image-generator",
+          "android",
+          "android-app",
+          "comfyui",
+          "flux",
+          "flux2",
+          "image-generation",
+          "inpainting"
+        ],
+        "origin": "active",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:raullenchai/Rapid-MLX",
+      "source": "github",
+      "sourceItemId": "raullenchai/Rapid-MLX",
+      "title": "raullenchai/Rapid-MLX",
+      "url": "https://github.com/raullenchai/Rapid-MLX",
+      "author": "raullenchai",
+      "publishedAt": "2026-12-26T23:13:18.000Z",
+      "fetchedAt": "2026-12-27T00:02:12.438Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 4301,
+        "forks": 448,
+        "issues": 25,
+        "starPerDay": 14.1,
+        "starDelta": 27,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding",
+        "open_source"
+      ],
+      "raw": {
+        "description": "Rapid-MLX is an open-source (Apache 2.0) OpenAI- and Anthropic-compatible LLM inference server for Apple Silicon, built on MLX, focused on reliable tool calling for coding agents. Up to 4× faster than Apple's MLX (mlx-lm) on the same weights.",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2026-02-25T00:41:44Z",
+        "pushedAt": "2026-12-26T23:13:18Z",
+        "topics": [
+          "anthropic-api",
+          "apple-silicon",
+          "claude-code",
+          "coding-agents",
+          "continuous-batching",
+          "inference-server",
+          "llm-inference",
+          "llm-server"
+        ],
+        "origin": "active",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:cactus-compute/jacobi",
+      "source": "github",
+      "sourceItemId": "cactus-compute/jacobi",
+      "title": "cactus-compute/jacobi",
+      "url": "https://github.com/cactus-compute/jacobi",
+      "author": "cactus-compute",
+      "publishedAt": "2026-12-26T22:52:18.000Z",
+      "fetchedAt": "2026-12-27T00:02:12.438Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "stars": 6219,
+        "forks": 518,
+        "issues": 112,
+        "starPerDay": 10.2,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [],
+      "raw": {
+        "description": "ML framework for Rust via XLA/PJRT for all backends.",
+        "language": "Rust",
+        "license": "Apache-2.0",
+        "createdAt": "2025-04-23T14:33:43Z",
+        "pushedAt": "2026-12-26T22:52:18Z",
+        "topics": [
+          "ai",
+          "android",
+          "arm",
+          "edge",
+          "edge-ai",
+          "framework",
+          "ios",
+          "llamacpp"
+        ],
+        "origin": "active",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:leejet/stable-diffusion.cpp",
+      "source": "github",
+      "sourceItemId": "leejet/stable-diffusion.cpp",
+      "title": "leejet/stable-diffusion.cpp",
+      "url": "https://github.com/leejet/stable-diffusion.cpp",
+      "author": "leejet",
+      "publishedAt": "2026-12-26T22:09:58.000Z",
+      "fetchedAt": "2026-12-27T00:02:27.040Z",
+      "firstSeenAt": "2026-12-25T00:03:45.350Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 8502,
+        "forks": 1096,
+        "issues": 160,
+        "starPerDay": 6.9,
+        "starDelta": 16,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "business"
+      ],
+      "raw": {
+        "description": "Fast diffusion model inference in pure C/C++, on any GPU, even with 4 GB VRAM or less. SD, FLUX, Wan, Qwen-Image, Z-Image, MiniMax-H3 and more.",
+        "language": "C++",
+        "license": "MIT",
+        "createdAt": "2023-08-13T07:36:51Z",
+        "pushedAt": "2026-12-26T22:09:58Z",
+        "topics": [
+          "cplusplus",
+          "diffusion",
+          "flux",
+          "ggml",
+          "gguf",
+          "image-generation",
+          "img2img",
+          "latent-diffusion"
+        ],
+        "origin": "active",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:perfectgf/lora-dataset-studio",
+      "source": "github",
+      "sourceItemId": "perfectgf/lora-dataset-studio",
+      "title": "perfectgf/lora-dataset-studio",
+      "url": "https://github.com/perfectgf/lora-dataset-studio",
+      "author": "perfectgf",
+      "publishedAt": "2026-12-26T18:19:17.000Z",
+      "fetchedAt": "2026-12-27T00:02:27.040Z",
+      "firstSeenAt": "2026-11-10T11:03:07.284Z",
+      "repeat": true,
+      "category": "ai_coding",
+      "signals": {
+        "stars": 487,
+        "forks": 57,
+        "issues": 3,
+        "starPerDay": 2.8,
+        "starDelta": 11,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_coding",
+        "open_source"
+      ],
+      "raw": {
+        "description": "Free local AI studio for images and video: create and edit images, make video clips, upscale, remove backgrounds, build datasets and train LoRAs with Krea 2, FLUX, Qwen-Image 2.1, Z-Image, SDXL and MiniMax H3. One browser tab, ComfyUI-powered, no node graph, self-hosted.",
+        "language": "Python",
+        "license": "NOASSERTION",
+        "createdAt": "2026-07-05T13:43:17Z",
+        "pushedAt": "2026-12-26T18:19:17Z",
+        "topics": [
+          "background-removal",
+          "comfyui",
+          "dataset-preparation",
+          "flux",
+          "generative-ai",
+          "image-captioning",
+          "image-editing",
+          "image-generation"
+        ],
+        "origin": "active",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:KKKKhazix/AIHOT",
+      "source": "github",
+      "sourceItemId": "KKKKhazix/AIHOT",
+      "title": "KKKKhazix/AIHOT",
+      "url": "https://github.com/KKKKhazix/AIHOT",
+      "author": "KKKKhazix",
+      "publishedAt": "2026-12-26T15:44:27.000Z",
+      "fetchedAt": "2026-12-27T00:02:33.878Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 12601,
+        "forks": 2866,
+        "issues": 1,
+        "starPerDay": 141.6,
+        "starDelta": 19,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "一个自己找热点、自己写日报的网站框架。把信源和精选标准换成你的，它就是你的行业热点站。",
+        "language": "TypeScript",
+        "license": "MIT",
+        "createdAt": "2026-09-28T23:40:05Z",
+        "pushedAt": "2026-12-26T15:44:27Z",
+        "topics": [
+          "ai",
+          "chinese",
+          "content-curation",
+          "daily-digest",
+          "docker-compose",
+          "llm",
+          "mcp",
+          "news-aggregator"
+        ],
+        "origin": "fresh",
+        "query": "llm"
+      },
+      "promotional": false
+    },
+    {
+      "id": "hackernews:51062079",
+      "source": "hackernews",
+      "sourceItemId": "51062079",
+      "title": "Attack yourself using DeepSeek API",
+      "url": "https://news.ycombinator.com/item?id=51062079",
+      "author": "cornfieldlabs",
+      "publishedAt": "2026-12-26T15:26:31.000Z",
+      "fetchedAt": "2026-12-27T00:01:51.474Z",
+      "firstSeenAt": "2026-12-27T00:03:32.240Z",
+      "repeat": false,
+      "category": "other",
+      "signals": {
+        "points": 20,
+        "comments": 4,
+        "rank": 0
+      },
+      "firstHand": false,
+      "matched": [],
+      "raw": {
+        "points": 20,
+        "comments": 4
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:jianzhnie/awesome-text-to-video",
+      "source": "github",
+      "sourceItemId": "jianzhnie/awesome-text-to-video",
+      "title": "jianzhnie/awesome-text-to-video",
+      "url": "https://github.com/jianzhnie/awesome-text-to-video",
+      "author": "jianzhnie",
+      "publishedAt": "2026-12-26T14:04:57.000Z",
+      "fetchedAt": "2026-12-27T00:02:27.040Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "ai_coding",
+      "signals": {
+        "stars": 762,
+        "forks": 208,
+        "issues": 0,
+        "starPerDay": 0.6,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_coding"
+      ],
+      "raw": {
+        "description": " A Survey on Text-to-Video Generation/Synthesis.",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2023-03-29T06:44:46Z",
+        "pushedAt": "2026-12-26T14:04:57Z",
+        "topics": [
+          "aigc",
+          "image-generation",
+          "text-to-image",
+          "text-to-video",
+          "video-generation"
+        ],
+        "origin": "active",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:promptslab/Awesome-Prompt-Engineering",
+      "source": "github",
+      "sourceItemId": "promptslab/Awesome-Prompt-Engineering",
+      "title": "promptslab/Awesome-Prompt-Engineering",
+      "url": "https://github.com/promptslab/Awesome-Prompt-Engineering",
+      "author": "promptslab",
+      "publishedAt": "2026-12-26T12:46:46.000Z",
+      "fetchedAt": "2026-12-27T00:02:27.040Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "stars": 6505,
+        "forks": 843,
+        "issues": 177,
+        "starPerDay": 4.6,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [],
+      "raw": {
+        "description": "This repository contains a hand-curated resources for Prompt Engineering with a focus on Generative Pre-trained Transformer (GPT), ChatGPT, PaLM etc ",
+        "language": "TypeScript",
+        "license": "Apache-2.0",
+        "createdAt": "2023-02-09T18:22:52Z",
+        "pushedAt": "2026-12-26T12:46:46Z",
+        "topics": [
+          "chatgpt",
+          "chatgpt-api",
+          "deep-learning",
+          "few-shot-learning",
+          "gpt",
+          "gpt-3",
+          "machine-learning",
+          "openai"
+        ],
+        "origin": "active",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:scenario-labs/blender-plugin",
+      "source": "github",
+      "sourceItemId": "scenario-labs/blender-plugin",
+      "title": "scenario-labs/blender-plugin",
+      "url": "https://github.com/scenario-labs/blender-plugin",
+      "author": "scenario-labs",
+      "publishedAt": "2026-12-26T12:11:05.000Z",
+      "fetchedAt": "2026-12-27T00:02:27.040Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 2064,
+        "forks": 220,
+        "issues": 63,
+        "starPerDay": 17.4,
+        "starDelta": 5,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Scenario for Blender: AI images, video, 3D and PBR materials in the viewport, plus a local MCP server for agents. Blender 5.0+ extension, GPL-3.0-or-later.",
+        "language": "Python",
+        "license": "GPL-3.0",
+        "createdAt": "2026-08-30T10:06:41Z",
+        "pushedAt": "2026-12-26T12:11:05Z",
+        "topics": [
+          "3d-models",
+          "agentic-ai",
+          "ai-agents",
+          "ai-art",
+          "blender",
+          "blender-addon",
+          "blender-extension",
+          "game-assets"
+        ],
+        "origin": "active",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:gokayfem/ComfyUI-fal-API",
+      "source": "github",
+      "sourceItemId": "gokayfem/ComfyUI-fal-API",
+      "title": "gokayfem/ComfyUI-fal-API",
+      "url": "https://github.com/gokayfem/ComfyUI-fal-API",
+      "author": "gokayfem",
+      "publishedAt": "2026-12-26T11:03:57.000Z",
+      "fetchedAt": "2026-12-27T00:02:27.040Z",
+      "firstSeenAt": "2026-11-11T01:10:21.507Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 239,
+        "forks": 63,
+        "issues": 0,
+        "starPerDay": 0.3,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Production-ready ComfyUI custom nodes for 1,400+ fal.ai models, auto-updated image, video, audio, LLM and VLM APIs with native media, caching and cost controls.",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2024-08-02T17:23:12Z",
+        "pushedAt": "2026-12-26T11:03:57Z",
+        "topics": [
+          "ai-api",
+          "audio-generation",
+          "comfyui",
+          "comfyui-custom-nodes",
+          "fal",
+          "fal-ai",
+          "flux",
+          "generative-ai"
+        ],
+        "origin": "active",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:Covex-Code/covex-neuron",
+      "source": "github",
+      "sourceItemId": "Covex-Code/covex-neuron",
+      "title": "Covex-Code/covex-neuron",
+      "url": "https://github.com/Covex-Code/covex-neuron",
+      "author": "Covex-Code",
+      "publishedAt": "2026-12-26T01:21:30.000Z",
+      "fetchedAt": "2026-12-27T00:02:54.440Z",
+      "firstSeenAt": "2026-12-12T00:03:44.627Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 3436,
+        "forks": 1762,
+        "issues": 14,
+        "starPerDay": 160.5,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "Performance-engineered production LLM inference engine and NKI kernel stack for AWS Trainium, built on vLLM.",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2026-12-05T14:06:06Z",
+        "pushedAt": "2026-12-26T01:21:30Z",
+        "topics": [
+          "aws-trainium",
+          "llm-inference",
+          "mixture-of-experts",
+          "neuron-sdk",
+          "nki",
+          "pytorch",
+          "vllm"
+        ],
+        "origin": "fresh",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:synvia-corp/Open-Higgsfield",
+      "source": "github",
+      "sourceItemId": "synvia-corp/Open-Higgsfield",
+      "title": "synvia-corp/Open-Higgsfield",
+      "url": "https://github.com/synvia-corp/Open-Higgsfield",
+      "author": "synvia-corp",
+      "publishedAt": "2026-12-24T17:56:01.000Z",
+      "fetchedAt": "2026-12-27T00:03:08.318Z",
+      "firstSeenAt": "2026-12-09T11:22:59.938Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 775,
+        "forks": 131,
+        "issues": 2,
+        "starPerDay": 33.7,
+        "starDelta": 22,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent",
+        "ai_coding",
+        "open_source",
+        "business"
+      ],
+      "raw": {
+        "description": "Free, open-source alternative to Higgsfield: AI image, video and audio studio with 240+ models (Seedance, Kling, Veo, FLUX, Wan, MiniMax), AI agent, Ads/Shorts studios, CLI + MCP. Self-host or run on your own GPU. MIT.",
+        "language": "JavaScript",
+        "license": "MIT",
+        "createdAt": "2026-12-04T00:36:38Z",
+        "pushedAt": "2026-12-24T17:56:01Z",
+        "topics": [
+          "ai-agent",
+          "ai-video",
+          "fastapi",
+          "flux",
+          "generative-ai",
+          "higgsfield",
+          "higgsfield-alternative",
+          "image-generation"
+        ],
+        "origin": "fresh",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:OneBoxCream/DyLoMo-DiT",
+      "source": "github",
+      "sourceItemId": "OneBoxCream/DyLoMo-DiT",
+      "title": "OneBoxCream/DyLoMo-DiT",
+      "url": "https://github.com/OneBoxCream/DyLoMo-DiT",
+      "author": "OneBoxCream",
+      "publishedAt": "2026-12-24T10:53:15.000Z",
+      "fetchedAt": "2026-12-27T00:03:08.318Z",
+      "firstSeenAt": "2026-12-18T00:03:30.846Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 605,
+        "forks": 46,
+        "issues": 2,
+        "starPerDay": 15.7,
+        "starDelta": 28,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "Official implementation of DyLoMo-DiT: Dynamic Looped Mixture-of-Experts Diffusion Transformers",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2026-11-18T10:46:50Z",
+        "pushedAt": "2026-12-24T10:53:15Z",
+        "topics": [
+          "diffusion-models",
+          "diffusion-transformer",
+          "generative-models",
+          "image-generation",
+          "imagenet",
+          "mixture-of-experts",
+          "pytorch",
+          "text-to-image"
+        ],
+        "origin": "fresh",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:pallavi-shekhar/ai-engineering-interview-questions-company-wise",
+      "source": "github",
+      "sourceItemId": "pallavi-shekhar/ai-engineering-interview-questions-company-wise",
+      "title": "pallavi-shekhar/ai-engineering-interview-questions-company-wise",
+      "url": "https://github.com/pallavi-shekhar/ai-engineering-interview-questions-company-wise",
+      "author": "pallavi-shekhar",
+      "publishedAt": "2026-12-24T04:38:15.000Z",
+      "fetchedAt": "2026-12-27T00:02:54.440Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "other",
+      "signals": {
+        "stars": 2303,
+        "forks": 259,
+        "issues": 1,
+        "starPerDay": 23.3,
+        "starDelta": 2,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [],
+      "raw": {
+        "description": "Your Cheat Sheet For AI Engineering Interviews at Top AI Companies - Questions and Answers.",
+        "language": "Markdown",
+        "license": "Apache-2.0",
+        "createdAt": "2026-09-19T04:14:43Z",
+        "pushedAt": "2026-12-24T04:38:15Z",
+        "topics": [
+          "ai",
+          "ai-engineering",
+          "ai-engineering-interview",
+          "ai-interview",
+          "ai-interview-questions",
+          "company-wise-prep",
+          "company-wise-questions",
+          "interview-questions"
+        ],
+        "origin": "fresh",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:JJordan0C/owlr-ai",
+      "source": "github",
+      "sourceItemId": "JJordan0C/owlr-ai",
+      "title": "JJordan0C/owlr-ai",
+      "url": "https://github.com/JJordan0C/owlr-ai",
+      "author": "JJordan0C",
+      "publishedAt": "2026-12-23T11:48:11.000Z",
+      "fetchedAt": "2026-12-27T00:03:01.261Z",
+      "firstSeenAt": "2026-12-16T00:03:34.902Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 1253,
+        "forks": 54,
+        "issues": 20,
+        "starPerDay": 65.1,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Watch Claude Code and Codex edit your code live in VS Code: every edit replayed, one group per prompt.",
+        "language": "Rust",
+        "license": "MIT",
+        "createdAt": "2026-12-07T18:09:18Z",
+        "pushedAt": "2026-12-23T11:48:11Z",
+        "topics": [
+          "ai-agents",
+          "ai-coding",
+          "claude-code",
+          "codex",
+          "coding-agents",
+          "developer-tools",
+          "rust",
+          "vscode"
+        ],
+        "origin": "fresh",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:NB-Corp/gpt-with-taste",
+      "source": "github",
+      "sourceItemId": "NB-Corp/gpt-with-taste",
+      "title": "NB-Corp/gpt-with-taste",
+      "url": "https://github.com/NB-Corp/gpt-with-taste",
+      "author": "NB-Corp",
+      "publishedAt": "2026-12-19T06:46:44.000Z",
+      "fetchedAt": "2026-12-27T00:03:01.261Z",
+      "firstSeenAt": "2026-12-12T00:03:44.627Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 1193,
+        "forks": 60,
+        "issues": 0,
+        "starPerDay": 15.8,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding",
+        "open_source"
+      ],
+      "raw": {
+        "description": "Open-source prompts & turn reminders that get a straight answer from GPT-6.2 — for Codex CLI, Cursor, Claude Code, Grok Build, Kiki, and 7 more coding tools.",
+        "language": "JavaScript",
+        "license": "MIT",
+        "createdAt": "2026-10-12T16:40:29Z",
+        "pushedAt": "2026-12-19T06:46:44Z",
+        "topics": [
+          "agent-harness",
+          "agents-md",
+          "ai-agents",
+          "ai-coding",
+          "anti-slop",
+          "claude-code",
+          "codex",
+          "codex-cli"
+        ],
+        "origin": "fresh",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:microsoft/TokenEconomizer",
+      "source": "github",
+      "sourceItemId": "microsoft/TokenEconomizer",
+      "title": "microsoft/TokenEconomizer",
+      "url": "https://github.com/microsoft/TokenEconomizer",
+      "author": "microsoft",
+      "publishedAt": "2026-12-18T23:52:36.000Z",
+      "fetchedAt": "2026-12-27T00:03:01.261Z",
+      "firstSeenAt": "2026-11-03T10:30:43.847Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 9724,
+        "forks": 711,
+        "issues": 54,
+        "starPerDay": 130,
+        "starDelta": 14,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Experience-Driven Black-Box Cost Control for Coding Agents",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-10-13T04:16:50Z",
+        "pushedAt": "2026-12-18T23:52:36Z",
+        "topics": [
+          "agentic-ai",
+          "agentic-coding",
+          "ai-coding",
+          "ai-coding-assistant",
+          "anthropic",
+          "artificial-intelligence",
+          "claude-code",
+          "codex"
+        ],
+        "origin": "fresh",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:Keys-Wasserman/Imagination-Studio-by-keys-Wasserman",
+      "source": "github",
+      "sourceItemId": "Keys-Wasserman/Imagination-Studio-by-keys-Wasserman",
+      "title": "Keys-Wasserman/Imagination-Studio-by-keys-Wasserman",
+      "url": "https://github.com/Keys-Wasserman/Imagination-Studio-by-keys-Wasserman",
+      "author": "Keys-Wasserman",
+      "publishedAt": "2026-12-15T05:00:58.000Z",
+      "fetchedAt": "2026-12-27T00:03:08.318Z",
+      "firstSeenAt": "2026-12-15T00:03:45.519Z",
+      "repeat": true,
+      "category": "ai_coding",
+      "signals": {
+        "stars": 1415,
+        "forks": 268,
+        "issues": 28,
+        "starPerDay": 17,
+        "starDelta": 3,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Imagination Studio by keys+Wasserman, powered by TensorFold: a local AI film studio for Windows, Mac and DGX Spark. Video with sound (MiniMax H3, FastH3), pictures (Qwen-Image, FLUX3-K, MOSS-Image, MiniMax-H3-Image), voices (Fish Audio Drama 3), songs (MiniMax-Music3, YuE2), sound effects (Stable Audio, MMAudio) and motion graphics (HyperFrames).",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2026-10-04T17:40:44Z",
+        "pushedAt": "2026-12-15T05:00:58Z",
+        "topics": [
+          "ai-filmmaking",
+          "apple-silicon",
+          "dgx-spark",
+          "fasth3",
+          "fish-audio",
+          "flux",
+          "lora",
+          "minimax-h3"
+        ],
+        "origin": "fresh",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:opensetlabs/openset-llm",
+      "source": "github",
+      "sourceItemId": "opensetlabs/openset-llm",
+      "title": "opensetlabs/openset-llm",
+      "url": "https://github.com/opensetlabs/openset-llm",
+      "author": "opensetlabs",
+      "publishedAt": "2026-12-09T17:09:14.000Z",
+      "fetchedAt": "2026-12-27T00:02:54.440Z",
+      "firstSeenAt": "2026-11-26T05:16:04.951Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 2000,
+        "forks": 313,
+        "issues": 38,
+        "starPerDay": 46,
+        "starDelta": 13,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "business"
+      ],
+      "raw": {
+        "description": "Fast local LLM inference on plain CPUs. No GPU, 8 GB of RAM. OpenAI-compatible server.",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-11-13T12:45:59Z",
+        "pushedAt": "2026-12-09T17:09:14Z",
+        "topics": [
+          "ai",
+          "avx512",
+          "cpu-inference",
+          "edge-ai",
+          "gguf",
+          "inference-engine",
+          "llama-cpp",
+          "llm"
+        ],
+        "origin": "fresh",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:eagle-hq/EAGLE-4",
+      "source": "github",
+      "sourceItemId": "eagle-hq/EAGLE-4",
+      "title": "eagle-hq/EAGLE-4",
+      "url": "https://github.com/eagle-hq/EAGLE-4",
+      "author": "eagle-hq",
+      "publishedAt": "2026-12-04T17:01:26.000Z",
+      "fetchedAt": "2026-12-27T00:02:54.441Z",
+      "firstSeenAt": "2026-12-01T11:59:57.261Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 1213,
+        "forks": 48,
+        "issues": 7,
+        "starPerDay": 18,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_coding",
+        "business"
+      ],
+      "raw": {
+        "description": "Official Inference Code of EAGLE-4",
+        "language": "Python",
+        "license": "NOASSERTION",
+        "createdAt": "2026-10-20T14:03:04Z",
+        "pushedAt": "2026-12-04T17:01:26Z",
+        "topics": [
+          "eagle",
+          "gpu",
+          "llm-inference",
+          "sglang",
+          "speculative-decoding",
+          "tokenspeed",
+          "vllm"
+        ],
+        "origin": "fresh",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:OpenMOSS/MOSS-Image",
+      "source": "github",
+      "sourceItemId": "OpenMOSS/MOSS-Image",
+      "title": "OpenMOSS/MOSS-Image",
+      "url": "https://github.com/OpenMOSS/MOSS-Image",
+      "author": "OpenMOSS",
+      "publishedAt": "2026-12-01T14:47:07.000Z",
+      "fetchedAt": "2026-12-27T00:03:08.318Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 3390,
+        "forks": 200,
+        "issues": 42,
+        "starPerDay": 47.1,
+        "starDelta": 19,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "Official repository for MOSS-Image, a 5B-parameter base DiT model with high-quality text rendering, layout generation, and efficient fine-tuning.",
+        "language": "Python",
+        "license": "Apache-2.0",
+        "createdAt": "2026-10-16T01:18:13Z",
+        "pushedAt": "2026-12-01T14:47:07Z",
+        "topics": [
+          "controllable-generation",
+          "foundation-models",
+          "image-generation",
+          "text-rendering",
+          "text-to-image"
+        ],
+        "origin": "fresh",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:haydenschmitty/floorplan",
+      "source": "github",
+      "sourceItemId": "haydenschmitty/floorplan",
+      "title": "haydenschmitty/floorplan",
+      "url": "https://github.com/haydenschmitty/floorplan",
+      "author": "haydenschmitty",
+      "publishedAt": "2026-11-16T16:57:59.000Z",
+      "fetchedAt": "2026-12-27T00:03:01.261Z",
+      "firstSeenAt": "2026-11-03T10:30:43.847Z",
+      "repeat": true,
+      "category": "ai_coding",
+      "signals": {
+        "stars": 8706,
+        "forks": 823,
+        "issues": 149,
+        "starPerDay": 143.9,
+        "starDelta": 14,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "See how your app actually fits together. An interactive, plain-English map of your codebase, drawn by Claude or Codex.",
+        "language": "JavaScript",
+        "license": "MIT",
+        "createdAt": "2026-10-27T12:03:01Z",
+        "pushedAt": "2026-11-16T16:57:59Z",
+        "topics": [
+          "ai-coding",
+          "architecture-diagram",
+          "claude",
+          "claude-code",
+          "claude-code-plugin",
+          "codebase-visualization",
+          "codex",
+          "codex-plugin"
+        ],
+        "origin": "fresh",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:MiniMax-AI/MiniMax-H3-Image",
+      "source": "github",
+      "sourceItemId": "MiniMax-AI/MiniMax-H3-Image",
+      "title": "MiniMax-AI/MiniMax-H3-Image",
+      "url": "https://github.com/MiniMax-AI/MiniMax-H3-Image",
+      "author": "MiniMax-AI",
+      "publishedAt": "2026-11-11T18:48:54.000Z",
+      "fetchedAt": "2026-12-27T00:03:08.318Z",
+      "firstSeenAt": "2026-11-25T05:34:19.980Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 589,
+        "forks": 39,
+        "issues": 8,
+        "starPerDay": 12.5,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release",
+        "ai_agent"
+      ],
+      "raw": {
+        "description": "MiniMax-H3-Image, an open-weight model for 16-megapixel image generation and editing.",
+        "language": "Python",
+        "license": "NOASSERTION",
+        "createdAt": "2026-11-09T17:11:00Z",
+        "pushedAt": "2026-11-11T18:48:54Z",
+        "topics": [
+          "agent-skills",
+          "diffusion-models",
+          "image-editing",
+          "image-generation",
+          "minimax-h3-image",
+          "text-to-image"
+        ],
+        "origin": "fresh",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:StayLameBro/backburner",
+      "source": "github",
+      "sourceItemId": "StayLameBro/backburner",
+      "title": "StayLameBro/backburner",
+      "url": "https://github.com/StayLameBro/backburner",
+      "author": "StayLameBro",
+      "publishedAt": "2026-11-07T01:50:51.000Z",
+      "fetchedAt": "2026-12-27T00:02:54.441Z",
+      "firstSeenAt": "2026-12-16T00:03:34.902Z",
+      "repeat": true,
+      "category": "model_release",
+      "signals": {
+        "stars": 1229,
+        "forks": 118,
+        "issues": 6,
+        "starPerDay": 14.3,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "model_release"
+      ],
+      "raw": {
+        "description": "Your iPhone helps your Mac run a 27B model: faster prompt reading and more context over a USB-C cable",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-10-01T20:59:56Z",
+        "pushedAt": "2026-11-07T01:50:51Z",
+        "topics": [
+          "apple-silicon",
+          "ios",
+          "iphone",
+          "llama-cpp",
+          "llm-inference",
+          "local-llm",
+          "macos",
+          "metal"
+        ],
+        "origin": "fresh",
+        "query": "llm-inference"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:2akouwu/reverify",
+      "source": "github",
+      "sourceItemId": "2akouwu/reverify",
+      "title": "2akouwu/reverify",
+      "url": "https://github.com/2akouwu/reverify",
+      "author": "2akouwu",
+      "publishedAt": "2026-11-01T11:28:54.000Z",
+      "fetchedAt": "2026-12-27T00:03:01.261Z",
+      "firstSeenAt": "2026-12-08T00:03:24.572Z",
+      "repeat": true,
+      "category": "ai_agent",
+      "signals": {
+        "stars": 1373,
+        "forks": 271,
+        "issues": 23,
+        "starPerDay": 11.6,
+        "starDelta": 1,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "ai_agent",
+        "ai_coding"
+      ],
+      "raw": {
+        "description": "Stop your AI from making things up — it proposes, deterministic tools decide, every claim checked against ground truth with evidence. Grounded facts and context survive resets. Reverse engineering is the proving ground. MCP server + CLI.",
+        "language": "Python",
+        "license": "MIT",
+        "createdAt": "2026-08-31T01:02:18Z",
+        "pushedAt": "2026-11-01T11:28:54Z",
+        "topics": [
+          "ai",
+          "ai-agents",
+          "ai-coding",
+          "anti-hallucination",
+          "binary-analysis",
+          "context-engineering",
+          "ctf",
+          "developer-tools"
+        ],
+        "origin": "fresh",
+        "query": "ai-coding"
+      },
+      "promotional": false
+    },
+    {
+      "id": "github:youart-open-source/awesome-gpt-image-2-5-prompts",
+      "source": "github",
+      "sourceItemId": "youart-open-source/awesome-gpt-image-2-5-prompts",
+      "title": "youart-open-source/awesome-gpt-image-2-5-prompts",
+      "url": "https://github.com/youart-open-source/awesome-gpt-image-2-5-prompts",
+      "author": "youart-open-source",
+      "publishedAt": "2026-09-11T10:50:15.000Z",
+      "fetchedAt": "2026-12-27T00:03:08.318Z",
+      "firstSeenAt": "2026-10-30T02:55:48.974Z",
+      "repeat": true,
+      "category": "open_source",
+      "signals": {
+        "stars": 578,
+        "forks": 45,
+        "issues": 0,
+        "starPerDay": 5.4,
+        "starDelta": 0,
+        "rank": 0
+      },
+      "firstHand": true,
+      "matched": [
+        "open_source"
+      ],
+      "raw": {
+        "description": "GPT Image 2.5 prompts, verbatim and credited: 150 community prompts across 9 use cases, each with the author who wrote it and their post. Free to run.",
+        "language": "JavaScript",
+        "license": "NOASSERTION",
+        "createdAt": "2026-09-10T11:31:36Z",
+        "pushedAt": "2026-09-11T10:50:15Z",
+        "topics": [
+          "ai-prompts",
+          "awesome-list",
+          "chatgpt-image-2-5-prompts",
+          "gpt-image",
+          "gpt-image-2",
+          "gpt-image-2-5",
+          "gpt-image-2-5-prompts",
+          "image-generation"
+        ],
+        "origin": "fresh",
+        "query": "text-to-image"
+      },
+      "promotional": false
+    }
+  ]
+}
