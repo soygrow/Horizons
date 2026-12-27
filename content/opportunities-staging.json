@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T03:14:50.970Z",
+  "updatedAt": "2026-12-27T02:44:46.195Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -23364,6 +23364,1256 @@
         "ms": 151120,
         "accepted": 5
       }
+    },
+    "2026-12-27": {
+      "generatedAt": "2026-12-27T02:44:46.195Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "freelance-contract-diff-annotator",
+          "title": "给接私活的独立开发者用的合同条款批注器，签前把隐藏条款标出来",
+          "oneLiner": "自由职业者接外包时经常被客户发来的长合同绕晕，付款节点、验收标准、知识产权归属藏在附件里。这个工具把两版合同或客户模板与自己的标准条款做条款级对比，标出改动和风险点，按年订阅。",
+          "audience": [
+            "接私活的独立开发者",
+            "一人公司外包接单者",
+            "小型设计工作室"
+          ],
+          "entryMode": "product",
+          "window": "4–8 个月",
+          "summary_tokens": [
+            "合同对比",
+            "条款批注",
+            "接私活"
+          ],
+          "cheap_test": "两周内花约 200 美元，在 3 个自由职业者社群（如 Upwork 论坛、独立开发者 Discord、小红书接单群）收集 20 份真实外包合同，人工跑出条款差异清单，看是否有人主动问价或愿意付定金。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "pipali.ai",
+              "origin_id": "pipali.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "通用 agent 赛道拥挤且该站无付费入口，说明通用助手无法承接合同归档这类单一交付物。"
+            },
+            {
+              "board": "github",
+              "ref": "Luce-Org/lucebox",
+              "origin_id": "Luce-Org/lucebox",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "长上下文本地推理能力已开源可用，支撑对长合同做跨文档条款差异定位的技术可行性。"
+            },
+            {
+              "board": "trends",
+              "ref": "encrypted-ai-chat",
+              "origin_id": "encrypted-ai-chat",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C5"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "律师、独立专业人士对把敏感材料交给 AI 有明确隐私顾虑，合同属于最敏感的一类文档。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-next-80b-a3b-instruct",
+              "origin_id": "qwen3-next-80b-a3b-instruct",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "开源长上下文模型能力 81 且价格低，一人公司可自托管或低价调用完成条款比对。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "有法务部门、走企业采购流程的中大型公司客户",
+            "task": "给接私活的独立开发者对比客户发来的合同与自己的标准条款，标出改动和风险点",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 开源长上下文模型（qwen3-next-80b-a3b-instruct 能力 81、0.09/1.1 美元每百万）使单人可低成本处理长合同全文比对，此前需人工逐条读或付费法务"
+            },
+            "falsifier": "若在自由职业者社群投放两周后，20 份合同样本中无人愿意为条款对比结果付费或问价，则说明该人群更倾向直接签或找朋友看，判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 68,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "接私活但没有法务支持的独立开发者和一人公司"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "客户发来 20 页合同附件，接单者只能逐页读或直接签，缺少条款级对比动作"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "律所按小时收费数百美元，个人接单者只能承受一次性或年费百美元级"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "Upwork 社区与独立开发者 Discord 群",
+                  "scale": "Upwork 活跃自由职业者数百万量级，相关社群成员数千",
+                  "reason": "接私活的人在这些地方讨论合同与付款纠纷，是自然聚集点"
+                },
+                "how": {
+                  "ref": "社群发帖 + 免费合同体检引流",
+                  "scale": "单帖触达数百至数千人",
+                  "reason": "免费帮看一份合同可直接展示条款对比价值，转化路径短"
+                },
+                "affordable": {
+                  "ref": "社群发帖与内容投放",
+                  "scale": "单次 0–50 美元",
+                  "reason": "纯社群与内容渠道，无投放预算压力"
+                }
+              }
+            },
+            "facet": {
+              "category": "合同条款批注工具",
+              "audience": "接私活的独立开发者",
+              "entryPoint": "上传客户合同与标准条款做对比",
+              "pricing": "年订阅 129 美元"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "接私活的开发者在社群讨论合同纠纷时会被条款对比工具吸引，免费体检可促成首次付费",
+                "cheapTest": "两周内花约 200 美元，在 3 个自由职业者社群收集 20 份真实外包合同并人工产出条款差异清单，观察问价与定金意向"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做接私活人群的合同条款对比与批注，不碰企业法务流程，靠免费合同体检在自由职业者社群获客"
+            }
+          },
+          "batch": "2026-12-27",
+          "scoringVersion": "v2.3",
+          "V": 55.8,
+          "e": 7.7,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：Upwork 活跃自由职业者数百万量级，相关社群成员数千，合同与付款纠纷在这些地方高频出现。",
+            "gap": "依据：Luce-Org/lucebox 的 256K 上下文预填充能力目前只被设想包成面向小型律所/审计团队的私有长文档比对服务，没有人把它做成单人可用的合同条款对比。",
+            "monetize": "依据：律所按小时收费数百美元，个人接单者只能承受年费百美元级，129 美元/年的定价落在这个区间。",
+            "timing": "依据：qwen3-next-80b-a3b-instruct 能力 81、价格 0.09/1.1 美元每百万，使单人可低成本处理长合同全文比对，此前需人工逐条读或付费法务。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 200 美元（社群验证与人工产出差异清单） · 稳定期 ≤ 80 美元/月（模型调用与托管）",
+            "channels": [
+              "Upwork 社区与独立开发者 Discord 群发帖",
+              "免费合同体检引流（用户上传一份合同换条款差异清单）",
+              "小红书接单群与自由职业者微信群"
+            ],
+            "firstWeek": [
+              "在 3 个自由职业者社群收集 20 份真实外包合同，人工跑出条款差异清单",
+              "观察这 20 份样本中是否有人主动问价或愿意付定金",
+              "记录客户合同里最常出现的 3 类隐藏条款（付款节点、验收标准、知识产权归属）"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "129 美元/年",
+            "payer": "接私活但没有法务支持的独立开发者、一人公司外包接单者、小型设计工作室",
+            "first10": "从社群免费合同体检的 20 份样本里筛出问价者，逐一跟进转年订阅；优先找刚发生过付款或验收纠纷的接单者"
+          },
+          "thesis": {
+            "where": "缺口在「客户发来 20 页合同附件后，接单者只能逐页读或直接签」这一步，缺少条款级对比动作，不是缺法律意见。",
+            "whyNow": "qwen3-next-80b-a3b-instruct 能力 81、0.09/1.1 美元每百万，长合同全文比对成本降到单人可承受，此前只能人工逐条读或付费法务。",
+            "dont": "不要做企业法务流程、不要出具有法律效力的意见、不要碰有法务部门走采购流程的中大型公司客户。"
+          },
+          "build": {
+            "form": "网页工具：上传客户合同与自己的标准条款，输出条款级差异清单与风险标注，按年订阅",
+            "mvpScope": [
+              "上传两份文档（PDF/DOCX）并解析为条款段落",
+              "条款级对齐，标出新增、删除、改写",
+              "按付款节点、验收标准、知识产权归属三类打风险标签",
+              "导出差异清单 PDF"
+            ],
+            "stack": [
+              "qwen3-next-80b-a3b-instruct 做长上下文条款对比",
+              "文档解析（PDF/DOCX 转文本与分条款）",
+              "轻量 Web 前端 + 对象存储",
+              "年订阅支付（Stripe 或同类）"
+            ],
+            "leverage": [
+              {
+                "kind": "model",
+                "ref": "qwen3-next-80b-a3b-instruct",
+                "how": "用其长上下文与 0.09/1.1 美元每百万的低价做整份合同全文比对，替代人工逐条读"
+              },
+              {
+                "kind": "open-source",
+                "ref": "Luce-Org/lucebox",
+                "how": "参考其 256K 上下文预填充的长文档差异定位思路，用于条款段落对齐"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个自由职业者社群收集 20 份真实外包合同",
+                "人工产出条款差异清单并记录问价与定金意向"
+              ],
+              "deliverable": "20 份合同差异清单 + 问价/定金记录表",
+              "gate": "20 份样本中有人主动问价或愿意付定金，才继续做产品"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–6 周",
+              "actions": [
+                "实现两份文档上传与条款级对齐",
+                "输出付款节点、验收标准、知识产权归属三类风险标签",
+                "接支付并开放年订阅"
+              ],
+              "deliverable": "可自助上传并导出差异清单的网页工具",
+              "gate": "首批 10 个付费用户里有 3 个在两周内复购或推荐他人，才继续扩渠道"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首批付费用户",
+                "value": "10 个年订阅用户"
+              },
+              {
+                "metric": "免费体检转付费率",
+                "value": "20 份样本中至少 2 份转付费"
+              },
+              {
+                "metric": "单份合同处理时间",
+                "value": "≤ 5 分钟"
+              }
+            ],
+            "ceiling": "129 美元/年 × 可触达的接私活独立开发者数（社群成员数千量级），按 5% 转化估算年收入约在数万美元量级，天花板受限于人群规模而非单价。",
+            "reality": "若在自由职业者社群投放两周后，20 份合同样本中无人愿意为条款对比结果付费或问价，说明该人群更倾向直接签或找朋友看，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "接单者习惯免费或找朋友看合同，付费意愿低，订阅转化不足",
+              "mitigation": "先用免费合同体检换真实样本与问价记录，验证付费意向再投入开发；定价压到年费百美元级"
+            },
+            {
+              "risk": "条款对比结果被当成法律意见，出现误判引发纠纷",
+              "mitigation": "页面明确标注仅为条款差异提示、不构成法律意见，风险标签只做定位不做结论"
+            },
+            {
+              "risk": "合同含敏感信息，用户不敢上传",
+              "mitigation": "支持处理完即删、不上传留存，并在页面说明数据只用于本次比对"
+            }
+          ],
+          "scores": {
+            "demand": 68,
+            "gap": 67,
+            "monetize": 62,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "zoll-declaration-field-checker",
+          "title": "给做欧盟小包直发的跨境卖家，报关单字段核对器在申报前把必填项和编码挑出来",
+          "oneLiner": "欧盟 ICS2 之后，小包跨境卖家每票都要填 HS 编码、货物描述、收件人税号，填错就被承运商退回或卡在清关。这个工具在发货前把订单导出和承运商模板对一遍，标出缺字段、编码与描述不符的行，按年订阅，先做单承运商模板。",
+          "audience": [
+            "做欧盟小包直发的跨境独立站卖家",
+            "一人运营的跨境小卖家"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "报关字段核对",
+            "HS 编码",
+            "小包直发",
+            "清关退回"
+          ],
+          "cheap_test": "两周内花 200 美元，在 3 个跨境卖家微信群和 1 个 Reddit 小卖家版块发「免费帮你核对一批报关单」的帖子，收集 20 份真实订单表，看有多少人愿意留邮箱等下一批。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "ai-customer-support-agent",
+              "origin_id": "ai-customer-support-agent",
+              "layer": "L1",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "跨境独立站卖家是明确受众，本批素材里反复出现同一批人，说明他们已经在为工具付费。"
+            },
+            {
+              "board": "tools",
+              "ref": "shipfa.st",
+              "origin_id": "shipfa.st",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "独立站建站模板流量连续三月下滑，说明卖家的钱正在从建站往运营合规环节挪。"
+            },
+            {
+              "board": "github",
+              "ref": "risingwavelabs/risingwave",
+              "origin_id": "risingwavelabs/risingwave",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "电商订单与 Webhook 数据流的中间层已有开源底座，核对器可以只做字段校验这一层。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-next-80b-a3b-instruct",
+              "origin_id": "qwen3-next-80b-a3b-instruct",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "开源模型单价低到 0.09 美元每百万，把货物描述和 HS 编码做语义比对在成本上可行。"
+            },
+            {
+              "board": "github",
+              "ref": "stripe/ai",
+              "origin_id": "stripe/ai",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "官方仓库已把按用量计费做成可调用能力，独立开发者能自助搭订阅收费，不需要销售。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "有专职关务或货代代填报关单的中大型卖家",
+            "task": "给做欧盟小包直发的跨境卖家核对每票报关单的必填字段与 HS 编码",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年欧盟 ICS2 分阶段全面上线后，承运商对收件人税号与货物描述的校验从抽检转为逐票前置拦截"
+            },
+            "falsifier": "如果抽样 50 票报关单里字段缺失或编码不符的比例低于 5%，说明卖家侧没有这个痛点，判断错了。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 70,
+              "gap": {
+                "user": {
+                  "score": 68,
+                  "who": "只有 1–2 人、自己导订单表填承运商模板的小卖家"
+                },
+                "flow": {
+                  "score": 72,
+                  "breakPoint": "订单表到承运商模板之间靠人工复制，字段缺失和编码不符在发货后才暴露"
+                },
+                "biz": {
+                  "score": 65,
+                  "pricingGap": "现有报关软件按票或按企业席位收费，个人卖家买不起，只能靠人工核对"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Excel 手工核对",
+                "承运商自带的基础校验"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "跨境卖家微信群与 Reddit r/ecommerce",
+                  "scale": "单群 300–500 人，版块月活数万",
+                  "reason": "这批人自己导表、自己填单，痛点发生在他们手上而不是货代手上"
+                },
+                "how": {
+                  "ref": "免费核对一批报关单换邮箱",
+                  "scale": "两周收集 20 份真实订单表",
+                  "reason": "卖家愿意用真实数据换一次免费检查，因为退回一票的成本高于留下邮箱"
+                },
+                "affordable": {
+                  "ref": "社群发帖与内容",
+                  "scale": "单次 0–50 美元",
+                  "reason": "不投广告，靠免费核对服务换线索，一人公司付得起"
+                }
+              }
+            },
+            "facet": {
+              "category": "报关单字段核对器",
+              "audience": "做欧盟小包直发的跨境卖家",
+              "entryPoint": "上传订单导出表与承运商模板",
+              "pricing": "按年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "卖家在发货前一刻才意识到字段要核对，会去群里问「这个字段怎么填」，免费核对服务正好接住这个瞬间",
+                "cheapTest": "两周内花 200 美元，在 3 个卖家群发免费核对帖子，收集 20 份真实订单表"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做单一承运商模板的字段校验，把规则库做成可更新的小文件，靠卖家群口碑扩散，不做全链路报关"
+            }
+          },
+          "batch": "2026-12-27",
+          "scoringVersion": "v2.3",
+          "V": 56.9,
+          "e": 10.6,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：判断层抽样假设是 50 票报关单中字段缺失或编码不符比例需高于 5%，否则痛点不成立；当前该比例尚未验证，demand 打 70 分。",
+            "gap": "依据：现有报关软件按票或按企业席位收费，个人卖家买不起，只能靠 Excel 手工核对，订单表到承运商模板之间没有逐票校验层。",
+            "monetize": "依据：判断层给出 129 美元/年的订阅价，但 payment_verified 为 false，付费意愿尚未被真实收款验证，monetize 打 62 分。",
+            "timing": "依据：2026 年欧盟 ICS2 分阶段全面上线后，承运商对收件人税号与货物描述的校验从抽检转为逐票前置拦截，时间窗口成立。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 200 美元（社群发帖与免费核对服务）· 稳定期 ≤ 60 美元/月（服务器与规则库维护）",
+            "channels": [
+              "跨境卖家微信群（单群 300–500 人）",
+              "Reddit r/ecommerce 小卖家版块",
+              "承运商模板相关的卖家问答帖"
+            ],
+            "firstWeek": [
+              "在 3 个跨境卖家群发「免费帮你核对一批报关单」帖子，收集第一批真实订单表",
+              "手工核对 20 份订单表，统计字段缺失与编码不符的票数比例，验证是否高于 5%",
+              "记录卖家最常缺的字段与最常填错的 HS 编码，形成规则库初稿"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "129 美元/年",
+            "payer": "一人或两人运营、自己导订单表填承运商模板的欧盟小包直发卖家",
+            "first10": "从免费核对服务收集的 20 份真实订单表中，挑出被退回或卡关的卖家，按年订阅转化"
+          },
+          "thesis": {
+            "where": "缺口在订单导出表到承运商模板之间的逐票校验层：现有报关软件按票或按席位收费，个人卖家只能人工复制，字段缺失和编码不符在发货后才暴露。",
+            "whyNow": "2026 年欧盟 ICS2 分阶段全面上线后，承运商对收件人税号与货物描述的校验从抽检转为逐票前置拦截，退回成本直接落到卖家头上。",
+            "dont": "不要做全链路报关，不要碰有专职关务或货代代填的中大型卖家，不要一开始就支持多家承运商模板。"
+          },
+          "build": {
+            "form": "网页工具：上传订单导出表与承运商模板，输出缺字段、编码与描述不符的行清单",
+            "mvpScope": [
+              "只支持单一承运商模板的字段校验",
+              "必填项缺失检查（HS 编码、货物描述、收件人税号）",
+              "HS 编码与货物描述的一致性提示",
+              "按行输出问题清单，支持导出"
+            ],
+            "stack": [
+              "Next.js",
+              "PostgreSQL",
+              "规则库以可更新的 JSON 文件维护"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "risingwavelabs/risingwave",
+                "how": "用其 SQL 流式查询思路处理订单表与模板的字段比对，避免自建比对引擎"
+              },
+              {
+                "kind": "open-source",
+                "ref": "stripe/ai",
+                "how": "复用其订阅与用量计费封装，按年订阅收款，不自建支付链路"
+              },
+              {
+                "kind": "model",
+                "ref": "qwen3-next-80b-a3b-instruct",
+                "how": "用 0.09/1.1 美元每百万的低价推理做货物描述与 HS 编码的语义比对，控制单票成本"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个卖家群与 1 个 Reddit 版块发免费核对帖子，收集 20 份真实订单表",
+                "手工核对并统计字段缺失或编码不符的票数比例",
+                "记录卖家愿意留邮箱等下一批的比例"
+              ],
+              "deliverable": "20 份订单表的核对记录与问题比例统计",
+              "gate": "抽样 50 票中字段缺失或编码不符比例高于 5%，且至少 10 人留下邮箱，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–6 周",
+              "actions": [
+                "做单承运商模板的字段校验工具，支持上传订单表与模板",
+                "把手工核对中发现的规则写进可更新的规则库",
+                "对前 20 份订单表回放校验，与手工结果比对"
+              ],
+              "deliverable": "可用的单承运商模板核对工具与规则库初版",
+              "gate": "工具校验结果与手工核对一致率高于 90%，且有 3 个卖家愿意按 129 美元/年付费，才继续"
+            },
+            {
+              "phase": "2",
+              "name": "订阅转化",
+              "weeks": "6–10 周",
+              "actions": [
+                "在卖家群与 Reddit 版块持续发免费核对服务换线索",
+                "对免费核对中问题多的卖家推年订阅",
+                "按卖家反馈补充规则库"
+              ],
+              "deliverable": "前 10 个付费用户与订阅收款链路",
+              "gate": "累计 10 个付费用户且退款率低于 20%，才继续扩展第二个承运商模板"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "免费核对收集的真实订单表份数",
+                "value": "两周内 20 份"
+              },
+              {
+                "metric": "抽样报关单中字段缺失或编码不符的比例",
+                "value": "高于 5%"
+              },
+              {
+                "metric": "付费用户数",
+                "value": "10 个年订阅"
+              },
+              {
+                "metric": "工具与手工核对一致率",
+                "value": "高于 90%"
+              }
+            ],
+            "ceiling": "129 美元/年 × 可触达的欧盟小包直发一人卖家数：按单群 300–500 人、版块月活数万估算，可触达数千人，取 2000 人计约 25.8 万美元/年，属于一人公司可维护的量级。",
+            "reality": "如果抽样 50 票报关单里字段缺失或编码不符比例低于 5%，或承运商自带校验已经覆盖大部分必填项，这条机会不成立；若卖家不愿为年订阅付费、只接受免费核对，也不成立。"
+          },
+          "risks": [
+            {
+              "risk": "承运商模板与 ICS2 规则会变，规则库需要持续维护，一人公司可能跟不上更新节奏。",
+              "mitigation": "只做单一承运商模板，规则库做成可更新的小文件，按卖家反馈与实际退回案例驱动更新，不做全量规则覆盖。"
+            },
+            {
+              "risk": "卖家可能认为承运商自带的基础校验和 Excel 手工核对已经够用，不愿为年订阅付费。",
+              "mitigation": "先用免费核对服务换真实订单表，用退回票数和卡关成本对比订阅价，前 10 个付费用户从被退回过的卖家里转化。"
+            },
+            {
+              "risk": "HS 编码与货物描述的语义比对若靠模型推理，可能出现误判，导致卖家不信任结果。",
+              "mitigation": "模型只做提示不做自动改码，输出标注为「待人工确认」，并用前 20 份订单表回放校验一致率高于 90% 才上线。"
+            }
+          ],
+          "scores": {
+            "demand": 70,
+            "gap": 68,
+            "monetize": 62,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "agent-trust-gateway-small-ai-vendors",
+          "title": "给接多个 MCP 工具的小型 AI 应用商，做一张代理调用前的授权凭证校验网关",
+          "oneLiner": "AI 代理开始替用户调工具、花钱、读数据，但中小 AI 应用商没有一套「这次调用该不该放行」的校验层。做一个前置网关：按代理凭证里的委托范围和信誉分决定放行、降级还是拦截，并留下可回放的调用记录。按调用量或年费收，先服务接了 3 个以上 MCP server 的两人团队。",
+          "audience": [
+            "接多个 MCP 工具的小型 AI 应用商",
+            "做内部 AI 平台的两三人团队"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "代理凭证",
+            "MCP 调用校验",
+            "委托范围",
+            "审计回放"
+          ],
+          "cheap_test": "两周内花 0 元：在 GitHub 上找 30 个接了 2 个以上 MCP server 的开源项目，给作者发一封只问「你们怎么判断一次工具调用该不该放行」的邮件，看是否有 5 人以上回信并愿意试用一个本地 CLI 版本；同时把 attestix 的 issue 区翻一遍，确认「怎么接进自己的调用链」是真实被问的问题。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "VibeTensor/attestix",
+              "origin_id": "VibeTensor/attestix",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "仓库一手元数据说明代理凭证与委托范围已有可复用的实现，是这条机会的技术底座而非需要自研的部分。"
+            },
+            {
+              "board": "trends",
+              "ref": "mcp-server-gateway",
+              "origin_id": "mcp-server-gateway",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "搜索词指向「多个 MCP 上游 + 按用户和工具授权 + 调用留痕」这一具体工程需求，说明买家已经在找统一入口。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-governance",
+              "origin_id": "ai-agent-governance",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "「agent 能干什么、干了什么可追溯」被反复搜索，是代理治理里最具体的两个动作，不是概念词。"
+            },
+            {
+              "board": "github",
+              "ref": "stripe/ai",
+              "origin_id": "stripe/ai",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-27",
+              "note": "官方仓库把「代理直接收钱、管订阅」做成能力，意味着代理调用开始触达资金动作，放行判断的代价随之变高。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "已经上了企业级 IAM 与合规采购流程的中大型公司；以及只接一个 MCP server、调用量极低的个人玩具项目。",
+            "task": "给接多个 MCP 工具的小型 AI 应用商，在每次工具调用发出前校验代理凭证与委托范围并决定放行或拦截。",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 起 MCP 网关与代理治理两个搜索词同时出现「授权 + 留痕」的具体工程诉求；同时 attestix 一类代理凭证仓库进入 GitHub 榜，说明「凭证」这一层刚刚可复用，之前只能自己造。"
+            },
+            "falsifier": "如果连续接触的 20 个接了多个 MCP server 的团队里，超过 15 个回答「我们直接信任模型返回的 tool call，不做任何前置校验」，且没有一个愿意为一个本地 CLI 付年费，就说明这一层在中小团队里还不存在付费意愿。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "接了 3 个以上 MCP server、但没有安全或平台工程岗的两三人 AI 应用团队"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "现有网关只做到鉴权与限流，没有「这次调用是否落在该代理被委托的范围里」这一判断，团队只能自己写 if 判断"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "企业级 agent 治理平台按席位年费卖给有采购流程的公司，个人与小团队被价格和销售流程挡在门外"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "开源 MCP 网关自带的基础鉴权"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "GitHub 上接多个 MCP server 的开源项目 issue 区",
+                  "scale": "近 30 天相关仓库约数十个，issue 讨论集中在接入与鉴权",
+                  "reason": "这些仓库的作者就是「已经在接多个 MCP」的人，问题在 issue 里公开可查，不需要教育"
+                },
+                "how": {
+                  "ref": "在 mcp-server-gateway / ai-agent-governance 相关仓库提 issue 并附一个可跑的最小 demo",
+                  "scale": "单条 issue 触达数十到数百名维护者",
+                  "reason": "这类仓库的读者正在找统一入口方案，附 demo 的 issue 比广告更容易被点开"
+                },
+                "affordable": {
+                  "ref": "GitHub issue + 开源 README 引流",
+                  "scale": "0 美元",
+                  "reason": "一人公司没有投放预算，开源渠道自带流量且可长期沉淀"
+                }
+              }
+            },
+            "facet": {
+              "category": "代理调用授权校验网关",
+              "audience": "接多个 MCP 工具的小型 AI 应用商",
+              "entryPoint": "开源 CLI + 本地拦截层，托管看板收费",
+              "pricing": "按调用量计费或年费订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "接了多个 MCP server 的团队会在 GitHub 上搜网关与授权方案，看到能本地跑的最小校验层就会试；他们不缺模型，缺的是「出事时能说清为什么放行」的那一层。",
+                "cheapTest": "两周内给 30 个相关开源仓库作者发一封只问「你们怎么判断一次工具调用该不该放行」的邮件，统计回信率与是否有人主动要 demo。"
+              },
+              "frequency": "weekly",
+              "priceUsd": 149,
+              "onlyWayToSurvive": "只做「调用前的一次判断 + 一份可回放的记录」，不做网关的全部功能、不做企业销售；把校验规则写成用户自己能改的 YAML，靠开源核心拿信任，靠托管看板收年费。"
+            }
+          },
+          "batch": "2026-12-27",
+          "scoringVersion": "v2.3",
+          "V": 57.9,
+          "e": 5.1,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：mcp-server-gateway 与 ai-agent-governance 两个仓库的 issue 讨论集中在「接多个 MCP server 后怎么做鉴权与留痕」，近 30 天相关仓库约数十个。",
+            "gap": "依据：现有 mcp-server-gateway 只做到按用户和工具级别授权与限流，没有「这次调用是否落在该代理被委托的范围里」这一层判断。",
+            "monetize": "依据：企业级 agent 治理平台按席位年费销售，个人与两人团队被价格与采购流程挡在门外，149 美元/年的自付区间是空的。",
+            "timing": "依据：2026-12 起两个搜索词同时出现「授权 + 留痕」诉求，同时 VibeTensor/attestix（A级 75.8 分）这类代理凭证仓库刚进入可复用阶段。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（GitHub issue + 开源 README 引流，无投放）· 稳定期 ≤ 60 美元/月（一台小规格服务器 + 域名与邮件）",
+            "channels": [
+              "GitHub 上接多个 MCP server 的开源项目 issue 区（附可跑的最小 demo）",
+              "mcp-server-gateway / ai-agent-governance 相关仓库的 README 与讨论区",
+              "给 30 个相关仓库作者的定向邮件（只问「你们怎么判断一次工具调用该不该放行」）"
+            ],
+            "firstWeek": [
+              "给 30 个接了 2 个以上 MCP server 的开源项目作者发邮件，只问一次调用该不该放行的判断方式，统计回信率",
+              "翻完 VibeTensor/attestix 的 issue 区，确认「怎么接进自己的调用链」是真实被问的问题",
+              "写一个本地 CLI 最小 demo：读一份 YAML 规则，对一次工具调用返回放行/拦截并落一行日志"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "149 美元/年（含托管看板与调用记录回放），或按调用量阶梯计费",
+            "payer": "接了 3 个以上 MCP server、没有安全或平台工程岗的两三人 AI 应用团队负责人",
+            "first10": "前 10 个付费用户从 GitHub issue 区里主动要 demo 的仓库作者中来，先给本地 CLI 免费跑两周，再转托管看板年费"
+          },
+          "thesis": {
+            "where": "缺口在「调用发出前的一次判断」这一层：现有网关做完鉴权与限流就停了，委托范围校验和可回放记录要团队自己写 if 判断。",
+            "whyNow": "2026-12 起 MCP 网关与代理治理两个词同时出现「授权 + 留痕」的工程诉求，且 attestix 一类代理凭证仓库刚进入可复用阶段，之前这层只能自己造。",
+            "dont": "不要做网关的全部功能（聚合、限流、路由都别碰），不要做企业销售与合规采购流程，不要做只接一个 MCP server 的个人玩具项目。"
+          },
+          "build": {
+            "form": "开源 CLI + 本地拦截层（规则写在用户可改的 YAML 里），托管看板按年费收费",
+            "mvpScope": [
+              "调用前读取代理凭证，按委托范围与信誉分返回放行 / 降级 / 拦截",
+              "规则用 YAML 声明，用户自己可改工具、金额与数据边界",
+              "每次调用落一条可回放的记录（谁、调了什么、为什么放行）",
+              "本地 CLI 单命令接入，不要求改现有调用链结构"
+            ],
+            "stack": [
+              "Go 单二进制 CLI（本地拦截层）",
+              "YAML 规则解析",
+              "SQLite 本地日志 + 托管看板只读同步",
+              "MCP 协议客户端钩子"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "VibeTensor/attestix",
+                "how": "复用其代理凭证与委托范围的签发与验证格式，不自己造凭证体系"
+              },
+              {
+                "kind": "open-source",
+                "ref": "mcp-server-gateway",
+                "how": "复用其 MCP 协议接入与调用记录结构，校验层挂在其鉴权之后"
+              },
+              {
+                "kind": "open-source",
+                "ref": "ai-agent-governance",
+                "how": "复用其 YAML 策略声明与本地拦截、审计日志的写法"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "给 30 个接了 2 个以上 MCP server 的开源项目作者发定向邮件，统计回信与是否主动要 demo",
+                "翻 VibeTensor/attestix 与 mcp-server-gateway 的 issue 区，确认委托范围校验是被问的问题",
+                "写一个本地 CLI demo，对一次工具调用返回放行/拦截并落日志"
+              ],
+              "deliverable": "回信统计表 + 一份可跑的本地 CLI demo + issue 区问题清单",
+              "gate": "30 封邮件里至少 5 人回信并愿意试用本地 CLI，才进入下一阶段"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "实现 YAML 规则解析与放行/降级/拦截三态判断",
+                "接入 attestix 凭证格式，支持委托范围与信誉分读取",
+                "落 SQLite 调用记录，提供本地回放命令",
+                "把 demo 发到相关仓库 issue 区，收集第一批试用反馈"
+              ],
+              "deliverable": "可安装的 CLI 单二进制 + 规则示例 + 调用记录回放",
+              "gate": "至少 3 个团队连续两周在真实调用链上跑通，且有人问托管看板价格，才做托管版"
+            },
+            {
+              "phase": "2",
+              "name": "托管看板收费",
+              "weeks": "6–10 周",
+              "actions": [
+                "做只读同步的托管看板，展示调用记录与拦截原因",
+                "上线 149 美元/年订阅与按调用量阶梯",
+                "把前 10 个试用团队逐个转付费"
+              ],
+              "deliverable": "托管看板 + 订阅计费 + 10 个付费用户",
+              "gate": "10 个付费用户里至少 7 个续费意愿明确，才继续投入"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "试用团队数（连续两周在真实调用链上跑）",
+                "value": "3–5 个"
+              },
+              {
+                "metric": "付费用户数（首年）",
+                "value": "10 个"
+              },
+              {
+                "metric": "年费单价",
+                "value": "149 美元/年"
+              }
+            ],
+            "ceiling": "天花板 = 149 美元/年 × 可触达的接了 3 个以上 MCP server 的两三人团队数；按近 30 天相关开源仓库约数十个、每个仓库背后 1–2 个团队估算，可触达约数百个团队，对应年收入十万美元级，不足以支撑企业销售团队。",
+            "reality": "如果连续接触的 20 个接了多个 MCP server 的团队里，超过 15 个回答「直接信任模型返回的 tool call，不做任何前置校验」，且没有一个愿意为本地 CLI 付年费，这条机会就不成立。"
+          },
+          "risks": [
+            {
+              "risk": "开源 MCP 网关自带的基础鉴权持续补齐，把委托范围校验也做进去，免费替代覆盖掉付费点。",
+              "mitigation": "只做「调用前一次判断 + 可回放记录」这一层，把规则写成用户自己能改的 YAML，靠托管看板与记录回放收费，不跟网关比功能全。"
+            },
+            {
+              "risk": "中小团队对「出事时能说清为什么放行」的付费意愿未经证实，可能只愿意免费用 CLI。",
+              "mitigation": "先用两周 30 封邮件与本地 CLI demo 验证回信与试用，把付费门槛放在托管看板而不是本地 CLI，避免在无付费意愿时投入托管开发。"
+            },
+            {
+              "risk": "MCP 协议与凭证格式仍在变动，attestix 一类仓库的接口随时可能改。",
+              "mitigation": "凭证验证做成独立适配层，只依赖其格式不依赖其实现，规则与日志格式自持，协议变动时只改适配层。"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 64,
+            "timing": 73
+          }
+        },
+        {
+          "slug": "independent-accountant-ai-workpaper-checker",
+          "title": "给代账会计的凭证抽查器，把客户乱贴的票据在入账前挑出来",
+          "oneLiner": "小微代账会计每月要替十几家客户过一遍票据，错贴的、缺票的、金额对不上的全靠肉眼翻。这个工具把客户拍来的票据和账套流水做一次字段比对，按风险排序列出要人看的几张，会计只看清单不看全量。按月按客户数收费，不接企业采购流程。",
+          "audience": [
+            "一人或两三人的代账公司",
+            "接多家小微企业账的个人代账会计",
+            "做代理记账的财税工作室"
+          ],
+          "entryMode": "product",
+          "window": "4–8 个月",
+          "summary_tokens": [
+            "票据核对",
+            "代账",
+            "入账前抽查",
+            "字段比对"
+          ],
+          "cheap_test": "两周内花 200 美元在 2 个代账会计微信群和 1 个小红书财税话题下发「免费替你抽查一家客户本月票据」的帖子，统计有多少人愿意把脱敏后的票据包发过来；有 3 人以上主动发文件即视为需求成立。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "ai-pricing-calculator",
+              "origin_id": "ai-pricing-calculator",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "做 AI 功能的人自己在算 token 成本与订阅定价，说明小团队愿意为「省人工的确定性工具」按订阅付费。"
+            },
+            {
+              "board": "tools",
+              "ref": "predflow.ai",
+              "origin_id": "predflow.ai",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "单证核对类 agent 被采集端单列成火花方向，说明「把字段比对做成窄工具」是被识别出的切口而非空想。"
+            },
+            {
+              "board": "github",
+              "ref": "Kaelio/ktx",
+              "origin_id": "Kaelio/ktx",
+              "layer": "L0",
+              "claims": [
+                "C3",
+                "C4"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "基于已批准指标做自然语言查询的语义层已有开源实现，票据字段映射这一层可以复用而不必自研。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-next-80b-a3b-instruct",
+              "origin_id": "qwen3-next-80b-a3b-instruct",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "开源可自部署的中文强模型，按 0.09/1.1 美元每百万 token 计价，单客户月度票据量下推理成本可忽略。"
+            },
+            {
+              "board": "tools",
+              "ref": "truefoundry.com",
+              "origin_id": "truefoundry.com",
+              "layer": "L0",
+              "claims": [
+                "C5"
+              ],
+              "observed_at": "2026-12-20",
+              "note": "企业级合规与私有化交付靠销售成单、个人难正面刚，反证这条机会必须停在自助订阅、不进采购流程。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要走招投标、要求驻场实施或要求 7×24 人工响应的中大型企业财务部门",
+            "task": "给接多家小微客户的代账会计把客户票据与账套流水做字段比对，筛出金额、抬头、税号对不上的那几张",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年内多家开源中文模型把每百万 token 价格压到 0.1 美元以下，单客户月度票据的模型成本从「要算」变成「可忽略」，字段级比对第一次能按客户数定价"
+            },
+            "falsifier": "如果访谈 10 位代账会计中有 7 位表示「票据核对已经由客户自己或现有代账软件做完，不需要额外工具」，或两周内免费抽查帖无人愿意发脱敏票据包，则判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.74
+            },
+            "dims": {
+              "demand": 71,
+              "gap": {
+                "user": {
+                  "score": 68,
+                  "who": "一人或两人代账公司里同时管十几家小微客户、没有专职复核岗的会计"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "客户把票据拍照发微信、会计手工对账套，缺的是入账前那一道字段比对，现有代账软件只管做账不管挑错"
+                },
+                "biz": {
+                  "score": 63,
+                  "pricingGap": "现有代账软件按账套打包卖、不单卖核对功能，个人会计没有只买这一块的选项"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "客户自己用 Excel 对一遍",
+                "代账软件自带的简单校验"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.55,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "代账会计微信群与小红书「代理记账」话题",
+                  "scale": "单群 200–500 人，话题下笔记互动量千级",
+                  "reason": "代账会计在群里互相交换客户来源和工具经验，是同类人密度最高的地方"
+                },
+                "how": {
+                  "ref": "免费抽查一家客户票据的帖子 + 脱敏样本演示",
+                  "scale": "两周内可触达 3–5 个群、约 1000 人",
+                  "reason": "抽样核对是零成本试用，会计愿意拿一家客户试，试完就知道值不值"
+                },
+                "affordable": {
+                  "ref": "社群发帖与内容更新",
+                  "scale": "单次成本 0–50 美元",
+                  "reason": "不投广告，靠同行群与内容自然扩散，一人公司付得起"
+                }
+              }
+            },
+            "facet": {
+              "category": "票据字段核对器",
+              "audience": "接多家小微客户的代账会计",
+              "entryPoint": "客户票据包上传后出风险清单",
+              "pricing": "按客户数按月订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "代账会计在同行群里看到「免费替你抽查一家客户」就会点进来，因为核对是每月必做的重复劳动且没有单卖的工具",
+                "cheapTest": "两周内花 200 美元在 2 个代账群和 1 个小红书话题下发免费抽查帖，看是否有 3 人以上发来脱敏票据包"
+              },
+              "frequency": "daily",
+              "priceUsd": 180,
+              "onlyWayToSurvive": "只做「入账前那一道字段比对」这一个动作，绑定客户票据格式而不是做全套代账，靠按客户数的小额月费活着，一旦扩到做账或报税就会被代账软件正面碾掉"
+            }
+          },
+          "oneLiner_note": null,
+          "batch": "2026-12-27",
+          "scoringVersion": "v2.3",
+          "V": 55,
+          "e": 10.4,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：代账会计同行群单群 200–500 人，小红书「代理记账」话题笔记互动量千级，会计每月要替十几家客户过一遍票据。",
+            "gap": "依据：现有代账软件按账套打包卖、不单卖核对功能，个人会计没有只买「入账前字段比对」这一块的选项。",
+            "monetize": "依据：按客户数按月订阅，目标价 180 美元/月，对应十几家客户规模下每月必做的重复劳动。",
+            "timing": "依据：qwen3-next-80b-a3b-instruct 开源模型价格 0.09/1.1 美元每百万 token，单客户月度票据的模型成本可忽略。"
+          },
+          "solo": {
+            "budget": "首月 ≤ 200 美元（群内免费抽查帖与样本制作）· 稳定期 ≤ 60 美元/月（模型调用与文件存储）",
+            "channels": [
+              "代账会计微信群（单群 200–500 人）",
+              "小红书「代理记账」话题"
+            ],
+            "firstWeek": [
+              "在 2 个代账会计微信群和 1 个小红书话题下发「免费替你抽查一家客户本月票据」的帖子，统计愿意发脱敏票据包的人数。",
+              "找 5 位一人代账会计做 15 分钟访谈，确认他们现在怎么核对客户票据、每月花多少时间。",
+              "用 3 份脱敏票据包手工跑一遍字段比对，记录金额、抬头、税号三类错配的命中情况。"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "180 美元/月，按客户数计费（约 15 家客户/月）",
+            "payer": "一人或两三人的代账公司老板，即同时管十几家客户、没有专职复核岗的会计本人",
+            "first10": "从免费抽查帖里发来脱敏票据包的会计中筛选，抽查结果出来后直接报价，前 10 个来自 3–5 个代账群和小红书话题的主动咨询者"
+          },
+          "thesis": {
+            "where": "缺口在「入账前那一道字段比对」：代账软件只管做账不管挑错，客户自己用 Excel 对一遍又不可靠，中间这一层没人做。",
+            "whyNow": "开源中文模型每百万 token 降到 0.1 美元以下，单客户月度票据的模型成本从「要算」变成「可忽略」，字段级比对第一次能按客户数定价。",
+            "dont": "不要扩到做账、报税或全套代账，一旦扩就会被代账软件正面碾掉；也不要接需要走招投标或驻场实施的企业采购流程。"
+          },
+          "build": {
+            "form": "网页应用：会计上传客户票据包与账套流水导出，系统出按风险排序的待核清单",
+            "mvpScope": [
+              "票据图片/PDF 的字段抽取（金额、抬头、税号、日期）",
+              "与账套流水 CSV 做字段比对，输出金额不符、抬头不符、税号不符三类",
+              "按风险高低排序的清单页，会计只看前几张",
+              "单客户维度的月度用量与账单页"
+            ],
+            "stack": [
+              "Python + FastAPI",
+              "qwen3-next-80b-a3b-instruct 做票据字段抽取",
+              "PostgreSQL 存比对结果",
+              "简单前端（清单页 + 上传页）"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "qwen3-next-80b-a3b-instruct",
+                "how": "用 0.09/1.1 美元每百万 token 的定价做票据字段抽取，把单客户月度模型成本压到可忽略"
+              },
+              {
+                "kind": "open-source",
+                "ref": "Kaelio/ktx",
+                "how": "复用其语义层思路，把「金额、抬头、税号」的比对口径固化成可配置的指标定义，避免每接一个客户重写规则"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "免费抽查验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 2 个代账群和 1 个小红书话题发免费抽查帖，花 ≤200 美元",
+                "手工处理收到的脱敏票据包，出风险清单",
+                "访谈 5 位会计，确认核对耗时与现有做法"
+              ],
+              "deliverable": "3 份以上真实脱敏票据包的抽查报告 + 访谈记录",
+              "gate": "两周内有 3 人以上主动发来脱敏票据包，且 10 位访谈者中不足 7 位表示「不需要额外工具」"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "实现票据字段抽取与账套流水比对",
+                "做出按风险排序的清单页",
+                "接入 3 家早期用户按月试用"
+              ],
+              "deliverable": "可自助上传票据包并出清单的网页应用",
+              "gate": "3 家试用用户连续两个月使用，且至少 1 家愿意按 180 美元/月付费"
+            },
+            {
+              "phase": "2",
+              "name": "按客户数收费",
+              "weeks": "7–10 周",
+              "actions": [
+                "上线按客户数计费的订阅与账单页",
+                "把免费抽查帖转成常态化内容更新",
+                "收集误报与漏报案例，调整比对规则"
+              ],
+              "deliverable": "10 个付费客户、月经常性收入 ≥ 1800 美元",
+              "gate": "付费客户月留存 ≥ 80%，且单客户月度模型成本 < 1 美元"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费客户数",
+                "value": "6 个月内 10 家代账公司"
+              },
+              {
+                "metric": "月经常性收入",
+                "value": "1800 美元/月"
+              },
+              {
+                "metric": "单客户月度模型成本",
+                "value": "< 1 美元"
+              },
+              {
+                "metric": "清单误报率",
+                "value": "< 15%"
+              }
+            ],
+            "ceiling": "天花板 = 180 美元/月 × 可触达代账公司数。按社群与话题可触达约 1000 人、其中实际接多家客户的约 200 人估算，满打满算 200 × 180 = 3.6 万美元/月，但一人公司实际能维护的客户数远低于此，现实量级在 3000–5000 美元/月。",
+            "reality": "如果 10 位访谈者中 7 位表示票据核对已由客户自己或现有代账软件做完，或两周内免费抽查帖无人愿意发脱敏票据包，这条机会不成立；若代账软件厂商把字段比对做成自带校验并免费开放，也会直接失效。"
+          },
+          "risks": [
+            {
+              "risk": "代账软件厂商把字段比对做成自带功能并打包进现有账套订阅，个人产品被正面覆盖。",
+              "mitigation": "只做「入账前那一道字段比对」这一个动作，绑定客户票据格式与风险排序体验，不碰做账与报税，让厂商没有理由为这一小块单独投入。"
+            },
+            {
+              "risk": "会计不愿把客户票据发到外部工具，数据合规与信任是最大阻力。",
+              "mitigation": "免费抽查阶段就用脱敏票据包验证，产品默认本地字段抽取、原图不留存，并向用户明确数据只用于当次比对。"
+            },
+            {
+              "risk": "票据字段抽取准确率不足，误报太多导致会计回到肉眼翻。",
+              "mitigation": "先只做金额、抬头、税号三类高置信字段，清单只列高风险项，把误报率控制在 15% 以下再扩字段。"
+            }
+          ],
+          "scores": {
+            "demand": 71,
+            "gap": 66,
+            "monetize": 64,
+            "timing": 61
+          }
+        }
+      ],
+      "cost": {
+        "calls": 13,
+        "judgeCalls": 9,
+        "composeCalls": 4,
+        "ms": 153473,
+        "accepted": 4
+      }
     }
   },
   "rejections": [],
@@ -23462,7 +24712,8 @@
       "ai-video-generator-from-text",
       "vibe-coding",
       "ai-customer-support-agent",
-      "ai-email-client"
+      "ai-email-client",
+      "encrypted-ai-chat"
     ],
     "tools": [
       "tavily.com",
@@ -23552,7 +24803,10 @@
       "flova.ai",
       "shipfa.st",
       "s10.ai",
-      "speechmatics.com"
+      "speechmatics.com",
+      "pipali.ai",
+      "predflow.ai",
+      "truefoundry.com"
     ],
     "github": [
       "qdrant/fastembed",
@@ -23637,7 +24891,12 @@
       "EtienneLescot/n8n-as-code",
       "amd/gaia",
       "SciSharp/LLamaSharp",
-      "SemiAnalysisAI/InferenceX"
+      "SemiAnalysisAI/InferenceX",
+      "Luce-Org/lucebox",
+      "risingwavelabs/risingwave",
+      "stripe/ai",
+      "VibeTensor/attestix",
+      "Kaelio/ktx"
     ],
     "models": [
       "glm-5-3-flash",
@@ -23694,7 +24953,8 @@
       "claude-sonnet-5-6",
       "kimi-k3-2-flash",
       "hy4-1-flash",
-      "glm-4-5"
+      "glm-4-5",
+      "qwen3-next-80b-a3b-instruct"
     ]
   }
 }
