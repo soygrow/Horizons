@@ -17,25 +17,7 @@ const { rows, batch, archivedCount } = Astro.props;
 const top = [...rows].sort((a, b) => a.rank - b.rank).slice(0, 2);
 ---
 
-<div class="relative">
-  <div
-    aria-hidden="true"
-    class="pointer-events-none absolute -inset-4 rounded-[2rem] bg-[radial-gradient(60%_60%_at_65%_10%,rgba(8,102,250,0.16),transparent_72%)] blur-xl"
-  >
-  </div>
-
-  <section class="relative rounded-2xl border border-border bg-surface shadow-[0_18px_50px_-22px_rgba(12,31,80,0.35)]">
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-2xl bg-[linear-gradient(90deg,#0866fa_0%,#5b3cf3_55%,#feb55d_100%)]"
-    >
-    </div>
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(110%_70%_at_100%_0%,rgba(8,102,250,0.07),transparent_55%)]"
-    >
-    </div>
-
+<section class="relative rounded-2xl border border-border bg-surface shadow-[0_18px_50px_-22px_rgba(12,31,80,0.35)]">
     <div class="relative px-5 pb-4 pt-5">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2">
@@ -113,7 +95,7 @@ const top = [...rows].sort((a, b) => a.rank - b.rank).slice(0, 2);
       }
     </div>
 
-    <div class="relative flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-border bg-surface-2/40 px-5 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
       <a
         href="/opportunity/archive"
         class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
@@ -125,5 +107,4 @@ const top = [...rows].sort((a, b) => a.rank - b.rank).slice(0, 2);
       </a>
       {batch && <OpportunityBatchPicker currentBatch={batch.batch} />}
     </div>
-  </section>
-</div>
+</section>
