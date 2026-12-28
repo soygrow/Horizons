@@ -25,6 +25,7 @@ const columns = [
     title: "关于",
     links: [
       { label: "关于我们", href: "/about" },
+      { label: "X（@soygrow）", href: "https://x.com/soygrow", external: true },
       { label: "联系我们", href: "mailto:woshizhanghao1125@gmail.com" },
     ],
   },
@@ -52,7 +53,11 @@ const year = new Date().getFullYear();
           <ul class="mt-4 space-y-2.5">
             {col.links.map((l) => (
               <li>
-                <a href={l.href} class="text-sm text-ink-muted transition hover:text-ink">
+                <a
+                  href={l.href}
+                  class="text-sm text-ink-muted transition hover:text-ink"
+                  {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                >
                   {l.label}
                 </a>
               </li>
