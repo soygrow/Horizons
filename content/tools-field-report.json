@@ -1,14 +1,17 @@
 {
-  "generatedAt": "2026-12-24T15:11:27.242Z",
-  "total": 15,
-  "itemsWithIssues": 1,
+  "generatedAt": "2026-12-28T03:37:53.850Z",
+  "total": 44,
+  "itemsWithIssues": 7,
   "dimensions": [
     {
       "key": "description",
       "label": "简介",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 2,
+      "missingRatio": 5,
+      "missingDomains": [
+        "xquik.com",
+        "heypastel.com"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -37,20 +40,35 @@
       "key": "trafficMetrics.monthlyVisitsGrowth",
       "label": "环比增长",
       "missing": 1,
-      "missingRatio": 7,
+      "missingRatio": 2,
       "missingDomains": [
-        "flint.com"
+        "securenow.ai"
       ],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "invalid": 2,
+      "invalidRatio": 5,
+      "invalidSamples": [
+        {
+          "domain": "ringee.io",
+          "reason": "环比涨幅异常（20072.7%）"
+        },
+        {
+          "domain": "agentline.cloud",
+          "reason": "环比涨幅异常（5262.7%）"
+        }
+      ]
     },
     {
       "key": "metrics.registeredAt",
       "label": "域名注册时间",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 5,
+      "missingRatio": 11,
+      "missingDomains": [
+        "kwikui.com",
+        "transcribe.so",
+        "aiwings.io",
+        "redact-pdf.ai",
+        "refcat.app"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -88,9 +106,16 @@
     {
       "key": "observations.competitors",
       "label": "竞品",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 6,
+      "missingRatio": 14,
+      "missingDomains": [
+        "securenow.ai",
+        "kwikui.com",
+        "transcribe.so",
+        "aiwings.io",
+        "redact-pdf.ai",
+        "refcat.app"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -98,11 +123,16 @@
     {
       "key": "pricing",
       "label": "定价",
-      "missing": 2,
-      "missingRatio": 13,
+      "missing": 7,
+      "missingRatio": 16,
       "missingDomains": [
-        "predflow.ai",
-        "pipali.ai"
+        "ccassist.dev",
+        "nowledge.co",
+        "kwikui.com",
+        "transcribe.so",
+        "aiwings.io",
+        "redact-pdf.ai",
+        "refcat.app"
       ],
       "invalid": 0,
       "invalidRatio": 0,
@@ -111,14 +141,26 @@
     {
       "key": "pageStructure",
       "label": "页面结构",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
-      "invalid": 1,
-      "invalidRatio": 7,
+      "missing": 7,
+      "missingRatio": 16,
+      "missingDomains": [
+        "trellis2.app",
+        "ccassist.dev",
+        "kwikui.com",
+        "transcribe.so",
+        "aiwings.io",
+        "redact-pdf.ai",
+        "refcat.app"
+      ],
+      "invalid": 2,
+      "invalidRatio": 5,
       "invalidSamples": [
         {
-          "domain": "pipali.ai",
+          "domain": "imagerouter.io",
+          "reason": "页面结构缺 H1"
+        },
+        {
+          "domain": "screenshottocode.com",
           "reason": "页面结构缺 H1"
         }
       ]
@@ -126,9 +168,15 @@
     {
       "key": "screenshotDesktopUrl",
       "label": "官网截图",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 5,
+      "missingRatio": 11,
+      "missingDomains": [
+        "kwikui.com",
+        "transcribe.so",
+        "aiwings.io",
+        "redact-pdf.ai",
+        "refcat.app"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -136,9 +184,17 @@
     {
       "key": "siteAudit",
       "label": "站点体检",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 7,
+      "missingRatio": 16,
+      "missingDomains": [
+        "trellis2.app",
+        "ccassist.dev",
+        "kwikui.com",
+        "transcribe.so",
+        "aiwings.io",
+        "redact-pdf.ai",
+        "refcat.app"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -146,9 +202,15 @@
     {
       "key": "aiInsight",
       "label": "AI 叙事",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
+      "missing": 5,
+      "missingRatio": 11,
+      "missingDomains": [
+        "kwikui.com",
+        "transcribe.so",
+        "aiwings.io",
+        "redact-pdf.ai",
+        "refcat.app"
+      ],
       "invalid": 0,
       "invalidRatio": 0,
       "invalidSamples": []
@@ -156,94 +218,290 @@
     {
       "key": "performanceInsight",
       "label": "AI 判断",
-      "missing": 0,
-      "missingRatio": 0,
-      "missingDomains": [],
-      "invalid": 0,
-      "invalidRatio": 0,
-      "invalidSamples": []
+      "missing": 5,
+      "missingRatio": 11,
+      "missingDomains": [
+        "kwikui.com",
+        "transcribe.so",
+        "aiwings.io",
+        "redact-pdf.ai",
+        "refcat.app"
+      ],
+      "invalid": 3,
+      "invalidRatio": 7,
+      "invalidSamples": [
+        {
+          "domain": "promptdc.com",
+          "reason": "四要素缺 1 项"
+        },
+        {
+          "domain": "dialagram.me",
+          "reason": "四要素缺 1 项"
+        },
+        {
+          "domain": "ai2sql.io",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     }
   ],
   "entryIssues": [],
   "items": [
     {
-      "domain": "bannerbear.com",
-      "name": "Bannerbear",
+      "domain": "promptdc.com",
+      "name": "PromptDC",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 103978,
+      "monthlyVisits": 3533,
       "gapCount": 0,
       "gaps": [],
-      "issueCount": 0,
-      "issues": []
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
     },
     {
-      "domain": "datafa.st",
-      "name": "DataFast",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 176516,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "crew44.io",
-      "name": "Crew44",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 187,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "predflow.ai",
-      "name": "Predflow",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 2172,
-      "gapCount": 1,
-      "gaps": [
-        "pricing"
-      ],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "shipfa.st",
-      "name": "Launch Your Startup in Days, Not Weeks",
-      "tier": "watch",
-      "stage": "enriched",
-      "monthlyVisits": 35200,
-      "gapCount": 0,
-      "gaps": [],
-      "issueCount": 0,
-      "issues": []
-    },
-    {
-      "domain": "screenpipe.com",
-      "name": "Screenpipe",
+      "domain": "shipnative.dev",
+      "name": "Shipnative",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 43425,
+      "monthlyVisits": 10139,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "pipali.ai",
-      "name": "Pipali",
+      "domain": "dialagram.me",
+      "name": "Dialagram",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 5706,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "appmorphy.com",
+      "name": "Appmorphy",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 1419,
+      "monthlyVisits": 7092,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "screenflow.dev",
+      "name": "ScreenFlow",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 1371,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "ringee.io",
+      "name": "Ringee",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2219,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisitsGrowth",
+          "label": "环比增长",
+          "reason": "环比涨幅异常（20072.7%）"
+        }
+      ]
+    },
+    {
+      "domain": "agentline.cloud",
+      "name": "Phone Numbers & Calls for AI Agents",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 3593,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "trafficMetrics.monthlyVisitsGrowth",
+          "label": "环比增长",
+          "reason": "环比涨幅异常（5262.7%）"
+        }
+      ]
+    },
+    {
+      "domain": "crawlchat.com",
+      "name": "CrawlChat",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 2437,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "trellis2.app",
+      "name": "Trellis2",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 123782,
+      "gapCount": 2,
+      "gaps": [
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "efferd.com",
+      "name": "Efferd",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 4389,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "ccassist.dev",
+      "name": "Claude Code and Codex Assist",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 5120,
+      "gapCount": 3,
+      "gaps": [
+        "pricing",
+        "pageStructure",
+        "siteAudit"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "promptengine.cc",
+      "name": "Prompt Engine",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 4187,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "securenow.ai",
+      "name": "Production Security for AI Coding Agents",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 2040,
+      "gapCount": 2,
+      "gaps": [
+        "trafficMetrics.monthlyVisitsGrowth",
+        "observations.competitors"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "veo3gen.app",
+      "name": "Veo3gen",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 7009,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "nowledge.co",
+      "name": "Building the Knowledge Layer",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 21851,
       "gapCount": 1,
       "gaps": [
         "pricing"
       ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "jiro.build",
+      "name": "Jiro",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 66094,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "canopyapi.co",
+      "name": "Canopy API",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 15924,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "postpeer.dev",
+      "name": "Postpeer",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 27250,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "xquik.com",
+      "name": "Xquik",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 35904,
+      "gapCount": 1,
+      "gaps": [
+        "description"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "imagerouter.io",
+      "name": "ImageRouter.io",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 19104,
+      "gapCount": 0,
+      "gaps": [],
       "issueCount": 1,
       "issues": [
         {
@@ -254,92 +512,325 @@
       ]
     },
     {
-      "domain": "naoma.ai",
-      "name": "Naoma AI",
+      "domain": "cnvs.dev",
+      "name": "CNVS",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 24939,
+      "monthlyVisits": 12038,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "lessie.ai",
-      "name": "Lessie AI",
+      "domain": "s1.dev",
+      "name": "S1",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 198005,
+      "monthlyVisits": 3750,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "octolens.com",
-      "name": "Octolens",
+      "domain": "getblort.com",
+      "name": "Blort AI",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 36361,
+      "monthlyVisits": 14340,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "flint.com",
-      "name": "Flint",
+      "domain": "redactai.io",
+      "name": "Redactai",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 37668,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "vatis.tech",
+      "name": "Vatis",
       "tier": "watch",
       "stage": "enriched",
-      "monthlyVisits": 30196,
+      "monthlyVisits": 38464,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "getanyapi.com",
+      "name": "Getanyapi",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 22183,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "ai2sql.io",
+      "name": "Ai2sql",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 45093,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "performanceInsight",
+          "label": "AI 判断",
+          "reason": "四要素缺 1 项"
+        }
+      ]
+    },
+    {
+      "domain": "myreader.ai",
+      "name": "Myreader",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 23793,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "apipod.ai",
+      "name": "APIPod",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 30753,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "fiddl.art",
+      "name": "Fiddl.art",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 84007,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "followr.ai",
+      "name": "Followr",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 24274,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "gptproto.com",
+      "name": "Affordable All-in-One AI API",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 176006,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "heypastel.com",
+      "name": "Heypastel",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 2411,
       "gapCount": 1,
       "gaps": [
-        "trafficMetrics.monthlyVisitsGrowth"
+        "description"
       ],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "superwhisper.com",
-      "name": "Superwhisper",
+      "domain": "translate.mom",
+      "name": "Translate",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 187886,
+      "monthlyVisits": 126265,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "dageno.ai",
-      "name": "Dageno",
+      "domain": "screenshottocode.com",
+      "name": "Screenshot to Code",
+      "tier": "watch",
+      "stage": "enriched",
+      "monthlyVisits": 14068,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 1,
+      "issues": [
+        {
+          "key": "pageStructure",
+          "label": "页面结构",
+          "reason": "页面结构缺 H1"
+        }
+      ]
+    },
+    {
+      "domain": "voicecheap.ai",
+      "name": "VoiceCheap",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 56665,
+      "monthlyVisits": 84608,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "pangram.com",
-      "name": "Pangram",
+      "domain": "kortex-notebooklm.com",
+      "name": "Kortex Notebooklm",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 6122626,
+      "monthlyVisits": 67857,
       "gapCount": 0,
       "gaps": [],
       "issueCount": 0,
       "issues": []
     },
     {
-      "domain": "typingmind.com",
-      "name": "TypingMind",
+      "domain": "opentweet.io",
+      "name": "OpenTweet",
       "tier": "core",
       "stage": "enriched",
-      "monthlyVisits": 574642,
+      "monthlyVisits": 115233,
       "gapCount": 0,
       "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "cometly.com",
+      "name": "Cometly",
+      "tier": "core",
+      "stage": "enriched",
+      "monthlyVisits": 69185,
+      "gapCount": 0,
+      "gaps": [],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "kwikui.com",
+      "name": "KwikUI",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 2397,
+      "gapCount": 8,
+      "gaps": [
+        "metrics.registeredAt",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "transcribe.so",
+      "name": "Transcribe",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 11788,
+      "gapCount": 8,
+      "gaps": [
+        "metrics.registeredAt",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "aiwings.io",
+      "name": "Aiwings",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 5922,
+      "gapCount": 8,
+      "gaps": [
+        "metrics.registeredAt",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "redact-pdf.ai",
+      "name": "Redact Pdf",
+      "tier": "watch",
+      "stage": "approved",
+      "monthlyVisits": 5177,
+      "gapCount": 8,
+      "gaps": [
+        "metrics.registeredAt",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
+      "issueCount": 0,
+      "issues": []
+    },
+    {
+      "domain": "refcat.app",
+      "name": "Refcat",
+      "tier": "core",
+      "stage": "approved",
+      "monthlyVisits": 7470,
+      "gapCount": 8,
+      "gaps": [
+        "metrics.registeredAt",
+        "observations.competitors",
+        "pricing",
+        "pageStructure",
+        "screenshotDesktopUrl",
+        "siteAudit",
+        "aiInsight",
+        "performanceInsight"
+      ],
       "issueCount": 0,
       "issues": []
     }
