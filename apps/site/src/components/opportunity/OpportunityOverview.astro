@@ -59,16 +59,11 @@ const top = [...rows].sort((a, b) => a.rank - b.rank).slice(0, 2);
                 <span class="line-clamp-2 text-[13px] font-semibold leading-[1.55] text-ink transition group-hover:text-primary">
                   {row.title}
                 </span>
-                <span class="mt-1 line-clamp-2 block text-[11px] leading-[1.7] text-ink-secondary">
-                  {row.oneLiner}
-                </span>
                 <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-ink-muted">
                   <span class:list={["rounded border px-1 py-px font-bold leading-tight", gradeTone[row.grade]]}>
                     {row.grade} 级
                   </span>
-                  <span>一个人 {row.solo.weeks} 周</span>
                   <span>窗口 {row.window}</span>
-                  {row.invalidReason && <span class="font-medium text-red-600">已失效</span>}
                 </span>
               </span>
             </a>
