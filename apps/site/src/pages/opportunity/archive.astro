@@ -1,175 +1,197 @@
 ---
 /**
- * 历史机会归档：只承接「非最新批次」。
- * 最新一批留在 /opportunity，保证首页注意力集中；归档页只做回看，不抢主榜。
- * 版式按「时间轴」组织：左侧批次坐标，右侧该批条目的索引。
- * 每天一批，所以只渲染最近 90 批 —— 再多会把页面撑到几 MB，也更早的批次基本已失效。
+ * 机会榜完整归档：与每日情报归档保持同一浏览逻辑。
+ * 全部批次按年月分组，卡片展示该批前两条机会，点击进入该天批次页。
  */
 import Base from "../../layouts/Base.astro";
-import { gradeTone, scoreTone } from "../../lib/opportunity";
-import {
-  archivedOpportunityRows,
-  opportunityBatches,
-  opportunityIndex,
-} from "../../lib/dataset";
+import { batchKey } from "../../lib/opportunity";
+import type { OpportunityBatch, OpportunityRow } from "../../lib/opportunity";
+import { batchHref, opportunityBatches, rowsOfBatch } from "../../lib/dataset";
 
-/* 每天一批，一年就是 365 组：只渲染最近 90 批，更早的仍在数据里，只是不上页面 */
 const ARCHIVE_LIMIT = 90;
-const currentBatch = opportunityBatches.find((b) => b.isLatest);
-const pastBatches = opportunityBatches.filter((b) => !b.isLatest).slice(0, ARCHIVE_LIMIT);
-const total = archivedOpportunityRows.length;
+const batches = opportunityBatches.slice(0, ARCHIVE_LIMIT);
+const totalCount = batches.reduce((s, b) => s + b.count, 0);
 
-const title = "历史机会 · 机会榜 · Horizons";
+interface ArchiveBatch {
+  batch: OpportunityBatch;
+  count: number;
+  top: OpportunityRow[];
+}
+
+interface MonthGroup {
+  month: string;
+  label: string;
+  items: ArchiveBatch[];
+}
+
+const groups: MonthGroup[] = [];
+for (const batch of batches) {
+  const month = batchKey(batch.batch).slice(0, 7);
+  const rows = rowsOfBatch(batch.batch).sort((a, b) => a.rank - b.rank);
+  const item: ArchiveBatch = {
+    batch,
+    count: rows.length || batch.count,
+    top: rows.slice(0, 2),
+  };
+  const last = groups[groups.length - 1];
+  if (last?.month === month) {
+    last.items.push(item);
+  } else {
+    groups.push({
+      month,
+      label: `${month.slice(0, 4)} 年 ${Number(month.slice(5, 7))} 月`,
+      items: [item],
+    });
+  }
+}
+
+function shortDate(batch: string, label: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(batchKey(batch));
+  return m ? `${Number(m[2])} 月 ${Number(m[3])} 日` : label;
+}
+
+const title = "机会榜 · 往期归档 · Horizons";
 const description =
-  "往期机会批次归档：按天回看过去的机会判断、评分与失效条件。窗口有明显时效，越早的批次越可能已经过期，请结合发布日期与失效条件一起读。";
+  "机会榜往期归档：按月份查看每一批机会，支持进入历史某天查看当天全部机会。";
 ---
 
 <Base title={title} description={description} tone="opportunity">
-  <div class="wrap-std px-4 py-10 sm:px-6">
-    <nav class="text-[11px] text-ink-muted">
-      <a href="/opportunity" class="transition hover:text-ink">机会榜</a>
-      <span class="mx-1.5 text-border">/</span>
-      <span class="text-ink-secondary">历史归档</span>
+  <div class="wrap-std px-4 pb-16 pt-6 sm:px-6">
+    <nav class="flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted" aria-label="归档导航">
+      <a
+        href="/opportunity"
+        class="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >← 机会榜</a>
+      <a
+        href="/opportunity"
+        class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 font-medium text-primary transition hover:bg-surface hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >读最新一批 →</a>
     </nav>
 
-    <header class="mt-4">
-      <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
-        <span class="inline-flex items-center gap-1.5 font-medium text-primary">
-          <span class="h-1.5 w-1.5 rounded-full bg-primary" />
-          归档
+    <header class="mt-8 border-b border-border pb-7">
+      <p class="text-xs font-medium uppercase tracking-[0.18em] text-primary">Opportunity Board</p>
+      <h1 class="mt-2.5 text-2xl font-bold tracking-tight text-ink sm:text-[1.9rem]">往期归档</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
+        每天一批，按时间倒序。挑一天想看的机会，或从最新一批开始读。
+      </p>
+      <div class="mt-5 flex flex-wrap items-center gap-2 text-[11px]">
+        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+          共 <strong class="font-semibold text-ink tabular-nums">{batches.length}</strong> 批
         </span>
-        <span class="text-ink-secondary">{pastBatches.length} 批 · {total} 条</span>
-        <span class="text-border">·</span>
-        <span>当前最新 {currentBatch?.label ?? "—"}</span>
-      </p>
-
-      <h1 class="mt-3 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-[2.25rem]">
-        历史机会
-      </h1>
-      <p class="mt-4 max-w-2xl text-[15px] leading-7 text-ink-secondary">
-        每天一批，有新机会才更新，上限 5 条、不设下限；主榜只保留最新一批，更早的批次收在这里。
-        机会有时效：窗口多在 6–12 个月，越早的批次越可能已经被填上或被证伪，读的时候请连同时效条件一起看。
-      </p>
+        <span class="rounded-full border border-border bg-surface px-2.5 py-1 text-ink-secondary">
+          <strong class="font-semibold text-ink tabular-nums">{totalCount}</strong> 条机会
+        </span>
+      </div>
     </header>
 
-    {pastBatches.length === 0 ? (
-      <div class="mt-8 overflow-hidden rounded-2xl border border-dashed border-border">
-        <div class="px-6 py-10 text-center">
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[11px] text-ink-muted">
-            <span class="h-1.5 w-1.5 rounded-full bg-ink-muted/50" />
-            明天开始累积
-          </span>
-          <p class="mt-4 text-sm font-semibold text-ink">还没有更早的批次</p>
-          <p class="mx-auto mt-2 max-w-sm text-xs leading-6 text-ink-muted">
-            当前只有 {currentBatch?.label ?? "最新一批"}。下一批上线时，这一批会整体移到此处，按天向下累积。
-          </p>
+    {
+      groups.length > 1 && (
+        <nav class="mt-6 flex flex-wrap gap-2" aria-label="按月份跳转">
+          {groups.map((group) => (
+            <a
+              href={`#month-${group.month}`}
+              class="rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] text-ink-secondary transition hover:border-primary/40 hover:text-primary"
+            >
+              {group.label}
+              <span class="ml-1 font-mono text-[10px] text-ink-muted tabular-nums">{group.items.length}</span>
+            </a>
+          ))}
+        </nav>
+      )
+    }
+
+    {
+      groups.length === 0 ? (
+        <div class="mt-8 rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
+          <p class="text-sm font-medium text-ink">还没有往期批次</p>
+          <p class="mt-2 text-xs text-ink-muted">机会榜每批更新后会自动归档在这里。</p>
         </div>
-        <div class="flex flex-col items-center gap-3 border-t border-border bg-surface-2/40 px-6 py-4 sm:flex-row sm:justify-between">
-          <span class="text-[11px] text-ink-muted">归档只保留发布时的判断与证据，不再更新预算与价格。</span>
-          <a
-            href="/opportunity"
-            class="shrink-0 rounded-lg border border-primary/40 bg-primary/10 px-3.5 py-2 text-xs font-medium text-primary transition hover:border-primary/70 hover:bg-primary/15"
-          >
-            ← 返回本期
-          </a>
-        </div>
-      </div>
-    ) : (
-      <div class="mt-12 space-y-12">
-        {pastBatches.map((batch) => (
-          <section class="grid gap-4 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-8">
-            <!-- 批次坐标 -->
-            <div class="sm:sticky sm:top-24 sm:self-start">
-              <div class="flex items-center gap-2">
-                <span class="h-1.5 w-1.5 rounded-full bg-ink-muted/50" />
-                <h2 class="text-sm font-semibold text-ink">{batch.label}</h2>
+      ) : (
+        <div class="mt-8 space-y-10">
+          {groups.map((group) => (
+            <section id={`month-${group.month}`} class="scroll-mt-24">
+              <div class="flex items-baseline gap-3">
+                <h2 class="text-sm font-semibold tracking-tight text-ink">{group.label}</h2>
+                <span class="font-mono text-[11px] text-ink-muted tabular-nums">{group.items.length} 批</span>
+                <span class="h-px flex-1 bg-border" aria-hidden="true" />
               </div>
-              {batch.range && (
-                <p class="mt-1 pl-3.5 font-mono text-[11px] tabular-nums text-ink-muted">{batch.range}</p>
-              )}
-              <p class="mt-0.5 pl-3.5 text-[11px] text-ink-muted">
-                {batch.count} 条 · 均分 {batch.avgOverall.toFixed(1)}
-              </p>
-              <div class="ml-3.5 mt-2 h-1 w-16 overflow-hidden rounded-full bg-surface-2">
-                <div class="h-full rounded-full bg-ink-muted/40" style={`width: ${batch.avgOverall}%`} />
-              </div>
-            </div>
 
-            <!-- 该批索引 -->
-            <ul class="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
-              {archivedOpportunityRows
-                .filter((r) => r.batch === batch.batch)
-                .map((row) => (
-                  <li>
-                    <a
-                      href={`/opportunity/${row.slug}`}
-                      class="group grid gap-1.5 px-4 py-3.5 transition hover:bg-surface-2/40 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-5"
-                    >
-                      <span class="font-mono text-xs tabular-nums text-ink-muted">
-                        {String(row.rank).padStart(2, "0")}
-                      </span>
+              <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                {group.items.map((item) => (
+                  <a
+                    href={batchHref(item.batch.batch)}
+                    class="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-4 transition hover:border-primary/40 hover:bg-surface-2/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:p-5"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex min-w-0 items-center gap-2">
+                        <span class="truncate rounded-md bg-primary-soft px-2 py-1 font-mono text-[11px] font-semibold text-primary tabular-nums">
+                          {shortDate(item.batch.batch, item.batch.label)}
+                        </span>
+                        {item.batch.isLatest && (
+                          <span class="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                            最新
+                          </span>
+                        )}
+                      </div>
+                      <span class="shrink-0 text-[11px] text-ink-muted tabular-nums">{item.count} 条</span>
+                    </div>
 
-                      <span class="min-w-0">
-                        <span class="flex items-center gap-2">
-                          <span class="truncate text-sm font-medium text-ink transition group-hover:text-primary">
-                            {row.title}
-                          </span>
-                          <span
-                            class:list={[
-                              "shrink-0 rounded border px-1 py-px text-[10px] font-bold leading-tight",
-                              gradeTone[row.grade],
-                            ]}
-                          >
-                            {row.grade}
-                          </span>
-                          {row.f && (
-                            <span class="shrink-0 rounded border border-border bg-surface-2 px-1 py-px text-[10px] font-medium leading-tight text-ink-secondary">
-                              F {row.f}
+                    {item.top.length > 0 ? (
+                      <ul class="space-y-2">
+                        {item.top.map((row, i) => (
+                          <li class="flex items-start gap-2">
+                            <span class="mt-0.5 shrink-0 font-mono text-[10px] font-semibold text-primary/70 tabular-nums">
+                              {String(i + 1).padStart(2, "0")}
                             </span>
-                          )}
-                          {row.invalidReason && (
-                            <span class="shrink-0 rounded border border-red-500/40 bg-red-500/10 px-1 py-px text-[10px] font-medium leading-tight text-red-600">
-                              已失效
+                            <span class="line-clamp-2 text-[13px] font-medium leading-[1.6] text-ink transition group-hover:text-primary">
+                              {row.title}
                             </span>
-                          )}
-                        </span>
-                        <span class="mt-1 block truncate text-[11px] text-ink-muted">
-                          一个人 {row.solo.weeks} 周 · {row.money.price} · 窗口 {row.window}
-                        </span>
-                      </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p class="text-xs text-ink-muted">本批暂无机会条目</p>
+                    )}
 
-                      <span class="flex items-center gap-3 sm:justify-end">
-                        <span class="text-[11px] text-ink-muted">
-                          {row.boardCount} 榜 · {row.evidenceCount} 证据
-                        </span>
-                        <span class="text-right">
-                          <span
-                            class:list={[
-                              "font-mono text-sm font-semibold tabular-nums",
-                              scoreTone(row.overall),
-                            ]}
-                          >
-                            {row.overall.toFixed(1)}
-                          </span>
-                          <span class="ml-1 text-[11px] text-ink-muted">
-                            {row.legacy ? "v1.0" : row.scoreLabel}
-                          </span>
-                        </span>
+                    <div class="mt-auto flex items-center justify-between gap-3 pt-1 text-[11px] text-ink-muted">
+                      <span>
+                        {item.count > item.top.length
+                          ? `还有 ${item.count - item.top.length} 条`
+                          : "完整批次"}
                       </span>
-                    </a>
-                  </li>
+                      <span class="inline-flex items-center gap-1 font-medium text-primary transition group-hover:gap-1.5">
+                        查看本批
+                        <svg
+                          class="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M5 12h14M13 6l6 6-6 6"></path>
+                        </svg>
+                      </span>
+                    </div>
+                  </a>
                 ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    )}
+              </div>
+            </section>
+          ))}
+        </div>
+      )
+    }
 
-    <div class="mt-10 border-t border-border pt-5">
-      <p class="max-w-2xl text-xs leading-6 text-ink-muted">
-        窗口已经关闭的机会仍然可读：知道自己错过了什么、为什么错过，比再多看五条新机会更有用。
-        <a href="/opportunity#policy" class="ml-1 font-medium text-primary hover:underline">收录原则 →</a>
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border pt-5 text-xs leading-5 text-ink-muted">
+      <p>
+        机会有窗口期：历史批次里的窗口、价格与竞争度可能已经变化，做之前请以最新一批为准。
       </p>
+      <a
+        href="/opportunity"
+        class="font-medium text-primary transition hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >回到最新一批 →</a>
     </div>
   </div>
 </Base>

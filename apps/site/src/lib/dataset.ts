@@ -88,6 +88,11 @@ export function rowsOfBatch(batch: string) {
   return opportunityRows.filter((r) => r.batch === batch);
 }
 
+/** 批次页地址：最新一批留在 /opportunity，历史批次走 /opportunity/day/[batch] */
+export function batchHref(batch: string): string {
+  return batch === latestBatch ? "/opportunity" : `/opportunity/day/${batch}`;
+}
+
 /** 详情页数据：5 条固定，用 glob 免去新增机会时改导入列表 */
 const opportunityDetails = import.meta.glob<OpportunityDetail>(
   "../../../../content/dist/opportunity/detail/*.json",

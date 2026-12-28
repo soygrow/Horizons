@@ -9,6 +9,8 @@
  * 一个不存在的 slug 上写（initDoing 找不到 [data-doing] 会直接退出）。
  */
 import SectionHeader from "./SectionHeader.astro";
+import OpportunityBatchPicker from "../opportunity/OpportunityBatchPicker.astro";
+import { batchHref } from "../../lib/dataset";
 import {
   BOARD_LABELS,
   F_GRADES,
@@ -67,16 +69,23 @@ const layerCount = opp.evidence.reduce<Record<string, number>>((acc, e) => {
 }, {});
 ---
   <div class="wrap-wide px-4 pb-16 pt-6 sm:px-6">
-    <nav class="flex min-w-0 items-center gap-1.5 text-[11px] text-ink-muted">
-      <a href="/opportunity" class="shrink-0 transition hover:text-ink">机会榜</a>
-      <span class="shrink-0 text-border">/</span>
-      {!opp.isLatest && (
-        <>
-          <a href="/opportunity/archive" class="shrink-0 transition hover:text-ink">历史</a>
-          <span class="shrink-0 text-border">/</span>
-        </>
+    <nav class="flex flex-wrap items-center justify-between gap-3 text-[11px] text-ink-muted" aria-label="往期导航">
+      <div class="flex min-w-0 items-center gap-1.5">
+        <a href="/opportunity" class="shrink-0 transition hover:text-ink">机会榜</a>
+        <span class="shrink-0 text-border">/</span>
+        {!opp.isLatest && (
+          <>
+            <a href="/opportunity/archive" class="shrink-0 transition hover:text-ink">历史</a>
+            <span class="shrink-0 text-border">/</span>
+          </>
+        )}
+        <span class="truncate text-ink-secondary">{opp.title}</span>
+      </div>
+      {live && (
+        <div class="ml-auto">
+          <OpportunityBatchPicker currentBatch={opp.batch} />
+        </div>
       )}
-      <span class="truncate text-ink-secondary">{opp.title}</span>
     </nav>
 
     {!opp.isLatest && (
@@ -85,7 +94,10 @@ const layerCount = opp.evidence.reduce<Record<string, number>>((acc, e) => {
         <span
           >发布于 {opp.batchLabel}{opp.batchRange ? `（${opp.batchRange}）` : ""}，窗口与价格可能已变化，请结合「什么条件下不成立」一起读。</span
         >
-        <a href="/opportunity" class="ml-auto shrink-0 text-primary hover:underline">看本期机会 →</a>
+        <span class="ml-auto flex shrink-0 items-center gap-3">
+          <a href={batchHref(opp.batch)} class="text-primary hover:underline">查看本批全部 →</a>
+          <a href="/opportunity" class="text-primary hover:underline">看本期机会 →</a>
+        </span>
       </div>
     )}
 

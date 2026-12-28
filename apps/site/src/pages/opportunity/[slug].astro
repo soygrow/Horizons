@@ -13,10 +13,26 @@ import { allOpportunities } from "../../lib/dataset";
 
 export function getStaticPaths() {
   const all = allOpportunities();
-  return all.map((opp, i) => ({
-    params: { slug: opp.slug },
-    props: { opp, prev: all[i - 1] ?? null, next: all[i + 1] ?? null },
-  }));
+  const byBatch = new Map<string, OpportunityDetail[]>();
+  for (const opp of all) {
+    const list = byBatch.get(opp.batch) ?? [];
+    list.push(opp);
+    byBatch.set(opp.batch, list);
+  }
+  for (const list of byBatch.values()) list.sort((a, b) => a.rank - b.rank);
+
+  return all.map((opp) => {
+    const siblings = byBatch.get(opp.batch) ?? [opp];
+    const index = siblings.findIndex((item) => item.slug === opp.slug);
+    return {
+      params: { slug: opp.slug },
+      props: {
+        opp,
+        prev: siblings[index - 1] ?? null,
+        next: siblings[index + 1] ?? null,
+      },
+    };
+  });
 }
 
 const { opp, prev, next } = Astro.props as {
