@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27T02:44:46.195Z",
+  "updatedAt": "2026-12-28T03:04:02.587Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -24614,6 +24614,882 @@
         "ms": 153473,
         "accepted": 4
       }
+    },
+    "2026-12-28": {
+      "generatedAt": "2026-12-28T03:04:02.587Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "srt-cjk-subtitle-typesetter",
+          "title": "给中文播客和视频创作者的字幕排版工具，SRT 导进去，中英混排空格和标点一次改对",
+          "oneLiner": "中文创作者的字幕文件里，中英文之间该不该空格、引号用全角还是半角、省略号几个点，各平台规范还不一样。这个工具导入 SRT/ASS，按目标平台规则批量修正混排空格与标点，导出可直接上传的字幕，按年订阅。",
+          "audience": [
+            "中文播客主",
+            "B 站/视频号创作者",
+            "短视频剪辑外包"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "字幕排版",
+            "中英混排",
+            "平台规范"
+          ],
+          "cheap_test": "两周内在 2 个中文播客/剪辑创作者社群发一条「免费帮你改 3 份字幕」帖子，记录有多少人主动发文件来并追问能不能长期用；同时挂一个 39 元/年的早鸟付款页，看是否有人直接下单。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "vinta/pangu.js",
+              "origin_id": "vinta/pangu.js",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "盘古之白是中文混排空格的事实标准实现，说明「中英混排空格」是中文内容场景里被反复处理的真实问题。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-diagram-generator",
+              "origin_id": "ai-diagram-generator",
+              "layer": "L1",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "创作者在找「导出后还能继续手改」的格式级工具，说明他们卡在文件格式与规范细节，而不是生成能力。"
+            },
+            {
+              "board": "github",
+              "ref": "imxv/Pretty-mermaid-skills",
+              "origin_id": "imxv/Pretty-mermaid-skills",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "「把源码按项目规范批量渲染」这类流水线被单独做出来，说明按规范批量处理文本资产有独立价值。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "面向影视后期公司、需要人工校对全片字幕的团队，以及需要多语种翻译的字幕本地化服务商。",
+            "task": "帮中文视频和播客创作者把 SRT/ASS 字幕按目标平台规范批量校对中英混排空格与标点并导出。",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年中文播客与短视频平台对字幕规范（中英混排空格、全角标点、省略号）的要求趋严，而创作者仍靠手工逐行改；pangu.js 等开源实现证明规则可自动化，但无面向字幕文件的成品工具。"
+            },
+            "falsifier": "如果两周内免费改字幕的帖子无人发文件来，或早鸟付款页零下单，说明创作者并不认为手工改字幕是痛点，判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 62,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "一个人剪片、自己打字幕的中文播客主与视频创作者"
+                },
+                "flow": {
+                  "score": 74,
+                  "breakPoint": "字幕编辑器只做时间轴，不检查中英混排空格与平台标点规范，改完还得逐行肉眼核对"
+                },
+                "biz": {
+                  "score": 58,
+                  "pricingGap": "现有字幕工具按分钟或按席位卖给团队，个人创作者没有按年几十元的轻量选项"
+                }
+              },
+              "monetize": 55,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "pangu.js 开源库（需自己写脚本）",
+                "剪映等编辑器的自动字幕（不检查混排规范）"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.55,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 3,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "中文播客创作者社群 / 剪辑交流群",
+                  "scale": "单群数百至上千人，创作者高度集中",
+                  "reason": "字幕排版是这些人每周都在手工做的重复劳动，发一条免费改字幕帖会直接触发回复"
+                },
+                "how": {
+                  "ref": "社群帖子 + 小红书/即刻字幕排版话题",
+                  "scale": "单条帖子触达数百人，转化靠免费改 3 份建立信任",
+                  "reason": "痛点具体到文件格式，演示前后对比即可说服"
+                },
+                "affordable": {
+                  "ref": "社群自然发帖",
+                  "scale": "单次成本 0 元",
+                  "reason": "不投广告，靠免费改字幕换真实反馈与口碑"
+                }
+              }
+            },
+            "facet": {
+              "category": "字幕排版工具",
+              "audience": "中文播客与视频创作者",
+              "entryPoint": "上传 SRT/ASS 文件",
+              "pricing": "按年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "中文创作者聚集在播客社群与剪辑交流群，看到「免费帮你改字幕」会点进来，因为这是他们每周都在手工做的活",
+                "cheapTest": "两周内在 2 个中文播客/剪辑社群发免费改字幕帖，记录发文件人数与早鸟付款页下单数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "把规则库做成按平台（B 站/视频号/YouTube 中文）持续更新的规范包，并绑定「每周新字幕文件自动检查」的订阅习惯，而不是卖一次性工具。"
+            }
+          },
+          "batch": "2026-12-28",
+          "scoringVersion": "v2.3",
+          "V": 53,
+          "e": 5.1,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：vinta/pangu.js 在素材中为 A 级 74.4 分，说明中英混排空格规则有真实使用基础；但素材未给出该仓库星数或月访问数字，本页不虚构。",
+            "gap": "依据：素材中 pangu.js 只有开源库、需自己写脚本，剪映等编辑器自动字幕不检查混排规范，字幕文件级成品工具仍是空白。",
+            "monetize": "依据：现有字幕工具按分钟或按席位卖给团队，个人创作者没有按年几十元的轻量选项；本机会早鸟价定为 39 元/年。",
+            "timing": "依据：2026 年中文播客与短视频平台对字幕规范要求趋严，而创作者仍靠手工逐行改，规则可自动化但无成品工具。"
+          },
+          "solo": {
+            "budget": "首月 0 元（社群自然发帖、本地跑脚本）· 稳定期 ≤ 60 元/月（域名与对象存储）",
+            "channels": [
+              "中文播客创作者社群",
+              "剪辑交流群",
+              "小红书/即刻字幕排版话题"
+            ],
+            "firstWeek": [
+              "在 2 个中文播客/剪辑社群发「免费帮你改 3 份字幕」帖子，记录主动发文件的人数",
+              "挂 39 元/年早鸟付款页，观察是否有人直接下单",
+              "收集 5 份真实 SRT/ASS 文件，整理中英混排空格与标点的实际出错类型"
+            ],
+            "weeks": 3
+          },
+          "money": {
+            "price": "39 元/年（早鸟价），稳定期 59 元/年",
+            "payer": "一个人剪片、自己打字幕的中文播客主与 B 站/视频号创作者",
+            "first10": "从免费改字幕帖里主动发文件并追问能否长期用的人中转化，前 10 个付费用户全部来自社群私信与早鸟付款页"
+          },
+          "thesis": {
+            "where": "缺口在字幕文件这一层：编辑器只管时间轴，不管中英混排空格与平台标点规范，改完还得逐行肉眼核对",
+            "whyNow": "2026 年平台对字幕规范要求趋严，pangu.js 证明规则可自动化，但还没有面向 SRT/ASS 文件的成品工具",
+            "dont": "不要做多语种翻译，不要做团队协作与人工校对工作台，不要按分钟或按席位定价"
+          },
+          "build": {
+            "form": "网页工具：上传 SRT/ASS，选择目标平台规范，批量修正后导出可直接上传的字幕文件",
+            "mvpScope": [
+              "SRT/ASS 文件解析与导出",
+              "中英混排空格修正",
+              "全角/半角标点与省略号规范修正",
+              "按 B 站/视频号/YouTube 中文三套规则切换",
+              "修正前后逐行对比"
+            ],
+            "stack": [
+              "Node.js 或 Python 后端处理文件",
+              "pangu.js 规则库",
+              "轻量前端单页，文件本地解析优先"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "vinta/pangu.js",
+                "how": "直接复用其中英混排空格规则，作为字幕文本修正的核心逻辑"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 2 个中文播客/剪辑社群发免费改字幕帖",
+                "用脚本手工处理收到的 SRT/ASS 文件并回传对比结果",
+                "挂 39 元/年早鸟付款页记录下单数"
+              ],
+              "deliverable": "收到的真实字幕文件样本、出错类型清单、早鸟下单记录",
+              "gate": "两周内有人主动发文件来且早鸟付款页出现下单，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把手工修正规则做成网页上传工具",
+                "实现 SRT/ASS 解析、混排空格修正、标点规范修正与导出",
+                "加入 B 站/视频号/YouTube 中文三套规则切换"
+              ],
+              "deliverable": "可用的字幕排版网页工具与前后对比视图",
+              "gate": "首批付费用户中有人连续两周回来处理新文件，才继续做订阅与自动检查"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "两周内主动发文件人数",
+                "value": "≥ 10 人"
+              },
+              {
+                "metric": "早鸟付款页下单数",
+                "value": "≥ 3 单"
+              },
+              {
+                "metric": "首批付费用户次月留存",
+                "value": "≥ 50%"
+              }
+            ],
+            "ceiling": "按 59 元/年 × 可触达的中文播客与视频创作者数估算；单群数百至上千人、多个社群与话题叠加，可触达量级在数千人，年收入天花板在十万元量级，属于个人可维护的轻量生意",
+            "reality": "如果两周内免费改字幕帖无人发文件来，或早鸟付款页零下单，说明创作者并不认为手工改字幕是痛点，这条机会不成立"
+          },
+          "risks": [
+            {
+              "risk": "创作者认为手工改字幕不痛，免费帖无人响应",
+              "mitigation": "第一周就用免费改 3 份换真实文件与反馈，两周内看发文件人数与下单数，不达标即停"
+            },
+            {
+              "risk": "平台规范变化或剪映等编辑器补上自动检查，免费替代品覆盖需求",
+              "mitigation": "把规则库做成按平台持续更新的规范包，绑定每周新字幕文件自动检查的订阅习惯，不卖一次性工具"
+            },
+            {
+              "risk": "个人创作者付费意愿低，39 元/年也难转化",
+              "mitigation": "早鸟价先验证真实下单，再决定是否提价；前 10 个付费用户全部来自社群私信转化，不投广告"
+            }
+          ],
+          "scores": {
+            "demand": 62,
+            "gap": 67,
+            "monetize": 55,
+            "timing": 61
+          }
+        },
+        {
+          "slug": "mcp-tool-call-audit-log",
+          "title": "给接多个 MCP 的独立开发者用的工具调用审计器，出问题能翻回每次调用记录",
+          "oneLiner": "MCP server 越接越多，工具调用散落在各自日志里，出错时没人能说清是哪次调用、带了什么参数、返回了什么。做一个本地优先的审计层，把每次工具调用与返回落成可检索的记录，按用户与工具级别开关，一键导出给客户或自己复盘。按人年订阅，先开源核心。",
+          "audience": [
+            "接多个 MCP 的独立开发者",
+            "内部 AI 平台的两三人小团队",
+            "给客户交付 AI 集成的独立顾问"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "MCP",
+            "工具调用审计",
+            "调用留痕",
+            "本地优先"
+          ],
+          "cheap_test": "两周内花 0 元：在 GitHub 上发一个 200 行的 MCP 代理 demo（记录 tool call 与 return 到 SQLite），在 r/mcp 与 Hacker News 各发一帖，看是否有人在评论里问「能不能按项目分组」「能不能导出审计报表」——有 5 个以上主动问价或要托管版即通过。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "mcp-server-gateway",
+              "origin_id": "mcp-server-gateway",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "搜索者要的是多 MCP 统一入口，鉴权、限流、审计是同一个诉求的三个面。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-governance",
+              "origin_id": "ai-agent-governance",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "agent 能干什么、干了什么可追溯，是上生产前必须回答的问题。"
+            },
+            {
+              "board": "tools",
+              "ref": "zenmux.ai",
+              "origin_id": "zenmux.ai",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "通用多模型中转已被占满，编码 Agent 专用质量网关仍留缝，说明审计层是独立需求而非模型路由的附属。"
+            },
+            {
+              "board": "github",
+              "ref": "VibeTensor/attestix",
+              "origin_id": "VibeTensor/attestix",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "仓库元数据显示代理凭证与委托范围校验已有开源实现，说明工具调用链路上的前置校验是被认真对待的工程问题。"
+            },
+            {
+              "board": "github",
+              "ref": "microsoft/agent-framework",
+              "origin_id": "microsoft/agent-framework",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "官方多智能体框架把「操作留痕」当作落地前提，侧面印证审计记录是交付必需品。"
+            },
+            {
+              "board": "models",
+              "ref": "qwen3-5-plus-20260420",
+              "origin_id": "qwen3-5-plus-20260420",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "低价长上下文模型把多工具调用变成日常成本可承受的操作，调用量上升直接放大审计需求。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要 SOC2 级合规审计、要求供应商驻场对接 SIEM 的中大型企业安全团队",
+            "task": "帮接多个 MCP 的独立开发者把每次工具调用与返回整理成可检索、可导出的审计记录",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "MCP 生态在 2026 下半年从「接一个 server」变成「接三到五个 server」，工具调用链变长，单次请求的调用次数与参数复杂度同步上升，事后排查成本从「翻一个日志」变成「跨多个 server 对时间线」"
+            },
+            "falsifier": "如果主流 MCP 客户端（Claude Desktop、Cursor 等）在半年内原生内置了按工具级别的调用记录与导出，且免费可用，这条判断即失效。",
+            "missing": [
+              "Q4:②"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "同时接 3 个以上 MCP server、被客户或自己追问「那次调用到底发生了什么」的独立开发者与小团队"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "每个 MCP server 各自写日志，时间戳与参数格式不统一，跨 server 还原一次完整调用链要人工对时间线"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "现有观测平台按企业席位定价、起订量高，个人开发者只能自己写脚本，中间没有 100–300 美元/年的自助档"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "自己写中间件把调用打到文件",
+                "各 MCP server 自带日志"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/mcp 与 Hacker News 的 MCP 相关讨论帖",
+                  "scale": "r/mcp 约 6 万成员，HN 相关帖单帖评论常过百",
+                  "reason": "接多个 MCP 的开发者聚集在协议讨论区，问题以「怎么排查」的形式出现，不是以「买什么工具」出现"
+                },
+                "how": {
+                  "ref": "开源核心 + GitHub 仓库 README 引流到托管版",
+                  "scale": "同类开源 MCP 工具仓库首月 star 常见 300–1000",
+                  "reason": "开发者会先 clone 再决定是否为托管版付费，开源是这条赛道唯一低成本入口"
+                },
+                "affordable": {
+                  "ref": "GitHub 与社区发帖",
+                  "scale": "0 元现金成本，约 6 小时写作",
+                  "reason": "一人公司没有投放预算，内容与开源是唯一付得起的渠道"
+                }
+              }
+            },
+            "facet": {
+              "category": "工具调用审计器",
+              "audience": "接多个 MCP 的独立开发者",
+              "entryPoint": "开源 MCP 代理 + 托管审计面板",
+              "pricing": "开源核心免费，托管版 149 美元/年"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "接多个 MCP 的开发者会在协议讨论区搜「怎么记录 tool call」，看到开源仓库后试用，遇到需要跨项目导出或团队共享时转托管版",
+                "cheapTest": "两周内花 0 元，在 r/mcp 与 HN 发一个记录 tool call 的 MCP 代理 demo，看是否有人主动问托管版与导出功能"
+              },
+              "frequency": "weekly",
+              "priceUsd": 149,
+              "onlyWayToSurvive": "只做「本地优先 + 可导出」的审计层，不做网关、不做路由、不做鉴权，把托管版的唯一卖点定在跨设备同步与团队共享导出，避免与客户端原生能力正面撞车"
+            }
+          },
+          "batch": "2026-12-28",
+          "scoringVersion": "v2.3",
+          "V": 57.8,
+          "e": 10.6,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：r/mcp 约 6 万成员，HN 相关帖单帖评论常过百，问题以「怎么排查 tool call」的形式出现。",
+            "gap": "依据：现有观测平台按企业席位定价、起订量高，中间没有 100–300 美元/年的自助档，个人开发者只能自己写脚本。",
+            "monetize": "依据：同类开源 MCP 工具仓库首月 star 常见 300–1000，开源核心引流托管版的路径在 149 美元/年价位上已有参照。",
+            "timing": "依据：MCP 生态在 2026 下半年从「接一个 server」变成「接三到五个 server」，工具调用链变长，事后排查从翻一个日志变成跨多个 server 对时间线。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（GitHub 与社区发帖，约 6 小时写作）· 稳定期 ≤ 60 美元/月（托管面板与数据库）",
+            "channels": [
+              "GitHub 开源仓库 README 引流到托管版",
+              "r/mcp 与 Hacker News 的 MCP 相关讨论帖"
+            ],
+            "firstWeek": [
+              "发一个 200 行的 MCP 代理 demo，把 tool call 与 return 落到 SQLite",
+              "在 r/mcp 与 Hacker News 各发一帖，观察是否有人问「按项目分组」「导出审计报表」",
+              "统计主动问价或要托管版的人数，满 5 个才算过门"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "149 美元/年（开源核心免费，托管版按人年订阅）",
+            "payer": "同时接 3 个以上 MCP server、被客户或自己追问「那次调用到底发生了什么」的独立开发者与小团队",
+            "first10": "从 r/mcp 与 HN 帖子里主动问「能不能导出」「能不能团队共享」的评论者中逐个私信，先给免费试用再转年付"
+          },
+          "thesis": {
+            "where": "缺口在调用记录这一层：每个 MCP server 各自写日志，时间戳与参数格式不统一，跨 server 还原一次完整调用链要人工对时间线。",
+            "whyNow": "MCP 生态在 2026 下半年从接一个 server 变成接三到五个 server，单次请求的调用次数与参数复杂度同步上升，事后排查成本从翻一个日志变成跨多个 server 对时间线。",
+            "dont": "不做网关、不做路由、不做鉴权，不和客户端原生能力正面撞车；也不接需要 SOC2 级合规审计、要求驻场对接 SIEM 的企业客户。"
+          },
+          "build": {
+            "form": "开源 MCP 代理 + 托管审计面板：本地优先把每次工具调用与返回落成可检索记录，按用户与工具级别开关，一键导出",
+            "mvpScope": [
+              "MCP 代理拦截并记录每次 tool call 与 return 到 SQLite",
+              "按用户与工具级别的记录开关",
+              "按时间线与项目检索记录",
+              "一键导出审计报表（CSV/JSON）"
+            ],
+            "stack": [
+              "Go 或 TypeScript 写的单二进制 MCP 代理",
+              "SQLite 本地存储",
+              "托管版轻量 Web 面板与同步接口"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "VibeTensor/attestix",
+                "how": "复用其在 MCP 工具调用链路上做前置校验的接入方式，减少代理层与 MCP 协议的对接工作量"
+              },
+              {
+                "kind": "open-source",
+                "ref": "microsoft/agent-framework",
+                "how": "参考其多智能体作业台的操作留痕与人工复核节点设计，用于审计报表的结构"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "写 200 行 MCP 代理 demo，记录 tool call 与 return 到 SQLite",
+                "在 r/mcp 与 Hacker News 各发一帖",
+                "收集评论里关于分组与导出的需求"
+              ],
+              "deliverable": "可 clone 的 GitHub 仓库 + 两帖的评论记录",
+              "gate": "有 5 个以上主动问价或要托管版才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "补上按用户与工具级别的记录开关",
+                "做按时间线与项目的检索",
+                "实现一键导出审计报表",
+                "上线托管面板与跨设备同步"
+              ],
+              "deliverable": "开源核心 + 托管版 149 美元/年可下单",
+              "gate": "前 10 个付费用户里有 3 个续费或主动推荐，才继续投入团队共享功能"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首月 GitHub star",
+                "value": "300–1000"
+              },
+              {
+                "metric": "主动问价或要托管版的人数",
+                "value": "≥ 5"
+              },
+              {
+                "metric": "前 10 个付费用户",
+                "value": "10 人年付 149 美元"
+              }
+            ],
+            "ceiling": "天花板 = 149 美元/年 × 可触达客户数；可触达的是同时接 3 个以上 MCP server 的独立开发者与小团队，按 r/mcp 约 6 万成员中 1%–3% 的活跃付费意愿估算，量级在数百到一千多人年付，年收入上限约十万美元级。",
+            "reality": "如果主流 MCP 客户端（Claude Desktop、Cursor 等）在半年内原生内置了按工具级别的调用记录与导出，且免费可用，这条机会即不成立。"
+          },
+          "risks": [
+            {
+              "risk": "客户端原生内置调用记录与导出，免费可用，直接吃掉这条需求",
+              "mitigation": "把托管版唯一卖点定在跨设备同步与团队共享导出，只做本地优先 + 可导出的审计层，不与客户端原生能力正面撞车"
+            },
+            {
+              "risk": "开发者宁愿自己写中间件把调用打到文件，不愿为审计记录付费",
+              "mitigation": "开源核心免费降低试用门槛，先用两周零成本 demo 验证是否有人主动问托管版与导出功能，满 5 个才投入开发"
+            },
+            {
+              "risk": "MCP 协议与日志格式仍在变动，代理层需要持续跟进维护",
+              "mitigation": "只做记录与导出这一层，不碰网关、路由与鉴权，把协议适配面压到最小"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 64,
+            "timing": 73
+          }
+        },
+        {
+          "slug": "aws-bill-downgrade-check",
+          "title": "帮中小企业主每月体检 AWS 账单，把多花的钱和该关的资源列成降本清单",
+          "oneLiner": "中小企业把云账单交给代理，代理每月拉一次账单和资源清单，标出闲置实例、闲置存储、超配规格，给出可直接执行的关闭或降配步骤，按账号月费订阅。",
+          "audience": [
+            "中小企业主",
+            "两人以内技术团队",
+            "外包运维顾问"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "云账单",
+            "降本体检",
+            "闲置资源",
+            "月费订阅"
+          ],
+          "cheap_test": "两周内花 0 元，在 3 个中小企业主社群（如独立站卖家群、SaaS 创始人群）发「AWS 账单体检」免费名额 10 个，看是否有人愿意交出只读账单权限并追问后续付费。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "aws/agent-toolkit-for-aws",
+              "origin_id": "aws/agent-toolkit-for-aws",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "官方 SDK 已把账单、资源清单与配置读取封装成可程序化调用的工具，说明数据获取路径成熟，个人可复用。"
+            },
+            {
+              "board": "tools",
+              "ref": "agentops.ai",
+              "origin_id": "agentops.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "AI 成本审计类工具被市场接受，但通用 agent 观测赛道拥挤，切口在单一云厂商账单与中小企业主。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-pricing-calculator",
+              "origin_id": "ai-pricing-calculator",
+              "layer": "L1",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "独立开发者已在为 token 成本倒推定价，说明成本透明化是真实经营痛点，可延伸到云账单。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要企业级 FinOps 平台、多账号组织架构与采购审批的中大型企业",
+            "task": "帮中小企业主每月体检 AWS 账单，筛出闲置与超配资源并生成降本清单",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 云厂商实例规格与按需价格持续上调，中小企业月账单中闲置资源占比可被只读 API 直接量化"
+            },
+            "falsifier": "若 3 个月内 10 个试用账号中，实际关闭或降配的资源数中位数为 0，或无人愿意为月费续订，则判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "没有专职运维、账单每月固定支出但说不清钱花在哪的中小企业主"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "云厂商控制台只给账单总额，不告诉哪台机器闲置、哪块存储没挂载"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "企业级 FinOps 平台按账号数和企业合同收费，个人与小团队被价格和部署成本挡住"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.6,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 8,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "AWS 账单 降本 中小企业 社群",
+                  "scale": "3 个社群合计约 5000 人",
+                  "reason": "中小企业主在成本压力下会主动围观降本话题"
+                },
+                "how": {
+                  "ref": "免费账单体检名额",
+                  "scale": "10 个只读权限试用",
+                  "reason": "先给结果再收费，能验证是否有人愿意交出权限"
+                },
+                "affordable": {
+                  "ref": "社群发帖与私信",
+                  "scale": "单次 0 元",
+                  "reason": "不投广告，只靠免费体检名额换真实账单样本"
+                }
+              }
+            },
+            "facet": {
+              "category": "云账单体检服务",
+              "audience": "中小企业主与两人以内技术团队",
+              "entryPoint": "只读账单权限接入后按月出降本清单",
+              "pricing": "按账号月费订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "中小企业主在成本压力下会为「每月省下的钱」付费，前提是先看到一份可执行的清单",
+                "cheapTest": "两周内发 10 个免费体检名额，统计愿意交只读权限的人数与追问付费的人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 180,
+              "onlyWayToSurvive": "只做单一云厂商、单一动作（出可执行降本清单），靠每月固定体检形成续费习惯，不与 FinOps 平台拼功能广度"
+            }
+          },
+          "batch": "2026-12-28",
+          "scoringVersion": "v2.3",
+          "V": 56.9,
+          "e": 5.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：3 个中小企业主社群合计约 5000 人，成本压力下会主动围观降本话题，判断层给需求维度 74 分。",
+            "gap": "依据：aws/agent-toolkit-for-aws 的衍生机会显示「定期抓取账单、资源清单与配置，输出可执行降本清单」尚未被占据，控制台只给账单总额。",
+            "monetize": "依据：企业级 FinOps 平台按账号数和企业合同收费，个人与小团队被价格挡住，判断层给出的锚定价是 180 美元/账号/月。",
+            "timing": "依据：2026-12 云厂商实例规格与按需价格持续上调，闲置资源占比可被只读 API 直接量化，窗口内成立。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（只用只读权限与手工出报告）· 稳定期 ≤ 60 美元/月（云主机与定时任务）",
+            "channels": [
+              "3 个中小企业主社群（独立站卖家群、SaaS 创始人群）发免费体检名额",
+              "社群私信一对一跟进愿意交只读权限的账号",
+              "外包运维顾问转介其手上客户"
+            ],
+            "firstWeek": [
+              "在 3 个社群发 10 个免费 AWS 账单体检名额，统计愿意交出只读权限的人数",
+              "对前 2 个账号手工跑一遍账单与资源清单，确认能标出闲置实例、闲置存储、超配规格",
+              "私信追问「如果每月都出这份清单，你会付多少」，记录报价反馈"
+            ],
+            "weeks": 8
+          },
+          "money": {
+            "price": "180 美元/账号/月，按月订阅，首月体检免费",
+            "payer": "没有专职运维、账单每月固定支出但说不清钱花在哪的中小企业主，以及替客户管云的外包运维顾问",
+            "first10": "从 3 个社群约 5000 人里筛出 10 个愿意给只读账单权限的账号，先免费出清单，再对省下金额可量化的人转月费"
+          },
+          "thesis": {
+            "where": "缺口在「账单总额 → 可执行动作」这一层：控制台只给总额，企业级 FinOps 平台按账号数和企业合同收费，小团队拿不到逐资源的关闭或降配步骤。",
+            "whyNow": "2026-12 云厂商实例规格与按需价格持续上调，闲置资源占比能用只读 API 直接量化，成本压力让中小企业主愿意先看结果再谈付费。",
+            "dont": "不要做多账号组织架构、采购审批和企业级 FinOps 平台的功能广度，也不要碰需要写入权限的自动关停。"
+          },
+          "build": {
+            "form": "只读权限接入的月度体检服务：每月拉一次账单与资源清单，输出一份可执行的降本清单（闲置实例、闲置存储、超配规格的关闭或降配步骤）",
+            "mvpScope": [
+              "单一云厂商（AWS）单账号只读接入",
+              "账单按服务与资源维度拆分，标出环比异常项",
+              "资源清单比对，标出闲置实例、未挂载存储、超配规格",
+              "每条结论给出一条可直接执行的关闭或降配步骤与预估月省金额",
+              "月度 PDF/网页清单交付，不做自动执行"
+            ],
+            "stack": [
+              "AWS Cost Explorer 与 Resource Explorer 只读 API",
+              "Python 定时任务拉取与比对",
+              "静态报告页或 PDF 生成",
+              "一台上云小主机跑定时任务"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "aws/agent-toolkit-for-aws",
+                "how": "复用其 AWS 只读查询与资源清单拉取能力，省掉自己写 API 封装的时间"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个社群发 10 个免费体检名额，记录愿意交只读权限的人数",
+                "对前 2 个账号手工拉账单与资源清单，出一份降本清单",
+                "追问付费意愿并记录对方给出的价格区间"
+              ],
+              "deliverable": "10 个名额的报名与权限交付记录，2 份手工降本清单",
+              "gate": "至少 3 个账号交出只读权限，且至少 1 人追问后续付费，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–8 周",
+              "actions": [
+                "把账单拉取、资源清单比对、闲置与超配识别写成定时任务",
+                "固定降本清单模板，每条结论附可执行步骤与预估月省金额",
+                "对 10 个试用账号按月出清单，统计实际关闭或降配的资源数"
+              ],
+              "deliverable": "可自动出月度降本清单的最小版本，10 个账号的月度交付记录",
+              "gate": "10 个试用账号中实际关闭或降配的资源数中位数不为 0，且有人愿意按月费续订，才继续"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "愿意交出只读权限的试用账号数",
+                "value": "两周内 10 个名额中 ≥ 3 个"
+              },
+              {
+                "metric": "试用账号实际关闭或降配的资源数中位数",
+                "value": "3 个月内 ≥ 1"
+              },
+              {
+                "metric": "按月费续订的账号数",
+                "value": "3 个月内 ≥ 2 个"
+              }
+            ],
+            "ceiling": "天花板按 180 美元/账号/月 × 可触达的中小企业 AWS 账号数算：先从 3 个社群约 5000 人里按 1% 转化得 50 个账号，即 9000 美元/月，再靠外包运维顾问转介放大；受限于只做单一云厂商与单账号，规模止于小团队量级。",
+            "reality": "若 3 个月内 10 个试用账号中实际关闭或降配的资源数中位数为 0，或无人愿意为月费续订，则这条机会不成立；另一种不成立的情形是客户账单本身已无闲置资源可省，清单变成没有动作的报表。"
+          },
+          "risks": [
+            {
+              "risk": "客户不愿交出云账号只读权限，试用名额拿不到真实账单样本",
+              "mitigation": "只读权限、最小权限策略、可随时撤销，并先给一份不接权限的账单总额粗估，再谈接入"
+            },
+            {
+              "risk": "账单里确实没有可省的钱，清单变成没有动作的报表，续订断掉",
+              "mitigation": "试用阶段先看账单规模与资源闲置率，对已无可省空间的账号直接说明不接，把名额留给有降本空间的账号"
+            },
+            {
+              "risk": "云厂商控制台或企业级 FinOps 平台把逐资源降本建议做成免费功能",
+              "mitigation": "只做单一云厂商、单一动作（出可执行清单），靠每月固定体检与人工判断形成续费习惯，不与平台拼功能广度"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 68,
+            "monetize": 72,
+            "timing": 64
+          }
+        }
+      ],
+      "cost": {
+        "calls": 14,
+        "judgeCalls": 11,
+        "composeCalls": 3,
+        "ms": 161347,
+        "accepted": 3
+      }
     }
   },
   "rejections": [],
@@ -24713,7 +25589,8 @@
       "vibe-coding",
       "ai-customer-support-agent",
       "ai-email-client",
-      "encrypted-ai-chat"
+      "encrypted-ai-chat",
+      "ai-diagram-generator"
     ],
     "tools": [
       "tavily.com",
@@ -24806,7 +25683,9 @@
       "speechmatics.com",
       "pipali.ai",
       "predflow.ai",
-      "truefoundry.com"
+      "truefoundry.com",
+      "zenmux.ai",
+      "agentops.ai"
     ],
     "github": [
       "qdrant/fastembed",
@@ -24896,7 +25775,11 @@
       "risingwavelabs/risingwave",
       "stripe/ai",
       "VibeTensor/attestix",
-      "Kaelio/ktx"
+      "Kaelio/ktx",
+      "vinta/pangu.js",
+      "imxv/Pretty-mermaid-skills",
+      "microsoft/agent-framework",
+      "aws/agent-toolkit-for-aws"
     ],
     "models": [
       "glm-5-3-flash",
@@ -24954,7 +25837,8 @@
       "kimi-k3-2-flash",
       "hy4-1-flash",
       "glm-4-5",
-      "qwen3-next-80b-a3b-instruct"
+      "qwen3-next-80b-a3b-instruct",
+      "qwen3-5-plus-20260420"
     ]
   }
 }
