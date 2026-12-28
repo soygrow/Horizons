@@ -169,6 +169,69 @@ export function detailUrl(date: string): string {
 }
 
 /**
+ * 今日推荐的「样本数据」一行：`2021 年 2 月上线，目前月访问 1.6 万，环比 +152.2%`。
+ *
+ * 与站点 `apps/site/src/lib/digest.ts` 的 sampleLine 同口径：优先读 pick.ts
+ * 写入的 sample；早几期的 payload 没有这个字段，就从 keyData 里拼回去。
+ */
+function pickSampleOf(item: DigestItem): string {
+  if (item.sample) return item.sample;
+  const kd = item.detail?.keyData ?? [];
+  const launched = kd.find((s) => s.startsWith("上线："))?.replace("上线：", "").trim();
+  const visits = kd.find((s) => s.startsWith("月访问"));
+  const mom = kd.find((s) => s.startsWith("环比"));
+  const parts: string[] = [];
+  if (launched) parts.push(`${launched}上线`);
+  if (visits) parts.push(`目前${visits}`);
+  if (mom) parts.push(mom);
+  // 只有月访问一条时没有信息量，至少两个数才值得占一行
+  return parts.length >= 2 ? parts.join("，") : "";
+}
+
+/** 今日推荐的站点域名：与站点 pickDomain 同口径（id 优先，退回来源标签 / 主机名） */
+function pickDomainOf(item: DigestItem): string {
+  if (item.id?.startsWith("pick:")) {
+    const d = item.id.slice(5).trim();
+    if (d) return d;
+  }
+  const src = item.sources?.find((s) => s.label && /\./.test(s.label));
+  if (src?.label) return src.label;
+  const url = item.sources?.[0]?.url;
+  if (url) {
+    try {
+      return new URL(url).host.replace(/^www\./, "");
+    } catch {
+      /* 非法 url 忽略，退回空串 */
+    }
+  }
+  return "";
+}
+
+/**
+ * 今日推荐一行的最终标题：与站点卡片 12-25 之后的最新格式一致 ——
+ * `产品名（域名）：钩子 （上线时间，目前月访问，环比增长率）`。
+ *
+ * 标题拆成「产品名 + 钩子」是为了把域名前置（跟在产品名后），
+ * 老期没有「：」时整句原样保留、域名退到句末，避免拼出半截句子。
+ */
+function pickTitleOf(item: DigestItem, headline: string): string {
+  const domain = pickDomainOf(item);
+  let name = headline;
+  let hook = "";
+  if (domain) {
+    const i = headline.search(/[：:]/);
+    if (i > 0) {
+      name = headline.slice(0, i).trim();
+      hook = headline.slice(i + 1).trim();
+    }
+  }
+  let out = `${name}${domain ? `（${domain}）` : ""}${hook ? `：${hook}` : ""}`;
+  const sample = pickSampleOf(item);
+  if (sample) out += ` （${sample}）`;
+  return out;
+}
+
+/**
  * 排版：日期 + 总数打头，模块分段，序号全程连续 ——
  * 转发出去后对方说「第 23 条」就能对上，不用再报模块名。
  *
@@ -186,15 +249,18 @@ export function buildText(issue: Digest, zh?: Map<string, string>, withLink = fa
   const sections = MODULES.map(({ key, label }) => {
     const items = (issue.modules.find((m) => m.key === key)?.items ?? [])
       .filter((it) => it.status !== "discarded")
-      .map(headlineOf)
-      .filter(Boolean);
+      .map((item) => ({ item, text: headlineOf(item) }))
+      .filter((x) => x.text);
     total += items.length;
-    return { label, items };
+    return { key, label, items };
   });
 
-  for (const { label, items } of sections) {
+  for (const { key, label, items } of sections) {
     if (!items.length) continue;
-    const lines = items.map((h) => `${++n}. ${(zh?.get(h) ?? h)}`);
+    const lines = items.map(({ item, text }) => {
+      const shown = zh?.get(text) ?? text;
+      return `${++n}. ${key === "pick" ? pickTitleOf(item, shown) : shown}`;
+    });
     blocks.push(`【${label}】${items.length} 条\n${lines.join("\n")}`);
   }
 
