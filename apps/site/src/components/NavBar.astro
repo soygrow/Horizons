@@ -7,12 +7,12 @@ const OPPORTUNITY_NEW_UNTIL = Date.parse("2026-10-26T00:00:00Z") + 30 * 24 * 60 
 const opportunityIsNew = Date.now() < OPPORTUNITY_NEW_UNTIL;
 
 const channels = [
+  { label: "机会榜", href: "/opportunity", isNew: opportunityIsNew },
   { label: "AI 工具榜", href: "/tools" },
   { label: "收入榜", href: "/revenue" },
   { label: "GitHub 榜", href: "/github" },
   { label: "AI 趋势词榜", href: "/trends" },
   { label: "AI 模型榜", href: "/models" },
-  { label: "机会榜", href: "/opportunity", isNew: opportunityIsNew },
   { label: "每日情报", href: "/daily" },
   { label: "定价", href: "/pricing" },
 ];
