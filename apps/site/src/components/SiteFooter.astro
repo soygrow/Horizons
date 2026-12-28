@@ -25,7 +25,6 @@ const columns = [
     title: "关于",
     links: [
       { label: "关于我们", href: "/about" },
-      { label: "X（@soygrow）", href: "https://x.com/soygrow", external: true },
       { label: "联系我们", href: "mailto:woshizhanghao1125@gmail.com" },
     ],
   },
@@ -45,6 +44,22 @@ const year = new Date().getFullYear();
         <p class="mt-4 text-sm leading-relaxed text-ink-muted">
           看见下一个市场机会。用可追溯的信号，追踪值得关注的 AI 工具。
         </p>
+        <div class="mt-4 flex items-center gap-2.5">
+          <a
+            href="https://x.com/soygrow"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="X（@soygrow）"
+            title="X（@soygrow）"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-ink-muted transition hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" class="h-[18px] w-[18px]" aria-hidden="true">
+              <path
+                d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+              ></path>
+            </svg>
+          </a>
+        </div>
       </div>
 
       {columns.map((col) => (
@@ -53,11 +68,7 @@ const year = new Date().getFullYear();
           <ul class="mt-4 space-y-2.5">
             {col.links.map((l) => (
               <li>
-                <a
-                  href={l.href}
-                  class="text-sm text-ink-muted transition hover:text-ink"
-                  {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                >
+                <a href={l.href} class="text-sm text-ink-muted transition hover:text-ink">
                   {l.label}
                 </a>
               </li>
