@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T03:04:02.587Z",
+  "updatedAt": "2026-12-29T04:50:09.011Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -25490,6 +25490,939 @@
         "ms": 161347,
         "accepted": 3
       }
+    },
+    "2026-12-29": {
+      "generatedAt": "2026-12-29T04:50:09.011Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "claude-code-cost-bill-for-eng-managers",
+          "title": "给工程经理的 AI 编程开销账单，按人按项目算清 Claude Code 花在哪",
+          "oneLiner": "Claude Code、Codex 这类 CLI 编码代理按 token 计费，团队里谁在烧钱、烧在哪个仓库、哪次重构值不值，现在没人说得清。这个工具从本地会话日志里把每次调用归到人、仓库和任务上，每周出一份可对账的开销账单，按团队席位年费订阅。",
+          "audience": [
+            "3–15 人技术团队的工程经理",
+            "外包与咨询工作室的项目负责人",
+            "自己掏钱订 AI 编码工具的独立开发者"
+          ],
+          "entryMode": "product",
+          "window": "4–8 个月",
+          "summary_tokens": [
+            "AI 编程开销",
+            "按人归因",
+            "会话日志",
+            "团队账单"
+          ],
+          "cheap_test": "两周内花 0 元：在 3 个中文技术社群（如 V2EX、即刻的 AI 编程圈）发一份「你团队每月 Claude Code 花多少」的问卷 + 一个只读本地日志出 CSV 的脚本，看是否有 ≥10 位工程经理主动要完整看板。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "ccassist.dev",
+              "origin_id": "ccassist.dev",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-29",
+              "note": "Claude Code 用量治理已有独立产品在做，说明按人按项目的开销归因是被验证过的付费切口，不是凭空设想。"
+            },
+            {
+              "board": "trends",
+              "ref": "claude-code-agent-orchestration",
+              "origin_id": "claude-code-agent-orchestration",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-29",
+              "note": "多会话并行编排正在成为独立开发者的日常，会话数一多，单次调用成本就变成需要被记账的量。"
+            },
+            {
+              "board": "models",
+              "ref": "claude-opus-5-6",
+              "origin_id": "claude-opus-5-6",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-29",
+              "note": "同一能力档位的模型单价差出数倍，团队一旦混用，账单里看不出哪笔钱花在了不必要的贵模型上。"
+            },
+            {
+              "board": "github",
+              "ref": "davila7/claude-code-templates",
+              "origin_id": "davila7/claude-code-templates",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-29",
+              "note": "Claude Code 的配置与监控周边已经形成生态，说明用户愿意为「把它管起来」这件事额外付费。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要采购审批、要接入企业财务系统做成本中心分摊的中大型企业",
+            "task": "给工程经理把团队每次 AI 编程调用按人、仓库和任务汇总成可对账的月度开销账单",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年 Claude Code / Codex 类 CLI 代理进入日常开发，按 token 计费的会话数从每人每天几次涨到几十次，单团队月账单从几十美元跨到四位数，而账单页只给总额不给归因"
+            },
+            "falsifier": "如果连续两个月在 3 个技术社群招募，没有一位工程经理愿意为「按人归因的月度账单」付费或留下邮箱，说明这个痛点不成立。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 74,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "3–15 人技术团队里自己管预算、又不想给每个人装监控软件的工程经理"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "官方账单只给总额和 API key 维度，会话日志散落在各人本机，没人把它们按人和仓库拼起来"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "现有用量治理工具按开发者席位卖给企业，个人和小团队被价格和部署成本挡住"
+                }
+              },
+              "monetize": 72,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "ccassist.dev 的免费开源用量统计脚本"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "V2EX 的「程序员」节点与即刻 AI 编程圈",
+                  "scale": "V2EX 程序员节点日均新帖数百，即刻相关圈子数千人",
+                  "reason": "这两个地方聚集的正是自己掏钱订 Claude Code、又管着小团队的工程经理"
+                },
+                "how": {
+                  "ref": "开源一个只读本地日志出 CSV 的 CLI，README 里放看板截图与订阅入口",
+                  "scale": "同类 Claude Code 周边仓库在 GitHub 上通常能拿到数百 star",
+                  "reason": "开发者愿意先跑一个本地脚本，看到结果后再为托管看板付费"
+                },
+                "affordable": {
+                  "ref": "GitHub README + 社群发帖",
+                  "scale": "单次 0 元",
+                  "reason": "不投放，靠开源仓库自带的搜索与转发流量"
+                }
+              }
+            },
+            "facet": {
+              "category": "AI 编程开销归因账单",
+              "audience": "3–15 人技术团队的工程经理",
+              "entryPoint": "本地日志 CLI + 托管看板",
+              "pricing": "按团队席位年费订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "工程经理在 V2EX、即刻和 GitHub 上找 Claude Code 周边工具，看到「按人按仓库算钱」的截图会点进来",
+                "cheapTest": "两周内花 0 元，在 3 个社群发问卷 + 开源只读日志脚本，看是否 ≥10 位工程经理留下邮箱"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「从本地会话日志到可对账账单」这一段，不碰代理编排也不碰模型路由，靠数据归因的准确性而不是功能数量活下来"
+            }
+          },
+          "batch": "2026-12-29",
+          "scoringVersion": "v2.3",
+          "V": 57.9,
+          "e": 8.4,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：Claude Code 类 CLI 代理已进入日常开发，单团队月账单从几十美元跨到四位数，而账单页只给总额不给归因。",
+            "gap": "依据：ccassist.dev 的免费开源用量统计脚本只做总量统计，没有按人、按仓库、按任务的可对账归因。",
+            "monetize": "依据：现有用量治理工具按开发者席位卖给企业，个人和小团队被价格与部署成本挡住；本方案按团队席位年费 129 美元定价，低于企业级席位的门槛。",
+            "timing": "依据：Claude Code 已成为 CLI 编码 agent 的品类代名词，会话数从每人每天几次涨到几十次，按 token 计费的归因需求在 2026 年才集中出现。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（本地脚本 + GitHub README + 社群发帖）· 稳定期 ≤ 30 美元/月（托管看板与数据库）",
+            "channels": [
+              "V2EX 程序员节点",
+              "即刻 AI 编程圈",
+              "GitHub 开源仓库 README 与搜索流量"
+            ],
+            "firstWeek": [
+              "开源一个只读本地会话日志、输出按人按仓库汇总 CSV 的 CLI，README 放看板截图与订阅入口",
+              "在 V2EX 与即刻发一份「你团队每月 Claude Code 花多少」问卷，统计愿意留邮箱的工程经理数量",
+              "给 5 位留邮箱的工程经理做一次手工账单归因，确认他们真正想看的是哪几个维度"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "129 美元/年/团队（按团队席位年费订阅）",
+            "payer": "3–15 人技术团队里自己管预算的工程经理，以及外包与咨询工作室的项目负责人",
+            "first10": "从开源 CLI 的 GitHub star 与 README 订阅入口、V2EX 与即刻问卷留邮箱的工程经理中筛选，先给前 10 位做免费手工归因账单，再转年费订阅"
+          },
+          "thesis": {
+            "where": "缺口在「本地会话日志到可对账账单」这一层：官方账单只给总额和 API key 维度，日志散落在各人本机，没人按人、仓库和任务拼起来。",
+            "whyNow": "Claude Code 与 Codex 类 CLI 代理按 token 计费，会话数从每人每天几次涨到几十次，单团队月账单从几十美元跨到四位数，归因需求第一次变成工程经理的日常问题。",
+            "dont": "不要做代理编排、模型路由或企业财务系统的成本中心分摊；不要给开发者装监控软件；不要碰需要采购审批的中大型企业。"
+          },
+          "build": {
+            "form": "本地只读日志 CLI + 托管看板，每周出一份按人、按仓库、按任务的可对账开销账单",
+            "mvpScope": [
+              "解析本地 Claude Code / Codex 会话日志，按人、仓库、任务归因 token 与费用",
+              "输出 CSV 与每周账单摘要，支持导出对账",
+              "托管看板展示团队维度汇总与单人明细，按团队席位年费订阅",
+              "不做代理编排、模型路由、企业财务系统对接"
+            ],
+            "stack": [
+              "Node.js / TypeScript CLI",
+              "SQLite 本地存储 + 托管侧 Postgres",
+              "轻量 Web 看板（Next.js 或 SvelteKit）",
+              "Stripe 订阅收款"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "davila7/claude-code-templates",
+                "how": "复用其对 Claude Code 配置与监控的既有约定，作为日志字段与看板指标的参照，减少从零定义数据模型的工作"
+              },
+              {
+                "kind": "open-source",
+                "ref": "ccassist.dev",
+                "how": "参考其免费开源用量统计脚本的日志解析方式，在其总量统计之上补按人按仓库的归因层"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "开源只读本地日志出 CSV 的 CLI，README 放看板截图与订阅入口",
+                "在 V2EX、即刻 3 个社群发问卷，统计愿意留邮箱的工程经理",
+                "给 5 位留邮箱者手工做一次按人按仓库的账单归因"
+              ],
+              "deliverable": "开源 CLI 仓库 + 问卷回收表 + 5 份手工归因账单",
+              "gate": "两周内 ≥10 位工程经理留下邮箱并愿意看完整看板，才继续做托管看板"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "把手工归因流程做成托管看板，支持团队维度汇总与单人明细",
+                "接入 Stripe 按团队席位年费 129 美元收款",
+                "给前 10 位留邮箱的工程经理开通试用并收集对账反馈"
+              ],
+              "deliverable": "可用的托管看板 + 订阅收款 + 前 10 位试用用户",
+              "gate": "前 10 位试用用户中至少 3 位转为年费订阅，才继续扩量"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "留邮箱的工程经理数（两周内）",
+                "value": "≥10"
+              },
+              {
+                "metric": "前 10 位试用转年费订阅数",
+                "value": "≥3"
+              },
+              {
+                "metric": "开源 CLI 仓库 star 数（首月）",
+                "value": "≥100"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元/年 × 可触达的 3–15 人技术团队数；按 V2EX 程序员节点与即刻 AI 编程圈的数千人规模、其中自己管预算的工程经理占比估算，首年可触达数百个团队，量级在数万美元/年，属于小团队工具而非平台生意。",
+            "reality": "如果连续两个月在 3 个技术社群招募，没有一位工程经理愿意为「按人归因的月度账单」付费或留下邮箱，说明这个痛点不成立；若官方账单页自己补上按人归因，这条机会也不成立。"
+          },
+          "risks": [
+            {
+              "risk": "Anthropic 或 OpenAI 在官方账单页直接补上按人按仓库归因，工具被平台吞掉",
+              "mitigation": "只做本地日志到可对账账单这一段，把准确性、跨工具（Claude Code + Codex）汇总和导出对账做深，平台短期不会做跨厂商归因"
+            },
+            {
+              "risk": "工程经理不愿把本地会话日志上传到托管看板，担心代码与提示词泄露",
+              "mitigation": "CLI 默认只读本地、只上传聚合后的 token 与费用数字，不上传代码与提示词内容，并在 README 里写明数据边界"
+            },
+            {
+              "risk": "付费验证为零，工程经理口头说痛但不愿掏年费",
+              "mitigation": "先给前 10 位做免费手工归因账单，再收年费；用「两周 ≥10 位留邮箱、前 10 位 ≥3 位转付费」两道门控制投入"
+            }
+          ],
+          "scores": {
+            "demand": 74,
+            "gap": 68,
+            "monetize": 72,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "clinic-missed-call-callback-agent",
+          "title": "诊所前台漏接电话的 AI 回拨员，把没接起来的预约电话追回来",
+          "oneLiner": "小诊所前台忙起来就漏接电话，漏掉的往往就是要预约的病人。这个服务给每家诊所一个专属号码，未接来电 30 秒内自动回拨并语音确认来意、把可预约时段发到短信里，医生上午查一次就能看到昨天漏了谁、谁已经自己约上了。按诊所每月订阅，不接 HIS、不做挂号系统。",
+          "audience": [
+            "1–3 个诊室的牙科/中医/医美小诊所",
+            "只有一名前台的私人诊所老板",
+            "做诊所代运营的本地小服务商"
+          ],
+          "entryMode": "product",
+          "window": "4–8 个月",
+          "summary_tokens": [
+            "诊所",
+            "漏接电话",
+            "回拨",
+            "预约找回"
+          ],
+          "cheap_test": "两周内花 200 美元买一个本地号码 + Twilio 语音 + 一套回拨话术，在本地 15 家牙科诊所门口各放一张「漏接电话回拨试用」卡片并留专属号码，看两周内是否至少 3 家把号码转发进来、且至少 1 家问价。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "agentline.cloud",
+              "origin_id": "agentline.cloud",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "MCP 接听电话这类能力已由第三方提供，说明「给 AI agent 一个能接打电话的号码」这件事已有现成基础设施，不需要自建电信资质。"
+            },
+            {
+              "board": "tools",
+              "ref": "ringee.io",
+              "origin_id": "ringee.io",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "平价座席类产品月访问仅两千出头且关键词无排名，说明「小机构自己买得起的电话座席」这一层尚未被成熟玩家占住。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-customer-support-agent",
+              "origin_id": "ai-customer-support-agent",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C4"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "客服 agent 的搜索需求集中在具体渠道与具体品类，说明买家要的是「接住某一类来电」而不是通用客服机器人。"
+            },
+            {
+              "board": "github",
+              "ref": "earendil-works/pi",
+              "origin_id": "earendil-works/pi",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "开源代理框架已能把「接电话—记录—回写」这类固定流程拼出来，单人四周内可做出可收费版本。"
+            },
+            {
+              "board": "models",
+              "ref": "doubao-seed-2-2-turbo-261215",
+              "origin_id": "doubao-seed-2-2-turbo-261215",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-28",
+              "note": "中文语音场景的低价高能力模型已可用，单次回拨对话的推理成本可压到几分钱，不影响订阅毛利。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要接入 HIS/电子病历、要求等保或医疗数据合规认证的连锁医院与公立机构；以及每天来电超过 200 通、需要完整呼叫中心排队与工单流转的中型机构。",
+            "task": "给只有一名前台的牙科小诊所把漏接的预约来电自动回拨并整理成可约时段清单",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年第三方电话 MCP 服务（如 agentline.cloud）把「给 agent 一个可接打的号码」的月成本降到 10 美元量级，使单人开发者第一次能在诊所预算内提供自动回拨"
+            },
+            "falsifier": "如果连续接触 30 家小诊所，超过 25 家明确表示「漏接电话不重要，病人会再打」或「不接受任何自动回拨」，说明这个痛点是开发者想象出来的，应停止。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.78
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "只有一名前台、上午集中接诊的 1–3 诊室小诊所，电话响时前台正在给病人登记或收费"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "现有电话系统只会留一条语音留言，没有人回听；预约系统只接「已经打进来的人」，漏接这一步完全无人接手"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "诊所买得起的电话座席产品月费多在 50 美元以上且按席位卖，个人诊所只想要「把漏接的追回来」这一件事，愿意付 30–60 美元/月"
+                }
+              },
+              "monetize": 64,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "诊所电话自带的语音信箱",
+                "前台手工回拨"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "本地牙科诊所名录 + 地图商家页",
+                  "scale": "一个三线城市约 200–400 家牙科诊所",
+                  "reason": "诊所老板会自己搜「诊所电话系统」「漏接电话」这类词，且本地名录可逐个触达，不依赖投放"
+                },
+                "how": {
+                  "ref": "诊所前台微信群 / 本地口腔行业交流群",
+                  "scale": "单个本地群 200–500 人",
+                  "reason": "前台之间会互相转发省事的工具，一次被采纳会在同城诊所间扩散"
+                },
+                "affordable": {
+                  "ref": "地推卡片 + 免费试用号码",
+                  "scale": "单家获客成本约 15 美元",
+                  "reason": "无需投放，靠名录逐个寄送试用号码，单客年费 480 美元可覆盖"
+                }
+              }
+            },
+            "facet": {
+              "category": "诊所漏接来电回拨服务",
+              "audience": "1–3 诊室小诊所的前台与老板",
+              "entryPoint": "专属回拨号码 + 每日漏接清单",
+              "pricing": "按诊所月订阅，约 39 美元/月"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "诊所老板不搜「AI 客服」，他们在意的是「昨天有几个病人没约上」，所以入口是一个能立刻转发进来的号码，而不是一个平台账号",
+                "cheapTest": "两周内花 200 美元在本地 15 家诊所放试用号码卡片，看是否有 3 家转发、1 家问价"
+              },
+              "frequency": "daily",
+              "priceUsd": 468,
+              "onlyWayToSurvive": "只做「漏接回拨 + 每日漏接清单」这一件事，不碰挂号、不做病历、不接 HIS；靠本地同城口碑扩散，一旦扩到需要销售团队就停。"
+            }
+          },
+          "batch": "2026-12-29",
+          "scoringVersion": "v2.3",
+          "V": 58.4,
+          "e": 11.8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：agentline.cloud 的 MCP 接听电话能力刚出现就被早期流量验证，采样关键词仅 5 个且前 10 名 0 排位，说明「给 agent 一个能接打的号码」这件事还没有像样的服务商占据。",
+            "gap": "依据：ringee.io 这类开源平价座席月访问仅 2219、5 个关键词前 20 零排名，说明通用座席没做「诊所漏接回拨」这一层，诊所电话系统只留语音留言、没人回听。",
+            "monetize": "依据：诊所电话座席产品月费多在 50 美元以上且按席位卖，而个人诊所只想要把漏接的追回来，判断给出的可接受价是 39 美元/月（年 468 美元）。",
+            "timing": "依据：2026 年第三方电话 MCP 服务（如 agentline.cloud）把给 agent 一个可接打号码的月成本降到 10 美元量级，单人开发者第一次能在诊所预算内提供自动回拨。"
+          },
+          "solo": {
+            "budget": "首月约 200 美元（本地号码 + 语音通话 + 15 家诊所的试用卡片）· 稳定期 ≤ 60 美元/月（号码与语音分钟数为主）",
+            "channels": [
+              "本地牙科诊所名录逐个寄送试用号码卡片（一个三线城市约 200–400 家牙科诊所）",
+              "诊所前台微信群 / 本地口腔行业交流群（单群 200–500 人）",
+              "本地地图商家页上的诊所电话，直接打过去找前台"
+            ],
+            "firstWeek": [
+              "买一个本地号码，配好 30 秒内自动回拨 + 语音确认来意 + 短信发可约时段的话术，自己打 20 通模拟未接来电验证链路。",
+              "按本地名录选出 15 家 1–3 诊室牙科诊所，把试用号码卡片送到前台，记录对方第一反应是否认为漏接电话是问题。",
+              "建一张表记录每家诊所每日漏接数、回拨接通数、是否有人问价，作为后续判断的唯一依据。"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "39 美元/月（年付 468 美元），按诊所订阅，不按席位",
+            "payer": "只有一名前台的私人诊所老板，以及做诊所代运营的本地小服务商",
+            "first10": "从本地名录里已放试用卡片的 15 家诊所中筛出问价的，先免费跑两周漏接清单，看到「昨天漏了 6 通、其中 3 通已自己约上」的清单后再转月付；同城前台群里被转发带来的第二波诊所补足到 10 家。"
+          },
+          "thesis": {
+            "where": "缺口在「电话没接起来之后」这一层：现有电话系统只留一条语音留言且没人回听，预约系统只接已经打进来的人，漏接这一步完全无人接手。",
+            "whyNow": "2026 年第三方电话 MCP 服务把给 agent 一个可接打号码的月成本降到 10 美元量级，单人开发者第一次能在诊所 30–60 美元的月预算内提供自动回拨。",
+            "dont": "不接 HIS、不做挂号系统、不做病历、不做完整呼叫中心排队与工单流转；不按席位卖；不扩到需要销售团队的城市。"
+          },
+          "build": {
+            "form": "一个专属本地号码 + 每日漏接清单页（短信/网页），诊所前台不需要登录平台账号",
+            "mvpScope": [
+              "每家诊所一个专属号码，未接来电 30 秒内自动回拨",
+              "回拨时语音确认来意（预约/复诊/咨询），把可预约时段以短信发给来电人",
+              "每日漏接清单：昨天漏了谁、回拨是否接通、谁已经自己约上",
+              "诊所侧只看清单，不做排班、不做挂号、不接 HIS"
+            ],
+            "stack": [
+              "电话 MCP 服务（agentline.cloud 一类）提供号码与通话",
+              "语音识别 + 语音合成做来意确认",
+              "大模型做来意归类与清单摘要（doubao-seed-2-2-turbo-261215，价格 0.44765/2.23823 美元每百万 token）",
+              "短信通道发可约时段",
+              "单页清单 + 定时任务"
+            ],
+            "leverage": [
+              {
+                "kind": "mcp-service",
+                "ref": "agentline.cloud",
+                "how": "直接复用其给 agent 提供可接打号码与通话事件的能力，省掉自建号码与语音网关"
+              },
+              {
+                "kind": "open-source",
+                "ref": "earendil-works/pi",
+                "how": "用其代理循环与插件系统搭回拨话术与来意归类的执行流程，不自研调度框架"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "买一个本地号码，配好 30 秒内自动回拨与短信发时段的链路，自己打 20 通模拟未接来电。",
+                "在本地 15 家牙科诊所门口各放一张试用号码卡片，记录是否有 3 家把号码转发进来、1 家问价。",
+                "按 falsifier 记录 30 家诊所的明确表态：是否认为漏接电话不重要、是否拒绝自动回拨。"
+              ],
+              "deliverable": "一份 30 家诊所的表态记录 + 15 家试用号码的两周漏接数据",
+              "gate": "两周内至少 3 家诊所把号码转发进来且至少 1 家问价，且 30 家中明确拒绝的不超过 25 家，才继续。"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "把回拨话术、来意归类、可约时段短信做成固定流程，诊所只提供可约时段。",
+                "做每日漏接清单页，医生上午查一次即可看到昨天漏了谁、谁已经自己约上。",
+                "给已问价的诊所免费跑两周，收集漏接数与回拨接通率。"
+              ],
+              "deliverable": "可交付给 3–5 家诊所的漏接回拨服务与每日清单",
+              "gate": "至少 2 家诊所愿意按 39 美元/月付费，且单家诊所每周漏接回拨能产生可核对的预约，才进入收费扩张。"
+            },
+            {
+              "phase": "2",
+              "name": "同城扩散",
+              "weeks": "6–12 周",
+              "actions": [
+                "把已付费诊所的漏接清单做成可转发的样例，投到本地口腔行业群。",
+                "按本地名录继续寄送试用号码卡片，单家获客成本控制在 15 美元左右。",
+                "把每家诊所的配置固化成模板，缩短开通时间。"
+              ],
+              "deliverable": "10 家付费诊所与一套可复制的开通模板",
+              "gate": "付费诊所达到 10 家且月流失不超过 1 家，才考虑第二个城市；一旦需要销售团队就停。"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费诊所数",
+                "value": "12 个月内 10 家"
+              },
+              {
+                "metric": "月订阅价",
+                "value": "39 美元/月（年 468 美元）"
+              },
+              {
+                "metric": "单家获客成本",
+                "value": "≤ 15 美元"
+              },
+              {
+                "metric": "漏接回拨接通率",
+                "value": "≥ 50%"
+              }
+            ],
+            "ceiling": "天花板 = 39 美元/月 × 可触达诊所数。一个三线城市约 200–400 家牙科诊所，按 10% 渗透约 20–40 家，年收入约 0.9–1.9 万美元；扩到 5 个同类城市约 100–200 家，年收入约 4.7–9.4 万美元。这是单人靠名录和同城口碑能触达的量级，再往上就需要销售团队。",
+            "reality": "如果连续接触 30 家小诊所，超过 25 家明确表示「漏接电话不重要，病人会再打」或「不接受任何自动回拨」，说明痛点是想象出来的，这条机会不成立；另外若电话 MCP 服务月成本回升到诊所预算之外，或诊所要求接入 HIS 与医疗数据合规认证，也不成立。"
+          },
+          "risks": [
+            {
+              "risk": "诊所老板认为漏接电话不重要，病人会自己再打，试用号码卡片被前台直接丢掉，30 家触达里问价不足 1 家。",
+              "mitigation": "先做 15 家试用号码的两周实测，把「昨天漏了 6 通、其中 3 通已自己约上」的清单摆在老板面前再谈价；若 30 家中超过 25 家明确拒绝，按 falsifier 停止。"
+            },
+            {
+              "risk": "自动回拨被当成骚扰电话或被病人误解为机器人，回拨接通率低，诊所反而被投诉。",
+              "mitigation": "回拨话术明确说明是诊所漏接来电的回拨、30 秒内只打一次、不重复拨打；短信里给出来电人可回复退订的方式；接通率低于 30% 的诊所先停用再调话术。"
+            },
+            {
+              "risk": "电话 MCP 服务与语音分钟数成本随用量上升，39 美元/月的订阅被通话费吃掉，且供应商涨价或停服会直接断服务。",
+              "mitigation": "按诊所实际漏接量设分钟数上限，超出部分按量加收；号码与话术配置保留可迁移方案，不把诊所数据锁在单一供应商里。"
+            },
+            {
+              "risk": "诊所提出接入 HIS、要病历数据或要医疗合规认证，需求越界成做不了的项目。",
+              "mitigation": "开通前书面写明只做漏接回拨与每日清单，不接 HIS、不做挂号、不存病历；遇到这类要求的机构直接排除，不接单。"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 70,
+            "monetize": 64,
+            "timing": 73
+          }
+        },
+        {
+          "slug": "local-hotel-review-reply",
+          "title": "民宿和度假屋管理公司用的评论回复助手，把差评口径统一后再发出去",
+          "oneLiner": "独立小酒店与度假屋管理公司每天要在 Booking、Airbnb、携程上回几十条评论，大厂工具只服务连锁。这个工具读评论、按老板定的口径生成回复、把差评里提到的房型问题汇总成周报，按房源数收年费。",
+          "audience": [
+            "民宿与度假屋管理公司",
+            "独立小酒店老板",
+            "房源代运营的一人公司"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "评论回复",
+            "差评归因",
+            "房源周报"
+          ],
+          "cheap_test": "两周内花 0 元，在 3 个房东社群（小红书民宿话题、Facebook 的 Airbnb Host 群、本地酒店群）发同一份「差评里最常被投诉的 5 件事」问卷，收集 20 份回复并私信问 5 人愿不愿意为自动回复付 20 美元/月。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "mara-solutions.com",
+              "origin_id": "mara-solutions.com",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-29",
+              "note": "该站以评论回复与 AI 搜索曝光为卖点，说明小体量住宿方已有付费意愿，但服务只覆盖连锁客户。"
+            },
+            {
+              "board": "tools",
+              "ref": "ringee.io",
+              "origin_id": "ringee.io",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-29",
+              "note": "开源平价座席在诊所预约提醒上仍有缺口，说明「小体量服务商 + 自动化沟通」这条路径尚未被占满。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-customer-support-agent",
+              "origin_id": "ai-customer-support-agent",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C4"
+              ],
+              "observed_at": "2026-12-29",
+              "note": "搜索者要的是垂直渠道的客服 agent，通用客服机器人已被巨头压价，切口在具体品类与渠道。"
+            },
+            {
+              "board": "github",
+              "ref": "pipeshub-ai/pipeshub-ai",
+              "origin_id": "pipeshub-ai/pipeshub-ai",
+              "layer": "L0",
+              "claims": [
+                "C5"
+              ],
+              "observed_at": "2026-12-29",
+              "note": "开源知识库已被用于中小律所等垂直场景，说明「小体量专业服务商 + 私有知识库」的复用路径成立。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "有品牌合规团队和统一话术系统的连锁酒店集团",
+            "task": "帮民宿与度假屋管理公司把各平台的住客评论汇总并按老板口径生成回复",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 起 Booking/Airbnb 评论回复成为影响房源排名的显性动作，而小体量住宿方仍靠人工逐条回"
+            },
+            "falsifier": "如果 20 家小体量住宿方中超过 15 家表示「评论回复已由平台自动完成或不在意排名」，则判断错误",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.74
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 68,
+                  "who": "1–15 套房源的小型住宿方与代运营"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "评论分散在多个平台，老板没有统一口径，员工逐条手写"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "连锁工具按门店收高价，小体量住宿方只能按房源数付低价"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "平台自带快捷回复模板"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "小红书民宿话题与 Airbnb Host 社群",
+                  "scale": "约 2 万成员",
+                  "reason": "小体量住宿方在这些社群讨论运营问题而非采购软件"
+                },
+                "how": {
+                  "ref": "在社群发「差评归因周报」样本",
+                  "scale": "每篇约 500 次浏览",
+                  "reason": "样本直接展示价值，比广告更容易被转发"
+                },
+                "affordable": {
+                  "ref": "社群自然发帖",
+                  "scale": "0 元",
+                  "reason": "不投广告，靠样本内容获客"
+                }
+              }
+            },
+            "facet": {
+              "category": "住宿评论回复助手",
+              "audience": "民宿与度假屋管理公司",
+              "entryPoint": "评论回复与差评周报",
+              "pricing": "按房源数年费"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "小体量住宿方在房东社群活跃，愿意为省掉逐条回复的时间付费",
+                "cheapTest": "两周内花 0 元，在 3 个房东社群发问卷，收集 20 份回复并私信 5 人问价"
+              },
+              "frequency": "weekly",
+              "priceUsd": 180,
+              "onlyWayToSurvive": "只做小体量住宿方的评论回复与差评归因，不碰连锁客户，靠社群样本内容获客"
+            }
+          },
+          "batch": "2026-12-29",
+          "scoringVersion": "v2.3",
+          "V": 56.9,
+          "e": 7.8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：mara-solutions.com 被判断层评为 75 分「值得入场」，说明独立小酒店与度假屋管理公司的评论回复需求已被识别，但该判断同时指出「大厂只做连锁」，小体量住宿方仍靠人工逐条回。",
+            "gap": "依据：素材显示 ringee.io 月访问仅 2219、5 个关键词前 20 零排名，说明通用客服/座席工具在小体量住宿场景没有形成有效覆盖，评论回复与差评归因这一具体切口仍空着。",
+            "monetize": "依据：判断层给出的定价锚点是 180 美元/年（约 20 美元/月），且明确「按房源数年费」，小体量住宿方按房源数付低价，不与连锁工具按门店收高价正面竞争。",
+            "timing": "依据：2026-12 起 Booking/Airbnb 评论回复成为影响房源排名的显性动作，判断层 timing 的 in_window 为 true、t_cap 0.7，窗口已开但尚未被工具占满。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（社群自然发帖、问卷验证、手工交付样本）· 稳定期 ≤ 60 美元/月（模型调用与服务器）",
+            "channels": [
+              "小红书民宿话题下发「差评归因周报」样本",
+              "Facebook 的 Airbnb Host 群（约 2 万成员）",
+              "本地酒店与房源代运营微信群"
+            ],
+            "firstWeek": [
+              "在 3 个房东社群发同一份「差评里最常被投诉的 5 件事」问卷，目标收 20 份回复",
+              "私信 5 位民宿老板问是否愿意为自动回复付 20 美元/月，记录原话",
+              "手工为 2 家房源各做一份差评归因周报样本，确认老板认不认这个输出"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "180 美元/年（按房源数计，约 20 美元/月），首年可给 1 套房源免费试用一个月",
+            "payer": "1–15 套房源的小型住宿方老板，以及按房源收服务费的房源代运营一人公司",
+            "first10": "从 3 个房东社群问卷里筛出明确抱怨「评论回不过来」的 20 人，先给其中 5 人免费做两周周报，再向愿意续的人收年费；另外 5 个从代运营一人公司里找，他们手里有多套房源、付费决策更快"
+          },
+          "thesis": {
+            "where": "缺口在「评论回复 + 差评归因」这一层：平台自带快捷回复模板只能套话，连锁工具按门店收高价，小体量住宿方缺一个按房源数付费、能按老板口径统一回复并把差评问题汇总成周报的工具。",
+            "whyNow": "2026-12 起 Booking/Airbnb 评论回复成为影响房源排名的显性动作，小体量住宿方有动机把回复做规范，但人工逐条回跟不上，窗口刚开且大厂还没下探到这一层。",
+            "dont": "不要做连锁酒店集团（有品牌合规团队和统一话术系统），不要做通用客服机器人，不要一上来就接全平台 API 和自动发布，先把回复口径与差评周报做对。"
+          },
+          "build": {
+            "form": "网页端轻工具：导入各平台评论导出文件或截图，按老板设定的口径生成回复草稿，人工确认后复制回平台；每周自动汇总差评问题成周报。",
+            "mvpScope": [
+              "评论导入（CSV 导出与截图识别两种入口）",
+              "老板口径配置：语气、禁用词、常见问题标准答法",
+              "按口径生成回复草稿，支持逐条改写与复制",
+              "差评归因：把差评按房型、设施、服务、清洁等维度归类",
+              "每周差评周报，输出可直接发给房东或团队的文本"
+            ],
+            "stack": [
+              "Next.js + TypeScript",
+              "Postgres（房源、口径、评论、周报）",
+              "LLM API 做回复生成与差评归类",
+              "对象存储放截图与导出文件"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "pipeshub-ai/pipeshub-ai",
+                "how": "复用其把散落资料变成可查可引用私有库的思路，把老板口径、房型说明、历史回复做成可检索的知识源，生成回复时引用具体口径而不是自由发挥"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个房东社群发「差评里最常被投诉的 5 件事」问卷，收 20 份回复",
+                "私信 5 位老板问 20 美元/月的付费意愿，记录拒绝理由",
+                "手工为 2 家房源做差评归因周报样本并回收反馈"
+              ],
+              "deliverable": "20 份问卷结果、5 份问价记录、2 份手工周报样本",
+              "gate": "20 家小体量住宿方中不超过 15 家表示「评论回复已由平台自动完成或不在意排名」，且有至少 3 人愿意付 20 美元/月，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–6 周",
+              "actions": [
+                "做评论导入与口径配置，支持 CSV 与截图两种入口",
+                "做回复草稿生成与逐条改写，先只覆盖中文与英文回复",
+                "做差评归因与周报导出，按房型与问题类型归类",
+                "给前 5 家试用房源跑满两周，记录回复采纳率与周报打开情况"
+              ],
+              "deliverable": "可用的网页工具，5 家房源连续两周的真实使用记录",
+              "gate": "试用房源中至少 3 家连续两周使用，回复草稿采纳率不低于 60%，才进入收费"
+            },
+            {
+              "phase": "2",
+              "name": "收费与获客",
+              "weeks": "6–12 周",
+              "actions": [
+                "按房源数年费 180 美元开通付费，先收前 10 家",
+                "在社群持续发「差评归因周报」样本内容获客",
+                "把代运营一人公司作为渠道，按房源数给他们分成"
+              ],
+              "deliverable": "10 个付费房源客户与可复用的样本内容模板",
+              "gate": "付费转化达到 10 家且月流失不超过 1 家，才考虑扩平台与扩功能"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费房源数",
+                "value": "12 个月内 60 套房源付费"
+              },
+              {
+                "metric": "回复草稿采纳率",
+                "value": "不低于 60%"
+              },
+              {
+                "metric": "周报打开率",
+                "value": "不低于 50%"
+              },
+              {
+                "metric": "年费续费率",
+                "value": "首年不低于 70%"
+              }
+            ],
+            "ceiling": "天花板按单价 × 可触达客户数算：180 美元/年 × 可触达的 1–15 套房源住宿方与代运营（按社群约 2 万成员中 5% 为有效客户估算约 1000 家，再按房源数折算约 3000 套房源）≈ 54 万美元/年，属于一人可维护的小生意量级，不指望做成平台。",
+            "reality": "如果 20 家小体量住宿方中超过 15 家表示「评论回复已由平台自动完成或不在意排名」，或平台把评论回复直接做成免费自动功能，这条机会就不成立；另外如果老板只愿意为「回复」付钱、不认「差评周报」，单价会被压到 5 美元/月以下。"
+          },
+          "risks": [
+            {
+              "risk": "平台自带快捷回复模板免费且持续增强，用户觉得没必要单独付费",
+              "mitigation": "把价值锚在平台做不到的差评归因周报和老板口径统一上，样本内容直接展示周报，而不是只卖「自动回复」"
+            },
+            {
+              "risk": "小体量住宿方付费意愿低，20 美元/月被当成可省的成本",
+              "mitigation": "先收前 10 家验证真实付费，用代运营一人公司做渠道分摊获客成本，按房源数计价让多房源客户觉得划算"
+            },
+            {
+              "risk": "评论内容含住客个人信息，跨平台导入与存储有合规与平台条款风险",
+              "mitigation": "只处理评论正文与评分，不存住客身份信息；回复草稿人工确认后再由用户自己复制回平台，不代发"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 66,
+            "monetize": 70,
+            "timing": 70
+          }
+        }
+      ],
+      "cost": {
+        "calls": 17,
+        "judgeCalls": 14,
+        "composeCalls": 3,
+        "ms": 191494,
+        "accepted": 3
+      }
     }
   },
   "rejections": [],
@@ -25590,7 +26523,8 @@
       "ai-customer-support-agent",
       "ai-email-client",
       "encrypted-ai-chat",
-      "ai-diagram-generator"
+      "ai-diagram-generator",
+      "claude-code-agent-orchestration"
     ],
     "tools": [
       "tavily.com",
@@ -25685,7 +26619,11 @@
       "predflow.ai",
       "truefoundry.com",
       "zenmux.ai",
-      "agentops.ai"
+      "agentops.ai",
+      "ccassist.dev",
+      "agentline.cloud",
+      "ringee.io",
+      "mara-solutions.com"
     ],
     "github": [
       "qdrant/fastembed",
@@ -25779,7 +26717,9 @@
       "vinta/pangu.js",
       "imxv/Pretty-mermaid-skills",
       "microsoft/agent-framework",
-      "aws/agent-toolkit-for-aws"
+      "aws/agent-toolkit-for-aws",
+      "earendil-works/pi",
+      "pipeshub-ai/pipeshub-ai"
     ],
     "models": [
       "glm-5-3-flash",
@@ -25838,7 +26778,9 @@
       "hy4-1-flash",
       "glm-4-5",
       "qwen3-next-80b-a3b-instruct",
-      "qwen3-5-plus-20260420"
+      "qwen3-5-plus-20260420",
+      "claude-opus-5-6",
+      "doubao-seed-2-2-turbo-261215"
     ]
   }
 }
