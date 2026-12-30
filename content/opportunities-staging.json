@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T04:50:09.011Z",
+  "updatedAt": "2026-12-30T03:38:35.890Z",
   "batches": {
     "2026-W48": {
       "generatedAt": "2026-12-04T15:52:49.987Z",
@@ -26423,6 +26423,1527 @@
         "ms": 191494,
         "accepted": 3
       }
+    },
+    "2026-12-30": {
+      "generatedAt": "2026-12-30T03:38:35.890Z",
+      "model": "deepseek-v4.1-flash-1214",
+      "items": [
+        {
+          "slug": "printable-3d-model-preflight",
+          "title": "3D 打印店的模型可打印化预处理工具，切片前先修好悬空和壁厚",
+          "oneLiner": "Trellis2 这类图生 3D 工具把「生成模型」的门槛降到几乎为零，但生成出来的网格大量悬空、壁厚不足、非流形，直接丢进切片软件就失败或打废。给个人 3D 打印店和接单打印的个体户做一个上传即体检、自动修复、输出可打印 STL 的网页工具，按次或按月收费。",
+          "audience": [
+            "接单打印的个体户",
+            "3D 打印店的排版员",
+            "卖打印服务的 Etsy/MakerWorld 卖家"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "3D打印",
+            "网格修复",
+            "切片前体检",
+            "STL 预处理"
+          ],
+          "cheap_test": "两周内在 r/3Dprinting 与 3D 打印店微信群各发一次「免费帮你体检 5 个模型」的帖子，看有多少人主动发文件过来，以及其中多少人愿意为批量修复付 5 美元/次。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "trellis2.app",
+              "origin_id": "trellis2.app",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "图生 3D 工具上线 8 个月月访问 12.4 万、环比 +21.8%，说明生成端需求已被验证，下游预处理需求随之增长。"
+            },
+            {
+              "board": "trends",
+              "ref": "image-to-video-ai-online",
+              "origin_id": "image-to-video-ai-online",
+              "layer": "L1",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "图像类生成需求在搜索端持续存在，说明用户习惯把生成结果直接拿去用，而不做后处理。"
+            },
+            {
+              "board": "github",
+              "ref": "pascalorg/editor",
+              "origin_id": "pascalorg/editor",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "开源 3D 编辑与 MCP 接口已可用，说明程序化处理 3D 几何的现成组件存在，个人可复用。"
+            },
+            {
+              "board": "github",
+              "ref": "NVIDIA/Model-Optimizer",
+              "origin_id": "NVIDIA/Model-Optimizer",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "模型压缩与优化类开源项目活跃，说明「自动预处理」是开发者愿意投入的工程方向。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要工业级公差认证的医疗器械或航空零件打印客户",
+            "task": "给接单 3D 打印的个体户上传模型后自动检测悬空、壁厚与非流形并生成可打印 STL",
+            "change_fact": {
+              "type": "trend",
+              "anchor": "Trellis2 月访问 12.4 万、环比 +21.8%（2026-12 快照），生成式 3D 模型供给在 8 个月内从零到主流"
+            },
+            "falsifier": "如果两周内发帖测到的模型文件不足 10 个，或无人愿意为修复付 5 美元/次，说明打印店已经用切片软件自带修复或不在乎，判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "接单打印的个体户和 3D 打印店排版员"
+                },
+                "flow": {
+                  "score": 68,
+                  "breakPoint": "生成模型直接丢进切片软件，悬空与壁厚问题到切片阶段才暴露，返工成本高"
+                },
+                "biz": {
+                  "score": 65,
+                  "pricingGap": "现有修复功能要么在昂贵的专业软件里，要么分散在免费脚本，缺少按次收费的傻瓜入口"
+                }
+              },
+              "monetize": 68,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "切片软件自带修复"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/3Dprinting",
+                  "scale": "约 300 万成员",
+                  "reason": "打印爱好者与个体户集中在 Reddit 与打印店微信群，发帖能直接触达"
+                },
+                "how": {
+                  "ref": "免费体检 5 个模型换口碑",
+                  "scale": "两周内 10 个真实文件",
+                  "reason": "个体户愿意先试免费体检再决定是否付费"
+                },
+                "affordable": {
+                  "ref": "社区发帖",
+                  "scale": "0 美元",
+                  "reason": "无投放预算也能靠帖子获客"
+                }
+              }
+            },
+            "facet": {
+              "category": "3D 模型预处理",
+              "audience": "接单 3D 打印的个体户",
+              "entryPoint": "上传模型体检",
+              "pricing": "按次 5 美元或月费 29 美元"
+            },
+            "g3": {
+              "vendorTakeover": "unlikely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "打印店在 Reddit 与微信群里主动找修复 STL 的办法，免费体检帖会带来文件",
+                "cheapTest": "两周内发两次免费体检帖，统计文件数与问价人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做上传即修复的傻瓜入口，绑定打印店接单流程按次收费，不与专业建模软件正面拼功能。"
+            }
+          },
+          "batch": "2026-12-30",
+          "scoringVersion": "v2.3",
+          "V": 57.3,
+          "e": 7.9,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：Trellis2 月访问 12.4 万、环比 +21.8%（2026-12 快照），生成式 3D 模型供给在 8 个月内从零到主流，接单打印的个体户拿到的模型越来越多是生成而非手工建模。",
+            "gap": "依据：r/3Dprinting 约 300 万成员里，打印店排版员遇到悬空与壁厚问题只能在切片阶段才发现，免费替代只有切片软件自带修复，缺少上传即体检的傻瓜入口。",
+            "monetize": "依据：判断层已定按次 5 美元或月费 29 美元，付费意愿尚未验证，两周内要测到有人愿为批量修复付 5 美元/次。",
+            "timing": "依据：Trellis2 上线仅 8 个月、月访问 12.4 万且环比 +21.8%，采样长尾极少，细分工具位仍未被占满。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（本地跑开源修复库 + 现成算力试用）· 稳定期 ≤ 80 美元/月（一台按需云主机 + 对象存储）",
+            "channels": [
+              "r/3Dprinting 免费体检帖",
+              "3D 打印店微信群",
+              "MakerWorld / Etsy 打印服务卖家私信"
+            ],
+            "firstWeek": [
+              "在 r/3Dprinting 与打印店微信群各发一次「免费帮你体检 5 个模型」的帖子，统计主动发来的文件数",
+              "手工用开源修复脚本跑通 10 个真实生成模型，记录悬空、壁厚、非流形三类问题的实际占比",
+              "对发文件的人逐个问价：批量修复愿不愿意付 5 美元/次，记录明确说愿意的人数"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "按次 5 美元/次（单模型修复），月费 29 美元/月（含批量额度）",
+            "payer": "接单打印的个体户和 3D 打印店排版员，他们按件收打印费，返工一次就亏掉一单利润",
+            "first10": "从两周免费体检帖里发过文件、且被问价时明确说愿意付 5 美元的人里筛，先给前 10 个做人工修复并收第一笔钱"
+          },
+          "thesis": {
+            "where": "缺口在「生成模型 → 切片软件」之间这一层：图生 3D 工具把建模门槛降到零，但悬空、壁厚不足、非流形的问题要到切片阶段才暴露，中间没有按次收费的体检与修复入口。",
+            "whyNow": "Trellis2 上线 8 个月月访问已到 12.4 万、环比 +21.8%，生成模型供给从零变主流，打印店收到的文件结构在最近几个月才发生这种变化。",
+            "dont": "不要做通用建模或网格编辑软件，不要与专业 CAD 拼功能，不要接需要工业级公差认证的医疗或航空零件订单。"
+          },
+          "build": {
+            "form": "网页工具：上传 STL/OBJ → 自动体检报告（悬空、壁厚、非流形）→ 一键修复 → 下载可打印 STL",
+            "mvpScope": [
+              "单文件上传与体检报告（悬空面、最小壁厚、非流形边三类问题定位）",
+              "一键自动修复并导出 STL",
+              "按次付费与月费额度两种计费",
+              "不做多模型批量队列、不做在线编辑、不做切片"
+            ],
+            "stack": [
+              "Python + trimesh / pymeshlab 做网格体检与修复",
+              "FastAPI 提供上传与任务接口",
+              "对象存储放上传与产出文件，任务跑完即删",
+              "Stripe 收按次与月费"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "pascalorg/editor",
+                "how": "借鉴其程序化生成与模型处理接口的组织方式，把体检与修复封装成可复用的服务层，而不是自己从零写网格算法"
+              },
+              {
+                "kind": "open-source",
+                "ref": "NVIDIA/Model-Optimizer",
+                "how": "复用其把模型处理流程做成可回归校验管线的思路，给修复结果加一道「修复后仍可打印」的自动校验"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 r/3Dprinting 与打印店微信群各发一次免费体检帖",
+                "用开源脚本手工跑完收到的真实模型，记录问题类型与修复耗时",
+                "对发文件的人问价 5 美元/次，记录愿意付费的人数"
+              ],
+              "deliverable": "一份真实模型体检记录表 + 明确说愿意付费的人数",
+              "gate": "两周内收到 ≥10 个真实模型文件，且至少 3 人明确说愿为修复付 5 美元/次，才继续做产品"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "做上传 → 体检报告 → 一键修复 → 下载 STL 的单页流程",
+                "接入按次 5 美元付费，先只支持单文件",
+                "把免费体检帖里的 10 个人转成第一批付费用户"
+              ],
+              "deliverable": "可自助完成一次修复并付款的网页工具",
+              "gate": "前 10 个付费用户里有 ≥6 人完成第二次付费或转月费，才继续加批量与月费"
+            },
+            {
+              "phase": "2",
+              "name": "接单流程绑定",
+              "weeks": "4–6 周",
+              "actions": [
+                "加批量上传与月费 29 美元的额度包",
+                "在 MakerWorld / Etsy 打印服务卖家群里做定向试用",
+                "把修复报告做成可发给客户的截图，嵌进打印店的报价环节"
+              ],
+              "deliverable": "月费额度包 + 打印店报价环节的修复报告模板",
+              "gate": "月费付费用户 ≥5 个且次月留存 ≥60%，才继续投入获客"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "两周内收到的真实模型文件数",
+                "value": "≥10 个"
+              },
+              {
+                "metric": "愿为修复付 5 美元/次的人数",
+                "value": "≥3 人"
+              },
+              {
+                "metric": "前 10 个付费用户的复购或转月费比例",
+                "value": "≥60%"
+              },
+              {
+                "metric": "月费 29 美元的付费用户数",
+                "value": "6 周内 ≥5 个"
+              }
+            ],
+            "ceiling": "按次 5 美元 × 可触达的接单打印个体户与打印店排版员数量（r/3Dprinting 约 300 万成员中真正接单的比例，加上打印店微信群），按次与月费 29 美元混合后，单人可维护的量级在每月数千美元；超过这个量级需要批量接单客户而非零散个体户。",
+            "reality": "如果两周内发帖测到的模型文件不足 10 个，或无人愿意为修复付 5 美元/次，说明打印店已经用切片软件自带修复或不在乎，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "切片软件自带修复已经够用，个体户不愿为同一件事再付钱",
+              "mitigation": "体检报告只讲切片软件看不出来的部分（悬空定位、最小壁厚数值、返工前就能判断），用两周真实文件对比切片自带修复的失败率来证明差异"
+            },
+            {
+              "risk": "生成模型的问题类型分散，自动修复在部分模型上仍会失败，导致口碑崩",
+              "mitigation": "修复后加一道自动校验，校验不过的直接标为「需人工」并退费，不硬交付"
+            },
+            {
+              "risk": "按次 5 美元单价低，个体户用量小，获客成本压不住",
+              "mitigation": "把免费体检帖做成固定获客动作，同时推 29 美元月费给有批量需求的打印店，用月费摊薄获客"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 68,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "airbnb-photo-batch-retouch",
+          "title": "民宿房东上架前的批量修图工具，把手机拍的房间照一次修到能挂平台",
+          "oneLiner": "民宿房东和短租代管公司手里是一堆手机拍的房间照：歪、暗、杂物乱。这个工具按平台规范批量拉直、补光、去杂物、统一尺寸，一次导出可直接上架的一整套图，按房源数订阅。",
+          "audience": [
+            "民宿与短租房东",
+            "短租代管公司运营",
+            "度假屋管家"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "民宿上架图",
+            "批量修图",
+            "平台规范"
+          ],
+          "cheap_test": "两周内花 200 美元：在 Airbnb 房东的 Reddit 社区和两个中文短租群发「免费帮修 5 套房源图」的帖子，记录主动来问价的人数与可接受的月费报价。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "sublify.io",
+              "origin_id": "sublify.io",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "同类工具已存在但月访问仅数百且环比大跌，说明需求在、供给质量不足。"
+            },
+            {
+              "board": "tools",
+              "ref": "agentpulse.ai",
+              "origin_id": "agentpulse.ai",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "短租房源竖版上架视频已有付费信号，说明房东愿意为「上架素材」掏钱。"
+            },
+            {
+              "board": "trends",
+              "ref": "image-to-video-ai-online",
+              "origin_id": "image-to-video-ai-online",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "通用生成被巨头覆盖，只有特定素材类型（商品图、房源图）还能差异化。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-photo-generator",
+              "origin_id": "ai-photo-generator",
+              "layer": "L1",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "电商产品图场景已被验证，房源图是同一逻辑下的未占场景。"
+            },
+            {
+              "board": "models",
+              "ref": "gpt-4o-mini",
+              "origin_id": "gpt-4o-mini",
+              "layer": "L0",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "多模态低价模型官方定价 0.15/0.6 美元每百万，使逐张修图的成本可算到分。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "连锁酒店集团与有专职摄影团队的品牌方",
+            "task": "帮民宿房东把手机拍的房间照批量修成符合平台规范的上架图",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 多模态低价模型价格降到 0.15/0.6 美元每百万，单张修图成本首次低于 0.01 美元"
+            },
+            "falsifier": "若一个月内主动询价的房东中，超过八成表示「自己用手机自带修图就能解决」，则判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.72
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 70,
+                  "who": "没有摄影预算的个体房东与 1–3 人代管公司"
+                },
+                "flow": {
+                  "score": 66,
+                  "breakPoint": "拍完到上架之间要靠人一张张手动调，房源越多越拖"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "通用修图工具按月订阅但不认平台规范，专业修图师按张 5–15 美元，房东被两边挡住"
+                }
+              },
+              "monetize": 68,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "手机自带修图",
+                "Canva 免费版"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/AirbnbHosts 与中文短租房东群",
+                  "scale": "约 8 万成员",
+                  "reason": "房东在这里主动问「照片怎么修才能上架」"
+                },
+                "how": {
+                  "ref": "以「免费修 5 套」为钩子的社区帖",
+                  "scale": "单帖触达约 3000 人",
+                  "reason": "房东对免费试修的直接回应率高于广告"
+                },
+                "affordable": {
+                  "ref": "社区发帖与内容 SEO",
+                  "scale": "每月 0–50 美元",
+                  "reason": "不投付费广告，靠免费试修换口碑与转发"
+                }
+              }
+            },
+            "facet": {
+              "category": "房源图批量修图",
+              "audience": "民宿与短租房东",
+              "entryPoint": "免费试修 5 套",
+              "pricing": "按房源数月费"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "房东在社区和短租群里问上架图怎么修，免费试修能直接换来询价",
+                "cheapTest": "两周内花 200 美元在 r/AirbnbHosts 与两个中文短租群发免费试修帖，统计询价数"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「平台规范 + 批量」这一层：把 Airbnb/Booking/小猪的图片尺寸、亮度、构图要求做成硬规则，让房东一次导出就能过审，而不是做通用修图。"
+            }
+          },
+          "batch": "2026-12-30",
+          "scoringVersion": "v2.3",
+          "V": 57,
+          "e": 6.2,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：r/AirbnbHosts 与中文短租房东群约 8 万成员，房东在群里主动问「照片怎么修才能上架」，单帖可触达约 3000 人",
+            "gap": "依据：Sublify 上线半年月访问仅 327 且环比跌 91%，说明通用修图方向已被占满，而「平台规范 + 批量」这一层没有成熟产品承接",
+            "monetize": "依据：专业修图师按张 5–15 美元，房东被这个价格挡住，说明按房源数收月费（129 美元/年）有可参照的付费锚点",
+            "timing": "依据：2026-12 多模态模型价格降到 0.15/0.6 美元每百万，单张修图成本首次低于 0.01 美元，批量修图才第一次在成本上成立"
+          },
+          "solo": {
+            "budget": "首月 200 美元（社区免费试修帖与两个中文短租群投放）· 稳定期 ≤ 50 美元/月（模型调用与服务器）",
+            "channels": [
+              "r/AirbnbHosts 免费试修帖",
+              "两个中文短租房东微信群",
+              "「Airbnb 上架图尺寸规范」类长尾词 SEO"
+            ],
+            "firstWeek": [
+              "在 r/AirbnbHosts 和两个中文短租群发「免费帮修 5 套房源图」帖，记录主动询价人数",
+              "手工修 5 套真实房源图，统计单套耗时与每张模型成本是否低于 0.01 美元",
+              "向询价者直接问可接受的月费报价，验证 129 美元/年这个价位是否被接受"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元/年（按房源数订阅，单房源约 10 美元/月）",
+            "payer": "没有摄影预算的个体房东与 1–3 人短租代管公司运营",
+            "first10": "从社区免费试修帖里筛出主动询价、且手上有 3 套以上房源的房东，试修后直接转年费"
+          },
+          "thesis": {
+            "where": "缺口在「平台规范 + 批量」这一层：通用修图工具不认 Airbnb/Booking 的尺寸、亮度、构图硬规则，专业修图师按张 5–15 美元，房东两头都被挡住",
+            "whyNow": "2026-12 多模态模型价格降到 0.15/0.6 美元每百万，单张修图成本首次低于 0.01 美元，批量修一套房源图才第一次有毛利",
+            "dont": "不要做通用修图工具，不要做单张精修，不要碰连锁酒店和有专职摄影团队的品牌方"
+          },
+          "build": {
+            "form": "网页端批量上传 + 按平台规范自动处理 + 一次导出整套上架图的订阅工具",
+            "mvpScope": [
+              "批量上传手机拍的房间照",
+              "按 Airbnb/Booking 规范自动拉直、补光、裁切到统一尺寸",
+              "去除明显杂物与杂乱背景",
+              "一次导出整套可直接上架的图",
+              "按房源数计费的订阅与配额"
+            ],
+            "stack": [
+              "多模态模型 API（gpt-4o-mini 级别，0.15/0.6 美元每百万）",
+              "图像预处理与几何校正（拉直、裁切、亮度归一）",
+              "对象存储与批量任务队列",
+              "订阅计费（按房源数）"
+            ],
+            "leverage": [
+              {
+                "kind": "model",
+                "ref": "gpt-4o-mini",
+                "how": "用其多模态能力做杂物识别与补光判断，单张成本压在 0.01 美元以下"
+              },
+              {
+                "kind": "competitor",
+                "ref": "sublify.io",
+                "how": "参考其通用修图的产品形态，但把差异化放在平台规范硬规则与批量导出上"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 r/AirbnbHosts 与两个中文短租群发免费试修 5 套的帖子",
+                "手工修 5 套真实房源图，记录耗时与单张模型成本",
+                "向询价者收集可接受月费报价"
+              ],
+              "deliverable": "询价人数、单套耗时、单张成本、可接受价位四项记录",
+              "gate": "一个月内主动询价的房东中，表示「手机自带修图就能解决」的不超过八成，且有人给出接近 129 美元/年的报价"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–5 周",
+              "actions": [
+                "做批量上传与按平台规范自动处理的流程",
+                "接入 gpt-4o-mini 做杂物识别与补光",
+                "做整套图一次导出与按房源数计费"
+              ],
+              "deliverable": "可用的批量修图网页工具与订阅入口",
+              "gate": "前 10 个试修房东中至少 3 个转付费，且单套房源处理成本低于 0.1 美元"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "付费房东数",
+                "value": "首 3 个月 30 个"
+              },
+              {
+                "metric": "单套房源处理成本",
+                "value": "低于 0.1 美元"
+              },
+              {
+                "metric": "免费试修转付费率",
+                "value": "不低于 30%"
+              }
+            ],
+            "ceiling": "129 美元/年 × 可触达的短租房东与代管公司数：r/AirbnbHosts 与中文短租群约 8 万成员，按 1% 付费渗透算约 800 个订阅，年收入约 10 万美元量级",
+            "reality": "若一个月内主动询价的房东中超过八成表示「自己用手机自带修图就能解决」，或平台方把图片规范校验做成上传时的自动提示，这条机会就不成立"
+          },
+          "risks": [
+            {
+              "risk": "手机自带修图与 Canva 免费版已覆盖大部分基础需求，房东不愿为修图单独付费",
+              "mitigation": "把价值锚定在「平台规范 + 批量一次导出」，用免费试修 5 套直接对比手动修图的时间差"
+            },
+            {
+              "risk": "Airbnb/Booking 的图片规范变动频繁，规则维护成本吃掉小团队精力",
+              "mitigation": "把规范做成可配置的规则表而非硬编码，只覆盖尺寸、亮度、构图三项核心校验"
+            },
+            {
+              "risk": "多模态模型价格若回升或调用量超预期，单张成本突破 0.01 美元导致毛利被压缩",
+              "mitigation": "首版只对杂物识别调用模型，拉直与补光用本地图像处理，控制模型调用比例"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 67,
+            "monetize": 68,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "mcp-server-call-audit-gateway",
+          "title": "给接多个 MCP 的独立开发者，把每次工具调用和授权记下来的网关",
+          "oneLiner": "独立开发者接的 MCP server 越来越多，谁在什么时候调了哪个工具、返回了什么，没有一处能查。做一个本地单二进制网关，聚合上游 server、按工具级别授权、把每次调用与返回落成可导出的日志，开源核心、托管看板按年收费。",
+          "audience": [
+            "接多个 MCP 的独立开发者",
+            "两人以内的 AI 应用小团队"
+          ],
+          "entryMode": "product",
+          "window": "4–8 个月",
+          "summary_tokens": [
+            "MCP 网关",
+            "工具调用审计",
+            "授权分级",
+            "调用日志导出"
+          ],
+          "cheap_test": "两周内花 0 元，在 GitHub 发一个只做「日志落盘 + 导出 JSON」的 MCP 代理最小仓库，在 MCP 相关 Discord 与 r/mcp 各发一帖，看两周内是否有人提 issue 问「能不能按工具授权」或主动问托管版价格。",
+          "evidence": [
+            {
+              "board": "trends",
+              "ref": "mcp-server-gateway",
+              "origin_id": "mcp-server-gateway",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "搜索词已指向「聚合多个上游 server + 鉴权 + 审计」这一具体工程问题，而非泛泛的 MCP 概念。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-agent-governance",
+              "origin_id": "ai-agent-governance",
+              "layer": "L1",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "「agent 能干什么、干了什么可追溯」被单独搜出来，说明审计留痕是独立于模型能力的采购理由。"
+            },
+            {
+              "board": "github",
+              "ref": "dosco/graphjin",
+              "origin_id": "dosco/graphjin",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "仓库元数据表明「给 AI 代理一个安全可审计的数据入口」已有开源实现被接受，审计入口是真实诉求。"
+            },
+            {
+              "board": "tools",
+              "ref": "securenow.ai",
+              "origin_id": "securenow.ai",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "AI 编码代理的生产安全被单独做站且标为值得入场，说明这条链上的防护与留痕仍是空位。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要 SOC2 认证、等保测评或企业采购审批流程的团队；以及只想白嫖免费开源版、不打算为托管看板付费的人。",
+            "task": "给接多个 MCP server 的独立开发者把每次工具调用与返回记录成可导出的审计日志",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年 MCP 从单 server 试用转为多 server 并存，搜索词 mcp-server-gateway 与 ai-agent-governance 同时出现，说明「多上游 + 可追溯」已从概念变成具体工程问题"
+            },
+            "falsifier": "如果两周内发的最小仓库在 MCP 社区零 issue、零问价，且搜索词 mcp-server-gateway 的采集热度在下一批回落，说明开发者并不打算为「多 server 的鉴权与审计」单独付钱，这条判断作废。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 70,
+              "gap": {
+                "user": {
+                  "score": 68,
+                  "who": "同时接了 3 个以上 MCP server、又没有平台团队替他们做权限与日志的独立开发者"
+                },
+                "flow": {
+                  "score": 72,
+                  "breakPoint": "现有做法是把 key 直接写进各自的 client 配置，调用记录散在终端输出里，出问题时无法回溯是哪次调用改了数据"
+                },
+                "biz": {
+                  "score": 64,
+                  "pricingGap": "企业级网关按席位卖给平台团队，个人开发者被价格和部署复杂度挡住，只剩自己拼脚本这一条路"
+                }
+              },
+              "monetize": 62,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "开源 MCP proxy 项目（如 mcp-proxy）提供转发但不含按工具授权与可导出审计"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 5,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "r/mcp 与 MCP 官方 Discord 的 server 开发频道",
+                  "scale": "社区合计约数万人，搜索词 mcp-server-gateway 已被采集端识别为独立需求词",
+                  "reason": "接多个 MCP 的人在这两个地方问配置与权限问题，帖子会被同类人看到"
+                },
+                "how": {
+                  "ref": "GitHub 仓库 + README 里的托管版入口",
+                  "scale": "目标两周内 50 star、3 条以上问托管版的 issue",
+                  "reason": "这类工具的自然分发路径是「搜到仓库 → 装 → 想要省事就买托管」"
+                },
+                "affordable": {
+                  "ref": "GitHub 与社区发帖",
+                  "scale": "0 美元现金成本，每周约 6 小时维护",
+                  "reason": "没有投放预算也能靠仓库被搜到，边际成本只有时间"
+                }
+              }
+            },
+            "facet": {
+              "category": "MCP 调用审计网关",
+              "audience": "接多个 MCP server 的独立开发者",
+              "entryPoint": "开源单二进制 + 托管看板",
+              "pricing": "开源免费，托管看板按年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "人在 MCP 社区和 GitHub 上找「怎么把多个 server 接起来又不失控」，看到仓库里能直接导出的调用日志就会点进来，愿意为省掉自己写日志与授权的那几天付年费",
+                "cheapTest": "两周内花 0 元，在 GitHub 发最小仓库并在 MCP Discord 与 r/mcp 各发一帖，看是否有人问按工具授权或托管版价格"
+              },
+              "frequency": "yearly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做「本地单二进制 + 一次配置就有的调用审计与导出」，不去碰企业 IAM 与合规认证；靠开源仓库被搜到拿分发，托管看板只卖省掉自建日志的那点便利。"
+            }
+          },
+          "batch": "2026-12-30",
+          "scoringVersion": "v2.3",
+          "V": 56.9,
+          "e": 5.2,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：搜索词 mcp-server-gateway 与 ai-agent-governance 同时被采集端识别为独立需求词，说明「多上游 + 可追溯」已是具体工程问题。",
+            "gap": "依据：开源 MCP proxy 项目（如 mcp-proxy）只做转发，不含按工具授权与可导出审计，个人开发者只剩自己拼脚本这一条路。",
+            "monetize": "依据：企业级网关按席位卖给平台团队，个人开发者被价格和部署复杂度挡住，129 美元/年的托管看板正好落在这个空档。",
+            "timing": "依据：2026 年 MCP 从单 server 试用转为多 server 并存，mcp-server-gateway 与 ai-agent-governance 两个词同时出现，窗口刚打开。"
+          },
+          "solo": {
+            "budget": "首月 0 美元（只在 GitHub 与社区发帖）· 稳定期 ≤ 60 美元/月（托管看板服务器与域名）",
+            "channels": [
+              "GitHub 仓库 + README 里的托管版入口",
+              "MCP 官方 Discord 的 server 开发频道",
+              "r/mcp"
+            ],
+            "firstWeek": [
+              "发一个只做「日志落盘 + 导出 JSON」的 MCP 代理最小仓库，README 写清它不做什么",
+              "在 MCP Discord 与 r/mcp 各发一帖，问「你们接多个 server 时怎么记调用和授权」",
+              "盯两周内是否有人提 issue 问按工具授权或托管版价格，零回应就停"
+            ],
+            "weeks": 5
+          },
+          "money": {
+            "price": "129 美元/年（开源核心免费，托管看板按年订阅）",
+            "payer": "同时接 3 个以上 MCP server、没有平台团队替他们做权限与日志的独立开发者，以及两人以内的 AI 应用小团队",
+            "first10": "从 GitHub 仓库 star 与 issue 里问「能不能按工具授权」「托管版多少钱」的人中逐个私信，前 10 个付费用户全部来自 MCP Discord 与 r/mcp 两处发帖带来的回帖者"
+          },
+          "thesis": {
+            "where": "缺口在「多上游聚合 + 按工具级授权 + 可导出调用日志」这一层：开源 proxy 只转发，企业网关按席位卖且部署重，中间没有人给独立开发者做一次配置就有的审计",
+            "whyNow": "2026 年 MCP 从单 server 试用转为多 server 并存，搜索词 mcp-server-gateway 与 ai-agent-governance 同时出现，问题从概念变成具体工程问题",
+            "dont": "不要碰企业 IAM、SOC2 认证、等保测评与采购审批流程；不要做按席位卖给平台团队的企业版；不要为了免费用户把托管看板做成自建日志的替代品"
+          },
+          "build": {
+            "form": "本地单二进制 MCP 网关（开源核心）+ 托管审计看板（按年订阅）",
+            "mvpScope": [
+              "聚合多个上游 MCP server，一份配置接多个 server",
+              "按工具级别授权，拦截未授权调用",
+              "每次工具调用与返回落盘成结构化日志，支持导出 JSON",
+              "托管看板只做日志查看与导出，不做告警与合规报表"
+            ],
+            "stack": [
+              "Go 单二进制（跨平台分发）",
+              "SQLite 本地日志存储",
+              "JSON 导出",
+              "托管看板用最简 Web 前端 + 单机数据库"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "mcp-proxy",
+                "how": "复用其 MCP 转发与 server 聚合逻辑，在其上补按工具授权与日志落盘，不重写协议层"
+              },
+              {
+                "kind": "open-source",
+                "ref": "dosco/graphjin",
+                "how": "参考其「给 AI 代理一个安全可审计的数据入口」的权限与查询白名单设计，用于工具级授权模型"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "最小仓库验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 GitHub 发只做「日志落盘 + 导出 JSON」的 MCP 代理最小仓库",
+                "在 MCP Discord 与 r/mcp 各发一帖，说明它不做什么",
+                "统计两周内 issue 里是否出现按工具授权或托管版问价"
+              ],
+              "deliverable": "一个可安装的最小仓库 + 两周内的 issue 与回帖记录",
+              "gate": "两周内出现至少 3 条问按工具授权或托管版价格的 issue，且 mcp-server-gateway 采集热度未回落，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "网关与授权补齐",
+              "weeks": "3–5 周",
+              "actions": [
+                "补多上游 server 聚合与按工具级授权",
+                "把日志格式固定成可导出 JSON，并写清字段",
+                "在 README 放托管看板入口与 129 美元/年价格"
+              ],
+              "deliverable": "可用的单二进制网关 + 一份导出日志样例",
+              "gate": "至少 1 个外部用户连续使用一周并导出日志，才开托管看板"
+            },
+            {
+              "phase": "2",
+              "name": "托管看板收费",
+              "weeks": "6–8 周",
+              "actions": [
+                "上线只做日志查看与导出的托管看板",
+                "向 issue 里问过价的人逐个私信，收前 10 个年费用户",
+                "记录每个付费用户从哪条渠道来"
+              ],
+              "deliverable": "托管看板 + 10 个付费用户名单",
+              "gate": "10 个付费用户里至少 5 个来自 GitHub 与社区自然分发，才扩大投入"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "两周内 GitHub star",
+                "value": "50"
+              },
+              {
+                "metric": "两周内问托管版价格的 issue 数",
+                "value": "3 条以上"
+              },
+              {
+                "metric": "首年付费用户数",
+                "value": "10 个"
+              },
+              {
+                "metric": "托管看板年费",
+                "value": "129 美元/年"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元/年 × 可触达客户数：MCP 社区合计约数万人，其中同时接 3 个以上 server 的独立开发者按 1% 估约数百人，年收入上限在数万美元量级，撑不起企业销售但够一个人做",
+            "reality": "如果两周内最小仓库在 MCP 社区零 issue、零问价，且 mcp-server-gateway 采集热度在下一批回落，说明开发者不打算为「多 server 的鉴权与审计」单独付钱，这条机会不成立"
+          },
+          "risks": [
+            {
+              "risk": "免费开源 proxy 已经够用，开发者不愿为托管看板付 129 美元/年",
+              "mitigation": "把付费点限定在「省掉自建日志与导出」的便利上，开源版保留完整日志落盘能力，托管版只卖查看与导出，不做功能阉割"
+            },
+            {
+              "risk": "MCP 协议或官方工具链自带网关与审计，上游直接覆盖这个缺口",
+              "mitigation": "只做本地单二进制与导出格式，不绑定具体协议版本；一旦官方覆盖，把仓库定位成导出与迁移工具，保住已有用户"
+            },
+            {
+              "risk": "社区分发靠发帖，两周后热度回落，拿不到持续的新用户",
+              "mitigation": "把 README 与导出日志格式做成可被搜索到的具体问题答案，靠「怎么记多个 MCP server 的调用」这类长尾词接住后续流量"
+            }
+          ],
+          "scores": {
+            "demand": 70,
+            "gap": 68,
+            "monetize": 62,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "ai-citation-monitor-pt-es",
+          "title": "葡语西语市场的 AI 引用监测服务，品牌被 ChatGPT 提到几次它替你记着",
+          "oneLiner": "英语市场的 AI 搜索可见度监测已被 Profound、Peec 这类融资产品占住，葡语和西语区的中小品牌方还在用人工截图问「ChatGPT 怎么说我」。做一套只覆盖 pt-BR、es-MX、es-ES 三个语区的监测服务：每周跑固定提示词，记录品牌被提及、被引用、被推荐给哪些竞品，按品牌订阅收年费。",
+          "audience": [
+            "巴西与墨西哥的本地品牌方",
+            "葡语西语区的中小电商与 DTC 团队",
+            "做本地化投放的代理商"
+          ],
+          "entryMode": "product",
+          "window": "3–6 个月",
+          "summary_tokens": [
+            "AI 引用监测",
+            "葡语西语",
+            "品牌可见度"
+          ],
+          "cheap_test": "两周内花 200 美元：在巴西与墨西哥的 3 个营销社群各发一份「你的品牌在 ChatGPT 里被提到吗」免费体检表，收 20 个品牌名跑一遍，看有多少人主动问月费价。",
+          "evidence": [
+            {
+              "board": "tools",
+              "ref": "entail.ai",
+              "origin_id": "entail.ai",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "英语区 AI 引用监测已有玩家，但该站靠真人专家审稿，个人无法复刻，说明缝隙在语区而非能力。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-seo-tools",
+              "origin_id": "ai-seo-tools",
+              "layer": "L1",
+              "claims": [
+                "C1",
+                "C2"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "「AI 搜索可见度监测」是明确的品类搜索词，搜的人要工具不要概念。"
+            },
+            {
+              "board": "tools",
+              "ref": "gptproto.com",
+              "origin_id": "gptproto.com",
+              "layer": "L0",
+              "claims": [
+                "C2",
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "非英语新市场的 AI 基础设施被验证有付费需求，语区切分是可复用的打法。"
+            },
+            {
+              "board": "models",
+              "ref": "gpt-5-6-luna",
+              "origin_id": "gpt-5-6-luna",
+              "layer": "L0",
+              "claims": [
+                "C4"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "低价长上下文模型让每周固定提示词批量跑监测的边际成本低到一人可承担。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "面向英语市场、已经用上 Profound 或 Peec 的品牌方；以及需要企业采购流程和法务审阅的大公司市场部。",
+            "task": "给巴西和墨西哥的中小品牌方每周检索品牌在 ChatGPT 与 Perplexity 里的提及与引用，并汇总成可对比的周报",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026 年 12 月，gpt-5-6-luna 等低价长上下文模型把每百万 token 成本压到 0.2 美元，使每周对固定提示词集做全量重跑的成本降到 10 美元以内；此前同一批监测只能按月跑"
+            },
+            "falsifier": "如果两周内 20 个免费体检的品牌里没有一个愿意为周报付 100 美元/年，或者品牌方明确说「我们只看 Google 排名，不看 AI」，这条判断不成立。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 74,
+                  "who": "葡语西语区的中小品牌方，英语工具不覆盖他们的提示词与本地竞品"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "现有工具只跑英文提示词，本地品牌名与葡语竞品名进不了监测集"
+                },
+                "biz": {
+                  "score": 68,
+                  "pricingGap": "英语区同类产品按席位收 200–500 美元/月，本地中小品牌只能承受 100–200 美元/年"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "manual ChatGPT screenshot"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.7,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 4,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "巴西与墨西哥的营销社群与本地 SEO 论坛",
+                  "scale": "3 个社群合计约 1.2 万成员",
+                  "reason": "这些社群里的品牌方已经在讨论 ChatGPT 带来的流量变化"
+                },
+                "how": {
+                  "ref": "免费品牌体检表 + 周报样例",
+                  "scale": "20 个品牌名即可产出可展示样例",
+                  "reason": "体检结果本身就是最强的销售素材，不需要投放"
+                },
+                "affordable": {
+                  "ref": "社群自然发帖与内容分发",
+                  "scale": "单次成本 0 美元，两周总预算 200 美元",
+                  "reason": "一人公司无投放预算，只能靠样例换询价"
+                }
+              }
+            },
+            "facet": {
+              "category": "AI 引用监测服务",
+              "audience": "葡语西语区中小品牌方",
+              "entryPoint": "免费品牌体检表",
+              "pricing": "按品牌年费订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "品牌方在本地营销社群看到「你的品牌在 ChatGPT 里被提到吗」的体检表会点进来，因为这是一个他们答不上来的问题",
+                "cheapTest": "两周内花 200 美元，在 3 个本地营销社群发免费体检表，收 20 个品牌名跑完一遍，统计主动问价的人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 129,
+              "onlyWayToSurvive": "只做葡语西语两个语区、只做周报不做实时看板，靠本地提示词集与本地竞品名单形成英语工具进不来的数据资产；一旦扩语区就会撞上融资玩家。"
+            }
+          },
+          "batch": "2026-12-30",
+          "scoringVersion": "v2.3",
+          "V": 58,
+          "e": 8,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：gptproto.com 月访问 17.6 万，说明非英语市场对 AI 工具的需求已被验证；同时，3 个本地营销社群合计约 1.2 万成员，品牌方正在讨论 ChatGPT 带来的流量变化。",
+            "gap": "依据：entail.ai 与 Profound、Peec 等英语工具只跑英文提示词，葡语和西语本地品牌名与本地竞品名进不了监测集，这就是缺口所在。",
+            "monetize": "依据：英语区同类产品按席位收费 200–500 美元/月，而本地中小品牌只能承受 100–200 美元/年，因此本方案定价 129 美元/年。",
+            "timing": "依据：gpt-5-6-luna 把每百万 token 价格压到 0.2 美元，使每周全量重跑固定提示词集的成本降到 10 美元以内；此前只能按月跑。"
+          },
+          "solo": {
+            "budget": "首月 200 美元（社群验证与 API 调用）· 稳定期 ≤ 60 美元/月（API 与域名、邮件）",
+            "channels": [
+              "巴西与墨西哥的 3 个本地营销社群（合计约 1.2 万成员）",
+              "本地 SEO 论坛发免费品牌体检表与周报样例",
+              "代理商转介绍：给做本地化投放的代理商提供免费体检名额"
+            ],
+            "firstWeek": [
+              "在 3 个社群各发一份「你的品牌在 ChatGPT 里被提到吗」免费体检表，收集 20 个品牌名",
+              "用 gpt-5-6-luna 对 20 个品牌跑一遍 pt-BR、es-MX、es-ES 三语区提示词，产出可展示的周报样例",
+              "统计主动问价人数，确认是否有人愿意为周报付 129 美元/年"
+            ],
+            "weeks": 4
+          },
+          "money": {
+            "price": "129 美元/年，按品牌订阅，每周一份周报",
+            "payer": "巴西与墨西哥的本地品牌方、中小电商与 DTC 团队的市场负责人，以及做本地化投放的代理商",
+            "first10": "从 3 个本地营销社群收来的 20 个免费体检品牌里，挑出对周报样例有回应的，直接私信报 129 美元/年；代理商渠道再带 2–3 个品牌"
+          },
+          "thesis": {
+            "where": "缺口在提示词与竞品名单这一层：英语工具只跑英文提示词，葡语西语本地品牌名与本地竞品名进不了监测集，所以本地品牌方只能人工截图问「ChatGPT 怎么说我」。",
+            "whyNow": "2026 年 12 月，gpt-5-6-luna 等低价长上下文模型把每百万 token 成本压到 0.2 美元，每周对固定提示词集做全量重跑的成本降到 10 美元以内；此前同一批监测只能按月跑，周报这个产品形态才成立。",
+            "dont": "不要扩到英语市场或第三个语区，那会直接撞上 Profound、Peec 这类融资产品；不要做实时看板，只做周报；不要接需要企业采购流程和法务审阅的大公司市场部。"
+          },
+          "build": {
+            "form": "按品牌订阅的周报服务：固定提示词集每周在 ChatGPT 与 Perplexity 里重跑，汇总品牌被提及、被引用、被推荐给哪些竞品，邮件发周报",
+            "mvpScope": [
+              "只覆盖 pt-BR、es-MX、es-ES 三个语区",
+              "每个品牌 20–30 条固定提示词，含本地竞品名",
+              "每周重跑一次，输出提及次数、引用来源、竞品对比",
+              "周报以邮件或 PDF 交付，不做实时看板与改写建议"
+            ],
+            "stack": [
+              "gpt-5-6-luna（长上下文、低价）",
+              "Perplexity API",
+              "Python 定时任务脚本",
+              "SQLite 存历史结果",
+              "邮件发送（Resend 或 SMTP）"
+            ],
+            "leverage": [
+              {
+                "kind": "model",
+                "ref": "gpt-5-6-luna",
+                "how": "用其长上下文与 0.2 美元/百万 token 的价格，每周对固定提示词集全量重跑，把单品牌周成本压到 10 美元以内"
+              },
+              {
+                "kind": "tool",
+                "ref": "entail.ai",
+                "how": "参考其监测维度与报告结构，但只取提及与引用统计，不抄其专家审稿与 CMS 这套个人难复刻的部分"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个本地营销社群发免费体检表，收 20 个品牌名",
+                "手工跑 pt-BR、es-MX、es-ES 三语区提示词，产出周报样例",
+                "私信问价，统计主动问价人数"
+              ],
+              "deliverable": "20 份品牌体检结果与 1 份可展示的周报样例",
+              "gate": "20 个免费体检品牌里至少 1 个愿意为周报付 129 美元/年，且没人说「我们只看 Google 排名，不看 AI」"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "2–4 周",
+              "actions": [
+                "把提示词集、重跑脚本、结果入库与周报邮件串成定时任务",
+                "给首批付费品牌开订阅，每周自动发周报",
+                "把体检表改成自助提交品牌名的表单"
+              ],
+              "deliverable": "可每周自动出周报的订阅服务，首批 3–5 个付费品牌",
+              "gate": "连续 4 周按时交付且无人工介入，付费品牌续费意愿明确"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "两周内免费体检品牌数",
+                "value": "20 个"
+              },
+              {
+                "metric": "首批付费品牌数",
+                "value": "3–5 个，单价 129 美元/年"
+              },
+              {
+                "metric": "单品牌周监测成本",
+                "value": "≤ 10 美元"
+              }
+            ],
+            "ceiling": "天花板 = 129 美元/年 × 可触达客户数。3 个本地营销社群合计约 1.2 万成员，按品牌方占比与付费转化估算，可触达的葡语西语中小品牌在数百到一两千个量级，对应年收入在数万到二十万美元之间；再往上就要扩语区，会撞上融资玩家。",
+            "reality": "如果两周内 20 个免费体检的品牌里没有一个愿意为周报付 100 美元/年，或者品牌方明确说「我们只看 Google 排名，不看 AI」，这条机会不成立。"
+          },
+          "risks": [
+            {
+              "risk": "品牌方认为 ChatGPT 提及不影响生意，只认 Google 排名，免费体检表收得到品牌名但收不到钱",
+              "mitigation": "体检表直接给出「你的品牌在 ChatGPT 里被提到几次、被推荐给哪些竞品」的对照结果，用具体数字换询价；两周内问价人数为零就停。"
+            },
+            {
+              "risk": "Profound、Peec 这类融资产品向下覆盖葡语西语语区，或本地出现同类工具",
+              "mitigation": "只做 pt-BR、es-MX、es-ES 三个语区，靠本地提示词集与本地竞品名单形成数据资产，不做实时看板，把成本压到英语工具进不来的价位。"
+            },
+            {
+              "risk": "模型价格或 API 策略变化，每周全量重跑成本回升到按月跑才划算",
+              "mitigation": "提示词集控制在每品牌 20–30 条，结果缓存复用；成本超过 10 美元/品牌/周时改为双周跑并提前告知订阅方。"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 71,
+            "monetize": 70,
+            "timing": 70
+          }
+        },
+        {
+          "slug": "contract-clause-diff-for-inhouse-counsel",
+          "title": "给常年审供应商合同的企业法务，条款级差异批注工具，比上一版改了哪几条直接标出来",
+          "oneLiner": "企业法务常年在同一份供应商合同模板上来回改，每来一版都要逐行比对，靠肉眼找改动既慢又容易漏。这个工具把新旧两版合同做条款级对齐，把新增、删除、替换的条款单独列出来并生成批注文件，法务只需要逐条确认。按年订阅，卖给自己刷卡的小公司法务负责人和独立执业律师。",
+          "audience": [
+            "小公司法务负责人",
+            "独立执业律师",
+            "外包法务顾问"
+          ],
+          "entryMode": "product",
+          "window": "6–12 个月",
+          "summary_tokens": [
+            "合同比对",
+            "条款级差异",
+            "批注导出"
+          ],
+          "cheap_test": "两周内花 200 美元：在 3 个中文法律从业者社群（如法律科技、企业法务交流群）发帖，用一份真实脱敏合同做前后对比演示，看是否有人主动问价或索要试用。",
+          "evidence": [
+            {
+              "board": "github",
+              "ref": "Luce-Org/lucebox",
+              "origin_id": "Luce-Org/lucebox",
+              "layer": "L0",
+              "claims": [
+                "C1",
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "长上下文推理能力已能在消费级显卡上跑，跨文档条款差异定位从「做不到」变成「成本可接受」。"
+            },
+            {
+              "board": "trends",
+              "ref": "ai-governance-tools",
+              "origin_id": "ai-governance-tools",
+              "layer": "L1",
+              "claims": [
+                "C1"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "搜索者找的是工具而非某个品牌，说明合同与文档治理类需求处在品类早期，供给尚未饱和。"
+            },
+            {
+              "board": "github",
+              "ref": "567-labs/instructor",
+              "origin_id": "567-labs/instructor",
+              "layer": "L0",
+              "claims": [
+                "C2"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "用 Pydantic 定义字段从模型稳定提取结构化数据，是条款级差异抽取的现成技术底座。"
+            },
+            {
+              "board": "tools",
+              "ref": "entail.ai",
+              "origin_id": "entail.ai",
+              "layer": "L0",
+              "claims": [
+                "C3"
+              ],
+              "observed_at": "2026-12-30",
+              "note": "合同审阅赛道被巨头与真人专家占住，个人只能从「比对」这一个具体动作切进去。"
+            }
+          ],
+          "draft": {
+            "excluded_group": "需要走企业采购流程、要求私有化部署与合规认证的中大型企业法务部门",
+            "task": "帮企业法务把新旧两版合同做条款级差异对比并导出批注文件",
+            "change_fact": {
+              "type": "condition",
+              "anchor": "2026-12 起长上下文模型与结构化抽取库（instructor/BAML 类）让跨文档条款对齐的单次成本降到可接受区间，此前需人工逐行比对"
+            },
+            "falsifier": "如果三个月内在中文法律从业者社群中，试用者普遍表示「直接用 Word 修订模式就够」，且无人愿意为条款级差异导出付费，则判断错误。",
+            "missing": [
+              "Q4:①"
+            ],
+            "align": {
+              "hardKey": true,
+              "semanticSim": 0.82
+            },
+            "dims": {
+              "demand": 72,
+              "gap": {
+                "user": {
+                  "score": 68,
+                  "who": "没有专职法务团队、由创始人或兼职法务自己审合同的小公司与独立律师"
+                },
+                "flow": {
+                  "score": 70,
+                  "breakPoint": "Word 修订模式只能标出字符级改动，无法按条款归并并生成可交付的批注清单"
+                },
+                "biz": {
+                  "score": 66,
+                  "pricingGap": "现有合同审阅工具按企业席位卖，个人与小团队被价格挡住"
+                }
+              },
+              "monetize": 70,
+              "wtp_layer": "①",
+              "free_alternative_hits": [
+                "Word 修订模式"
+              ],
+              "payment_verified": false,
+              "timing": {
+                "t_cap": 0.75,
+                "closure": 0.5,
+                "in_window": true
+              }
+            },
+            "feasibility": {
+              "hardStop": false,
+              "independent": true,
+              "noUncontrolledResource": true,
+              "maintainable": true,
+              "riskAcceptable": true,
+              "mvpWeeks": 6,
+              "externalDeps": 0
+            },
+            "distribution": {
+              "df": {
+                "offlineDelivery": false,
+                "enterpriseSales": false,
+                "customPerOrder": false,
+                "complianceMaintenance": false,
+                "oncallSupport": false
+              },
+              "da": {
+                "where": {
+                  "ref": "中文法律从业者社群与「合同比对」「条款差异」长尾搜索词",
+                  "scale": "社群成员数千人量级，长尾词月搜索量低但意图明确",
+                  "reason": "搜「合同比对」的人已经在找工具而不是找概念"
+                },
+                "how": {
+                  "ref": "法律科技类公众号与社群内容分发",
+                  "scale": "单篇触达数百至数千从业者",
+                  "reason": "从业者社群转发链条短，演示对比图容易引发讨论"
+                },
+                "affordable": {
+                  "ref": "社群内容与长尾 SEO",
+                  "scale": "单次成本接近零",
+                  "reason": "不依赖投放，靠内容与口碑即可触达首批用户"
+                }
+              }
+            },
+            "facet": {
+              "category": "合同条款差异批注工具",
+              "audience": "小公司法务与独立执业律师",
+              "entryPoint": "上传两版合同生成条款级差异与批注文件",
+              "pricing": "按年订阅"
+            },
+            "g3": {
+              "vendorTakeover": "likely",
+              "differentiatedHold": true,
+              "distribution": {
+                "hypothesis": "小公司法务与独立律师在社群里看到条款级差异演示后会主动试用，因为这是他们每周都在做的重复劳动",
+                "cheapTest": "两周内花 200 美元，在 3 个法律从业者社群发脱敏合同对比演示，统计主动问价人数"
+              },
+              "frequency": "weekly",
+              "priceUsd": 149,
+              "onlyWayToSurvive": "只做「比对与批注导出」这一个动作，不碰审阅建议与合规认证，靠中文合同模板与从业者社群口碑建立分发壁垒"
+            }
+          },
+          "batch": "2026-12-30",
+          "scoringVersion": "v2.3",
+          "V": 57.9,
+          "e": 7.7,
+          "f": "B",
+          "stage": "exploratory",
+          "channel": "B",
+          "scoreBasis": {
+            "demand": "依据：Luce-Org/lucebox 以 71.4 分被识别为「面向小型律所/审计团队的私有长文档比对服务」，说明跨文档条款差异定位是真实需求场景",
+            "gap": "依据：567-labs/instructor 以 70.4 分指向「文档→结构化数据」批处理工具，但现有方向没有覆盖「按条款归并差异并导出批注清单」这一层",
+            "monetize": "依据：判断层给出的价格锚点是 149 美元/年，而现有合同审阅工具按企业席位卖，个人与小团队被价格挡住",
+            "timing": "依据：2026-12 起长上下文模型与 instructor/BAML 类结构化抽取库让跨文档条款对齐的单次成本降到可接受区间"
+          },
+          "solo": {
+            "budget": "首月 ≤ 200 美元（社群验证与脱敏演示素材）· 稳定期 ≤ 80 美元/月（模型调用与存储）",
+            "channels": [
+              "中文法律从业者社群（法律科技、企业法务交流群）",
+              "「合同比对」「条款差异」长尾搜索词 SEO",
+              "法律科技类公众号内容分发"
+            ],
+            "firstWeek": [
+              "用一份真实脱敏合同做新旧两版条款级差异演示，在 3 个从业者社群发帖，统计主动问价人数",
+              "找 3 位小公司法务或独立律师做 30 分钟访谈，确认他们现在用 Word 修订模式比对的具体痛点",
+              "把「合同比对」相关长尾词整理成 20 条清单，确认搜索意图与现有供给"
+            ],
+            "weeks": 6
+          },
+          "money": {
+            "price": "149 美元/年（约合每月 12.4 美元）",
+            "payer": "自己刷卡的小公司法务负责人、独立执业律师、外包法务顾问",
+            "first10": "从社群演示帖中主动问价的人里逐个私聊，提供首年 99 美元的早鸟价换一次真实合同试用与反馈"
+          },
+          "thesis": {
+            "where": "缺口在「字符级改动」到「条款级可交付批注清单」之间：Word 修订模式只能标字符改动，无法按条款归并并导出法务可直接确认的批注文件",
+            "whyNow": "2026-12 起长上下文模型与 instructor/BAML 类结构化抽取库让跨文档条款对齐的单次成本降到可接受区间，此前只能人工逐行比对",
+            "dont": "不要做审阅建议、合规认证、私有化部署，也不要碰需要走企业采购流程的中大型企业法务部门"
+          },
+          "build": {
+            "form": "网页工具：上传新旧两版合同，输出条款级差异清单与可下载的批注文件",
+            "mvpScope": [
+              "支持 docx 上传与两版合同条款级对齐",
+              "按新增、删除、替换三类列出差异条款",
+              "导出带批注的 docx 文件"
+            ],
+            "stack": [
+              "长上下文模型 API",
+              "instructor 结构化抽取",
+              "docx 解析与批注写入库",
+              "轻量网页前端"
+            ],
+            "leverage": [
+              {
+                "kind": "open-source",
+                "ref": "567-labs/instructor",
+                "how": "用 Pydantic 模型稳定抽取条款结构与差异类型，避免模型输出格式漂移"
+              },
+              {
+                "kind": "open-source",
+                "ref": "Luce-Org/lucebox",
+                "how": "参考其长文档跨文档差异定位的上下文处理思路，控制单次比对成本"
+              }
+            ]
+          },
+          "path": [
+            {
+              "phase": "0",
+              "name": "手工验证",
+              "weeks": "1–2 周",
+              "actions": [
+                "在 3 个中文法律从业者社群发脱敏合同对比演示",
+                "统计主动问价与索要试用的人数",
+                "访谈 3 位目标用户确认 Word 修订模式的具体不足"
+              ],
+              "deliverable": "一份包含问价人数、访谈记录与演示反馈的验证记录",
+              "gate": "两周内至少 5 人主动问价或索要试用，且访谈中至少 2 人明确说愿意付费，才继续"
+            },
+            {
+              "phase": "1",
+              "name": "最小版本",
+              "weeks": "3–6 周",
+              "actions": [
+                "实现 docx 上传、条款级对齐与三类差异清单",
+                "实现批注文件导出",
+                "给首批试用者开通账号并收集导出文件是否可直接使用的反馈"
+              ],
+              "deliverable": "可用的条款级差异批注工具与 10 份真实合同试用反馈",
+              "gate": "至少 3 位试用者连续两周每周使用一次，且导出文件无需人工大改即可交付，才继续"
+            },
+            {
+              "phase": "2",
+              "name": "付费转化",
+              "weeks": "7–10 周",
+              "actions": [
+                "上线 149 美元/年订阅与早鸟价",
+                "在社群与公众号继续发对比演示内容",
+                "把试用者转为付费用户并记录流失原因"
+              ],
+              "deliverable": "首批付费用户与一份转化漏斗记录",
+              "gate": "前 10 个付费用户中至少 6 个在第二个月仍有使用记录，才继续投入"
+            }
+          ],
+          "outcome": {
+            "targets": [
+              {
+                "metric": "首年付费用户数",
+                "value": "30 个"
+              },
+              {
+                "metric": "试用转付费率",
+                "value": "≥ 25%"
+              },
+              {
+                "metric": "月活跃使用次数",
+                "value": "每位付费用户每月 ≥ 2 次"
+              }
+            ],
+            "ceiling": "天花板按 149 美元/年 × 可触达客户数估算：中文法律从业者社群成员数千人量级，其中小公司法务与独立律师可触达约 2000–3000 人，按 5% 付费渗透率算约 100–150 个付费用户，年收入约 1.5–2.2 万美元",
+            "reality": "如果三个月内中文法律从业者社群中试用者普遍表示「直接用 Word 修订模式就够」，且无人愿意为条款级差异导出付费，这条机会不成立"
+          },
+          "risks": [
+            {
+              "risk": "Word 修订模式免费且用户已习惯，条款级差异的增量价值不足以让人付费",
+              "mitigation": "演示时直接对比「字符改动」与「条款归并批注清单」的交付差异，用导出文件能否直接发给对方作为付费理由"
+            },
+            {
+              "risk": "合同内容敏感，用户不愿把真实合同上传到网页工具",
+              "mitigation": "提供脱敏演示与本地处理选项说明，首版只做单文件上传、处理完即删，不做长期存储"
+            },
+            {
+              "risk": "长上下文模型对条款边界识别不准，差异清单需要人工大改",
+              "mitigation": "用 instructor 约束输出结构，并在 MVP 阶段用 10 份真实合同逐份核对条款对齐准确率"
+            }
+          ],
+          "scores": {
+            "demand": 72,
+            "gap": 68,
+            "monetize": 70,
+            "timing": 73
+          }
+        }
+      ],
+      "cost": {
+        "calls": 14,
+        "judgeCalls": 9,
+        "composeCalls": 5,
+        "ms": 143503,
+        "accepted": 5
+      }
     }
   },
   "rejections": [],
@@ -26524,7 +28045,11 @@
       "ai-email-client",
       "encrypted-ai-chat",
       "ai-diagram-generator",
-      "claude-code-agent-orchestration"
+      "claude-code-agent-orchestration",
+      "image-to-video-ai-online",
+      "ai-photo-generator",
+      "ai-seo-tools",
+      "ai-governance-tools"
     ],
     "tools": [
       "tavily.com",
@@ -26623,7 +28148,13 @@
       "ccassist.dev",
       "agentline.cloud",
       "ringee.io",
-      "mara-solutions.com"
+      "mara-solutions.com",
+      "trellis2.app",
+      "sublify.io",
+      "agentpulse.ai",
+      "securenow.ai",
+      "entail.ai",
+      "gptproto.com"
     ],
     "github": [
       "qdrant/fastembed",
@@ -26719,7 +28250,11 @@
       "microsoft/agent-framework",
       "aws/agent-toolkit-for-aws",
       "earendil-works/pi",
-      "pipeshub-ai/pipeshub-ai"
+      "pipeshub-ai/pipeshub-ai",
+      "pascalorg/editor",
+      "NVIDIA/Model-Optimizer",
+      "dosco/graphjin",
+      "567-labs/instructor"
     ],
     "models": [
       "glm-5-3-flash",
@@ -26780,7 +28315,9 @@
       "qwen3-next-80b-a3b-instruct",
       "qwen3-5-plus-20260420",
       "claude-opus-5-6",
-      "doubao-seed-2-2-turbo-261215"
+      "doubao-seed-2-2-turbo-261215",
+      "gpt-4o-mini",
+      "gpt-5-6-luna"
     ]
   }
 }
